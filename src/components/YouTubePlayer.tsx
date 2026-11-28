@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { queueHistoryWrite } from "@/lib/history/client";
 import { maxPositionSeconds } from "@/lib/history/model";
@@ -60,6 +60,7 @@ export default function YouTubePlayer({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectionRef = useRef<{ iframe: HTMLIFrameElement; readyPlayer?: Player }>(null);
   const onPlayerStateRef = useRef<((player: Player, state: number) => void) | null>(null);
+  const [initialStart] = useState(startSeconds);
   const pathname = usePathname();
   const trackedVideo = history?.videoId;
   const version = history?.version;
@@ -183,7 +184,7 @@ export default function YouTubePlayer({
 
   const params = new URLSearchParams({ enablejsapi: "1" });
   if (origin) params.set("origin", origin);
-  if (startSeconds > 0) params.set("start", String(startSeconds));
+  if (initialStart > 0) params.set("start", String(initialStart));
 
   return (
     <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">

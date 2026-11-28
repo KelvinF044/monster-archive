@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import AdminLogoutButton from "@/components/AdminLogoutButton";
 import { connection } from "next/server";
 import AdminText from "@/components/AdminText";
+import AdminPlaybackAlerts from "@/components/AdminPlaybackAlerts";
 import { getAccount } from "@/lib/auth/session";
 import { profilesHref } from "@/lib/admin/community-profiles/model";
 import { moderationHref } from "@/lib/moderation/model";
@@ -140,9 +141,10 @@ export default async function AdminDashboard() {
               <AdminText>CONTENT MANAGEMENT</AdminText>
             </h2>
 
-            <span className="text-xs text-purple-400">
-              <AdminText>ADMIN AREA</AdminText>
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-purple-400"><AdminText>ADMIN AREA</AdminText></span>
+              <AdminPlaybackAlerts />
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

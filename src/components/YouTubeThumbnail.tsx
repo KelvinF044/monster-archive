@@ -4,6 +4,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 type Props = {
   videoId: string;
@@ -32,6 +33,7 @@ function ThumbnailImage({
   const [sourceIndex, setSourceIndex] = useState(0);
 
   const currentSource = sources[sourceIndex];
+  const { locale } = useLanguage();
 
   return (
     <div
@@ -62,7 +64,7 @@ function ThumbnailImage({
 
           {showLabels && (
             <span className="text-[10px] font-bold tracking-widest text-white/60">
-              THUMBNAIL UNAVAILABLE
+              {locale === "pt-BR" ? "MINIATURA INDISPONÍVEL" : "THUMBNAIL UNAVAILABLE"}
             </span>
           )}
         </div>
@@ -70,7 +72,7 @@ function ThumbnailImage({
 
       {showLabels && (
         <span className="absolute bottom-4 left-4 text-[10px] font-bold tracking-widest text-white/80">
-          OFFICIAL VIDEO SOURCE
+          {locale === "pt-BR" ? "FONTE DO VÍDEO" : "VIDEO SOURCE"}
         </span>
       )}
     </div>

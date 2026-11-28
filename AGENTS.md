@@ -15,6 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Ao validar páginas públicas e administrativas, alterne entre todos os
   idiomas cadastrados pelo seletor, com a página aberta e sem recarregar
   manualmente. Confira também textos renderizados no servidor.
+- Ao adicionar ou mudar uma página, audite a troca de idioma nas rotas
+  existentes. Inclua as rotas públicas, os fluxos com login e a administração.
+  Em rotas dinâmicas, valide um registro real por tipo e use pelo menos um
+  exemplo com seleção ou reprodução em andamento. Simule atraso da resposta
+  do servidor e confirme que a interface troca de idioma mantendo o estado.
 - Ao encerrar uma fase, atualize o Roadmap 3.0 com a entrega, a validação, o
   estado da publicação e as pendências que permanecerem. Entregue neste chat
   o título do próximo chat e o texto completo de abertura para o responsável
