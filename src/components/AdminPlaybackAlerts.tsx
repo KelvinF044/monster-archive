@@ -90,7 +90,7 @@ export default function AdminPlaybackAlerts() {
         ref={button}
         aria-label={total ? `${t("Playback alerts")} (${total})` : t("Playback alerts")}
         title={t("Playback alerts")}
-        className="relative grid size-10 cursor-pointer list-none place-items-center rounded-full border border-purple-400/25 text-purple-200 transition hover:bg-purple-400/10 focus-visible:outline-2 focus-visible:outline-purple-400 [&::-webkit-details-marker]:hidden"
+        className="relative grid size-10 cursor-pointer scroll-mt-24 list-none place-items-center rounded-full border border-purple-400/25 text-purple-200 transition hover:bg-purple-400/10 focus-visible:outline-2 focus-visible:outline-purple-400 [&::-webkit-details-marker]:hidden"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-5">
           <path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" />
@@ -102,7 +102,7 @@ export default function AdminPlaybackAlerts() {
         )}
       </summary>
 
-      <div className="absolute right-0 top-full z-30 mt-2 w-[min(25rem,calc(100vw-3rem))] rounded-xl border border-white/15 bg-[#171820] shadow-xl">
+      <div className="absolute right-0 top-full z-30 mt-2 w-[min(25rem,calc(100vw-6rem))] rounded-xl border border-white/15 bg-[#171820] shadow-xl">
         <div className="flex items-center justify-between gap-3 border-b border-white/10 p-4">
           <h3 className="text-sm font-bold">{t("Playback alerts")}</h3>
           <button

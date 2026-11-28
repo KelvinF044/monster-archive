@@ -141,7 +141,7 @@ export default async function AdminDashboard() {
               <AdminText>CONTENT MANAGEMENT</AdminText>
             </h2>
 
-            <div className="flex items-center gap-2">
+            <div className="mr-12 flex items-center gap-2 md:mr-0">
               <span className="text-xs text-purple-400"><AdminText>ADMIN AREA</AdminText></span>
               <AdminPlaybackAlerts />
             </div>
