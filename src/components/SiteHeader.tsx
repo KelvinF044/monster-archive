@@ -1,7 +1,7 @@
 
 "use client";
 
-import Link from "next/link";
+import NavigationLink from "@/components/NavigationLink";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -130,14 +130,14 @@ function LanguageSwitcher({
   );
 }
 
-type NavigationLink = {
+type NavigationEntry = {
   href: string;
   label: string;
 };
 
-type NavigationItem = NavigationLink & {
+type NavigationItem = NavigationEntry & {
   id: string;
-  children?: NavigationLink[];
+  children?: NavigationEntry[];
 };
 
 function matchesPath(pathname: string, href: string) {
@@ -168,9 +168,9 @@ function DesktopNavigationItem({
 
   if (!item.children?.length) {
     return (
-      <Link href={item.href} className={linkClass}>
+      <NavigationLink href={item.href} className={linkClass}>
         {item.label}
-      </Link>
+      </NavigationLink>
     );
   }
 
@@ -197,7 +197,7 @@ function DesktopNavigationItem({
         }
       }}
     >
-      <Link
+      <NavigationLink
         ref={triggerRef}
         href={item.href}
         aria-current={pathname === item.href ? "page" : undefined}
@@ -207,7 +207,7 @@ function DesktopNavigationItem({
         onClick={() => onOpenChange(false)}
       >
         {item.label}
-      </Link>
+      </NavigationLink>
       <div
         className={`absolute left-1/2 top-full z-[70] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-2 transition-all duration-200 ${
           open
@@ -224,7 +224,7 @@ function DesktopNavigationItem({
             const selected = matchesPath(pathname, entry.href);
             return (
               <li key={entry.href}>
-                <Link
+                <NavigationLink
                   href={entry.href}
                   aria-current={pathname === entry.href ? "page" : undefined}
                   onClick={() => onOpenChange(false)}
@@ -235,7 +235,7 @@ function DesktopNavigationItem({
                   }`}
                 >
                   {entry.label}
-                </Link>
+                </NavigationLink>
               </li>
             );
           })}
@@ -311,13 +311,13 @@ export default function SiteHeader({
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px_minmax(0,1fr)]">
-        <Link
+        <NavigationLink
           href="/"
           onClick={closeMobileNavigation}
           className="shrink-0 text-base font-black tracking-[0.18em] sm:text-xl lg:justify-self-start"
         >
           MONSTER<span className="text-purple-400">.</span>
-        </Link>
+        </NavigationLink>
 
         <nav
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
@@ -341,14 +341,14 @@ export default function SiteHeader({
             {dictionary.navigation.globalArchive}
           </span>
           <LanguageSwitcher locale={locale} onChange={setLocale} />
-          <Link
+          <NavigationLink
             href={signedIn ? "/account" : "/login"}
             prefetch={false}
             onClick={closeMobileNavigation}
             className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-purple-500/40 bg-purple-700 text-xs font-bold text-white transition hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px]"
           >
             {signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
-          </Link>
+          </NavigationLink>
           <button
             type="button"
             onClick={() => {
@@ -382,14 +382,14 @@ export default function SiteHeader({
               return (
                 <div key={item.id}>
                   <div className="flex min-h-9 items-center justify-between gap-4">
-                    <Link
+                    <NavigationLink
                       href={item.href}
                       aria-current={pathname === item.href ? "page" : undefined}
                       onClick={closeMobileNavigation}
                       className={`text-sm font-medium transition-colors ${active ? "text-purple-400" : "text-zinc-400 hover:text-white"}`}
                     >
                       {item.label}
-                    </Link>
+                    </NavigationLink>
                     {!!item.children?.length && (
                       <button
                         type="button"
@@ -410,7 +410,7 @@ export default function SiteHeader({
                     <ul id={groupId} hidden={!expanded} className="mt-2 w-fit max-w-full rounded-lg border border-white/10 py-1">
                       {item.children.map((entry) => (
                         <li key={entry.href}>
-                          <Link
+                          <NavigationLink
                             href={entry.href}
                             aria-current={pathname === entry.href ? "page" : undefined}
                             onClick={closeMobileNavigation}
@@ -421,7 +421,7 @@ export default function SiteHeader({
                             }`}
                           >
                             {entry.label}
-                          </Link>
+                          </NavigationLink>
                         </li>
                       ))}
                     </ul>

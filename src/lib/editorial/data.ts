@@ -5,13 +5,13 @@ import type { EventRow } from "../admin/schedule/model";
 import { monthBounds } from "../admin/schedule/model";
 import { type Filters, PUBLIC_PAGE_SIZE, CALENDAR_LIMIT, hasFilters, eventTimeFilter, validSlug } from "./model";
 
-export type News = Pick<NewsArticle,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"cover_image_url"|"cover_image_alt_pt"|"cover_image_alt_en"|"era_id"|"is_featured"|"published_at">;
+export type News = Pick<NewsArticle,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"cover_image_url"|"cover_image_alt_pt"|"cover_image_alt_en"|"era_id"|"is_featured"> & { display_date: string };
 export type Article = News & Pick<NewsArticle,"body_pt"|"body_en"|"cover_image_credit"|"cover_image_source_url">;
 export type Event = Pick<EventRow,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"location"|"venue_name"|"official_event_url"|"starts_on"|"ends_on"|"starts_at"|"ends_at"|"time_kind"|"timezone"|"event_status"|"era_id"|"is_featured">;
 export type Catalog = { id: string; name: string; slug: string };
 export type Catalogs = { eras: { id: string; name: string }[]; members: Catalog[] };
 export type HomeNewsItem = Pick<News,
-  "id" | "slug" | "title_pt" | "title_en" | "category" | "published_at" |
+  "id" | "slug" | "title_pt" | "title_en" | "category" | "display_date" |
   "cover_image_url" | "cover_image_alt_pt" | "cover_image_alt_en"
 >;
 export type HomeEventItem = Pick<Event,
@@ -31,7 +31,7 @@ function publicDb() {
 function check(...results: { error: unknown }[]) {
   if (results.some(r => r.error)) throw new Error("Public editorial query failed");
 }
-const newsFields = "id,slug,category,title_pt,title_en,summary_pt,summary_en,cover_image_url,cover_image_alt_pt,cover_image_alt_en,era_id,is_featured,published_at";
+const newsFields = "id,slug,category,title_pt,title_en,summary_pt,summary_en,cover_image_url,cover_image_alt_pt,cover_image_alt_en,era_id,is_featured,display_date";
 const eventFields = "id,slug,category,title_pt,title_en,summary_pt,summary_en,location,venue_name,official_event_url,starts_on,ends_on,starts_at,ends_at,time_kind,timezone,event_status,era_id,is_featured";
 const search = (q: string) => ["title_pt","title_en","summary_pt","summary_en"].map(c => `${c}.ilike.%${q}%`).join(",");
 export async function catalogs(): Promise<Catalogs> {
@@ -43,22 +43,22 @@ export async function catalogs(): Promise<Catalogs> {
   check(eras,members);
   return { eras: eras.data ?? [], members: members.data ?? [] };
 }
-export async function newsFeed(f: Filters, now: Date) {
-  const db = publicDb(), time = now.toISOString();
+export async function newsFeed(f: Filters) {
+  const db = publicDb();
   let featured: News | null = null;
   if (!hasFilters(f)) {
-    const result = await db.from("news_articles").select(newsFields).eq("status","published").lte("published_at",time)
-      .eq("is_featured",true).order("published_at",{ascending:false}).order("id").limit(1).maybeSingle();
+    const result = await db.from("public_news_feed").select(newsFields)
+      .eq("is_featured",true).order("display_date",{ascending:false}).order("published_at",{ascending:false}).order("id").limit(1).maybeSingle();
     check(result); featured = result.data as News | null;
   }
   const fields = f.member ? newsFields + ",news_article_members!inner(member_id)" : newsFields;
-  let query = db.from("news_articles").select(fields,{count:"exact"}).eq("status","published").lte("published_at",time);
+  let query = db.from("public_news_feed").select(fields,{count:"exact"});
   if (featured) query = query.neq("id",featured.id);
   if (f.q) query = query.or(search(f.q));
   if (f.category) query = query.eq("category",f.category);
   if (f.era) query = query.eq("era_id",f.era);
   if (f.member) query = query.eq("news_article_members.member_id",f.member);
-  const result = await query.order("published_at",{ascending:false}).order("id").range((f.page-1)*PUBLIC_PAGE_SIZE,f.page*PUBLIC_PAGE_SIZE-1);
+  const result = await query.order("display_date",{ascending:false}).order("published_at",{ascending:false}).order("id").range((f.page-1)*PUBLIC_PAGE_SIZE,f.page*PUBLIC_PAGE_SIZE-1);
   check(result);
   return { articles: (result.data ?? []) as unknown as News[], featured, total: result.count ?? 0 };
 }
@@ -81,12 +81,11 @@ export async function eventFeed(f: Filters, now: Date) {
   check(result);
   return { events: (result.data ?? []) as unknown as Event[], total: result.count ?? 0 };
 }
-export async function homeNews(now: Date): Promise<HomeNewsItem[]> {
+export async function homeNews(): Promise<HomeNewsItem[]> {
   const result = await publicDb()
-    .from("news_articles")
-    .select("id,slug,title_pt,title_en,category,published_at,cover_image_url,cover_image_alt_pt,cover_image_alt_en")
-    .eq("status", "published")
-    .lte("published_at", now.toISOString())
+    .from("public_news_feed")
+    .select("id,slug,title_pt,title_en,category,display_date,cover_image_url,cover_image_alt_pt,cover_image_alt_en")
+    .order("display_date", { ascending: false })
     .order("published_at", { ascending: false })
     .order("id")
     .limit(3);
@@ -112,9 +111,9 @@ export async function homeEvents(now: Date): Promise<HomeEventItem[]> {
   return result.data ?? [];
 }
 
-export async function articleBySlug(slug: string, now: Date): Promise<Article | null> {
+export async function articleBySlug(slug: string): Promise<Article | null> {
   if (!validSlug(slug)) return null;
-  const result = await publicDb().from("news_articles").select(newsFields + ",body_pt,body_en,cover_image_credit,cover_image_source_url").eq("slug",slug).eq("status","published").lte("published_at",now.toISOString()).maybeSingle();
+  const result = await publicDb().from("public_news_feed").select(newsFields + ",body_pt,body_en,cover_image_credit,cover_image_source_url").eq("slug",slug).maybeSingle();
   check(result); return result.data as unknown as Article | null;
 }
 export async function eventBySlug(slug: string, now: Date): Promise<Event | null> {
@@ -126,7 +125,7 @@ export async function relations(section: "news" | "schedule", id: string): Promi
   const db = publicDb();
   const table = section === "news" ? "news_article" : "agenda_event", key = section === "news" ? "article_id" : "event_id";
   const [sources, memberLinks, videoLinks] = await Promise.all([
-    db.from(table+"_sources").select("source_name,source_url").eq(key,id).order("created_at"),
+    db.from(table+"_sources").select("source_name,source_url").eq(key,id).order("created_at").order("id"),
     db.from(table+"_members").select("member_id").eq(key,id),
     db.from(table+"_videos").select("video_id").eq(key,id),
   ]);

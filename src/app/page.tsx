@@ -113,7 +113,7 @@ async function HomeContent() {
 
 async function HomeEditorialContent() {
   const now = new Date();
-  const [news, events] = await Promise.allSettled([homeNews(now), homeEvents(now)]);
+  const [news, events] = await Promise.allSettled([homeNews(), homeEvents(now)]);
 
   return (
     <HomeEditorial

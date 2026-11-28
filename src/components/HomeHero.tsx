@@ -27,7 +27,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
             sizes="100vw"
             quality={65}
             fetchPriority="high"
-            className="object-cover object-center"
+            className="archive-hero-image object-cover object-center"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d]" />

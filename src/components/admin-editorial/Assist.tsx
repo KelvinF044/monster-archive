@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { newsCopy } from "@/lib/admin/news/messages";
 import { scheduleCopy } from "@/lib/admin/schedule/messages";
-import { editorialCategories, FACTS_LIMIT, SUMMARY_LIMIT, type EditorialSuggestion, type GeneratedEditorialSuggestion, type SavedEditorialDraft } from "@/lib/admin/editorial/assist-model";
+import { ARTICLE_BODY_LIMIT, editorialCategories, FACTS_LIMIT, SUMMARY_LIMIT, type EditorialSuggestion, type GeneratedEditorialSuggestion, type SavedEditorialDraft } from "@/lib/admin/editorial/assist-model";
 import type { Candidate } from "@/lib/admin/editorial/model";
 import { ygReportUrl } from "@/lib/admin/editorial/publishers";
 import SourceCover from "./SourceCover";
@@ -22,9 +22,11 @@ const en = {
   cover_storage_not_found: "Supabase Storage could not find the upload destination. Check archive-images and the Preview project connection.",
   cover_storage_access: "Supabase Storage blocked this upload. Check the editorial cover upload policy in the linked Supabase project.",
   cover_storage: "Supabase Storage did not accept the cover. Try again or save without a cover.",
-  evidence: "Generation sends the candidate title, excerpt, language and any facts you add to the configured AI model.",
+  evidence: "Generation uses the candidate title, source excerpts and any facts you add.",
   generate: "Generate suggestion", regenerate: "Replace suggestion", generating: "Generating…", save: "Create draft", saving: "Creating…",
   review: "Check both versions against the original source and edit them before creating the draft.",
+  bodyPt: "Article in Portuguese (optional)", bodyEn: "Article in English (optional)",
+  articleEvidence: "When the source has enough detail, AI also drafts an article in both languages for review. Complete both article fields or leave them both blank.",
   eventReview: "Confirm the event date and official evidence in the event editor.",
   reused: "Reused the saved suggestion.", saved: "Draft created with the original source attached.", open: "Open in editor",
   titlePt: "Title in Portuguese", titleEn: "Title in English", summaryPt: "Summary in Portuguese", summaryEn: "Summary in English", category: "Category",
@@ -55,9 +57,11 @@ const pt: { [Key in keyof typeof en]: string } = {
   cover_storage_not_found: "O Supabase Storage não encontrou o destino do envio. Confira o bucket archive-images e o projeto conectado ao Preview.",
   cover_storage_access: "O Supabase Storage bloqueou o envio. Confira a política de upload de capas editoriais no projeto Supabase vinculado.",
   cover_storage: "O Supabase Storage não aceitou a capa. Tente novamente ou salve sem capa.",
-  evidence: "A geração envia o título, o trecho e o idioma do candidato, além dos fatos que você incluir, ao modelo de IA configurado.",
+  evidence: "A geração usa o título, trechos da fonte e os fatos que você incluir.",
   generate: "Gerar sugestão", regenerate: "Substituir sugestão", generating: "Gerando…", save: "Criar rascunho", saving: "Criando…",
   review: "Confira as duas versões na fonte original e edite os textos antes de criar o rascunho.",
+  bodyPt: "Matéria em português (opcional)", bodyEn: "Matéria em inglês (opcional)",
+  articleEvidence: "Quando a fonte tem informações suficientes, a IA também redige uma matéria nos dois idiomas para revisão. Preencha os dois campos de matéria ou deixe ambos vazios.",
   eventReview: "Confirme a data e a evidência oficial no editor de eventos.",
   reused: "Sugestão salva reutilizada.", saved: "Rascunho criado com a fonte original vinculada.", open: "Abrir no editor",
   titlePt: "Título em português", titleEn: "Título em inglês", summaryPt: "Resumo em português", summaryEn: "Resumo em inglês", category: "Categoria",
@@ -130,7 +134,10 @@ export default function EditorialAssist({ candidate, disabled }: { candidate: Ca
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (suggestion) void assist("save", {
-      runId: suggestion.runId, suggestion: suggestion.suggestion, ...(coverHash ? { coverHash } : {}),
+      runId: suggestion.runId, suggestion: candidate.kind === "news"
+        ? { body_pt: "", body_en: "", ...suggestion.suggestion }
+        : suggestion.suggestion,
+      ...(coverHash ? { coverHash } : {}),
     });
   }
 
@@ -142,7 +149,7 @@ export default function EditorialAssist({ candidate, disabled }: { candidate: Ca
       <Link className="font-semibold text-purple-300 hover:underline"
         href={(candidate.kind === "news" ? "/admin/news" : "/admin/schedule") + "?edit=" + encodeURIComponent(draftId)}>{c.open} →</Link>
     </div> : <div className="mt-4 space-y-4">
-      <p className="text-xs leading-5 text-zinc-400">{c.evidence}</p>
+      <p className="text-xs leading-5 text-zinc-400">{c.evidence} {candidate.kind === "news" && c.articleEvidence}</p>
       <Field label={xReference ? c.xFacts : c.facts}>
         <textarea className={inputClass} rows={2} value={facts} maxLength={FACTS_LIMIT} disabled={Boolean(busy) || disabled}
           onChange={event => setFacts(event.target.value)} />
@@ -166,6 +173,10 @@ export default function EditorialAssist({ candidate, disabled }: { candidate: Ca
                 ? <input className={inputClass} value={suggestion.suggestion[field]} required maxLength={200} onChange={event => change(field, event.target.value)} />
                 : <textarea className={inputClass} value={suggestion.suggestion[field]} required maxLength={SUMMARY_LIMIT} rows={3} onChange={event => change(field, event.target.value)} />}
             </Field>)}
+            {candidate.kind === "news" && <Field label={language === "pt" ? c.bodyPt : c.bodyEn}>
+              <textarea className={inputClass} value={suggestion.suggestion[`body_${language}`] ?? ""}
+                maxLength={ARTICLE_BODY_LIMIT} rows={6} onChange={event => change(`body_${language}`, event.target.value)} />
+            </Field>}
           </div>)}
           {sourceHasCover && <div className="sm:col-span-2"><SourceCover candidateId={candidate.id} disabled={Boolean(busy) || disabled} selectedHash={coverHash} onSelect={setCoverHash} /></div>}
           <button type="submit" className={primaryClass + " justify-self-start sm:col-span-2"}>{busy === "save" ? c.saving : c.save}</button>

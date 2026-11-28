@@ -58,8 +58,8 @@ export default function HomeEditorial({
                       <h3 className="break-words font-black leading-snug group-hover:text-purple-300">
                         {localText(item.title_pt, item.title_en, locale)}
                       </h3>
-                      <time className="block text-xs text-zinc-400" dateTime={item.published_at ?? undefined}>
-                        {displayDate(item.published_at, locale)}
+                      <time className="block text-xs text-zinc-400" dateTime={item.display_date ?? undefined}>
+                        {displayDate(item.display_date, locale)}
                       </time>
                     </div>
                   </Link>

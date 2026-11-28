@@ -84,9 +84,6 @@ function CollectionCover({
             {String(item.display_order).padStart(2, "0")}
           </span>
 
-          <span className="absolute left-5 top-5 text-[10px] font-bold tracking-[0.25em] text-white/60">
-            MONSTER ARCHIVE
-          </span>
         </>
       )}
 
@@ -180,7 +177,7 @@ export default function WatchCatalog({
               priority
               quality={80}
               sizes="100vw"
-              className="object-contain object-top md:object-cover md:object-[center_20%]"
+              className="archive-hero-image object-contain object-top md:object-cover md:object-[center_20%]"
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d]" />

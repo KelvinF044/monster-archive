@@ -5,11 +5,14 @@ import type { CandidateKind } from "./model.ts";
 export const EDITORIAL_MODEL = "google/gemini-2.5-flash-lite";
 export const FACTS_LIMIT = 1600;
 export const SUMMARY_LIMIT = 800;
-export const OUTPUT_TOKEN_LIMIT = 1400;
-export const PROMPT_VERSION = 2;
+export const ARTICLE_BODY_LIMIT = 2200;
+export const OUTPUT_TOKEN_LIMIT = 2300;
+export const PROMPT_VERSION = 3;
 
 const contentKeys = ["title_pt", "title_en", "summary_pt", "summary_en"] as const;
-export type EditorialSuggestion = Record<(typeof contentKeys)[number], string> & { category: string };
+const bodyKeys = ["body_pt", "body_en"] as const;
+export type EditorialSuggestion = Record<(typeof contentKeys)[number], string> &
+  Partial<Record<(typeof bodyKeys)[number], string>> & { category: string };
 export type SavedEditorialDraft = { id: string; kind: CandidateKind; existing: boolean };
 export type GeneratedEditorialSuggestion = {
   runId: string; suggestion: EditorialSuggestion; reused: boolean;
@@ -21,7 +24,9 @@ export function editorialCategories(kind: CandidateKind) {
 
 export function parseEditorialSuggestion(input: unknown, kind: CandidateKind): EditorialSuggestion | null {
   const value = readObject(input);
-  if (!value || Object.keys(value).length !== 5) return null;
+  if (!value) return null;
+  const allowed = new Set<string>(["category", ...contentKeys, ...(kind === "news" ? bodyKeys : [])]);
+  if (Object.keys(value).some(key => !allowed.has(key))) return null;
   const category = value.category;
   if (kind === "news" ? !isNewsCategory(category) : !isEventCategory(category)) return null;
   const output = { category } as EditorialSuggestion;
@@ -29,6 +34,14 @@ export function parseEditorialSuggestion(input: unknown, kind: CandidateKind): E
     const text = textValue(value[key], key.startsWith("title") ? 200 : SUMMARY_LIMIT, true);
     if (!text || text.includes("\u0000")) return null;
     output[key] = text;
+  }
+  if (kind === "news" && bodyKeys.some(key => Object.hasOwn(value, key))) {
+    const pt = textValue(value.body_pt, ARTICLE_BODY_LIMIT);
+    const en = textValue(value.body_en, ARTICLE_BODY_LIMIT);
+    if (typeof value.body_pt !== "string" || typeof value.body_en !== "string"
+      || pt === null || en === null || Boolean(pt) !== Boolean(en) || [pt, en].some(text => text.includes("\u0000"))) return null;
+    output.body_pt = pt;
+    output.body_en = en;
   }
   return output;
 }
@@ -41,11 +54,13 @@ export function editorialDraftSlug(suggestion: EditorialSuggestion) {
 type Evidence = {
   kind: CandidateKind; title: string; excerpt: string | null; language: string | null; facts: string;
   sourcePublicationDate?: string | null;
+  sourceContext?: string | null;
 };
 export function editorialGatewayRequest(evidence: Evidence) {
+  const news = evidence.kind === "news";
   return {
     model: EDITORIAL_MODEL,
-    max_tokens: OUTPUT_TOKEN_LIMIT,
+    max_tokens: news ? OUTPUT_TOKEN_LIMIT : 1400,
     reasoning: { effort: "none" },
     temperature: 0.2,
     response_format: {
@@ -60,8 +75,9 @@ export function editorialGatewayRequest(evidence: Evidence) {
             category: { type: "string", enum: editorialCategories(evidence.kind) },
             title_pt: { type: "string" }, title_en: { type: "string" },
             summary_pt: { type: "string" }, summary_en: { type: "string" },
+            ...(news ? { body_pt: { type: "string" }, body_en: { type: "string" } } : {}),
           },
-          required: ["category", ...contentKeys],
+          required: ["category", ...contentKeys, ...(news ? bodyKeys : [])],
         },
       },
     },
@@ -75,6 +91,10 @@ export function editorialGatewayRequest(evidence: Evidence) {
           "If evidence is sparse, use restrained attribution and say details await verification. Do not imply that an announcement or event is confirmed.",
           "The source publication date identifies when the source was published. It is not necessarily the date of the event or announcement it describes.",
           "Do not invent dates, people, locations, quotations, links, or context. Preserve uncertainty and proper names. Do not copy long passages.",
+          ...(news ? [
+            "Write an original follow-up article body in both languages, up to 1,800 characters each. Develop additional verified details and their context in natural paragraphs without repeating the summary.",
+            "Attribute claims in your own words. Never reproduce or translate the source text, imitate its paragraph sequence, or include any direct quotations. For evidence too sparse to develop the story, leave both body fields empty.",
+          ] : []),
           "Select one category from the schema. Return plain text fields in the requested JSON object.",
         ].join(" "),
       },

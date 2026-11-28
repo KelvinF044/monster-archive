@@ -29,7 +29,7 @@ export async function loadNewsCatalogs(db: AdminDatabase): Promise<NewsCatalogs>
 export async function loadNewsDetail(db: AdminDatabase,id:string): Promise<NewsDetail|null> {
   const [article,sources,members,videos] = await Promise.all([
     db.from("news_articles").select("*").eq("id",id).maybeSingle(),
-    db.from("news_article_sources").select("id,source_id,source_name,source_url,canonical_url").eq("article_id",id).order("created_at"),
+    db.from("news_article_sources").select("id,source_id,source_name,source_url,canonical_url,source_published_at").eq("article_id",id).order("created_at").order("id"),
     db.from("news_article_members").select("member_id").eq("article_id",id),
     db.from("news_article_videos").select("video_id").eq("article_id",id),
   ]);

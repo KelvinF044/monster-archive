@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
 import { isUuid, readObject, textValue } from "@/lib/admin/news/model";
 import { isCoverHash, uploadYgDraftCover } from "@/lib/admin/editorial/attach-cover";
+import { readYgArticleContext } from "@/lib/admin/editorial/read-yg";
 import { isCandidateKind } from "@/lib/admin/editorial/model";
 import { editorialAiEnabled, editorialGatewayToken, generateEditorialSuggestion } from "@/lib/admin/editorial/assist-gateway";
 import { editorialDraftSlug, FACTS_LIMIT, parseEditorialSuggestion, PROMPT_VERSION } from "@/lib/admin/editorial/assist-model";
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
       if (isUuid(draftId)) return reply({ draft: { id: draftId, kind: candidate.kind, existing: true } });
       const slug = editorialDraftSlug(suggestion);
       const params = { ...expected, p_run: input.runId };
-      let saved;
+      let coverUrl: string | undefined;
       if (input.coverHash !== undefined) {
         if (!isCoverHash(input.coverHash) || candidate.kind !== "news") return fail("invalid_request");
         if (candidate.status !== "accepted" || candidate.updated_at !== input.expectedUpdatedAt) return fail("candidate_unavailable", 409);
@@ -63,16 +64,17 @@ export async function POST(request: NextRequest) {
         if (!run.data) return fail("candidate_unavailable", 409);
         const cover = await uploadYgDraftCover(db, candidate, input.coverHash);
         if ("error" in cover) return fail(cover.error!, cover.status);
-        saved = await db.rpc("save_editorial_ai_draft_with_cover", {
-          ...params, p_fields: { ...suggestion, slug }, p_cover_url: cover.url,
-        });
-      } else {
-        saved = await db.rpc("save_editorial_ai_draft", {
+        coverUrl = cover.url;
+      }
+      const saved = candidate.kind === "news"
+        ? await db.rpc("save_editorial_ai_news_draft", {
+          ...params, p_fields: { ...suggestion, slug }, ...(coverUrl ? { p_cover_url: coverUrl } : {}),
+        })
+        : await db.rpc("save_editorial_ai_draft", {
           ...params, p_slug: slug,
           p_category: suggestion.category, p_title_pt: suggestion.title_pt, p_title_en: suggestion.title_en,
           p_summary_pt: suggestion.summary_pt, p_summary_en: suggestion.summary_en,
         });
-      }
       if (saved.error) {
         if (input.coverHash !== undefined && ["PGRST202", "42883"].includes(saved.error.code)) return fail("cover_setup", 503);
         return databaseError(saved.error);
@@ -93,8 +95,11 @@ export async function POST(request: NextRequest) {
     const token = editorialGatewayToken(request.headers.get("x-vercel-oidc-token"));
     if (!token) return fail("ai_auth", 503);
 
-    // Only explicitly supplied evidence goes to the model. Source URLs,
+    // Only editorial evidence goes to the model. Source URLs,
     // administrative notes, account data, and credentials stay out of prompts.
+    const sourceContext = candidate.kind === "news" && candidate.status === "accepted"
+      ? await readYgArticleContext(candidate.source_url).catch(() => null)
+      : null;
     const evidence = {
       kind: candidate.kind,
       title: candidate.original_title.slice(0, 250),
@@ -102,6 +107,7 @@ export async function POST(request: NextRequest) {
       language: candidate.original_language?.slice(0, 35) ?? null,
       sourcePublicationDate: candidate.source_published_at?.slice(0, 10) ?? null,
       facts,
+      ...(sourceContext ? { sourceContext } : {}),
     };
     const inputHash = createHash("sha256").update(JSON.stringify([PROMPT_VERSION, candidate.id, evidence])).digest("hex");
     const reserved = await db.rpc("reserve_editorial_ai", { ...expected, p_input_hash: inputHash });

@@ -41,6 +41,17 @@ export function parseYgReport(html: string, value: string) {
   });
 }
 
+export function parseYgArticleContext(html: string) {
+  const $ = load(html);
+  const article = $(".view_body .ql-editor").first();
+  return article.find("p").toArray()
+    .map(element => cleaned($(element).text()))
+    .filter(paragraph => paragraph.length >= 40)
+    .slice(1, 7)
+    .map(paragraph => paragraph.split(" ").slice(0, 25).join(" ").slice(0, 240))
+    .join("\n");
+}
+
 export function validateRaster(bytes: Buffer): ReportCover | null {
   if (bytes.length < 16 || bytes.length > IMAGE_LIMIT) return null;
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { bytes, mime: "image/jpeg" };
