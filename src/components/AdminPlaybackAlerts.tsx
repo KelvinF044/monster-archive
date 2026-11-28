@@ -40,6 +40,20 @@ export default function AdminPlaybackAlerts() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const details = menu.current;
+    if (!details) return;
+
+    function dismissOutside(event: PointerEvent) {
+      if (details?.open && !event.composedPath().includes(details)) {
+        details.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, []);
+
   async function checkVideos() {
     setScanning(true);
     setMessage("");
