@@ -52,3 +52,9 @@ body {
   background-color: #08090d;
   background-image: radial-gradient(ellipse at 22% 0%, #211533 0%, #120e1b 36%, #08090d 76%);
 }
+
+@media (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+  .archive-hero-image {
+    object-position: center top;
+  }
+}

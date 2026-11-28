@@ -15,7 +15,7 @@ export function NewsCard({ item, locale, catalog, featured=false }: {item:News;l
       <p className="mb-3 text-xs font-bold tracking-wide text-purple-300">{featured ? c.featured+" · " : ""}{label(item.category,locale)}{era?" · "+era.name:""}</p>
       <h2 className={`font-black leading-tight group-hover:text-purple-300 ${featured?"text-2xl md:text-4xl":"text-xl"}`}>{localText(item.title_pt,item.title_en,locale)}</h2>
       <p className="mt-3 line-clamp-3 text-sm leading-6 text-zinc-400">{localText(item.summary_pt,item.summary_en,locale)}</p>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs"><time className="text-zinc-400" dateTime={item.published_at??undefined}>{displayDate(item.published_at,locale)}</time><span className="font-bold text-purple-300">{c.read} ↗</span></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs"><time className="text-zinc-400" dateTime={item.display_date??undefined}>{displayDate(item.display_date,locale)}</time><span className="font-bold text-purple-300">{c.read} ↗</span></div>
     </div>
   </Link>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import NavigationLink from "@/components/NavigationLink";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -148,7 +148,7 @@ export default function AdminShell({
     const active = item.match(pathname);
 
     return (
-      <Link
+      <NavigationLink
         key={item.href}
         href={item.href}
         title={collapsed ? t(item.label) : undefined}
@@ -185,7 +185,7 @@ export default function AdminShell({
         {!collapsed && active && (
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-purple-400" />
         )}
-      </Link>
+      </NavigationLink>
     );
   }
 
@@ -337,7 +337,7 @@ export default function AdminShell({
           collapsed ? "flex justify-center px-2" : ""
         }`}>
           {!collapsed && (
-            <Link
+            <NavigationLink
               href="/"
               className="mb-3 flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-semibold text-zinc-500 transition hover:bg-white/[0.04] hover:text-white"
             >
@@ -345,7 +345,7 @@ export default function AdminShell({
                 ↗
               </span>
               {t("View public website")}
-            </Link>
+            </NavigationLink>
           )}
 
           <AdminLogoutButton compact={collapsed} />

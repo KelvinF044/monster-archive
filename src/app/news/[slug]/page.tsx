@@ -13,7 +13,7 @@ export default function NewsDetailPage(props:Props){return <Suspense fallback={<
 async function ArticleContent({params}:Props){
   await connection();
   const {slug}=await params;
-  const article=await articleBySlug(slug,new Date()).catch(()=>undefined);
+  const article=await articleBySlug(slug).catch(()=>undefined);
   if(article===null)notFound();
   const info=article ? await Promise.all([catalogs(),relations("news",article.id)]).catch(()=>null) : null;
   return <NewsArticleView article={article} info={info} />;

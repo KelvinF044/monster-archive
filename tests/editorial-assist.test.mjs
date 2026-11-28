@@ -38,3 +38,17 @@ test("evidence remains separate from instructions and event fields are limited t
   assert.ok(body.response_format.json_schema.schema.properties.category.enum.includes("concert"));
   assert.equal(editorialDraftSlug({ ...idea, title_pt: "발표", title_en: "발표" }), "editorial-draft");
 });
+
+test("news suggestions accept an editable article in both languages or two empty fields", () => {
+  const body = { ...idea, body_pt: "O anúncio explica como o lançamento será apresentado.", body_en: "The announcement explains how the release will be presented." };
+  assert.deepEqual(parseEditorialSuggestion(body, "news"), body);
+  assert.deepEqual(parseEditorialSuggestion({ ...body, body_pt: "", body_en: "" }, "news"),
+    { ...body, body_pt: "", body_en: "" });
+  assert.equal(parseEditorialSuggestion({ ...body, body_en: "" }, "news"), null);
+  assert.equal(parseEditorialSuggestion({ ...body, body_en: "a".repeat(2201) }, "news"), null);
+
+  const evidence = { kind: "news", title: "Release", language: "en", excerpt: "Announcement", facts: "", sourceContext: "Additional details" };
+  const schema = editorialGatewayRequest(evidence).response_format.json_schema.schema;
+  assert.ok(schema.required.includes("body_pt"));
+  assert.ok(schema.required.includes("body_en"));
+});

@@ -54,7 +54,6 @@ function ThumbnailImage({
             className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
         </>
       ) : (
         <div className="relative flex flex-col items-center gap-3">
@@ -70,11 +69,6 @@ function ThumbnailImage({
         </div>
       )}
 
-      {showLabels && (
-        <span className="absolute bottom-4 left-4 text-[10px] font-bold tracking-widest text-white/80">
-          {locale === "pt-BR" ? "FONTE DO VÍDEO" : "VIDEO SOURCE"}
-        </span>
-      )}
     </div>
   );
 }

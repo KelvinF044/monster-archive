@@ -14,8 +14,7 @@ export default function NewsPage(props: Props) {
 }
 async function NewsContent({searchParams}:Props) {
   await connection();
-  const now = new Date();
-  const f = parseFilters(await searchParams,"news",now);
-  const result = await Promise.all([catalogs(),newsFeed(f,now)]).catch(()=>null);
+  const f = parseFilters(await searchParams,"news",new Date());
+  const result = await Promise.all([catalogs(),newsFeed(f)]).catch(()=>null);
   return <NewsFeedView result={result} f={f} />;
 }

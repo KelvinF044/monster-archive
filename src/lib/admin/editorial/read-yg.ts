@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { readPublicBytes } from "./read-feed";
-import { listYgReports, parseYgCover, parseYgReport, validateRaster } from "./yg-report";
+import { listYgReports, parseYgArticleContext, parseYgCover, parseYgReport, validateRaster } from "./yg-report";
 import { YG_REPORTS, ygReportUrl } from "./publishers";
 import type { Discovery } from "./model";
 
@@ -28,6 +28,11 @@ export async function readYgNews() {
   }
   if (!items.length) throw new Error("No YG report could be read");
   return { items, failures };
+}
+
+export async function readYgArticleContext(value: string) {
+  const url = ygReportUrl(value);
+  return url ? parseYgArticleContext(await readHtml(url)) : null;
 }
 
 export async function readYgCover(value: string) {

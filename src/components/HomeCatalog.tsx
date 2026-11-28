@@ -211,9 +211,6 @@ export default function HomeCatalog({
                         {String(item.display_order).padStart(2, "0")}
                       </span>
 
-                      <span className="absolute left-5 top-5 text-xs font-bold tracking-[0.3em] text-white/60">
-                        MONSTER ARCHIVE
-                      </span>
                     </>
                   )}
 
@@ -223,9 +220,6 @@ export default function HomeCatalog({
                     {getCategoryLabel(item.category)}
                   </span>
 
-                  <span className="absolute bottom-5 left-5 text-xs font-bold tracking-[0.3em] text-white/90">
-                    BABYMONSTER ARCHIVE
-                  </span>
                 </div>
 
                 {/* COLLECTION INFORMATION */}
