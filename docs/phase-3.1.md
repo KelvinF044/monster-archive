@@ -19,3 +19,9 @@ Validar a performance de HARAM em Apresentações no perfil da RAMI. Conferir um
 Após aprovação do responsável, aplicar a mesma migração no Supabase de produção antes de publicar o código. Conferir a Vercel e testar o domínio oficial. Preparar os lotes editoriais na ordem das campanhas, começando por BATTER UP, Stuck In The Middle e SHEESH, com rascunho, revisão e aprovação no Smart Import.
 
 Fontes: [Discografia da YG Entertainment](https://ygfamily.com/en/artists/babymonster/discography), [BABYMONS7ER](https://ygfamily.com/en/artists/babymonster/discography/1594) e [DRIP](https://ygfamily.com/en/artists/babymonster/discography/1615).
+
+## Alertas de reprodução e troca de idioma
+
+O painel de administração mostra verificações do YouTube para vídeos publicados. O botão Verificar agora consulta os mesmos dados da rotina diária. Os alertas indicam bloqueios no Brasil, outras restrições regionais, incorporação desativada ou indisponibilidade. Cada alerta leva ao editor do vídeo. Depois da troca do link, a verificação anterior deixa de aparecer e a nova origem é avaliada na próxima consulta. A troca do link preserva o endereço do catálogo e o vínculo com as coleções, os perfis e os favoritos. A coleção MV exige confirmação editorial para o novo link.
+
+A lista e os detalhes do Watch, de Notícias e de Agenda, junto com as páginas de conta e biblioteca, usam o contexto de idioma para atualizar seus textos sem esperar a nova consulta ao servidor. Títulos, descrições originais do YouTube e a interface dentro do iframe dependem do conteúdo e do idioma do próprio YouTube.

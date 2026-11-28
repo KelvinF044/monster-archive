@@ -185,6 +185,13 @@ export default function AdminVideoForm({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirmedOfficialId, setConfirmedOfficialId] = useState<string | null>(null);
+  const currentYouTubeId = extractYouTubeId(youtubeUrl);
+  const needsOfficialConfirmation = collections.some((collection) =>
+    collection.category === "MV" && selectedCollections.includes(collection.id) && (
+      !initialVideo?.collectionIds.includes(collection.id) || currentYouTubeId !== initialVideo?.youtube_video_id
+    )
+  );
   const [success, setSuccess] = useState("");
 
   function toggleSelection(
@@ -209,7 +216,7 @@ export default function AdminVideoForm({
 
     const cleanTitle = title.trim();
     const cleanSource = sourceName.trim();
-    const slug = createSlug(cleanTitle);
+    const slug = initialVideo?.slug ?? createSlug(cleanTitle);
     const selectedEraRecord =
       eras.find((item) => item.id === selectedEraId) ?? null;
     const youtubeId = extractYouTubeId(youtubeUrl);
@@ -251,6 +258,11 @@ export default function AdminVideoForm({
       return;
     }
 
+    if (needsOfficialConfirmation && confirmedOfficialId !== youtubeId) {
+      setError(t("Confirm that the video is an official music video before assigning it to MV."));
+      return;
+    }
+
     if (
       publishedAt &&
       !/^\d{4}-\d{2}-\d{2}$/.test(publishedAt)
@@ -272,8 +284,9 @@ export default function AdminVideoForm({
         cleanDescription !== initialVideo?.description ||
         cleanPublishedAt !== initialVideo?.published_at
       );
+    const sourceChanged = Boolean(initialVideo && youtubeId !== initialVideo.youtube_video_id);
     const metadataSource =
-      apiMetadataWasManuallyChanged
+      apiMetadataWasManuallyChanged || sourceChanged
         ? "manual"
         : initialVideo?.metadata_source ?? "manual";
 
@@ -286,7 +299,7 @@ export default function AdminVideoForm({
       // Keep the last API verification timestamp even when an admin
       // edits the display text; the maintenance job still verifies availability.
       youtube_metadata_refreshed_at:
-        initialVideo?.youtube_metadata_refreshed_at ?? null,
+        sourceChanged ? null : initialVideo?.youtube_metadata_refreshed_at ?? null,
       youtube_video_id: youtubeId,
       source_name: cleanSource,
       source_url: `https://www.youtube.com/watch?v=${youtubeId}`,
@@ -785,6 +798,17 @@ export default function AdminVideoForm({
             </label>
           ))}
         </div>
+        {needsOfficialConfirmation && (
+          <label className="mt-4 flex items-start gap-3 rounded-lg border border-purple-400/25 p-4 text-sm text-purple-100">
+            <input
+              type="checkbox"
+              checked={currentYouTubeId !== null && confirmedOfficialId === currentYouTubeId}
+              onChange={(event) => setConfirmedOfficialId(event.target.checked ? currentYouTubeId : null)}
+              className="mt-0.5 size-4 shrink-0 accent-purple-500"
+            />
+            {t("I verified that this is an official music video.")}
+          </label>
+        )}
       </section>
 
       {/* MEMBERS */}

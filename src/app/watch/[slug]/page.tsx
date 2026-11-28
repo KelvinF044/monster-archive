@@ -1,5 +1,3 @@
-
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -7,26 +5,15 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { watchCollections as staticCollections } from "@/data/watch";
 import { getFavoriteVideoIds } from "@/lib/favorites/data";
-import { getDictionary } from "@/lib/i18n/server";
+import WatchCollectionPage from "@/components/WatchCollectionPage";
+import WatchPageError from "@/components/WatchPageError";
 
 import { getVideoEras } from "@/lib/watch/eras";
 
-import WatchVideoGrid, {
-  type WatchVideo,
-} from "@/components/WatchVideoGrid";
+import type { WatchVideo } from "@/components/WatchVideoGrid";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-};
-
-const gradients: Record<string, string> = {
-  MV: "from-purple-950 via-fuchsia-900 to-black",
-  "Pre-debut": "from-violet-950 via-purple-900 to-black",
-  Stages: "from-red-950 via-rose-900 to-black",
-  Variety: "from-blue-950 via-indigo-900 to-black",
-  Behind: "from-emerald-950 via-teal-900 to-black",
-  Events: "from-amber-950 via-orange-900 to-black",
-  Awards: "from-fuchsia-950 via-purple-900 to-black",
 };
 
 function CollectionLoading() {
@@ -80,10 +67,6 @@ async function CollectionContent({ params }: PageProps) {
 
   const { slug } = await params;
 
-  const { locale, dictionary } = await getDictionary();
-
-  const copy = dictionary.watch;
-
   const supabase = await createClient();
 
   // 1. Retrieve collection from Supabase.
@@ -99,23 +82,7 @@ async function CollectionContent({ params }: PageProps) {
     .eq("is_active", true)
     .maybeSingle();
 
-  if (collectionError) {
-    return (
-      <main className="min-h-[60vh] bg-[#08090d] px-6 py-20 text-white">
-        <div className="mx-auto max-w-3xl">
-
-          <h1 className="text-2xl font-black text-red-400">
-            {copy.collectionErrorTitle}
-          </h1>
-
-          <p className="mt-4 text-sm text-zinc-400">
-            {collectionError.message}
-          </p>
-
-        </div>
-      </main>
-    );
-  }
+  if (collectionError) return <WatchPageError section="watch" title="collectionErrorTitle" detail={collectionError.message} />;
 
   if (!collection) notFound();
 
@@ -129,21 +96,7 @@ async function CollectionContent({ params }: PageProps) {
     .eq("collection_id", collection.id)
     .order("display_order");
 
-  if (relationsError) {
-    return (
-      <main className="min-h-[60vh] bg-[#08090d] px-6 py-20 text-white">
-
-        <h1 className="text-2xl font-black text-red-400">
-          {copy.collectionVideosErrorTitle}
-        </h1>
-
-        <p className="mt-4 text-sm text-zinc-400">
-          {relationsError.message}
-        </p>
-
-      </main>
-    );
-  }
+  if (relationsError) return <WatchPageError section="watch" title="collectionVideosErrorTitle" detail={relationsError.message} />;
 
   // 3. Retrieve published videos, including their eras.
   const videoIds = (relations ?? []).map(
@@ -164,21 +117,7 @@ async function CollectionContent({ params }: PageProps) {
       .in("id", videoIds)
       .eq("status", "published");
 
-    if (videosError) {
-      return (
-        <main className="min-h-[60vh] bg-[#08090d] px-6 py-20 text-white">
-
-          <h1 className="text-2xl font-black text-red-400">
-            {copy.videosErrorTitle}
-          </h1>
-
-          <p className="mt-4 text-sm text-zinc-400">
-            {videosError.message}
-          </p>
-
-        </main>
-      );
-    }
+    if (videosError) return <WatchPageError section="watch" title="videosErrorTitle" detail={videosError.message} />;
 
     const orderMap = new Map(
       (relations ?? []).map((item) => [
@@ -197,107 +136,5 @@ async function CollectionContent({ params }: PageProps) {
     getFavoriteVideoIds(videos.map((video) => video.id)),
   ]);
 
-  // 4. Retrieve localized collection content.
-  const collectionTranslation =
-    dictionary.home.collectionContent[slug];
-
-  const localizedTitle =
-    collectionTranslation?.title || collection.title;
-
-  const localizedDescription =
-    collectionTranslation?.description || collection.description;
-
-  const categoryLabel =
-    copy.categoryNames[collection.category] ||
-    collection.category;
-
-  const collectionGradient =
-    gradients[collection.category] ||
-    "from-zinc-800 to-black";
-
-  const emptyEraMessage =
-    locale === "pt-BR"
-      ? "Nenhum vídeo encontrado para esta Era."
-      : "No videos found for this era.";
-
-  return (
-    <main className="min-h-screen bg-[#08090d] text-white">
-
-      <section className="mx-auto max-w-7xl px-6 py-20">
-
-        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">
-          {locale === "pt-BR" ? "VÍDEOS" : "WATCH"} /{" "}
-          {categoryLabel.toUpperCase()}
-        </p>
-
-        <h1 className="max-w-4xl text-5xl font-black md:text-7xl">
-          {localizedTitle}
-          <span className="text-purple-400">.</span>
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-base leading-8 text-zinc-400">
-          {localizedDescription}
-        </p>
-
-        <div className="mt-9 flex flex-wrap gap-4 border-y border-white/10 py-5">
-
-          <span className="text-xs font-bold tracking-widest text-zinc-400">
-            {String(videos.length).padStart(2, "0")}{" "}
-            {copy.cataloguedVideos}
-          </span>
-
-          <span className="text-xs text-zinc-600">
-            {copy.independentArchive}
-          </span>
-
-        </div>
-
-        {videos.length > 0 ? (
-          <WatchVideoGrid
-            videos={videos}
-            eras={eras}
-            savedIds={savedIds}
-            collectionGradient={collectionGradient}
-            locale={locale}
-            allLabel={dictionary.home.filters.all}
-            videoDetails={copy.videoDetails}
-            emptyEraMessage={emptyEraMessage}
-            sortLabel={copy.sortLabel}
-            newestFirst={copy.newestFirst}
-            oldestFirst={copy.oldestFirst}
-            campaignsLabel={copy.campaigns}
-            videoSingular={copy.videoSingular}
-            videoPlural={copy.videoPlural}
-          />
-        ) : (
-          <div className="mt-12 rounded-xl border border-white/10 bg-white/[0.03] px-6 py-20 text-center">
-
-            <p className="text-2xl font-black">
-              {copy.archiveGrowingTitle}
-            </p>
-
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-zinc-500">
-              {copy.noPublishedVideos} {copy.newEntriesSoon}
-            </p>
-
-          </div>
-        )}
-
-        <div className="mt-16">
-          <Link
-            href="/watch"
-            className="text-sm font-bold text-zinc-400 hover:text-white"
-          >
-            {copy.backToWatch}
-          </Link>
-        </div>
-
-      </section>
-
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
-        {copy.footerDisclaimer}
-      </footer>
-
-    </main>
-  );
+  return <WatchCollectionPage slug={slug} collection={collection} videos={videos} eras={eras} savedIds={savedIds} />;
 }

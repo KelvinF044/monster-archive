@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { scanPlaybackAvailability } from "@/lib/watch/playback-checks";
 
 export const maxDuration = 60;
 
@@ -9,6 +10,7 @@ type VideoRow = {
   youtube_metadata_refreshed_at: string | null;
   created_at: string;
   metadata_source: "manual" | "youtube_api" | "unavailable";
+  status: string;
 };
 
 type YouTubeVideo = {
@@ -74,13 +76,18 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const playbackCheck = scanPlaybackAvailability(supabase, apiKey).catch((error) => {
+    console.error("Scheduled YouTube playback check failed:", error);
+    return { complete: false };
+  });
+
   const now = new Date();
   const refreshBefore = new Date(now.getTime() - 25 * 24 * 60 * 60 * 1000);
   const expireBefore = new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000);
 
   const { data: staleRows, error: staleError } = await supabase
     .from("watch_videos")
-    .select("id, youtube_video_id, youtube_metadata_refreshed_at, created_at, metadata_source")
+    .select("id, youtube_video_id, youtube_metadata_refreshed_at, created_at, metadata_source, status")
     .not("import_source_id", "is", null)
     .or(
       `youtube_metadata_refreshed_at.is.null,youtube_metadata_refreshed_at.lt.${refreshBefore.toISOString()}`
@@ -151,9 +158,17 @@ export async function GET(request: NextRequest) {
         (current.status?.privacyStatus &&
           !["public", "unlisted"].includes(current.status.privacyStatus))
       ) {
-        const removed = await removeImportedVideo(supabase, existing.id);
+        if (existing.status === "published") {
+          const { error } = await supabase
+            .from("watch_videos")
+            .update({ metadata_source: "unavailable", youtube_metadata_refreshed_at: now.toISOString() })
+            .eq("id", existing.id)
+            .eq("youtube_video_id", existing.youtube_video_id);
 
-        if (removed) unavailableCount += 1;
+          if (!error) unavailableCount += 1;
+        } else if (await removeImportedDraft(supabase, existing)) {
+          unavailableCount += 1;
+        }
         continue;
       }
 
@@ -178,7 +193,8 @@ export async function GET(request: NextRequest) {
       const { error } = await supabase
         .from("watch_videos")
         .update(refreshedFields)
-        .eq("id", existing.id);
+        .eq("id", existing.id)
+        .eq("youtube_video_id", existing.youtube_video_id);
 
       if (!error) refreshedCount += 1;
     }
@@ -190,6 +206,7 @@ export async function GET(request: NextRequest) {
     refreshed: refreshedCount,
     unavailable: unavailableCount,
     apiErrors,
+    playbackCheck: await playbackCheck,
     checkedAt: now.toISOString(),
   });
 }
@@ -211,32 +228,22 @@ async function clearExpiredMetadata(
       continue;
     }
 
-    await removeImportedVideo(supabase, video.id);
+    if (video.status !== "published") await removeImportedDraft(supabase, video);
   }
 }
 
-async function removeImportedVideo(
+async function removeImportedDraft(
   supabase: ReturnType<typeof createServiceClient>,
-  videoId: string
+  video: VideoRow
 ) {
-  const { error: collectionError } = await supabase
-    .from("watch_video_collections")
-    .delete()
-    .eq("video_id", videoId);
-
-  if (collectionError) return false;
-
-  const { error: memberError } = await supabase
-    .from("watch_video_members")
-    .delete()
-    .eq("video_id", videoId);
-
-  if (memberError) return false;
-
-  const { error: videoError } = await supabase
+  const { data, error } = await supabase
     .from("watch_videos")
     .delete()
-    .eq("id", videoId);
+    .eq("id", video.id)
+    .eq("youtube_video_id", video.youtube_video_id)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
 
-  return !videoError;
+  return !error && Boolean(data);
 }
