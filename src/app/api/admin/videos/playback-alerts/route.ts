@@ -21,11 +21,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const fetchSite = request.headers.get("sec-fetch-site");
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
-  if (!host || (origin !== `https://${host}` && origin !== `http://${host}`)) {
-    return new Response(null, { status: 403 });
-  }
+  const sameOrigin = fetchSite
+    ? fetchSite === "same-origin"
+    : Boolean(host && (origin === `https://${host}` || origin === `http://${host}`));
+
+  if (!sameOrigin) return new Response(null, { status: 403 });
 
   const account = await getAccount();
   if (account?.role !== "admin") return new Response(null, { status: 403 });
