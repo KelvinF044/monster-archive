@@ -26,9 +26,10 @@ type Props = {
   busy: boolean;
   load: (filters: Filters, page: number) => void;
   submit: (input: Record<string, unknown>) => Promise<boolean>;
+  clear: () => void;
 };
 
-export function Queue({ queue, filters, sources, copy, busy, load, submit }: Props) {
+export function Queue({ queue, filters, sources, copy, busy, load, submit, clear }: Props) {
   const { locale } = useAdminLocale();
   const c = copy.text;
   const [selected, setSelected] = useState<string | null>(null);
@@ -43,7 +44,11 @@ export function Queue({ queue, filters, sources, copy, busy, load, submit }: Pro
   }
 
   return <section className="space-y-4">
-    <h2 className="text-xl font-bold">{c.queue} <span className="text-sm font-normal text-zinc-400">({queue.total})</span></h2>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-xl font-bold">{c.queue} <span className="text-sm font-normal text-zinc-400">({queue.total})</span></h2>
+      <button type="button" disabled={busy || !queue.total || filters.kind === "event"}
+        className={buttonClass + " border-red-400/25 text-red-200 hover:border-red-400/60"} onClick={clear}>{c.clear}</button>
+    </div>
     <form key={JSON.stringify(filters)} className={panelClass + " grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr_auto]"} onSubmit={filter}>
       <Field label={c.search}><input name="q" defaultValue={filters.q} className={inputClass} maxLength={100} /></Field>
       <Field label={c.status}><select name="status" className={inputClass} defaultValue={filters.status}>

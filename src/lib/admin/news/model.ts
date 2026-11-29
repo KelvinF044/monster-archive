@@ -44,6 +44,9 @@ const transitions: Record<NewsStatus, NewsStatus[]> = {
   approved: ["published", "draft"], rejected: ["draft"],
   published: ["archived", "draft"], archived: ["draft"],
 };
+export function deletableNewsStatus(status: NewsStatus) {
+  return status === "draft" || status === "rejected" || status === "archived";
+}
 export function allowedTransitions(status: NewsStatus) { return transitions[status] ?? []; }
 export function canTransition(from: unknown, to: unknown): boolean {
   return isNewsStatus(from) && isNewsStatus(to) && allowedTransitions(from).includes(to);

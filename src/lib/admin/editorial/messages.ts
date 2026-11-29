@@ -2,6 +2,9 @@ import type { CandidateKind, CandidateStatus } from "./model";
 
 const en = {
   heading: "Editorial Center", intro: "Manage sources and review potential news and events for the archive.",
+  clear: "Clear queue", clearTitle: "Clear news queue?",
+  clearConfirm: "This permanently removes news candidates without a linked article and archived articles linked to candidates that match the applied filters, across all pages. Their original links can be added again.",
+  removedCandidates: "Candidates removed", removedArticles: "Archived articles deleted",
   queue: "Review queue", sources: "Sources", addSource: "New source", editSource: "Edit source", name: "Source name",
   homepage: "Homepage URL", feed: "RSS or Atom feed URL", feedHint: "Optional. Use the final public HTTPS URL of the feed.",
   active: "Active", inactive: "Inactive", type: "Source type", manual: "Manual", scan: "Scan feed",
@@ -39,6 +42,9 @@ const en = {
 
 const pt: { [K in keyof typeof en]: string } = {
   heading: "Central editorial", intro: "Gerencie fontes e revise possíveis notícias e eventos para o acervo.",
+  clear: "Limpar fila", clearTitle: "Limpar a fila de notícias?",
+  clearConfirm: "Esta ação apaga definitivamente os candidatos a notícia sem matéria vinculada e as notícias arquivadas vinculadas a candidatos nos filtros aplicados, em todas as páginas. Os links originais poderão ser adicionados novamente.",
+  removedCandidates: "Candidatos removidos", removedArticles: "Notícias arquivadas apagadas",
   queue: "Fila de revisão", sources: "Fontes", addSource: "Nova fonte", editSource: "Editar fonte", name: "Nome da fonte",
   homepage: "URL da página inicial", feed: "URL do feed RSS ou Atom", feedHint: "Opcional. Use a URL HTTPS pública e direta do feed.",
   active: "Ativa", inactive: "Inativa", type: "Tipo de fonte", manual: "Manual", scan: "Buscar no feed",
