@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
-import { canTransition, canonicalSourceUrl, editableStatus, isNewsStatus, isSourceKind, isUuid, parseArticle, publicUrl, readObject, textValue, toDatabaseFields, type NewsStatus } from "@/lib/admin/news/model";
+import { canTransition, canonicalSourceUrl, deletableNewsStatus, editableStatus, isNewsStatus, isSourceKind, isUuid, parseArticle, publicUrl, readObject, textValue, toDatabaseFields, type NewsStatus } from "@/lib/admin/news/model";
 import { loadNewsCatalogs, loadNewsDetail, loadNewsList, searchNewsVideos, type AdminDatabase } from "@/lib/admin/news/queries";
 
 const response = (data:unknown,status=200) => NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
@@ -87,6 +87,12 @@ export async function POST(request:NextRequest){
       // Transition changes status only. The database is the authority on evidence,
       // translations, approval timestamps and allowed publication.
       const {data,error}=await db.from("news_articles").update({status:body.status}).eq("id",id).eq("status",status).eq("updated_at",current.data.updated_at).select("id").maybeSingle();
+      return error?dbFailure(error):data?response({id}):fail("stale",409);
+    }
+    if(body.action==="delete"){
+      if(!deletableNewsStatus(status)) return fail("locked_error",409);
+      const {data,error}=await db.from("news_articles").delete().eq("id",id).eq("status",status)
+        .eq("updated_at",current.data.updated_at).select("id").maybeSingle();
       return error?dbFailure(error):data?response({id}):fail("stale",409);
     }
     if(!editableStatus(status)) return fail("locked_error",409);

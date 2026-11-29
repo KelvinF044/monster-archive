@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import Link from "next/link";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } from "@/components/AdminConfirmation";
-import { allowedTransitions, articleFields, blankNews, editableStatus, NEWS_CATEGORIES, NEWS_STATUSES, PAGE_SIZE, reviewReady, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsCategory, type NewsDetail, type NewsFields, type NewsList, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
+import { allowedTransitions, articleFields, blankNews, deletableNewsStatus, editableStatus, NEWS_CATEGORIES, NEWS_STATUSES, PAGE_SIZE, reviewReady, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsCategory, type NewsDetail, type NewsFields, type NewsList, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
 import { newsCopy, newsError, type NewsCopy } from "@/lib/admin/news/messages";
 
 const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
@@ -78,6 +78,13 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
     setNotice(message);
     await getList(applied,Math.min(list.page,totalPages));
   }
+  async function refreshAfterDelete() {
+    setEditor(undefined);
+    setDirty(false);
+    setNotice(c.articleDeleted);
+    const lastPage = Math.max(1, Math.ceil((list.total - 1) / PAGE_SIZE));
+    await getList(applied, Math.min(list.page, lastPage));
+  }
   const editorKey=editor?editor.article.id+":"+editor.article.updated_at:"new";
 
   return <main className="min-h-screen bg-[#08090d] px-5 py-10 text-white md:px-6 md:py-12">
@@ -122,10 +129,11 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
         </div>
       </section>
 
+      {editor===undefined&&notice&&<p role="status" className="mt-4 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
       {editor!==undefined&&<div ref={editorTop} className="mt-8 scroll-mt-24">
         {notice&&<p role="status" className="mb-3 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
         <NewsEditor key={editorKey} detail={editor} catalogs={catalogs} copy={copy} locale={locale}
-          onDirty={setDirty} onBusy={setEditorBusy} close={()=>void closeEditor()} onChanged={refreshAfterMutation} confirmAction={confirmation.confirm}
+          onDirty={setDirty} onBusy={setEditorBusy} close={()=>void closeEditor()} onChanged={refreshAfterMutation} onDeleted={refreshAfterDelete} confirmAction={confirmation.confirm}
           onSourceRegistered={source=>setCatalogs(previous=>({...previous,sources:[...previous.sources.filter(v=>v.id!==source.id),source].sort((a,b)=>a.name.localeCompare(b.name))}))}/>
       </div>}
     </div>
@@ -133,8 +141,8 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
   </main>;
 }
 
-type EditorProps={detail:NewsDetail|null;catalogs:NewsCatalogs;copy:NewsCopy;locale:string;onDirty:(value:boolean)=>void;onBusy:(value:boolean)=>void;close:()=>void;onChanged:(id:string,message:string)=>Promise<void>;onSourceRegistered:(source:EditorialSource)=>void;confirmAction:ConfirmAction};
-function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,onSourceRegistered,confirmAction}:EditorProps){
+type EditorProps={detail:NewsDetail|null;catalogs:NewsCatalogs;copy:NewsCopy;locale:string;onDirty:(value:boolean)=>void;onBusy:(value:boolean)=>void;close:()=>void;onChanged:(id:string,message:string)=>Promise<void>;onSourceRegistered:(source:EditorialSource)=>void;onDeleted:()=>Promise<void>;confirmAction:ConfirmAction};
+function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,onSourceRegistered,onDeleted,confirmAction}:EditorProps){
   const c=copy.text;
   const article=detail?.article;
   const baseline=article?articleFields(article):blankNews();
@@ -178,6 +186,15 @@ function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,
     const confirmation=target==="published"?c.publishConfirm:target==="approved"?c.approveConfirm:target==="archived"?c.archiveConfirm:target==="draft"?c.returnConfirm:target==="rejected"?c.rejectConfirm:"";
     if(confirmation&&!(await confirmAction(confirmation,transitionLabels[target])))return;
     await run({...common(),action:"transition",status:target},c.workflowSaved);
+  }
+  async function deleteArticle(){
+    if(!article||busy||dirty||!deletableNewsStatus(article.status))return;
+    if(!(await confirmAction(c.deleteConfirm,c.deleteArticle)))return;
+    setPending(true);setError("");setMessage("");
+    try{
+      await api(undefined,{...common(),action:"delete"});
+      await onDeleted();
+    }catch(e){setError(errorCode(e));}finally{setPending(false);}
   }
   async function registerSource(){
     if(disabled||!article)return;
@@ -292,6 +309,8 @@ function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-sm font-black">{c.review}</h3><StatusBadge status={article.status} copy={copy}/></div>
         <p className={`mt-3 rounded-lg p-3 text-xs ${workflowPositive?"bg-green-500/10 text-green-300":article.status==="archived"?"bg-white/5 text-zinc-400":"bg-amber-500/10 text-amber-300"}`}>{workflowPositive?"✓ "+workflowMessage:workflowMessage}</p>
         <div className="mt-4 flex flex-wrap gap-2">{allowedTransitions(article.status).map(target=><button key={target} type="button" disabled={busy||dirty||(target==="approved"&&!ready)||(target==="published"&&!ready)} onClick={()=>void transition(target)} className={target==="approved"||target==="published"?primaryClass:buttonClass}>{transitionLabels[target]}</button>)}</div>
+        {deletableNewsStatus(article.status)&&<button type="button" disabled={busy||dirty} onClick={()=>void deleteArticle()}
+          className={buttonClass+" mt-4 border-red-400/25 text-red-200 hover:border-red-400/60"}>{c.deleteArticle}</button>}
         <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-zinc-500"><span>{c.approvedAt}: {dateLabel(article.approved_at,locale)}</span><span>{c.publishedAt}: {dateLabel(article.published_at,locale)}</span></div>
       </section>
     </>}

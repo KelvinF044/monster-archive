@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { AdminConfirmationDialog, useAdminConfirmation } from "@/components/AdminConfirmation";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { editorialAdminCopy, type EditorialError } from "@/lib/admin/editorial/messages";
 import { QUEUE_PAGE_SIZE, type DiscoverySource, type Queue as QueueData, type ScanResult } from "@/lib/admin/editorial/model";
@@ -14,6 +15,7 @@ import { Queue, type Filters } from "./Queue";
 type Workspace = { sources: DiscoverySource[]; queue: QueueData };
 type Props = Workspace & { failed: boolean };
 type Message = "candidateSaved" | "sourceSaved" | "reviewSaved";
+type CleanupResult = { removedCandidates: number; removedArticles: number };
 
 class EditorialApiError extends Error {
   constructor(public code: EditorialError) { super(code); }
@@ -40,6 +42,8 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
   const [error, setError] = useState<EditorialError | null>(failed ? "database_error" : null);
   const [message, setMessage] = useState<Message | null>(null);
   const [scan, setScan] = useState<ScanResult | null>(null);
+  const [cleanup, setCleanup] = useState<CleanupResult | null>(null);
+  const confirmation = useAdminConfirmation();
 
   async function fetchWorkspace(current: Filters, page: number) {
     const params = new URLSearchParams({ ...current, page: String(page) });
@@ -57,6 +61,7 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
     setError(null);
     setMessage(null);
     setScan(null);
+    setCleanup(null);
     try {
       await task();
       return true;
@@ -73,6 +78,15 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
     void run(async () => {
       setWorkspace(await fetchWorkspace(next, page));
       setFilters(next);
+    });
+  }
+
+  async function clearQueue() {
+    if (running.current || !(await confirmation.confirm(c.clearConfirm, c.clear))) return;
+    await run(async () => {
+      const result = await request<CleanupResult>(undefined, { action: "clear_news_queue", filters });
+      setCleanup(result);
+      setWorkspace(await fetchWorkspace(filters, 1));
     });
   }
 
@@ -122,8 +136,9 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-200">
         {Object.hasOwn(c, error) ? c[error] : c.database_error}
       </p>}
-      {(message || scan) && <div role="status" className="mb-4 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+      {(message || scan || cleanup) && <div role="status" className="mb-4 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm text-emerald-200">
         {message && c[message]}
+        {cleanup && <p>{c.removedCandidates} {cleanup.removedCandidates} · {c.removedArticles} {cleanup.removedArticles}</p>}
         {scan && <>
           <p>{c.matches} {scan.matches} · {c.added} {scan.added} · {c.duplicates} {scan.duplicates}</p>
           {scan.scope === "feed" && scan.matches === 0 && <p className="mt-1">{c.feedNoMatches}</p>}
@@ -137,8 +152,9 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
         : <div className="space-y-6">
           <NewsDiscovery sources={workspace.sources} busy={busy} submit={submit} />
           <DiscoveryForms sources={workspace.sources} busy={busy} copy={copy} submit={submit} />
-          <Queue queue={workspace.queue} sources={workspace.sources} filters={filters} copy={copy} busy={busy} load={load} submit={submit} />
+          <Queue queue={workspace.queue} sources={workspace.sources} filters={filters} copy={copy} busy={busy} load={load} submit={submit} clear={() => void clearQueue()} />
         </div>}
     </div>
+    <AdminConfirmationDialog pending={confirmation.pending} title={c.clearTitle} cancelLabel={c.cancel} onResolve={confirmation.resolve} />
   </main>;
 }

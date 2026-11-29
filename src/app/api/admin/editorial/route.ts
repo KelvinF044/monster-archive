@@ -5,7 +5,7 @@ import { FEED_SCAN_LIMIT, isCandidateKind, isCandidateStatus, matchesFeedTerm, p
 import { discoverNews } from "@/lib/admin/editorial/news-discovery";
 import { isNewsProvider, isPressProvider, PRESS_ARCHIVE_PAGE_LIMIT } from "@/lib/admin/editorial/publishers";
 import { readFeed } from "@/lib/admin/editorial/read-feed";
-import { isUuid, readObject, textValue } from "@/lib/admin/news/model";
+import { isUuid, readObject, searchText, textValue } from "@/lib/admin/news/model";
 
 export const maxDuration = 60;
 
@@ -71,6 +71,21 @@ export async function POST(request: NextRequest) {
         })
         .eq("id", input.id).eq("updated_at", input.expectedUpdatedAt).select(sourceFields).maybeSingle();
       return error ? dbError(error) : data ? reply({ source: data }) : fail("stale", 409);
+    }
+
+    if (input.action === "clear_news_queue") {
+      const filters = readObject(input.filters);
+      if (!filters || !["", "news"].includes(String(filters.kind))
+        || (filters.source !== "" && !isUuid(filters.source))
+        || (filters.status !== "" && !isCandidateStatus(filters.status))
+        || typeof filters.q !== "string" || filters.q.length > 100) return fail("invalid_request");
+
+      const { data, error } = await db.rpc("clear_editorial_news_queue", {
+        p_source: filters.source || null,
+        p_status: filters.status || null,
+        p_search: searchText(filters.q),
+      });
+      return error ? dbError(error) : reply(data);
     }
 
     if (input.action === "curate") {
