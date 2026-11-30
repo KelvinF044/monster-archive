@@ -291,21 +291,20 @@ com o link aberto no mesmo navegador que fez a solicitação.
   e confirmar a permissão de uso. O arquivo é armazenado em
   `archive-images/avatars/`. Cada integrante pode ter uma foto por Era.
   **Usar como foto principal** é uma ação separada do cadastro no catálogo.
-- **Buscar fotos por Era** lista as imagens já disponíveis no catálogo.
-  O primeiro lote reaproveita os retratos de RUKA (**DESERVE**) e RAMI
-  (**DRIP**) que já estão no arquivo. O vínculo guarda o arquivo original,
-  inclusive se a foto principal da integrante for trocada mais tarde.
-- Com a fonte externa habilitada, **Atualizar fotos por Era** usa as sete
-  páginas do Kpop Wiki e importa em lotes a primeira foto promocional de
-  cada combinação de integrante e Era cadastrada. `BABYMONS7ER` corresponde
-  a **SHEESH** e as primeiras fotos de perfil `BABYMONSTER` a **PRE-DEBUT**.
-  Fan Concert, Anniversary e World Tour são ignorados.
-- A atualização verifica os pares já cadastrados antes de baixar e
-  reconhece arquivos idênticos pela impressão digital SHA-256. As novas
-  fotos ficam disponíveis como avatares. Os totais mostram fotos novas,
-  duplicadas e falhas. Uma nova execução pode recuperar fotos que falharam.
-- `FANDOM_AVATAR_IMPORT_ENABLED=1` habilita a busca e o download em ambientes
-  com a fonte liberada para coleta e reaproveitamento. Validar a leitura e
-  a importação com as galerias reais antes da publicação.
+- **Atualizar fotos por Era** consulta o arquivo público de imagens do
+  BABYMONSTER no YG LIFE. O botão usa **Visual Photo | Integrante**, associa
+  o título à Era cadastrada e busca o retrato no corpo da publicação.
+  `BABYMONS7ER` corresponde a **SHEESH**. Os retratos de estreia de
+  novembro de 2023 correspondem a **BATTER UP**. Títulos de faixas
+  identificadas no catálogo têm prioridade sobre o álbum que as contém.
+- A conferência das 12 páginas do arquivo identificou 49 combinações em
+  oito Eras com essa regra. O YG LIFE usa outros formatos em algumas
+  campanhas. **Stuck In The Middle** tem *Character Posters* e **DRIP**
+  tem um pôster coletivo. As duas referências do acervo continuam
+  identificadas como Ruka (**DESERVE**) e Rami (**DRIP**).
+- A atualização verifica os pares já cadastrados antes de acessar o
+  retrato e reconhece arquivos idênticos por hash. As fotos novas ficam
+  disponíveis como avatares. Os totais mostram fotos novas, duplicadas
+  e falhas. Uma nova execução pode recuperar retratos que falharam.
 - Em homologação no PR #19. Aplicar as migrações de avatares no
   projeto oficial quando o responsável aprovar a publicação.

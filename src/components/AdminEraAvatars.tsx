@@ -31,23 +31,23 @@ function AvatarStatus({ state }: { state: AvatarActionState }) {
   );
 }
 
-export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
+export function EraGalleryScan({ scan, action, pending, matches }: {
   scan: AvatarScanState;
   action: () => void;
   pending: boolean;
-  enabled: boolean;
   matches: (EraAvatarOption & { memberName: string; eraName: string })[];
 }) {
   const t = useAdminText();
-  const label = enabled ? "Update era photos" : "Find era photos";
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <form action={action}>
         <button className={buttonStyle} disabled={pending}>
-          {t(pending ? (enabled ? "Updating era photos…" : "Searching for era photos…") : label)}
+          {t(pending ? "Updating era photos…" : "Update era photos")}
         </button>
       </form>
-      {!enabled && <p className="text-xs text-zinc-400">{t("Search the archive photo catalog. Automatic Fandom import is awaiting permission.")}</p>}
+      <a href="https://yg-life.com/archive?format=image&amp;tag=babymonster&amp;lang=en" target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-purple-300 underline">
+        {t("Official YG LIFE image archive")}
+      </a>
       <AvatarStatus state={scan} />
       {typeof scan.catalogCount === "number" && <p role="status" className="text-xs text-zinc-300">
         {t("Photos available in the avatar catalog")}{`: ${matches.length}`}
@@ -67,18 +67,17 @@ export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
         <li>{t("Duplicates skipped")}{`: ${scan.counts.duplicates}`}</li>
         <li>{t("Photos that could not be imported")}{`: ${scan.counts.failed}`}</li>
       </ul>}
-      {Boolean(scan.failedMembers?.length) && <p role="alert" className="text-xs text-amber-200">
-        {t("Could not read these galleries")}{`: ${scan.failedMembers?.join(", ")}`}
+      {Boolean(scan.failedPages?.length) && <p role="alert" className="text-xs text-amber-200">
+        {t("Could not read these YG LIFE archive pages")}{`: ${scan.failedPages?.join(", ")}`}
       </p>}
     </section>
   );
 }
 
-export default function AdminEraAvatars({ member, eras, photos, galleryUrl }: {
+export default function AdminEraAvatars({ member, eras, photos }: {
   member: string;
   eras: AvatarEra[];
   photos: EraAvatarOption[];
-  galleryUrl?: string;
 }) {
   const t = useAdminText();
   const [portraitEra, setPortraitEra] = useState("");
@@ -93,9 +92,6 @@ export default function AdminEraAvatars({ member, eras, photos, galleryUrl }: {
     <details className="space-y-3 border-b border-white/10 pb-4">
       <summary className="cursor-pointer text-sm font-bold text-purple-300">{t("Era photos")}</summary>
       <span id={`member-era-photos-${member}`} className="block scroll-mt-24" />
-      {galleryUrl && <a href={galleryUrl} target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-purple-300 underline">
-        {t("View promotional gallery")}
-      </a>}
       {photos.length > 0 && <form action={useAction} className="space-y-2">
         <input type="hidden" name="member" value={member} />
         <label className="block space-y-1 text-xs text-zinc-300">

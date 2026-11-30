@@ -1,69 +1,67 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allowedFandomPhoto, fandomGalleries, parsePromotionalGallery } from "../src/lib/admin/avatars/gallery.ts";
+import {
+  isYgLifeAvatarPost, readYgLifePortraitImage, readYgLifeVisualPosts, selectYgLifeAvatars, ygLifeAvatarPage,
+} from "../src/lib/admin/avatars/gallery.ts";
 import { countAvatarImports } from "../src/lib/admin/avatars/sync.ts";
 
-const eras = [
-  ["pre-debut", "PRE-DEBUT"],
-  ["sheesh", "SHEESH"],
-  ["batter-up", "BATTER UP"],
-  ["drip", "DRIP"],
-  ["choom", "CHOOM"],
-  ["really-like-you", "REALLY LIKE YOU"],
-  ["really-like-you-2026", "REALLY LIKE YOU (2026)"],
-].map(([slug, name]) => ({ id: slug, slug, name }));
+const archive = ygLifeAvatarPage(1);
+const eras = ["pre-debut", "batter-up", "sheesh", "drip", "choom", "moon"]
+  .map((slug) => ({ id: slug, slug, name: slug.replaceAll("-", " ").toUpperCase() }));
+const members = ["asa", "chiquita", "rami"]
+  .map((slug) => ({ id: slug, slug, name: slug.toUpperCase() }));
 
-function entry(caption, filename, imageHost = "static.wikia.nocookie.net") {
-  return `<div class="wikia-gallery-item"><div class="thumb">
-    <a class="image lightbox" href="/wiki/File:${filename}.png"><img alt='${caption}'
-      src="data:image/gif;base64,placeholder"
-      data-src="https://${imageHost}/kpop/images/a/a0/${filename}.png/revision/latest/scale-to-width-down/150?cb=1">
-    </a></div></div>`;
+function card(id, title, date = "2024.03.13") {
+  return `<div class="blog-post">
+    <div class="post-thumb"><img src="/wp-content/uploads/2024/03/archive-landscape.jpg"></div>
+    <h3 class="post-title"><a href="/archives/${id}?lang=en">${title}</a></h3>
+    <div class="post-meta">${date} 00:00 am</div>
+  </div>`;
 }
 
-test("only promotional entries count and the first photo wins in gallery order", () => {
-  const html = `<h2><span id="Promotional">Promotional</span></h2>
-    <div class="wikia-gallery">
-      ${entry("Profile photo (BABYMONSTER) (1)", "pre-debut-1")}
-      ${entry("Profile photo (BABYMONSTER) (2)", "pre-debut-2")}
-      ${entry('"Batter Up" (1)', "visual-photo-2")}
-      ${entry('"Batter Up" (2)', "visual-photo-1")}
-      ${entry("BABYMONS7ER (1)", "babymons7er")}
-      ${entry("BABYMONSTER Fan Concert", "fan-concert")}
-      ${entry("BABYMONSTER 2nd Anniversary", "anniversary")}
-      ${entry("BABYMONSTER World Tour [Choom]", "tour")}
-      ${entry('"Really Like You (2026)" (1)', "really-like-you-2026")}
-    </div>
-    <h2>Pictorial</h2><div>${entry('"Choom" (1)', "unrelated-photo")}</div>`;
-  const photos = parsePromotionalGallery(html, fandomGalleries.chiquita, eras);
-  assert.deepEqual(photos.map(photo => photo.eraId), ["pre-debut", "batter-up", "sheesh", "really-like-you-2026"]);
-  assert.ok(photos[1].sourceUrl.endsWith("/wiki/File:visual-photo-2.png"));
-  assert.ok(photos[1].imageUrl.includes("/scale-to-width-down/800?cb=1"));
+test("YG LIFE image archive matches only named individual Visual Photos to known eras", () => {
+  const html = '<div class="archive-count">(267)</div>' + [
+    card(1, "[BABYMONS7ER] VISUAL&nbsp;PHOTO | ASA"),
+    card(2, "[BABYMONS7ER] VISUAL PHOTO | ASA"),
+    card(3, "BABYMONSTER – VISUAL PHOTO | CHIQUITA", "2023.11.13"),
+    card(4, "BABYMONSTER – VISUAL PHOTO | RAMI", "2024.01.04"),
+    card(5, "[춤 (CHOOM)] ‘MOON’ VISUAL PHOTO | CHIQUITA"),
+    card(6, "[춤 (CHOOM)] VISUAL PHOTO | ASA"),
+    card(7, "[춤 (CHOOM)] ‘UNREGISTERED SONG’ VISUAL PHOTO | RAMI"),
+    card(8, "[DRIP] VISUAL POSTER"),
+    card(9, "2026 WORLD TOUR [CHOOM] VISUAL PHOTO | RAMI"),
+    card(10, "[DRIP] VISUAL PHOTO"),
+    card(11, "[DRIP] VISUAL PHOTO | SOMEONE"),
+  ].join("");
+  const listing = readYgLifeVisualPosts(html, archive);
+  assert.equal(listing.total, 267);
+  assert.equal(listing.pageSize, 11);
+  const chosen = selectYgLifeAvatars(listing.posts, members, eras);
+  assert.deepEqual(chosen.map(photo => [photo.memberId, photo.eraId, new URL(photo.sourceUrl).pathname]), [
+    ["asa", "sheesh", "/archives/1"],
+    ["chiquita", "batter-up", "/archives/3"],
+    ["chiquita", "moon", "/archives/5"],
+    ["asa", "choom", "/archives/6"],
+  ]);
+  assert.equal(ygLifeAvatarPage(12), "https://yg-life.com/archive/page/12?format=image&tag=babymonster&lang=en");
 });
 
-test("members get choices only for their own photos and an unavailable first photo is skipped", () => {
-  const html = `<div class="mw-heading"><h2 id="Promotional">Promotional</h2></div>
-    <div>
-      ${entry('Drip (1)', "first", "example.com")}
-      ${entry('Drip (2)', "second")}
-      ${entry("BABYMONS7ER", "sheesh")}
-    </div><div class="mw-heading"><h2>SNS</h2></div><div>${entry("Choom", "choom")}</div>`;
-  const photos = parsePromotionalGallery(html, fandomGalleries.rami, eras);
-  assert.deepEqual(photos.map(photo => photo.eraId), ["sheesh"]);
-  assert.equal(Object.keys(fandomGalleries).length, 7);
+test("YG LIFE takes the portrait from the publication and rejects unrelated image sources", () => {
+  const url = "https://yg-life.com/archives/187281?lang=en";
+  const html = `<meta property="og:image" content="/wp-content/uploads/2024/03/landscape.jpg">
+    <div class="single-title"><h1>[BABYMONS7ER] VISUAL&nbsp;PHOTO | ASA</h1><div>Tweet 2024-03-13</div></div>
+    <div class="single-content">
+      <img src="https://other.test/wp-content/uploads/2024/03/portrait.jpg">
+      <img src="/wp-content/uploads/2024/03/portrait.jpg" srcset="/wp-content/uploads/2024/03/portrait-768.jpg 768w, /wp-content/uploads/2024/03/portrait-full.jpg 2500w">
+    </div>`;
+  assert.equal(readYgLifePortraitImage(html, url), "https://yg-life.com/wp-content/uploads/2024/03/portrait-768.jpg");
+  assert.equal(readYgLifePortraitImage(html.replace("VISUAL&nbsp;PHOTO | ASA", "VISUAL PHOTO"), url), null);
+  assert.equal(readYgLifePortraitImage(html, "https://other.test/archives/187281"), null);
+  assert.equal(isYgLifeAvatarPost("/archives/187281"), false);
+  assert.equal(isYgLifeAvatarPost("https://yg-life.com/archives/category/ygissue"), false);
 });
 
-test("the importer accepts only source pages and images from the configured wiki", () => {
-  const photo = "https://static.wikia.nocookie.net/kpop/images/a/a8/portrait.png";
-  const source = "https://kpop.fandom.com/wiki/File:Portrait.png";
-  assert.equal(allowedFandomPhoto(photo, source), true);
-  assert.equal(allowedFandomPhoto(photo, "/wiki/File:Portrait.png"), false);
-  assert.equal(allowedFandomPhoto(photo, "https://kpop.fandom.com/wiki/Media"), false);
-  assert.equal(allowedFandomPhoto("https://static.wikia.nocookie.net/other/images/portrait.png", source), false);
-  assert.equal(allowedFandomPhoto("https://static.wikia.nocookie.net.example.com/kpop/images/portrait.png", source), false);
-});
-
-test("an unavailable image or gallery item does not cancel the rest of an import", async () => {
+test("an unavailable image does not cancel the rest of the import", async () => {
   const results = await Promise.allSettled([
     Promise.resolve("saved"),
     Promise.resolve("existing"),

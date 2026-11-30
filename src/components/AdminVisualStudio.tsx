@@ -29,8 +29,7 @@ type AssetTarget = {
 
 type Props = {
   targets: AssetTarget[];
-  eraCatalog: { eras: AvatarEra[]; photos: EraAvatarOption[]; sources: Record<string, string> } | null;
-  galleryScanEnabled: boolean;
+  eraCatalog: { eras: AvatarEra[]; photos: EraAvatarOption[] } | null;
 };
 
 type AssetFields = {
@@ -270,7 +269,7 @@ function AssetCard({
   );
 }
 
-export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnabled }: Props) {
+export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
   const router = useRouter();
   const t = useAdminText();
 
@@ -506,7 +505,7 @@ export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnab
       </div>
 
       {activeCategory === "member" && (eraCatalog
-        ? <EraGalleryScan scan={scan} action={scanAction} pending={scanning} enabled={galleryScanEnabled} matches={catalogMatches} />
+        ? <EraGalleryScan scan={scan} action={scanAction} pending={scanning} matches={catalogMatches} />
         : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
 
       {/* GLOBAL ERROR */}
@@ -533,7 +532,6 @@ export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnab
                 member={target.id}
                 eras={eraCatalog.eras}
                 photos={eraCatalog.photos.filter((photo) => photo.memberId === target.id)}
-                galleryUrl={eraCatalog.sources[target.slug]}
               />
             )}
           />

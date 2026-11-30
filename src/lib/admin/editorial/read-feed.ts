@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { request } from "node:https";
+import { createGunzip } from "node:zlib";
 import ipaddr from "ipaddr.js";
 import { feedUrl } from "./model";
 import { parseFeed } from "./parse-feed";
@@ -16,7 +17,12 @@ function isPublicAddress(address: string) {
   return ip.range() === "unicast" && (ip.toByteArray()[0] & 0xe0) === 0x20;
 }
 
-export async function readPublicBytes(value: string, accept: string, maxBytes = MAX_BYTES) {
+export async function readPublicBytes(
+  value: string,
+  accept: string,
+  maxBytes = MAX_BYTES,
+  { acceptGzip = false }: { acceptGzip?: boolean } = {},
+) {
   const safe = feedUrl(value);
   if (!safe) throw new Error("Invalid public HTTPS URL");
   const url = new URL(safe);
@@ -34,29 +40,39 @@ export async function readPublicBytes(value: string, accept: string, maxBytes = 
       headers: {
         "User-Agent": "MonsterArchive/1.0 editorial reader",
         "Accept": accept,
-        "Accept-Encoding": "identity",
+        "Accept-Encoding": acceptGzip ? "gzip" : "identity",
       },
       // Pin the connection to the checked address, while retaining the
       // configured hostname for Host, SNI and TLS certificate validation.
       lookup: (_hostname, _options, callback) => callback(null, chosen.address, chosen.family),
     }, response => {
       const encoding = response.headers["content-encoding"];
-      if (response.statusCode !== 200 || (encoding && encoding !== "identity") || Number(response.headers["content-length"]) > maxBytes) {
+      const gzip = acceptGzip && encoding === "gzip";
+      if (response.statusCode !== 200 || (encoding && encoding !== "identity" && !gzip) || Number(response.headers["content-length"]) > maxBytes) {
         reject(new Error("Unexpected source response"));
         response.destroy();
         return;
       }
+      const body = gzip ? response.pipe(createGunzip()) : response;
       let size = 0;
       const chunks: Buffer[] = [];
-      response.on("data", (chunk: Buffer) => {
+      body.on("data", (chunk: Buffer) => {
         size += chunk.length;
         if (size > maxBytes) {
           reject(new Error("Response exceeds size limit"));
+          body.destroy();
           response.destroy();
         } else chunks.push(chunk);
       });
-      response.on("error", reject);
-      response.on("end", () => resolveBytes(Buffer.concat(chunks)));
+      response.on("error", (error) => {
+        if (body !== response) body.destroy();
+        reject(error);
+      });
+      if (body !== response) body.on("error", (error) => {
+        response.destroy();
+        reject(error);
+      });
+      body.on("end", () => resolveBytes(Buffer.concat(chunks)));
     });
     outgoing.on("error", reject);
     outgoing.end();

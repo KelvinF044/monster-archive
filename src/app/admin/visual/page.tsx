@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import AdminVisualStudio from "@/components/AdminVisualStudio";
 import AdminText from "@/components/AdminText";
 import { avatarImageFields, avatarImageUrl } from "@/lib/profiles/avatar-images";
-import { fandomGalleries } from "@/lib/admin/avatars/gallery";
 
 export default function AdminVisualPage() {
   return (
@@ -128,7 +127,6 @@ async function AdminVisualContent() {
   const hero = heroResult.data;
   const eraCatalog = erasResult.error || eraPhotosResult.error ? null : {
     eras: erasResult.data,
-    sources: fandomGalleries,
     photos: eraPhotosResult.data.flatMap((row) => {
       const imageUrl = avatarImageUrl(supabase, row);
       return imageUrl ? [{ memberId: row.member_id, eraId: row.era_id, imageUrl }] : [];
@@ -287,7 +285,7 @@ async function AdminVisualContent() {
             </p>
           </div>
 
-          <AdminVisualStudio targets={targets} eraCatalog={eraCatalog} galleryScanEnabled={process.env.FANDOM_AVATAR_IMPORT_ENABLED === "1"} />
+          <AdminVisualStudio targets={targets} eraCatalog={eraCatalog} />
 
         </section>
 
