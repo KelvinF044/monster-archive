@@ -3,7 +3,7 @@ import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
 import { canTransition, canonicalSourceUrl, editableStatus, isNewsStatus, isSourceKind, isUuid, publicUrl, readObject, textValue, type NewsStatus } from "@/lib/admin/news/model";
 import { loadNewsCatalogs, searchNewsVideos, type AdminDatabase } from "@/lib/admin/news/queries";
 import { isOfficialSourceKind, parseEvent } from "@/lib/admin/schedule/model";
-import { loadEventDetail, loadEventList } from "@/lib/admin/schedule/queries";
+import { loadEventDetail, loadEventList, searchEventArticles } from "@/lib/admin/schedule/queries";
 import { discoverEvents } from "@/lib/admin/schedule/discover-events";
 import { scheduleBatch } from "@/lib/admin/schedule/batch";
 import { isEventProvider } from "@/lib/admin/schedule/discovery";
@@ -35,6 +35,7 @@ export async function GET(request:NextRequest){
     }
     if(p.get("view")==="catalogs") return response(await loadNewsCatalogs(admin.supabase));
     if(p.get("view")==="videos") return response({videos:await searchNewsVideos(admin.supabase,p.get("q")??"")});
+    if(p.get("view")==="articles") return response({articles:await searchEventArticles(admin.supabase,p.get("q")??"")});
     const id=p.get("id");
     if(id){
       if(!isUuid(id)) return fail("invalid_request");
@@ -107,6 +108,14 @@ export async function POST(request:NextRequest){
       // translations, approval timestamps and allowed publication.
       const {data,error}=await db.from("agenda_events").update({status:body.status}).eq("id",id).eq("status",status).eq("updated_at",current.data.updated_at).select("id").maybeSingle();
       return error?dbFailure(error):data?response({id}):fail("stale",409);
+    }
+    if(body.action==="article_relation"){
+      if(!isUuid(body.target_id)||!["add","remove"].includes(String(body.operation))) return fail("invalid_request");
+      const link = { event_id:id, article_id:body.target_id };
+      const result = body.operation==="add"
+        ? await db.from("agenda_event_articles").upsert(link,{ignoreDuplicates:true,onConflict:"event_id,article_id"})
+        : await db.from("agenda_event_articles").delete().match(link);
+      return result.error?dbFailure(result.error):response({id});
     }
     if(!editableStatus(status)) return fail("locked_error",409);
 

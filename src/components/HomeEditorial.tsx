@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import Cover from "@/components/editorial/Cover";
 import EventTime from "@/components/editorial/EventTime";
+import { EventCategory, EventCountdown, EventLocation, eventVisual } from "@/components/editorial/EventVisual";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { HomeEventItem, HomeNewsItem } from "@/lib/editorial/data";
 import { displayDate, localText } from "@/lib/editorial/model";
@@ -14,12 +15,16 @@ const homeCopy = {
     upcomingEvents: "Upcoming events",
     fullSchedule: "View schedule",
     emptyEvents: "No upcoming events confirmed.",
+    nextEvent: "Next up",
+    archive: "On this day in the archive",
   },
   "pt-BR": {
     allNews: "Ver todas as notícias",
     upcomingEvents: "Próximos eventos",
     fullSchedule: "Ver agenda",
     emptyEvents: "Nenhum próximo evento confirmado.",
+    nextEvent: "A seguir",
+    archive: "Neste dia no arquivo",
   },
 };
 
@@ -30,13 +35,18 @@ const message = "rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm t
 export default function HomeEditorial({
   news,
   events,
+  archive,
+  now,
 }: {
   news: HomeNewsItem[] | null;
   events: HomeEventItem[] | null;
+  archive: HomeEventItem[];
+  now: string;
 }) {
   const { locale } = useLanguage();
   const copy = homeCopy[locale];
   const editorial = editorialCopy(locale);
+  const current = new Date(now);
 
   return (
     <div className="border-t border-white/10">
@@ -76,24 +86,42 @@ export default function HomeEditorial({
           </div>
 
           {events?.length ? (
-            <ul className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
-              {events.map((event) => (
-                <li key={event.id}>
-                  <Link className={cardLink + " group h-full space-y-2 p-4"} href={`/schedule/${event.slug}`}>
-                    <p className="text-xs font-bold text-purple-300">
-                      {label(event.category, locale)}
-                      {event.event_status === "rescheduled" && ` · ${label(event.event_status, locale)}`}
-                    </p>
-                    <h3 className="break-words font-black leading-snug group-hover:text-purple-300">
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+              {events.map((event, index) => {
+                const visual = eventVisual(event.category);
+                return <li key={event.id} className={index === 0 ? "sm:col-span-2 xl:col-span-1" : ""}>
+                  <Link href={`/schedule/${event.slug}`} className={`group block h-full space-y-2 rounded-2xl border p-4 transition hover:border-white/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 ${visual.surface} ${index === 0 ? "ring-1 ring-inset ring-white/10" : ""}`}>
+                    {index === 0 && <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-300">{copy.nextEvent}</p>}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <EventCategory category={event.category} locale={locale}/>
+                      <EventCountdown event={event} locale={locale} now={current}/>
+                    </div>
+                    <h3 className={`wrap-break-word font-black leading-snug group-hover:underline ${index === 0 ? "text-xl" : ""}`}>
                       {localText(event.title_pt, event.title_en, locale)}
                     </h3>
-                    <EventTime event={event} locale={locale} />
+                    {event.event_status === "rescheduled" && <p className="text-xs text-zinc-300">{label(event.event_status, locale)}</p>}
+                    <EventTime event={event} locale={locale}/>
+                    <EventLocation event={event}/>
                   </Link>
-                </li>
-              ))}
+                </li>;
+              })}
             </ul>
           ) : <p className={message}>{events ? copy.emptyEvents : editorial.unavailable}</p>}
         </section>
+        {archive.length > 0 && <section aria-labelledby="home-archive-anniversary" className="border-t border-white/10 pt-6 xl:col-span-2">
+          <h2 id="home-archive-anniversary" className="mb-4 text-xl font-black">{copy.archive}</h2>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {archive.map(event => <li key={event.id}>
+              <Link className={cardLink + " h-full space-y-1 p-4"} href={`/schedule/${event.slug}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <EventCategory category={event.category} locale={locale}/>
+                  <time className="text-zinc-400" dateTime={event.starts_on ?? undefined}>{displayDate(event.starts_on, locale)}</time>
+                </div>
+                <p className="font-bold">{localText(event.title_pt, event.title_en, locale)}</p>
+              </Link>
+            </li>)}
+          </ul>
+        </section>}
       </div>
     </div>
   );

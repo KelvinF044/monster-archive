@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } from "@/components/AdminConfirmation";
 import { allowedTransitions, canonicalSourceUrl, editableStatus, NEWS_STATUSES, PAGE_SIZE, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
-import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type EventFields, type EventList, type EventListItem, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
+import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type RelatedArticle, type EventFields, type EventList, type EventListItem, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
 import { scheduleCopy, scheduleError, type ScheduleCopy } from "@/lib/admin/schedule/messages";
 import { SBS_HOMEPAGE, SBS_SOURCE } from "@/lib/admin/schedule/source-config";
 import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
@@ -551,6 +551,19 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
           {searched&&<div className="mt-3 max-h-52 space-y-1 overflow-y-auto">{videoResults.filter(v=>!detail.videos.some(x=>x.id===v.id)).length===0?<p className="text-xs text-zinc-500">{c.noVideoResults}</p>:videoResults.filter(v=>!detail.videos.some(x=>x.id===v.id)).map(v=><div key={v.id} className="flex items-center justify-between gap-2 rounded border border-white/5 p-2"><span className="min-w-0 text-xs text-zinc-300">{v.title}</span><button type="button" disabled={busy} className={buttonClass} onClick={()=>void relation("video",v.id,"add")}>{c.add}</button></div>)}</div>}</>}
         </section>
       </div>
+      <EventArticles
+        articles={detail.articles}
+        copy={copy}
+        locale={locale}
+        busy={busy}
+        onSearch={async q=>{
+          setPending(true);setError("");
+          try { return (await api<{articles:RelatedArticle[]}>({view:"articles",q})).articles; }
+          catch(e) { setError(errorCode(e)); return null; }
+          finally { setPending(false); }
+        }}
+        onChange={(article,operation)=>run({...common(),action:"article_relation",target_id:article,operation},c.relationSaved)}
+      />
       <section className={panelClass+" mt-5"}>
         <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-sm font-black">{c.review}</h3><StatusBadge status={event.status} copy={copy}/></div>
         <p className={`mt-3 rounded-lg p-3 text-xs ${workflowPositive?"bg-green-500/10 text-green-300":event.status==="archived"?"bg-white/5 text-zinc-400":"bg-amber-500/10 text-amber-300"}`}>{workflowPositive?"✓ "+workflowMessage:workflowMessage}</p>
@@ -562,6 +575,42 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
   </section>;
 }
 
+
+function EventArticles({articles,copy,locale,busy,onSearch,onChange}:{
+  articles:RelatedArticle[];
+  copy:ScheduleCopy;
+  locale:string;
+  busy:boolean;
+  onSearch:(query:string)=>Promise<RelatedArticle[]|null>;
+  onChange:(id:string,operation:"add"|"remove")=>Promise<boolean>;
+}){
+  const [query,setQuery]=useState("");
+  const [results,setResults]=useState<RelatedArticle[]|null>(null);
+  const pt=locale==="pt-BR";
+  const c=copy.text;
+  const title=pt?"Notícias relacionadas":"Related news";
+  const placeholder=pt?"Pesquisar título da notícia":"Search news titles";
+  const available=results?.filter(article=>!articles.some(link=>link.id===article.id));
+  const articleName=(article:RelatedArticle)=>(pt?article.title_pt||article.title_en:article.title_en||article.title_pt)||article.id;
+  return <section className={panelClass+" mt-5"}>
+    <h3 className="text-sm font-black">{title}</h3>
+    <p className="mt-2 text-xs text-zinc-400">{pt?"O vínculo aparece no evento e na notícia assim que os dois estiverem publicados.":"The link appears on the event and the article once both are published."}</p>
+    <div className="mt-3 space-y-2">{articles.map(article=><div key={article.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 p-2">
+      <span className="min-w-0 text-xs text-zinc-200">{articleName(article)} · {copy.statuses[article.status]}</span>
+      <button type="button" disabled={busy} onClick={()=>void onChange(article.id,"remove")} className={buttonClass}>{c.remove}</button>
+    </div>)}</div>
+    <form className="mt-3 flex gap-2" onSubmit={async e=>{e.preventDefault();if(!busy&&query.trim())setResults(await onSearch(query));}}>
+      <input aria-label={placeholder} disabled={busy} maxLength={100} value={query} onChange={e=>setQuery(e.target.value)} className={fieldClass} placeholder={placeholder}/>
+      <button type="submit" disabled={busy||!query.trim()} className={buttonClass}>{c.searchAction}</button>
+    </form>
+    {available&&<div aria-live="polite" className="mt-3 max-h-52 space-y-1 overflow-y-auto">
+      {available.length===0?<p className="text-xs text-zinc-400">{pt?"Nenhuma notícia para vincular.":"No news articles to link."}</p>:available.map(article=><div key={article.id} className="flex items-center justify-between gap-2 rounded border border-white/10 p-2">
+        <span className="min-w-0 text-xs text-zinc-200">{articleName(article)} · {copy.statuses[article.status]}</span>
+        <button type="button" disabled={busy} onClick={()=>void onChange(article.id,"add")} className={buttonClass}>{c.add}</button>
+      </div>)}
+    </div>}
+  </section>;
+}
 
 function EventHistory({history,copy,locale}:{history:EventAudit[];copy:ScheduleCopy;locale:string}){
   const c=copy.text;

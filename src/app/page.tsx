@@ -8,7 +8,7 @@ import HomeCatalog, {
 } from "@/components/HomeCatalog";
 import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
-import { homeNews, homeEvents } from "@/lib/editorial/data";
+import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -113,12 +113,14 @@ async function HomeContent() {
 
 async function HomeEditorialContent() {
   const now = new Date();
-  const [news, events] = await Promise.allSettled([homeNews(), homeEvents(now)]);
+  const [news, events, archive] = await Promise.allSettled([homeNews(), homeEvents(now), onThisDay(now)]);
 
   return (
     <HomeEditorial
       news={news.status === "fulfilled" ? news.value : null}
       events={events.status === "fulfilled" ? events.value : null}
+      archive={archive.status === "fulfilled" ? archive.value : []}
+      now={now.toISOString()}
     />
   );
 }

@@ -26,7 +26,7 @@ export default function ScheduleEventView({ event, info }: { event?: Event; info
           </section>
           <p className="whitespace-pre-wrap break-words text-lg leading-8 text-zinc-300">{localText(event.summary_pt,event.summary_en,locale)}</p>
         </div>
-        {info?<RelationPanel relations={info[1]} locale={locale}/>:<Message text={c.unavailable}/>}
+        {info?<RelationPanel relations={info[1]} locale={locale} section="schedule"/>:<Message text={c.unavailable}/>}
       </div>
     </article>
   </PageFrame>;

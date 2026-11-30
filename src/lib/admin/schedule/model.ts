@@ -1,4 +1,4 @@
-import { isUuid, publicUrl, readObject, slugify, textValue, type NewsStatus, type RelatedVideo, type SourceKind } from "../news/model.ts";
+import { isUuid, publicUrl, readObject, slugify, textValue, type NewsArticle, type NewsStatus, type RelatedVideo, type SourceKind } from "../news/model.ts";
 
 export const EVENT_CATEGORIES = ["release","concert","festival","music_show","interview","broadcast","awards","promotion","other"] as const;
 export const EVENT_STATUSES = ["confirmed","postponed","rescheduled","cancelled","completed"] as const;
@@ -30,7 +30,8 @@ export type EventRow = Omit<EventFields,"start_time"|"end_time"|"start_occurrenc
 export type EventListItem = Pick<EventRow,"id"|"slug"|"title_pt"|"title_en"|"category"|"status"|"event_status"|"starts_on"|"starts_at"|"time_kind"|"timezone"|"is_featured"|"updated_at">;
 export type EventSourceLink={id:string;source_id:string;source_name:string;source_url:string;canonical_url:string;official_evidence:boolean};
 export type EventAudit={id:string;action:string;previous_status:NewsStatus|null;new_status:NewsStatus|null;previous_event_status:EventStatus|null;new_event_status:EventStatus|null;previous_event_starts_on:string|null;new_event_starts_on:string|null;previous_event_starts_at:string|null;new_event_starts_at:string|null;previous_event_timezone:string|null;new_event_timezone:string|null;created_at:string};
-export type EventDetail={event:EventRow;sources:EventSourceLink[];memberIds:string[];videos:RelatedVideo[];history:EventAudit[]};
+export type RelatedArticle = Pick<NewsArticle,"id"|"title_pt"|"title_en"|"status">;
+export type EventDetail={event:EventRow;sources:EventSourceLink[];memberIds:string[];videos:RelatedVideo[];articles:RelatedArticle[];history:EventAudit[]};
 export type EventList={events:EventListItem[];total:number;page:number};
 export type EventDatabaseFields = Omit<EventFields,"start_time"|"end_time"|"start_occurrence"|"end_occurrence"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"location"|"venue_name"|"official_event_url"|"starts_on"|"ends_on"|"timezone"|"era_id"> & {
   title_pt:string|null;title_en:string|null;summary_pt:string|null;summary_en:string|null;
