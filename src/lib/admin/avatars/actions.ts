@@ -8,160 +8,72 @@ import { createClient } from "@/lib/supabase/server";
 import { coverStorageResult } from "@/lib/admin/editorial/cover-storage-result";
 import { feedUrl } from "@/lib/admin/editorial/model";
 import { readPublicBytes } from "@/lib/admin/editorial/read-feed";
-import { validateRaster } from "@/lib/admin/editorial/yg-report";
-import { isYgLifeAvatarPost, readYgLifePortraitImage, readYgLifeVisualPosts, selectYgLifeAvatars, ygLifeAvatarPage, type AvatarEra, type GalleryPhoto } from "./gallery";
-import { avatarImportBatchSize, countAvatarImports, type AvatarImportCounts, type AvatarImportOutcome } from "./sync";
+import { avatarFileExtension, avatarMime, avatarObjectPath, avatarUploadLimit } from "./files";
 
-const imageLimit = 3 * 1024 * 1024;
-const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 type Database = Awaited<ReturnType<typeof createClient>>;
-type Status = AvatarImportOutcome | "sourceDisabled";
+const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const outcomes = ["saved", "invalid", "unavailable", "imageUnavailable", "stale", "duplicate"] as const;
+type Status = (typeof outcomes)[number] | "uploadFailed" | "sourceDisabled";
 export type AvatarActionState = { status?: Status };
-export type AvatarScanState = AvatarActionState & {
-  photos?: GalleryPhoto[];
-  failedPages?: number[];
-  catalogCount?: number;
-  counts?: AvatarImportCounts;
-};
 
 function field(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
-}
-
-function fromFandom(url: string) {
-  const host = new URL(url).hostname;
-  return host === "fandom.com" || host.endsWith(".fandom.com") ||
-    host === "wikia.com" || host.endsWith(".wikia.com") ||
-    host === "wikia.nocookie.net" || host.endsWith(".wikia.nocookie.net");
 }
 
 async function getAdminDb() {
   return (await getAccount())?.role === "admin" ? createClient() : null;
 }
 
-const archiveBatchSize = 4;
-const maxArchivePages = 30;
-
-async function readYgLifeHtml(url: string) {
-  const bytes = await readPublicBytes(url, "text/html,application/xhtml+xml", 1024 * 1024, { acceptGzip: true });
-  return bytes.toString("utf8");
-}
-
-async function readYgLifeAvatarPage(page: number) {
-  const url = ygLifeAvatarPage(page);
-  return readYgLifeVisualPosts(await readYgLifeHtml(url), url);
-}
-
-export async function discoverAvatarPhotos(): Promise<AvatarScanState> {
+export async function saveManualAvatar(form: FormData): Promise<AvatarActionState> {
   const db = await getAdminDb();
   if (!db) return { status: "unavailable" };
 
-  const [members, eras, catalog, firstPage] = await Promise.all([
-    db.from("members").select("id,slug,name").eq("is_active", true).order("display_order"),
-    db.from("watch_eras").select("id,slug,name").eq("is_active", true).returns<AvatarEra[]>(),
-    db.from("community_era_avatars").select("member_id,era_id").eq("is_active", true),
-    readYgLifeAvatarPage(1).catch(() => null),
-  ]);
-  if (members.error || eras.error || catalog.error) return { status: "unavailable" };
-  if (!firstPage) return { catalogCount: catalog.data.length, failedPages: [1] };
-
-  const pageCount = Math.min(maxArchivePages, Math.ceil(firstPage.total / firstPage.pageSize));
-  const posts = [...firstPage.posts];
-  const failedPages: number[] = [];
-  for (let first = 2; first <= pageCount; first += archiveBatchSize) {
-    const pages = Array.from({ length: Math.min(archiveBatchSize, pageCount - first + 1) }, (_, index) => first + index);
-    const results = await Promise.allSettled(pages.map(readYgLifeAvatarPage));
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") posts.push(...result.value.posts);
-      else failedPages.push(pages[index]);
-    });
-  }
-
-  const known = new Set(catalog.data.map((row) => `${row.member_id}/${row.era_id}`));
-  const candidates = selectYgLifeAvatars(posts, members.data, eras.data);
-  const photos = candidates.filter((photo) => !known.has(`${photo.memberId}/${photo.eraId}`));
-  const counts: AvatarImportCounts = { added: 0, duplicates: candidates.length - photos.length, failed: 0 };
-  return { photos, failedPages, counts, catalogCount: catalog.data.length };
-}
-
-export async function addAvatarPhoto(_: AvatarActionState, form: FormData): Promise<AvatarActionState> {
-  const db = await getAdminDb();
-  if (!db) return { status: "unavailable" };
-
-  const memberId = field(form, "member");
-  const eraId = field(form, "era");
-  const imageUrl = feedUrl(field(form, "imageUrl"));
-  const sourceUrl = feedUrl(field(form, "sourceUrl"));
+  const member = field(form, "member");
+  const era = field(form, "era");
+  const expectedReference = field(form, "reference");
   const credit = field(form, "credit");
-  const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-  if (!uuid.test(memberId) || !uuid.test(eraId) || !imageUrl || !sourceUrl ||
-      imageUrl.length > 2000 || sourceUrl.length > 2000 || !credit || credit.length > 200 ||
-      form.get("approved") !== "on") return { status: "invalid" };
-  if (fromFandom(imageUrl) && process.env.FANDOM_AVATAR_IMPORT_ENABLED !== "1") {
-    return { status: "sourceDisabled" };
+  const source = field(form, "sourceUrl");
+  const imageSource = source ? feedUrl(source) : null;
+  let path = field(form, "uploadedPath");
+  const directLink = field(form, "imageUrl");
+  const imageUrl = directLink ? feedUrl(directLink) : null;
+
+  if (!uuid.test(member) || !uuid.test(era) || expectedReference.length > 2000 ||
+      credit.length > 200 || source.length > 2000 || (source && !imageSource) ||
+      directLink.length > 2000 || Boolean(path) === Boolean(directLink) ||
+      (path && !avatarObjectPath.test(path)) || (directLink && !imageUrl)) return { status: "invalid" };
+
+  const bucket = db.storage.from("archive-images");
+  if (imageUrl) {
+    const host = new URL(imageUrl).hostname;
+    if (/(^|\.)(?:fandom\.com|wikia\.com|wikia\.nocookie\.net)$/.test(host)) {
+      return { status: "sourceDisabled" };
+    }
+    const bytes = await readPublicBytes(imageUrl, "image/jpeg,image/png,image/webp", avatarUploadLimit).catch(() => null);
+    const ext = bytes && avatarFileExtension(bytes);
+    if (!bytes || !ext) return { status: "imageUnavailable" };
+    const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 32);
+    path = `avatars/catalog/${hash}.${ext}`;
+    const { error } = await bucket.upload(path, bytes, {
+      contentType: avatarMime[ext], cacheControl: "31536000", upsert: false,
+    });
+    if (error && coverStorageResult(error) !== "existing") return { status: "uploadFailed" };
   }
 
-  const status = await storeAvatarPhoto(db, { memberId, eraId, imageUrl, sourceUrl, credit });
-  if (status === "saved") {
+  const { data, error } = await db.rpc("save_manual_era_avatar", {
+    member, era, object_path: path, expected_reference: expectedReference || null,
+    image_source: imageSource ?? imageUrl ?? bucket.getPublicUrl(path).data.publicUrl,
+    credit: credit || null,
+  });
+  if (error || !outcomes.includes(data)) return { status: "unavailable" };
+  if (data === "saved") {
     revalidatePath("/admin/visual");
     revalidatePath("/account");
+    revalidatePath("/u/[handle]", "page");
+  } else if (data === "stale") {
+    revalidatePath("/admin/visual");
   }
-  return { status };
-}
-
-export async function importAvatarPhotoBatch(photos: GalleryPhoto[]): Promise<AvatarImportCounts | null> {
-  const db = await getAdminDb();
-  if (!db || !Array.isArray(photos) || !photos.length || photos.length > avatarImportBatchSize) return null;
-
-  const results = await Promise.allSettled(photos.map(async (photo): Promise<AvatarImportOutcome> => {
-    if (!photo || typeof photo.memberId !== "string" || typeof photo.eraId !== "string" ||
-        !uuid.test(photo.memberId) || !uuid.test(photo.eraId) ||
-        typeof photo.sourceUrl !== "string" || photo.sourceUrl.length > 2000 ||
-        !isYgLifeAvatarPost(photo.sourceUrl)) return "invalid";
-
-    return storeAvatarPhoto(db, {
-      memberId: photo.memberId, eraId: photo.eraId, sourceUrl: photo.sourceUrl, credit: "YG ENTERTAINMENT",
-    });
-  }));
-  return countAvatarImports(results);
-}
-
-async function storeAvatarPhoto(db: Database, photo: GalleryPhoto & { imageUrl?: string; credit: string }): Promise<AvatarImportOutcome> {
-  const { memberId, eraId, sourceUrl, credit } = photo;
-  const [member, era, existing] = await Promise.all([
-    db.from("members").select("id").eq("id", memberId).eq("is_active", true).maybeSingle(),
-    db.from("watch_eras").select("id").eq("id", eraId).eq("is_active", true).maybeSingle(),
-    db.from("community_era_avatars").select("member_id").eq("member_id", memberId).eq("era_id", eraId).maybeSingle(),
-  ]);
-  if (member.error || era.error || existing.error) return "unavailable";
-  if (!member.data || !era.data) return "invalid";
-  if (existing.data) return "existing";
-
-  const imageUrl = photo.imageUrl ??
-    await readYgLifeHtml(sourceUrl).then((html) => readYgLifePortraitImage(html, sourceUrl)).catch(() => null);
-  if (!imageUrl) return "imageUnavailable";
-  const bytes = await readPublicBytes(imageUrl, "image/jpeg,image/png,image/webp", imageLimit).catch(() => null);
-  const image = bytes && validateRaster(bytes);
-  if (!image) return "imageUnavailable";
-
-  const hash = createHash("sha256").update(image.bytes).digest("hex").slice(0, 32);
-  const duplicate = await db.from("community_era_avatars").select("member_id").eq("content_hash", hash).maybeSingle();
-  if (duplicate.error) return "unavailable";
-  if (duplicate.data) return "duplicate";
-
-  const extension = image.mime === "image/jpeg" ? "jpg" : image.mime.split("/")[1];
-  const path = `avatars/catalog/${hash}.${extension}`;
-  const { error: uploadError } = await db.storage.from("archive-images").upload(path, image.bytes, {
-    contentType: image.mime, cacheControl: "31536000", upsert: false,
-  });
-  if (uploadError && coverStorageResult(uploadError) !== "existing") return "unavailable";
-
-  const { error } = await db.from("community_era_avatars").insert({
-    member_id: memberId, era_id: eraId, storage_path: path,
-    source_url: sourceUrl, image_credit: credit, content_hash: hash, is_active: true,
-  });
-  if (error?.code === "23505") return "duplicate";
-  return error ? "unavailable" : "saved";
+  return { status: data };
 }
 
 async function setMemberPortrait(db: Database, memberId: string, eraId: string) {

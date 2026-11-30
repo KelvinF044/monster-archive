@@ -1,14 +1,11 @@
 
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import AdminEraAvatars, { EraGalleryScan, type EraAvatarOption } from "@/components/AdminEraAvatars";
-import { discoverAvatarPhotos, importAvatarPhotoBatch, type AvatarScanState } from "@/lib/admin/avatars/actions";
-import { avatarImportBatchSize } from "@/lib/admin/avatars/sync";
-import type { AvatarEra } from "@/lib/admin/avatars/gallery";
+import AdminEraAvatars, { type AvatarEra, type EraAvatarOption } from "@/components/AdminEraAvatars";
 import { useAdminText } from "@/components/useAdminText";
 
 type AssetKind = "home" | "member" | "collection" | "video";
@@ -278,24 +275,6 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
   >("all");
 
   const [globalError, setGlobalError] = useState("");
-  const [scan, scanAction, scanning] = useActionState<AvatarScanState>(async () => {
-    const { photos, ...result } = await discoverAvatarPhotos().catch(
-      (): AvatarScanState => ({ status: "unavailable" }),
-    );
-    if (!photos?.length || !result.counts) return result;
-
-    const counts = { ...result.counts };
-    for (let start = 0; start < photos.length; start += avatarImportBatchSize) {
-      const batch = photos.slice(start, start + avatarImportBatchSize);
-      const summary = await importAvatarPhotoBatch(batch).catch(() => null);
-      counts.added += summary?.added ?? 0;
-      counts.duplicates += summary?.duplicates ?? 0;
-      counts.failed += summary?.failed ?? batch.length;
-    }
-    router.refresh();
-    return { ...result, counts };
-  }, {});
-
   async function handleSave(
     target: AssetTarget,
     file: File,
@@ -462,11 +441,6 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
     }
   }
 
-  const catalogMatches = (eraCatalog?.photos ?? []).flatMap((photo) => {
-    const member = targets.find((target) => target.kind === "member" && target.id === photo.memberId);
-    const era = eraCatalog?.eras.find(({ id }) => id === photo.eraId);
-    return member && era ? [{ ...photo, memberName: member.title, eraName: era.name }] : [];
-  });
   const visibleTargets =
     activeCategory === "all"
       ? targets
@@ -505,7 +479,7 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
       </div>
 
       {activeCategory === "member" && (eraCatalog
-        ? <EraGalleryScan scan={scan} action={scanAction} pending={scanning} matches={catalogMatches} />
+        ? <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
         : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
 
       {/* GLOBAL ERROR */}

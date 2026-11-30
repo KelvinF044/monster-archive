@@ -287,24 +287,15 @@ com o link aberto no mesmo navegador que fez a solicitação.
   faltar uma Era compatível, a prévia conserva a imagem anterior até
   completar a seleção. Perfis com retrato legado podem mantê-lo.
 - Em **Estúdio Visual → Integrantes → Fotos por Era**, o administrador
-  pode cadastrar uma foto pelo link direto, preencher a fonte e o crédito
-  e confirmar a permissão de uso. O arquivo é armazenado em
-  `archive-images/avatars/`. Cada integrante pode ter uma foto por Era.
-  **Usar como foto principal** é uma ação separada do cadastro no catálogo.
-- **Atualizar fotos por Era** consulta o arquivo público de imagens do
-  BABYMONSTER no YG LIFE. O botão usa **Visual Photo | Integrante**, associa
-  o título à Era cadastrada e busca o retrato no corpo da publicação.
-  `BABYMONS7ER` corresponde a **SHEESH**. Os retratos de estreia de
-  novembro de 2023 correspondem a **BATTER UP**. Títulos de faixas
-  identificadas no catálogo têm prioridade sobre o álbum que as contém.
-- A conferência das 12 páginas do arquivo identificou 49 combinações em
-  oito Eras com essa regra. O YG LIFE usa outros formatos em algumas
-  campanhas. **Stuck In The Middle** tem *Character Posters* e **DRIP**
-  tem um pôster coletivo. As duas referências do acervo continuam
-  identificadas como Ruka (**DESERVE**) e Rami (**DRIP**).
-- A atualização verifica os pares já cadastrados antes de acessar o
-  retrato e reconhece arquivos idênticos por hash. As fotos novas ficam
-  disponíveis como avatares. Os totais mostram fotos novas, duplicadas
-  e falhas. Uma nova execução pode recuperar retratos que falharam.
+  escolhe a Era e envia um JPEG, PNG ou WebP original de até 5 MB. O link
+  direto continua disponível para imagens de fontes compatíveis. A fonte
+  e o crédito podem ser informados junto da foto.
+- As Eras já cadastradas mostram a imagem atual e permitem substituí-la.
+  A operação mantém a combinação de integrante e Era usada pelos perfis
+  e recusa a gravação se outro administrador tiver trocado a foto após
+  a abertura do formulário. **Usar como foto principal** é uma ação separada.
+- A atualização automática foi retirada do Estúdio Visual após a
+  avaliação de qualidade e cobertura do YG LIFE. As fotos do catálogo de
+  homologação podem ser revisadas e substituídas individualmente.
 - Em homologação no PR #19. Aplicar as migrações de avatares no
   projeto oficial quando o responsável aprovar a publicação.

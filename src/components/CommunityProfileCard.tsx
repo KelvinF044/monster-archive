@@ -34,7 +34,7 @@ export default function CommunityProfileCard({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
         <div aria-hidden="true" className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/25 bg-black/35 text-2xl font-black sm:size-24">
           {avatarUrl ? (
-            <Image src={avatarUrl} alt="" fill sizes="(min-width: 640px) 96px, 80px" className="object-cover object-top" />
+            <Image src={avatarUrl} alt="" fill quality={85} sizes="(min-width: 640px) 96px, 80px" className="object-cover object-top" />
           ) : initials}
         </div>
         <div className="min-w-0">

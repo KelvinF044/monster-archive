@@ -129,7 +129,8 @@ async function AdminVisualContent() {
     eras: erasResult.data,
     photos: eraPhotosResult.data.flatMap((row) => {
       const imageUrl = avatarImageUrl(supabase, row);
-      return imageUrl ? [{ memberId: row.member_id, eraId: row.era_id, imageUrl }] : [];
+      const reference = row.storage_path ?? row.archive_image_url;
+      return imageUrl && reference ? [{ memberId: row.member_id, eraId: row.era_id, imageUrl, reference }] : [];
     }),
   };
 
