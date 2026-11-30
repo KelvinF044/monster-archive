@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useActionState, useState } from "react";
 import { useAdminText } from "@/components/useAdminText";
 import { addAvatarPhoto, useEraPortrait, type AvatarActionState, type AvatarScanState } from "@/lib/admin/avatars/actions";
-import type { AvatarEra, GalleryPhoto } from "@/lib/admin/avatars/gallery";
+import type { AvatarEra } from "@/lib/admin/avatars/gallery";
 
 export type EraAvatarOption = { memberId: string; eraId: string; imageUrl: string };
 
@@ -12,6 +12,7 @@ const messages = {
   saved: "Image saved successfully!",
   invalid: "Check the member, era, image link and credit.",
   existing: "This member already has a photo for that era.",
+  duplicate: "An identical image is already in the avatar catalog.",
   unavailable: "Could not update the era photos. Please try again.",
   imageUnavailable: "Could not read the image. Use a direct JPEG, PNG or WebP link up to 3 MB.",
   sourceDisabled: "Automatic Fandom updates require permission to use the source.",
@@ -38,17 +39,18 @@ export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
   matches: (EraAvatarOption & { memberName: string; eraName: string })[];
 }) {
   const t = useAdminText();
+  const label = enabled ? "Update era photos" : "Find era photos";
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <form action={action}>
         <button className={buttonStyle} disabled={pending}>
-          {t(pending ? "Searching for era photos…" : "Find era photos")}
+          {t(pending ? (enabled ? "Updating era photos…" : "Searching for era photos…") : label)}
         </button>
       </form>
       {!enabled && <p className="text-xs text-zinc-400">{t("Search the archive photo catalog. Automatic Fandom import is awaiting permission.")}</p>}
       <AvatarStatus state={scan} />
       {typeof scan.catalogCount === "number" && <p role="status" className="text-xs text-zinc-300">
-        {t("Photos available in the avatar catalog")}{`: ${scan.catalogCount}`}
+        {t("Photos available in the avatar catalog")}{`: ${matches.length}`}
       </p>}
       {typeof scan.catalogCount === "number" && matches.length > 0 && <ul className="flex flex-wrap gap-2">
         {matches.map(({ memberId, eraId, imageUrl, memberName, eraName }) => (
@@ -60,9 +62,11 @@ export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
           </li>
         ))}
       </ul>}
-      {scan.photos && <p role="status" className="text-xs text-zinc-300">
-        {t("New photo suggestions")}{`: ${scan.photos.length}`}
-      </p>}
+      {scan.counts && <ul aria-live="polite" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-300">
+        <li>{t("New photos")}{`: ${scan.counts.added}`}</li>
+        <li>{t("Duplicates skipped")}{`: ${scan.counts.duplicates}`}</li>
+        <li>{t("Photos that could not be imported")}{`: ${scan.counts.failed}`}</li>
+      </ul>}
       {Boolean(scan.failedMembers?.length) && <p role="alert" className="text-xs text-amber-200">
         {t("Could not read these galleries")}{`: ${scan.failedMembers?.join(", ")}`}
       </p>}
@@ -70,11 +74,10 @@ export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
   );
 }
 
-export default function AdminEraAvatars({ member, eras, photos, suggestions, galleryUrl }: {
+export default function AdminEraAvatars({ member, eras, photos, galleryUrl }: {
   member: string;
   eras: AvatarEra[];
   photos: EraAvatarOption[];
-  suggestions: GalleryPhoto[];
   galleryUrl?: string;
 }) {
   const t = useAdminText();
@@ -83,7 +86,6 @@ export default function AdminEraAvatars({ member, eras, photos, suggestions, gal
   const [addState, addAction, adding] = useActionState(addAvatarPhoto, {});
   const [useStateResult, useAction, applying] = useActionState(useEraPortrait, {});
   const portrait = photos.find((entry) => entry.eraId === portraitEra);
-  const suggestion = suggestions.find((entry) => entry.eraId === addEra);
   const photoEras = new Set(photos.map((entry) => entry.eraId));
   const available = eras.filter(({ id }) => !photoEras.has(id));
 
@@ -117,21 +119,18 @@ export default function AdminEraAvatars({ member, eras, photos, suggestions, gal
           <select className={inputStyle} name="era" value={addEra} onChange={(event) => setAddEra(event.target.value)} required>
             <option value="">{t("Select")}</option>
             {available.map((era) => <option key={era.id} value={era.id}>
-              {era.name}{suggestions.some((entry) => entry.eraId === era.id) ? ` · ${t("Gallery suggestion")}` : ""}
+              {era.name}
             </option>)}
           </select>
         </label>
         {addEra && !photoEras.has(addEra) && <fieldset key={addEra} disabled={adding} className="space-y-2">
-          {suggestion && <a href={suggestion.sourceUrl} target="_blank" rel="noreferrer" className="block text-xs font-semibold text-purple-300 underline">
-            {t("Verify the suggested photo and its credit")}
-          </a>}
           <label className="block space-y-1 text-xs text-zinc-300">
             <span>{t("Direct image link")}</span>
-            <input name="imageUrl" type="url" required maxLength={2000} className={inputStyle} defaultValue={suggestion?.imageUrl} />
+            <input name="imageUrl" type="url" required maxLength={2000} className={inputStyle} />
           </label>
           <label className="block space-y-1 text-xs text-zinc-300">
             <span>{t("ORIGINAL IMAGE SOURCE")}</span>
-            <input name="sourceUrl" type="url" required maxLength={2000} className={inputStyle} defaultValue={suggestion?.sourceUrl} />
+            <input name="sourceUrl" type="url" required maxLength={2000} className={inputStyle} />
           </label>
           <label className="block space-y-1 text-xs text-zinc-300">
             <span>{t("IMAGE CREDIT")}</span>

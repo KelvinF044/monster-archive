@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fandomGalleries, parsePromotionalGallery } from "../src/lib/admin/avatars/gallery.ts";
+import { allowedFandomPhoto, fandomGalleries, parsePromotionalGallery } from "../src/lib/admin/avatars/gallery.ts";
+import { countAvatarImports } from "../src/lib/admin/avatars/sync.ts";
 
 const eras = [
   ["pre-debut", "PRE-DEBUT"],
@@ -50,4 +51,25 @@ test("members get choices only for their own photos and an unavailable first pho
   const photos = parsePromotionalGallery(html, fandomGalleries.rami, eras);
   assert.deepEqual(photos.map(photo => photo.eraId), ["sheesh"]);
   assert.equal(Object.keys(fandomGalleries).length, 7);
+});
+
+test("the importer accepts only source pages and images from the configured wiki", () => {
+  const photo = "https://static.wikia.nocookie.net/kpop/images/a/a8/portrait.png";
+  const source = "https://kpop.fandom.com/wiki/File:Portrait.png";
+  assert.equal(allowedFandomPhoto(photo, source), true);
+  assert.equal(allowedFandomPhoto(photo, "/wiki/File:Portrait.png"), false);
+  assert.equal(allowedFandomPhoto(photo, "https://kpop.fandom.com/wiki/Media"), false);
+  assert.equal(allowedFandomPhoto("https://static.wikia.nocookie.net/other/images/portrait.png", source), false);
+  assert.equal(allowedFandomPhoto("https://static.wikia.nocookie.net.example.com/kpop/images/portrait.png", source), false);
+});
+
+test("an unavailable image or gallery item does not cancel the rest of an import", async () => {
+  const results = await Promise.allSettled([
+    Promise.resolve("saved"),
+    Promise.resolve("existing"),
+    Promise.resolve("duplicate"),
+    Promise.resolve("imageUnavailable"),
+    Promise.reject(new Error("unexpected storage error")),
+  ]);
+  assert.deepEqual(countAvatarImports(results), { added: 1, duplicates: 2, failed: 2 });
 });

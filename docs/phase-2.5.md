@@ -295,17 +295,17 @@ com o link aberto no mesmo navegador que fez a solicitação.
   O primeiro lote reaproveita os retratos de RUKA (**DESERVE**) e RAMI
   (**DRIP**) que já estão no arquivo. O vínculo guarda o arquivo original,
   inclusive se a foto principal da integrante for trocada mais tarde.
-- Com a fonte externa habilitada, a busca também usa as sete páginas do
-  Kpop Wiki e a seção **Promotional**, em ordem. `BABYMONS7ER` corresponde a
-  **SHEESH** e as primeiras fotos de perfil `BABYMONSTER` a **PRE-DEBUT**.
-  Fan Concert, Anniversary e World Tour são ignorados. Se uma Era ainda não
-  estiver no catálogo central, sua sugestão aparece depois de cadastrá-la
-  e consultar novamente. A busca sugere fotos para as Eras sem imagem
-  cadastrada. A gravação depende da seleção do administrador.
-- A busca e os downloads do Fandom ficam desabilitados até a autorização
-  para uso automatizado da fonte. Depois de obtê-la, habilitar
-  `FANDOM_AVATAR_IMPORT_ENABLED=1` no ambiente correspondente e validar
-  a leitura e a importação ao vivo. A licença de cada foto deve ser
-  conferida antes do cadastro.
+- Com a fonte externa habilitada, **Atualizar fotos por Era** usa as sete
+  páginas do Kpop Wiki e importa em lotes a primeira foto promocional de
+  cada combinação de integrante e Era cadastrada. `BABYMONS7ER` corresponde
+  a **SHEESH** e as primeiras fotos de perfil `BABYMONSTER` a **PRE-DEBUT**.
+  Fan Concert, Anniversary e World Tour são ignorados.
+- A atualização verifica os pares já cadastrados antes de baixar e
+  reconhece arquivos idênticos pela impressão digital SHA-256. As novas
+  fotos ficam disponíveis como avatares. Os totais mostram fotos novas,
+  duplicadas e falhas. Uma nova execução pode recuperar fotos que falharam.
+- `FANDOM_AVATAR_IMPORT_ENABLED=1` habilita a busca e o download em ambientes
+  com a fonte liberada para coleta e reaproveitamento. Validar a leitura e
+  a importação com as galerias reais antes da publicação.
 - Em homologação no PR #19. Aplicar as migrações de avatares no
   projeto oficial quando o responsável aprovar a publicação.
