@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getAccount } from "@/lib/auth/session";
+import { avatarImageFields, avatarImageUrl } from "@/lib/profiles/avatar-images";
 import { createClient } from "@/lib/supabase/server";
 import { coverStorageResult } from "@/lib/admin/editorial/cover-storage-result";
 import { feedUrl } from "@/lib/admin/editorial/model";
@@ -15,7 +16,7 @@ type Database = Awaited<ReturnType<typeof createClient>>;
 type CatalogPhoto = GalleryPhoto & { memberId: string };
 type Status = "saved" | "invalid" | "existing" | "unavailable" | "imageUnavailable" | "sourceDisabled";
 export type AvatarActionState = { status?: Status };
-export type AvatarScanState = AvatarActionState & { photos?: CatalogPhoto[]; failedMembers?: string[] };
+export type AvatarScanState = AvatarActionState & { photos?: CatalogPhoto[]; failedMembers?: string[]; catalogCount?: number };
 
 function field(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
@@ -35,7 +36,12 @@ async function getAdminDb() {
 export async function discoverAvatarPhotos(): Promise<AvatarScanState> {
   const db = await getAdminDb();
   if (!db) return { status: "unavailable" };
-  if (process.env.FANDOM_AVATAR_IMPORT_ENABLED !== "1") return { status: "sourceDisabled" };
+  if (process.env.FANDOM_AVATAR_IMPORT_ENABLED !== "1") {
+    const { count, error } = await db.from("community_era_avatars")
+      .select("member_id, members!inner(is_active), watch_eras!inner(is_active)", { count: "exact", head: true })
+      .eq("is_active", true).eq("members.is_active", true).eq("watch_eras.is_active", true);
+    return error || count === null ? { status: "unavailable" } : { catalogCount: count };
+  }
 
   const [members, eras, catalog] = await Promise.all([
     db.from("members").select("id,slug,name").eq("is_active", true).order("display_order"),
@@ -58,7 +64,7 @@ export async function discoverAvatarPhotos(): Promise<AvatarScanState> {
     if (result.status === "fulfilled") photos.push(...result.value);
     else failedMembers.push(sources[index].name);
   });
-  return { photos, failedMembers };
+  return { photos, failedMembers, catalogCount: catalog.data.length };
 }
 
 export async function addAvatarPhoto(_: AvatarActionState, form: FormData): Promise<AvatarActionState> {
@@ -113,16 +119,18 @@ export async function addAvatarPhoto(_: AvatarActionState, form: FormData): Prom
 
 async function setMemberPortrait(db: Database, memberId: string, eraId: string) {
   const [photo, member] = await Promise.all([
-    db.from("community_era_avatars").select("storage_path,source_url,image_credit")
+    db.from("community_era_avatars").select(`${avatarImageFields},source_url,image_credit`)
       .eq("member_id", memberId).eq("era_id", eraId).eq("is_active", true).maybeSingle(),
     db.from("members").select("name,slug").eq("id", memberId).eq("is_active", true).maybeSingle(),
   ]);
   if (photo.error || member.error) return { status: "unavailable" } as const;
   if (!photo.data || !member.data) return { status: "invalid" } as const;
 
-  const { storage_path, source_url, image_credit } = photo.data;
+  const imageUrl = avatarImageUrl(db, photo.data);
+  if (!imageUrl) return { status: "invalid" } as const;
+  const { source_url, image_credit } = photo.data;
   const { data, error } = await db.from("members").update({
-    image_url: db.storage.from("archive-images").getPublicUrl(storage_path).data.publicUrl,
+    image_url: imageUrl,
     image_alt: `${member.data.name} — BABYMONSTER`,
     image_credit,
     image_source_url: source_url,

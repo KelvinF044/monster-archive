@@ -4,6 +4,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { FavoriteCard } from "@/lib/favorites/data";
 import type { Profile, Sharing } from "./model";
+import { avatarImageFields, avatarImageUrl, type AvatarImage } from "./avatar-images";
 
 export type OwnedProfile = Profile & { moderation_hidden: boolean };
 
@@ -11,10 +12,10 @@ type ProfileDb = Awaited<ReturnType<typeof createClient>>;
 
 const fields = "handle,display_name,bio,avatar_member_id,avatar_era_id,bias_member_id,favorite_era_id,theme,is_public";
 
-type AvatarPhoto = { member_id: string; era_id: string; storage_path: string };
+type AvatarPhoto = AvatarImage & { member_id: string; era_id: string };
 
 async function getAvatarPhotos(db: ProfileDb, profile?: Profile) {
-  const photos = db.from("community_era_avatars").select("member_id,era_id,storage_path").eq("is_active", true);
+  const photos = db.from("community_era_avatars").select(`member_id,era_id,${avatarImageFields}`).eq("is_active", true);
   if (!profile) return photos.returns<AvatarPhoto[]>();
   if (!profile.avatar_member_id || !profile.avatar_era_id) return { data: [], error: null };
   return photos.eq("member_id", profile.avatar_member_id).eq("era_id", profile.avatar_era_id).returns<AvatarPhoto[]>();
@@ -28,11 +29,10 @@ async function getCatalog(db: ProfileDb, profile?: Profile) {
   ]);
 
   if (members.error || eras.error || (!profile && photos.error)) return null;
-  const avatars = (photos.data ?? []).map(({ member_id, era_id, storage_path }) => ({
-    member_id,
-    era_id,
-    image_url: db.storage.from("archive-images").getPublicUrl(storage_path).data.publicUrl,
-  }));
+  const avatars = (photos.data ?? []).flatMap((photo) => {
+    const image_url = avatarImageUrl(db, photo);
+    return image_url ? [{ member_id: photo.member_id, era_id: photo.era_id, image_url }] : [];
+  });
   return { members: members.data, eras: eras.data, avatars };
 }
 

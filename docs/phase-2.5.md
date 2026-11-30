@@ -291,8 +291,12 @@ com o link aberto no mesmo navegador que fez a solicitação.
   e confirmar a permissão de uso. O arquivo é armazenado em
   `archive-images/avatars/`. Cada integrante pode ter uma foto por Era.
   **Usar como foto principal** é uma ação separada do cadastro no catálogo.
-- **Buscar fotos por Era nas galerias** usa as sete páginas do Kpop Wiki
-  e a seção **Promotional**, em ordem. `BABYMONS7ER` corresponde a
+- **Buscar fotos por Era** lista as imagens já disponíveis no catálogo.
+  O primeiro lote reaproveita os retratos de RUKA (**DESERVE**) e RAMI
+  (**DRIP**) que já estão no arquivo. O vínculo guarda o arquivo original,
+  inclusive se a foto principal da integrante for trocada mais tarde.
+- Com a fonte externa habilitada, a busca também usa as sete páginas do
+  Kpop Wiki e a seção **Promotional**, em ordem. `BABYMONS7ER` corresponde a
   **SHEESH** e as primeiras fotos de perfil `BABYMONSTER` a **PRE-DEBUT**.
   Fan Concert, Anniversary e World Tour são ignorados. Se uma Era ainda não
   estiver no catálogo central, sua sugestão aparece depois de cadastrá-la
@@ -303,5 +307,5 @@ com o link aberto no mesmo navegador que fez a solicitação.
   `FANDOM_AVATAR_IMPORT_ENABLED=1` no ambiente correspondente e validar
   a leitura e a importação ao vivo. A licença de cada foto deve ser
   conferida antes do cadastro.
-- Em homologação no PR #19. Aplicar as duas migrações de avatares no
+- Em homologação no PR #19. Aplicar as migrações de avatares no
   projeto oficial quando o responsável aprovar a publicação.

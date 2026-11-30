@@ -448,6 +448,11 @@ export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnab
 
   const existingPhotos = new Set(eraCatalog?.photos.map((entry) => `${entry.memberId}/${entry.eraId}`));
   const photoSuggestions = scan.photos?.filter((photo) => !existingPhotos.has(`${photo.memberId}/${photo.eraId}`));
+  const catalogMatches = (eraCatalog?.photos ?? []).flatMap((photo) => {
+    const member = targets.find((target) => target.kind === "member" && target.id === photo.memberId);
+    const era = eraCatalog?.eras.find(({ id }) => id === photo.eraId);
+    return member && era ? [{ ...photo, memberName: member.title, eraName: era.name }] : [];
+  });
   const visibleTargets =
     activeCategory === "all"
       ? targets
@@ -486,7 +491,7 @@ export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnab
       </div>
 
       {activeCategory === "member" && (eraCatalog
-        ? <EraGalleryScan scan={{ ...scan, photos: photoSuggestions }} action={scanAction} pending={scanning} enabled={galleryScanEnabled} />
+        ? <EraGalleryScan scan={{ ...scan, photos: photoSuggestions }} action={scanAction} pending={scanning} enabled={galleryScanEnabled} matches={catalogMatches} />
         : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
 
       {/* GLOBAL ERROR */}

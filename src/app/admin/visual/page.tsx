@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import AdminVisualStudio from "@/components/AdminVisualStudio";
 import AdminText from "@/components/AdminText";
+import { avatarImageFields, avatarImageUrl } from "@/lib/profiles/avatar-images";
 import { fandomGalleries } from "@/lib/admin/avatars/gallery";
 
 export default function AdminVisualPage() {
@@ -91,7 +92,7 @@ async function AdminVisualContent() {
       .order("created_at", { ascending: false }),
 
     supabase.from("watch_eras").select("id,slug,name").eq("is_active", true).order("display_order").order("name"),
-    supabase.from("community_era_avatars").select("member_id,era_id,storage_path").eq("is_active", true),
+    supabase.from("community_era_avatars").select(`member_id,era_id,${avatarImageFields}`).eq("is_active", true),
 
   ]);
 
@@ -128,11 +129,10 @@ async function AdminVisualContent() {
   const eraCatalog = erasResult.error || eraPhotosResult.error ? null : {
     eras: erasResult.data,
     sources: fandomGalleries,
-    photos: eraPhotosResult.data.map((row) => ({
-      memberId: row.member_id,
-      eraId: row.era_id,
-      imageUrl: supabase.storage.from("archive-images").getPublicUrl(row.storage_path).data.publicUrl,
-    })),
+    photos: eraPhotosResult.data.flatMap((row) => {
+      const imageUrl = avatarImageUrl(supabase, row);
+      return imageUrl ? [{ memberId: row.member_id, eraId: row.era_id, imageUrl }] : [];
+    }),
   };
 
   const targets = [

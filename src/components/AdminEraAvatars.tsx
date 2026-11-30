@@ -30,22 +30,36 @@ function AvatarStatus({ state }: { state: AvatarActionState }) {
   );
 }
 
-export function EraGalleryScan({ scan, action, pending, enabled }: {
+export function EraGalleryScan({ scan, action, pending, enabled, matches }: {
   scan: AvatarScanState;
   action: () => void;
   pending: boolean;
   enabled: boolean;
+  matches: (EraAvatarOption & { memberName: string; eraName: string })[];
 }) {
   const t = useAdminText();
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <form action={action}>
-        <button className={buttonStyle} disabled={pending || !enabled}>
-          {t(pending ? "Checking galleries…" : "Check galleries for era photos")}
+        <button className={buttonStyle} disabled={pending}>
+          {t(pending ? "Searching for era photos…" : "Find era photos")}
         </button>
       </form>
-      {!enabled && <p className="text-xs text-zinc-400">{t(messages.sourceDisabled)}</p>}
+      {!enabled && <p className="text-xs text-zinc-400">{t("Search the archive photo catalog. Automatic Fandom import is awaiting permission.")}</p>}
       <AvatarStatus state={scan} />
+      {typeof scan.catalogCount === "number" && <p role="status" className="text-xs text-zinc-300">
+        {t("Photos available in the avatar catalog")}{`: ${scan.catalogCount}`}
+      </p>}
+      {typeof scan.catalogCount === "number" && matches.length > 0 && <ul className="flex flex-wrap gap-2">
+        {matches.map(({ memberId, eraId, imageUrl, memberName, eraName }) => (
+          <li key={`${memberId}/${eraId}`}>
+            <a href={`#member-era-photos-${memberId}`} className="flex items-center gap-2 rounded-lg border border-white/10 px-2 py-1.5 text-xs text-zinc-200 hover:border-purple-400">
+              <Image src={imageUrl} alt="" width={32} height={32} unoptimized className="size-8 rounded object-cover" />
+              {memberName} · {eraName}
+            </a>
+          </li>
+        ))}
+      </ul>}
       {scan.photos && <p role="status" className="text-xs text-zinc-300">
         {t("New photo suggestions")}{`: ${scan.photos.length}`}
       </p>}
@@ -76,6 +90,7 @@ export default function AdminEraAvatars({ member, eras, photos, suggestions, gal
   return (
     <details className="space-y-3 border-b border-white/10 pb-4">
       <summary className="cursor-pointer text-sm font-bold text-purple-300">{t("Era photos")}</summary>
+      <span id={`member-era-photos-${member}`} className="block scroll-mt-24" />
       {galleryUrl && <a href={galleryUrl} target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-purple-300 underline">
         {t("View promotional gallery")}
       </a>}
