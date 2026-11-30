@@ -5,25 +5,18 @@ import type { Locale } from "@/lib/i18n/config";
 import { calendarDays, displayDate, editorialHref, localText, occursOn, shiftMonth, type Filters } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { button, panel } from "./Shared";
-import { EventCalendarTime, EventCategory, EventLocation, eventVisual } from "./EventVisual";
+import { EventCategory, eventVisual } from "./EventVisual";
 import CelebrationCard from "./CelebrationCard";
 
 function CalendarEvent({ event, locale, compact }: { event: Event; locale: Locale; compact: boolean }) {
   const title = localText(event.title_pt, event.title_en, locale);
   const visual = eventVisual(event.category);
-  const href = `/schedule/${event.slug}`;
   const status = event.event_status !== "confirmed" ? label(event.event_status, locale) : "";
-  return <article className={`min-w-0 space-y-1 rounded-lg border p-2 ${visual.surface}`}>
-    <div className="text-[11px]"><EventCategory category={event.category} locale={locale}/></div>
-    <div className={compact ? "overflow-x-auto pb-0.5 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-purple-300" : ""}
-      tabIndex={compact ? 0 : undefined} role={compact ? "region" : undefined}
-      aria-label={compact ? (locale === "pt-BR" ? "Título do evento" : "Event title") : undefined}>
-      <Link href={href} title={title} className={`block text-xs font-bold leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-purple-300 ${compact ? "w-max whitespace-nowrap" : "wrap-break-word"}`}>{title}</Link>
-    </div>
-    <p className="text-[11px] leading-snug text-zinc-300"><EventCalendarTime event={event} locale={locale}/></p>
-    {!compact && <EventLocation event={event}/>}
-    {status && <p className="text-[11px] text-zinc-300">{status}</p>}
-  </article>;
+  return <Link href={`/schedule/${event.slug}`} className={`group block min-w-0 space-y-0.5 rounded-lg border focus-visible:outline-2 focus-visible:outline-purple-300 ${visual.surface} ${compact ? "px-2 py-1.5" : "p-2"}`}>
+    <span className="block text-[11px] leading-tight"><EventCategory category={event.category} locale={locale}/></span>
+    <span className="block wrap-break-word text-xs font-bold leading-snug group-hover:underline">{title}</span>
+    {status && <span className="block text-[11px] leading-tight text-zinc-300">{status}</span>}
+  </Link>;
 }
 
 export default function Calendar({ f, events, celebrations, members, locale, today }: {

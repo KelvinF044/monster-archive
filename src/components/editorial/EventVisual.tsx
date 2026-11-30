@@ -1,7 +1,6 @@
 import type { Event, HomeEventItem } from "@/lib/editorial/data";
 import type { Locale } from "@/lib/i18n/config";
-import { editorialCopy, label } from "@/lib/editorial/copy";
-import { validTimezone } from "@/lib/admin/schedule/model";
+import { label } from "@/lib/editorial/copy";
 import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
 
 const eventStyles: Record<Event["category"], { icon: string; color: string; surface: string }> = {
@@ -39,15 +38,4 @@ export function EventCountdown({ event, locale, now }: { event: HomeEventItem; l
 export function EventLocation({ event }: { event: Pick<Event, "venue_name" | "location"> }) {
   const location = [event.venue_name, event.location].filter(Boolean).join(" · ");
   return location ? <p className="flex items-baseline gap-1.5 text-xs leading-relaxed text-zinc-300"><span aria-hidden="true">📍</span><span className="wrap-break-word">{location}</span></p> : null;
-}
-
-export function EventCalendarTime({ event, locale }: { event: HomeEventItem; locale: Locale }) {
-  const c = editorialCopy(locale);
-  if (event.time_kind === "timed" && event.starts_at && event.timezone && validTimezone(event.timezone) && Number.isFinite(Date.parse(event.starts_at))) {
-    const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: event.timezone, timeZoneName: "short" });
-    return event.ends_at && Number.isFinite(Date.parse(event.ends_at))
-      ? clock.formatRange(new Date(event.starts_at), new Date(event.ends_at))
-      : clock.format(new Date(event.starts_at));
-  }
-  return event.time_kind === "all_day" ? c.allDay : c.timeTba;
 }

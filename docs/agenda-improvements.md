@@ -63,8 +63,9 @@ The official site release is pending approval.
 - Home highlights the next event, with a category icon and color, days until
   the event, local venue information and the visitor's time when available.
 - The agenda groups dates by month and consecutive concerts by tour. Calendar
-  cells wrap single event titles and allow horizontal scrolling for multiple
-  event titles. Birthday cards use the site's current member photos.
+  cells wrap event titles and use more compact cards when a date has multiple
+  entries. Event time and location are available on the event page. Birthday
+  cards use the site's current member photos.
 - April 1 marks the recurring anniversary of BABYMONS7ER, the debut with all
   seven members. It appears alongside the member birthdays.
 - On this day in the archive appears on Home when published events occurred
