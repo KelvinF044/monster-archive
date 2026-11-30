@@ -9,16 +9,31 @@ export type OwnedProfile = Profile & { moderation_hidden: boolean };
 
 type ProfileDb = Awaited<ReturnType<typeof createClient>>;
 
-const fields = "handle,display_name,bio,avatar_member_id,bias_member_id,favorite_era_id,theme,is_public";
+const fields = "handle,display_name,bio,avatar_member_id,avatar_era_id,bias_member_id,favorite_era_id,theme,is_public";
 
-async function getCatalog(db: ProfileDb) {
-  const [members, eras] = await Promise.all([
+type AvatarPhoto = { member_id: string; era_id: string; storage_path: string };
+
+async function getAvatarPhotos(db: ProfileDb, profile?: Profile) {
+  const photos = db.from("community_era_avatars").select("member_id,era_id,storage_path");
+  if (!profile) return photos.returns<AvatarPhoto[]>();
+  if (!profile.avatar_member_id || !profile.avatar_era_id) return { data: [], error: null };
+  return photos.eq("member_id", profile.avatar_member_id).eq("era_id", profile.avatar_era_id).returns<AvatarPhoto[]>();
+}
+
+async function getCatalog(db: ProfileDb, profile?: Profile) {
+  const [members, eras, photos] = await Promise.all([
     db.from("members").select("id,name,image_url").eq("is_active", true).order("display_order"),
     db.from("watch_eras").select("id,name").eq("is_active", true).order("display_order").order("name"),
+    getAvatarPhotos(db, profile),
   ]);
 
-  if (members.error || eras.error) return null;
-  return { members: members.data, eras: eras.data };
+  if (members.error || eras.error || (!profile && photos.error)) return null;
+  const avatars = (photos.data ?? []).map(({ member_id, era_id, storage_path }) => ({
+    member_id,
+    era_id,
+    image_url: db.storage.from("archive-images").getPublicUrl(storage_path).data.publicUrl,
+  }));
+  return { members: members.data, eras: eras.data, avatars };
 }
 
 export type ProfileCatalog = NonNullable<Awaited<ReturnType<typeof getCatalog>>>;
@@ -53,7 +68,7 @@ export async function getPublicProfile(handle: string) {
   if (!profile) return null;
 
   const [catalog, favorites, history] = await Promise.all([
-    getCatalog(db),
+    getCatalog(db, profile),
     db.rpc("get_shared_community_favorites", { profile_handle: profile.handle }),
     db.rpc("get_shared_community_watch_history", { profile_handle: profile.handle }),
   ]);

@@ -277,3 +277,19 @@ com o link aberto no mesmo navegador que fez a solicitação.
   Emails → Templates → Confirm sign up**. Conferir se **Site URL** aponta
   para esse ambiente. A alteração do modelo usa a configuração de cada
   projeto Supabase.
+
+### Avatares por integrante e Era
+
+- Em Editar perfil, **Avatar** escolhe a integrante e **Era Avatar** lista
+  as Eras com foto para ela. A prévia mantém a imagem anterior enquanto
+  falta selecionar uma opção válida. Se a nova integrante tiver foto da
+  Era escolhida, a prévia muda imediatamente. Retrato padrão e iniciais
+  continuam disponíveis. Bias e Era favorita são preferências independentes.
+- Para povoar o catálogo, faça upload ao bucket existente `archive-images`
+  no prefixo `avatars/`. Em `public.community_era_avatars`, associe o
+  `member_id` de `members` e o `era_id` de `watch_eras` ao
+  `storage_path` (por exemplo, `avatars/sheesh/asa.webp`) e registre a
+  página original em `source_url`. Ative `is_active` para disponibilizar
+  a foto após a curadoria. Há uma foto por combinação de integrante e Era.
+- Retratos de SHEESH e DRIP são os primeiros candidatos. A seleção de
+  fotos e o preenchimento do catálogo são posteriores à validação do fluxo.
