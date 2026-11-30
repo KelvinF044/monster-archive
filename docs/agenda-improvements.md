@@ -57,8 +57,9 @@ workflow writes and the SBS search parser were tested before production.
 
 ## Public agenda and editorial links
 
-Status on 2026-11-30: implemented and deployed to Preview for owner review.
-The official site release is pending approval.
+The owner approved the release on 2026-11-30 after reviewing the Preview.
+[PR #18](https://github.com/KelvinF044/monster-archive/pull/18) tracks the
+release and its Vercel deployment.
 
 - Home highlights the next event, with a category icon and color, days until
   the event, local venue information and the visitor's time when available.
