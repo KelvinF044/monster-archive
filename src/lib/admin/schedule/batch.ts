@@ -8,7 +8,7 @@ import { AGENDA_BATCH_LIMIT } from "./discovery";
 type BatchError = "invalid_request" | "database_error" | "invalid_relation" | "stale" | "review_failed" | "official_source_required" | "invalid_date" | "batch_bilingual_required";
 type Outcome = { key: string; id?: string; error?: BatchError; existing?: boolean };
 
-export async function scheduleBatch(db: AdminDatabase, action: string, value: unknown, target: unknown): Promise<Outcome[] | null> {
+export async function scheduleBatch(db: AdminDatabase, action: string, value: unknown, target: unknown, confirmEvidence: boolean): Promise<Outcome[] | null> {
   if (!Array.isArray(value) || !value.length || value.length > AGENDA_BATCH_LIMIT) return null;
   if (action === "batch_transition") {
     if (target !== "approved" && target !== "published") return null;
@@ -58,7 +58,7 @@ export async function scheduleBatch(db: AdminDatabase, action: string, value: un
           new URL(url).hostname === "artist.ygfamily.co.kr")));
     if (!source || !canonical) return { key, error: "invalid_relation" };
     const { data, error } = await db.rpc("import_agenda_event_draft", {
-      p_fields: fields, p_source_id: source.id, p_canonical_url: canonical,
+      p_fields: { ...fields, confirm_official_evidence: confirmEvidence }, p_source_id: source.id, p_canonical_url: canonical,
     });
     return error || !isUuid(data?.id) ? { key, error: "database_error" } : { key, id: data.id, existing: data.created === false };
   });

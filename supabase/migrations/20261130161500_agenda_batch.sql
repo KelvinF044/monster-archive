@@ -1,6 +1,6 @@
 BEGIN;
 
-CREATE FUNCTION public.import_agenda_event_draft(p_fields jsonb, p_source_id uuid, p_canonical_url text)
+CREATE OR REPLACE FUNCTION public.import_agenda_event_draft(p_fields jsonb, p_source_id uuid, p_canonical_url text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path = ''
 AS $$
 DECLARE
@@ -43,7 +43,8 @@ BEGIN
   END IF;
 
   INSERT INTO public.agenda_event_sources (event_id, source_id, source_name, source_url, canonical_url, official_evidence)
-  VALUES (event_id, official.id, official.name, fields.official_event_url, p_canonical_url, false);
+  VALUES (event_id, official.id, official.name, fields.official_event_url, p_canonical_url,
+          (p_fields->'confirm_official_evidence' = 'true'::jsonb) IS TRUE);
   RETURN jsonb_build_object('id', event_id, 'created', true);
 END;
 $$;

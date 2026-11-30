@@ -18,8 +18,10 @@ editorial source registry and role checks.
   corresponding calendar months. Other providers can only return items still
   available in their calendars or feeds.
 - The import action creates drafts and attaches their reference sources in the
-  same transaction per item. Already imported slugs are preserved. An editor
-  can mark a reference as official confirmation in the event editor.
+  same transaction per item. Editors who have verified the sources for the
+  whole selection can mark those links as official confirmation in the import.
+  Already imported slugs are preserved. An editor can also mark a reference
+  as official confirmation in the event editor.
 - Select draft or in-review events in the admin list and approve the eligible
   selection once. A failed item retains its original state. Publishing
   approved events requires a separate confirmation. The result lists items that

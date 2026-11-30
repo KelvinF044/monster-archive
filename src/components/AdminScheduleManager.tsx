@@ -135,8 +135,8 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
       await getList(applied,list.page);
     }catch(e){setError(errorCode(e));}finally{setListBusy(false);}
   }
-  async function importDiscovered(items:EventSuggestion[]){
-    const result=await api<{outcomes:BatchOutcome[]}>(undefined,{action:"batch_import",items:items.map(({fields,sourceId})=>({fields,sourceId}))});
+  async function importDiscovered(items:EventSuggestion[],confirmEvidence:boolean){
+    const result=await api<{outcomes:BatchOutcome[]}>(undefined,{action:"batch_import",confirmEvidence,items:items.map(({fields,sourceId})=>({fields,sourceId}))});
     setSavedDiscoveries(previous=>({...previous,...Object.fromEntries(result.outcomes.flatMap(item=>item.id?[[item.key,item.id]]:[]))}));
     await getList(applied,1);
     return result.outcomes;
@@ -227,7 +227,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
   sources:EditorialSource[];
   confirmAction:ConfirmAction;
   onChoose:(suggestion:EventSuggestion)=>Promise<void>;
-  onImport:(items:EventSuggestion[])=>Promise<BatchOutcome[]>;
+  onImport:(items:EventSuggestion[],confirmEvidence:boolean)=>Promise<BatchOutcome[]>;
 }){
   const c=copy.text;
   const [provider,setProvider]=useState<EventProvider>("yg-schedule");
@@ -247,16 +247,19 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
   const [url,setUrl]=useState("");
   const [past,setPast]=useState(false);
   const [selectedSlugs,setSelectedSlugs]=useState<string[]>([]);
+  const [confirmEvidence,setConfirmEvidence]=useState(false);
   const [outcomes,setOutcomes]=useState<BatchOutcome[]>([]);
   const importable=(items??[]).filter(item=>item.fields.starts_on&&!item.existingId&&!savedDiscoveries[item.fields.slug]);
   const selectedItems=importable.filter(item=>selectedSlugs.includes(item.fields.slug)).slice(0,AGENDA_BATCH_LIMIT);
 
+  function resetSelection(){setSelectedSlugs([]);setConfirmEvidence(false);}
+
   async function runImport(){
     if(disabled||busy||!selectedItems.length) return;
     const text=selectedItems.map(({fields})=>`• ${(locale==="pt-BR"?fields.title_pt:fields.title_en)||fields.title_en} · ${dateLabel(fields.starts_on,locale)}`).join("\n");
-    if(!(await confirmAction(`${c.importBatch} (${selectedItems.length})? ${c.importBatchHint}\n\n${text}`,c.importBatch))) return;
+    if(!(await confirmAction(`${c.importBatch} (${selectedItems.length})? ${confirmEvidence?c.importBatchConfirmedHint:c.importBatchHint}\n\n${text}`,c.importBatch))) return;
     setBusy(true);setError("");
-    try { setOutcomes(await onImport(selectedItems));setSelectedSlugs([]); }
+    try { setOutcomes(await onImport(selectedItems,confirmEvidence));resetSelection(); }
     catch (error) { setError(errorCode(error)); }
     finally { setBusy(false); }
   }
@@ -265,7 +268,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
     event.preventDefault();
     setBusy(true);
     setError("");
-    setResult(null);setSelectedSlugs([]);setOutcomes([]);
+    setResult(null);resetSelection();setOutcomes([]);
     try {
       setResult(await api<EventDiscoveryResult>({view:"discover",provider,period:past?"past":"upcoming",...(provider==="official"?{sourceId,url}:{})}));
     } catch (error) {
@@ -283,7 +286,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
           <Field label={c.eventDiscoverySource}>
             <select className={fieldClass} value={provider} onChange={event=>{
               setProvider(event.target.value as EventProvider);
-              setResult(null);setSelectedSlugs([]);setOutcomes([]);
+              setResult(null);resetSelection();setOutcomes([]);
               setError("");
             }}>
               {EVENT_PROVIDERS.map(value=><option key={value} value={value}>{providerLabels[value]}</option>)}
@@ -291,10 +294,10 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
           </Field>
         </div>
         {provider==="official"&&<>
-          <div className="min-w-48 flex-1"><Field label={c.chooseSource}><select value={sourceId} onChange={e=>{setSourceId(e.target.value);setResult(null);setSelectedSlugs([]);setOutcomes([]);}} className={fieldClass} required><option value="">{c.chooseSource}</option>{sources.map(source=><option key={source.id} value={source.id}>{source.name}</option>)}</select></Field></div>
-          <div className="min-w-56 flex-1"><Field label={c.announcementUrl}><input type="url" maxLength={2048} value={url} onChange={e=>{setUrl(e.target.value);setResult(null);setSelectedSlugs([]);setOutcomes([]);}} className={fieldClass} placeholder="https://..." /></Field></div>
+          <div className="min-w-48 flex-1"><Field label={c.chooseSource}><select value={sourceId} onChange={e=>{setSourceId(e.target.value);setResult(null);resetSelection();setOutcomes([]);}} className={fieldClass} required><option value="">{c.chooseSource}</option>{sources.map(source=><option key={source.id} value={source.id}>{source.name}</option>)}</select></Field></div>
+          <div className="min-w-56 flex-1"><Field label={c.announcementUrl}><input type="url" maxLength={2048} value={url} onChange={e=>{setUrl(e.target.value);setResult(null);resetSelection();setOutcomes([]);}} className={fieldClass} placeholder="https://..." /></Field></div>
         </>}
-        <label className="flex items-center gap-2 px-1 py-2 text-xs text-zinc-300"><input type="checkbox" checked={past} onChange={e=>{setPast(e.target.checked);setResult(null);setSelectedSlugs([]);setOutcomes([]);}}/>{c.pastDiscoveries}</label>
+        <label className="flex items-center gap-2 px-1 py-2 text-xs text-zinc-300"><input type="checkbox" checked={past} onChange={e=>{setPast(e.target.checked);setResult(null);resetSelection();setOutcomes([]);}}/>{c.pastDiscoveries}</label>
         <button type="submit" className={primaryClass} disabled={provider==="official"&&!sourceId}>{busy?c.loading:c.findEvents}</button>
       </fieldset>
     </form>
@@ -302,8 +305,9 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
     {result?.incomplete&&<p role="status" className="mt-3 text-sm text-amber-300">{c.schedulePartial}</p>}
     {!result?.incomplete&&items?.length===0&&<p role="status" className="mt-3 text-sm text-zinc-400">{past?c.noPastDiscoveries:c.noUpcomingDiscoveries}</p>}
     {importable.length>0&&<div className="mt-3 flex flex-wrap items-center gap-3">
-      <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={selectedItems.length===Math.min(AGENDA_BATCH_LIMIT,importable.length)} disabled={busy||disabled} onChange={event=>setSelectedSlugs(event.target.checked?importable.slice(0,AGENDA_BATCH_LIMIT).map(item=>item.fields.slug):[])} />{c.selectResults}</label>
+      <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={selectedItems.length===Math.min(AGENDA_BATCH_LIMIT,importable.length)} disabled={busy||disabled} onChange={event=>{setConfirmEvidence(false);setSelectedSlugs(event.target.checked?importable.slice(0,AGENDA_BATCH_LIMIT).map(item=>item.fields.slug):[]);}} />{c.selectResults}</label>
       <button type="button" className={primaryClass} disabled={busy||disabled||!selectedItems.length} onClick={()=>void runImport()}>{c.importBatch} ({selectedItems.length})</button>
+      <label className="flex basis-full items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={confirmEvidence} disabled={busy||disabled||!selectedItems.length} onChange={event=>setConfirmEvidence(event.target.checked)} />{c.confirmBatchEvidence}</label>
     </div>}
     {outcomes.length>0&&<div className="mt-3 text-xs text-zinc-300" role="status">
       <p>{outcomes.filter(item=>item.id&&!item.existing).length} {c.batchImported} · {outcomes.filter(item=>item.existing).length} {c.batchExisting} · {outcomes.filter(item=>item.error).length} {c.batchPending}</p>
@@ -315,7 +319,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
         const existingId=suggestion.existingId??savedDiscoveries[fields.slug]??null;
         return <li key={fields.slug} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="min-w-0">
-            {!existingId&&fields.starts_on&&<input type="checkbox" className="mr-2" aria-label={`${c.selectEvent} ${fields.slug}`} checked={selectedSlugs.includes(fields.slug)} disabled={busy||disabled||(!selectedSlugs.includes(fields.slug)&&selectedSlugs.length>=AGENDA_BATCH_LIMIT)} onChange={evt=>setSelectedSlugs(previous=>evt.target.checked?[...previous,fields.slug]:previous.filter(slug=>slug!==fields.slug))} />}
+            {!existingId&&fields.starts_on&&<input type="checkbox" className="mr-2" aria-label={`${c.selectEvent} ${fields.slug}`} checked={selectedSlugs.includes(fields.slug)} disabled={busy||disabled||(!selectedSlugs.includes(fields.slug)&&selectedSlugs.length>=AGENDA_BATCH_LIMIT)} onChange={evt=>{setConfirmEvidence(false);setSelectedSlugs(previous=>evt.target.checked?[...previous,fields.slug]:previous.filter(slug=>slug!==fields.slug));}} />}
             <span className="break-words text-sm font-semibold">{(locale==="pt-BR"?fields.title_pt:fields.title_en)||fields.title_en||fields.title_pt}</span>
             <p className="mt-1 text-xs text-zinc-400">
               {[fields.starts_on?dateLabel(fields.starts_on,locale):c.noDateConfirmed, fields.starts_on?(fields.start_time||copy.timeKinds.time_tba):null, fields.timezone].filter(Boolean).join(" · ")}

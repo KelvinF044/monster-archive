@@ -67,7 +67,7 @@ export async function POST(request:NextRequest){
     const db=admin.supabase;
 
     if (body.action === "batch_import" || body.action === "batch_transition") {
-      const outcomes = await scheduleBatch(db, body.action, body.items, body.target);
+      const outcomes = await scheduleBatch(db, body.action, body.items, body.target, body.confirmEvidence === true);
       return outcomes ? response({ outcomes }) : fail("invalid_request");
     }
 
