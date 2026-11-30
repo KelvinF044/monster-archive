@@ -18,6 +18,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useAdminText } from "@/components/useAdminText";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 
+type ArchiveFilter = "all" | "registered" | "unregistered";
+
 type Collection = {
   id: string;
   slug: string;
@@ -146,6 +148,7 @@ export default function AdminImportCenter({
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
   const [overrides, setOverrides] = useState<Record<string, ImportReviewOverride>>({});
 
   const [batchCollectionId, setBatchCollectionId] = useState("");
@@ -163,12 +166,12 @@ export default function AdminImportCenter({
   const filteredCandidates = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");
 
-    if (!query) return candidates;
-
-    return candidates.filter((candidate) =>
-      candidate.title.toLocaleLowerCase("pt-BR").includes(query)
-    );
-  }, [candidates, search]);
+    return candidates.filter((candidate) => {
+      const matchesArchive = archiveFilter === "all" ||
+        candidate.alreadyRegistered === (archiveFilter === "registered");
+      return matchesArchive && candidate.title.toLocaleLowerCase("pt-BR").includes(query);
+    });
+  }, [archiveFilter, candidates, search]);
 
   const availableCandidates = filteredCandidates.filter(
     (candidate) => !candidate.alreadyRegistered
@@ -866,23 +869,40 @@ export default function AdminImportCenter({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold tracking-widest text-zinc-400">
-                {candidates.length} {t("LOADED")} · {importedCount} {t("ALREADY REGISTERED")}
-              </p>
+            <p className="text-xs font-bold tracking-widest text-zinc-400">
+              {candidates.length} {t("LOADED")} · {importedCount} {t("ALREADY REGISTERED")}
+            </p>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <select
+                aria-label={t("Archive status")}
+                value={archiveFilter}
+                onChange={(event) => setArchiveFilter(event.target.value as ArchiveFilter)}
+                className="rounded-lg border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-purple-400"
+              >
+                <option value="all">{t("All videos")}</option>
+                <option value="registered">{t("Already in the archive")}</option>
+                <option value="unregistered">{t("Not in the archive")}</option>
+              </select>
+              <input
+                aria-label={t("Search loaded videos")}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("Filter loaded videos...")}
+                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-purple-400 sm:w-64"
+              />
             </div>
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("Filter loaded videos...")}
-              className="w-full max-w-xs rounded-lg border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-purple-400"
-            />
           </div>
 
-          {candidates.length === 0 && !loadingPage ? (
+          {filteredCandidates.length === 0 && !loadingPage ? (
             <div className="rounded-xl border border-dashed border-white/15 p-12 text-center">
-              <p className="font-bold">{t("No videos loaded for this query.")}</p>
-              <p className="mt-2 text-sm text-zinc-500">{t("Use Scan Playlist to load items from this source.")}</p>
+              {candidates.length === 0 ? (
+                <>
+                  <p className="font-bold">{t("No videos loaded for this query.")}</p>
+                  <p className="mt-2 text-sm text-zinc-500">{t("Use Scan Playlist to load items from this source.")}</p>
+                </>
+              ) : (
+                <p className="font-bold">{t("No loaded videos match the filters.")}</p>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
