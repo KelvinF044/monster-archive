@@ -290,6 +290,12 @@ com o link aberto no mesmo navegador que fez a solicitação.
   escolhe a Era e envia um JPEG, PNG ou WebP original de até 5 MB. O link
   direto continua disponível para imagens de fontes compatíveis. A fonte
   e o crédito podem ser informados junto da foto.
+- **Importar avatares em lote** aceita vários arquivos ou uma pasta. O
+  nome `integrante-era.extensão`, como `chiquita-choom.jpg`, associa cada
+  foto pelos nomes oficiais da integrante e da Era. A prévia sinaliza
+  nomes inválidos, arquivos com a mesma combinação e fotos já cadastradas.
+  Para substituir fotos cadastradas, marque a opção de substituição
+  antes de importar.
 - As Eras já cadastradas mostram a imagem atual e permitem substituí-la.
   A operação mantém a combinação de integrante e Era usada pelos perfis
   e recusa a gravação se outro administrador tiver trocado a foto após

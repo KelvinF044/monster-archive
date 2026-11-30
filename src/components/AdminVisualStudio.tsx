@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AdminEraAvatarBatch from "@/components/AdminEraAvatarBatch";
 import AdminEraAvatars, { type AvatarEra, type EraAvatarOption } from "@/components/AdminEraAvatars";
 import { useAdminText } from "@/components/useAdminText";
 
@@ -479,7 +480,14 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
       </div>
 
       {activeCategory === "member" && (eraCatalog
-        ? <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
+        ? <>
+          <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
+          <AdminEraAvatarBatch
+            members={visibleTargets.flatMap(({ id, slug, title }) => id ? [{ id, slug, name: title }] : [])}
+            eras={eraCatalog.eras}
+            photos={eraCatalog.photos}
+          />
+        </>
         : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
 
       {/* GLOBAL ERROR */}

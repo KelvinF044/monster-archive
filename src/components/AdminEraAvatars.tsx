@@ -3,15 +3,14 @@
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import { useAdminText } from "@/components/useAdminText";
-import { coverStorageResult } from "@/lib/admin/editorial/cover-storage-result";
 import { saveManualAvatar, useEraPortrait, type AvatarActionState } from "@/lib/admin/avatars/actions";
-import { avatarFileExtension, avatarMime, avatarUploadLimit } from "@/lib/admin/avatars/files";
-import { createClient } from "@/lib/supabase/client";
+import type { AvatarCatalogLabel } from "@/lib/admin/avatars/batch";
+import { uploadAvatarFile } from "@/lib/admin/avatars/upload";
 
 export type EraAvatarOption = { memberId: string; eraId: string; imageUrl: string; reference: string };
-export type AvatarEra = { id: string; name: string };
+export type AvatarEra = AvatarCatalogLabel;
 
-const messages = {
+export const avatarStatusMessages = {
   saved: "Image saved successfully!",
   invalid: "Check the era, file and links.",
   duplicate: "An identical image is already in the avatar catalog.",
@@ -30,7 +29,7 @@ function AvatarStatus({ state }: { state: AvatarActionState }) {
   if (!state.status) return null;
   return (
     <p role={state.status === "saved" ? "status" : "alert"} className="text-xs text-zinc-300">
-      {t(messages[state.status])}
+      {t(avatarStatusMessages[state.status])}
     </p>
   );
 }
@@ -61,20 +60,9 @@ export default function AdminEraAvatars({ member, eras, photos }: {
     try {
       if (hasFile === hasLink) return { status: "invalid", eraId: era };
       if (hasFile) {
-        if (file.size > avatarUploadLimit) return { status: "imageUnavailable", eraId: era };
-        const bytes = await file.arrayBuffer();
-        const extension = avatarFileExtension(new Uint8Array(bytes));
-        if (!extension) return { status: "imageUnavailable", eraId: era };
-
-        const digest = await crypto.subtle.digest("SHA-256", bytes);
-        const hash = Array.from(new Uint8Array(digest).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
-        const path = `avatars/catalog/${hash}.${extension}`;
-        const original = new Blob([bytes], { type: avatarMime[extension] });
-        const { error } = await createClient().storage.from("archive-images").upload(path, original, {
-          cacheControl: "31536000", upsert: false,
-        });
-        if (error && coverStorageResult(error) !== "existing") return { status: "uploadFailed", eraId: era };
-        fields.set("uploadedPath", path);
+        const upload = await uploadAvatarFile(file);
+        if ("status" in upload) return { status: upload.status, eraId: era };
+        fields.set("uploadedPath", upload.path);
       }
 
       return { ...await saveManualAvatar(fields), eraId: era };

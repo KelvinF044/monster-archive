@@ -9,6 +9,7 @@ import { coverStorageResult } from "@/lib/admin/editorial/cover-storage-result";
 import { feedUrl } from "@/lib/admin/editorial/model";
 import { readPublicBytes } from "@/lib/admin/editorial/read-feed";
 import { avatarFileExtension, avatarMime, avatarObjectPath, avatarUploadLimit } from "./files";
+import { avatarBatchSize, type UploadedAvatar } from "./batch";
 
 type Database = Awaited<ReturnType<typeof createClient>>;
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -60,20 +61,43 @@ export async function saveManualAvatar(form: FormData): Promise<AvatarActionStat
     if (error && coverStorageResult(error) !== "existing") return { status: "uploadFailed" };
   }
 
+  const status = await recordAvatarUpload(db, { member, era, path, reference: expectedReference || null }, imageSource ?? imageUrl, credit || null);
+  refreshAvatarPages([status]);
+  return { status };
+}
+
+async function recordAvatarUpload(db: Database, upload: UploadedAvatar, imageSource: string | null = null, credit: string | null = null): Promise<Status> {
+  const { member, era, path, reference } = upload;
+  if (typeof member !== "string" || typeof era !== "string" || !uuid.test(member) || !uuid.test(era) ||
+      typeof path !== "string" || !avatarObjectPath.test(path) ||
+      (reference !== null && (typeof reference !== "string" || reference.length > 2000))) return "invalid";
+
   const { data, error } = await db.rpc("save_manual_era_avatar", {
-    member, era, object_path: path, expected_reference: expectedReference || null,
-    image_source: imageSource ?? imageUrl ?? bucket.getPublicUrl(path).data.publicUrl,
-    credit: credit || null,
+    member, era, object_path: path, expected_reference: reference,
+    image_source: imageSource ?? db.storage.from("archive-images").getPublicUrl(path).data.publicUrl,
+    credit,
   });
-  if (error || !outcomes.includes(data)) return { status: "unavailable" };
-  if (data === "saved") {
-    revalidatePath("/admin/visual");
+  return !error && outcomes.includes(data) ? data : "unavailable";
+}
+
+function refreshAvatarPages(statuses: Status[]) {
+  if (statuses.includes("saved") || statuses.includes("stale")) revalidatePath("/admin/visual");
+  if (statuses.includes("saved")) {
     revalidatePath("/account");
     revalidatePath("/u/[handle]", "page");
-  } else if (data === "stale") {
-    revalidatePath("/admin/visual");
   }
-  return { status: data };
+}
+
+export async function saveBatchAvatars(uploads: UploadedAvatar[]): Promise<Status[]> {
+  if (!Array.isArray(uploads) || uploads.length > avatarBatchSize) return [];
+  const db = await getAdminDb();
+  if (!db) return uploads.map(() => "unavailable");
+
+  const results = await Promise.allSettled(uploads.map((upload) =>
+    upload && typeof upload === "object" ? recordAvatarUpload(db, upload) : "invalid" as const));
+  const statuses = results.map((result) => result.status === "fulfilled" ? result.value : "unavailable");
+  refreshAvatarPages(statuses);
+  return statuses;
 }
 
 async function setMemberPortrait(db: Database, memberId: string, eraId: string) {
