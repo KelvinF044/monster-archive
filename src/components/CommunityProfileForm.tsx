@@ -14,11 +14,11 @@ import { themeStyles, type Profile, type Sharing, type Theme } from "@/lib/profi
 
 const fieldStyle = "mt-2 w-full min-w-0 rounded-lg border border-white/20 bg-[#121019] px-3 py-2.5 text-sm text-white focus-visible:border-purple-400 focus-visible:outline-1 focus-visible:outline-purple-400";
 const labelStyle = "block min-w-0 text-sm font-semibold text-zinc-100";
-const defaultAvatar = "default";
 
-function ProfileSelect({ label, name, value, options, empty, archived, change, disabled, required }: {
+function ProfileSelect({ label, name, value, options, empty, archived, change, disabled, required, id }: {
   label: string;
-  name: string;
+  name?: string;
+  id?: string;
   value: string;
   options: { id: string; name: string }[];
   empty: string;
@@ -30,7 +30,7 @@ function ProfileSelect({ label, name, value, options, empty, archived, change, d
   return (
     <label className={labelStyle}>
       {label}
-      <select name={name} value={value} onChange={(event) => change(event.currentTarget.value)} disabled={disabled} required={required} className={`${fieldStyle} disabled:opacity-60`}>
+      <select id={id} name={name} value={value} onChange={(event) => change(event.currentTarget.value)} disabled={disabled} required={required} className={`${fieldStyle} disabled:opacity-60`}>
         <option value="">{empty}</option>
         {value && !options.some((option) => option.id === value) && <option value={value}>{archived}</option>}
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
@@ -51,8 +51,6 @@ export default function CommunityProfileForm({
   const { locale } = useLanguage();
   const copy = profileMessages(locale);
   const [state, submit, pending] = useActionState(saveProfile, {});
-  const avatarMembers = catalog.members.filter((member) =>
-    member.image_url || catalog.avatars.some((photo) => photo.member_id === member.id));
   const savedAvatarEra = catalog.avatars.some((photo) =>
     photo.member_id === profile?.avatar_member_id && photo.era_id === profile?.avatar_era_id)
     ? profile?.avatar_era_id
@@ -62,7 +60,8 @@ export default function CommunityProfileForm({
     handle: profile?.handle ?? "",
     bio: profile?.bio ?? "",
     avatar: profile?.avatar_member_id ?? "",
-    avatarEra: savedAvatarEra ?? (profile?.avatar_member_id ? defaultAvatar : ""),
+    avatarEra: savedAvatarEra ?? "",
+    keepsLegacyAvatar: Boolean(profile?.avatar_member_id && !savedAvatarEra),
     previewAvatar: { member: profile?.avatar_member_id ?? null, era: savedAvatarEra ?? null },
     bias: profile?.bias_member_id ?? "",
     era: profile?.favorite_era_id ?? "",
@@ -78,10 +77,7 @@ export default function CommunityProfileForm({
 
   const avatarEras = catalog.eras.filter((era) => catalog.avatars.some((photo) =>
     photo.member_id === values.avatar && photo.era_id === era.id));
-  const hasDefaultPhoto = avatarMembers.some((member) => member.id === values.avatar && member.image_url);
-  const avatarEraOptions = hasDefaultPhoto || values.avatarEra === defaultAvatar
-    ? [{ id: defaultAvatar, name: copy.defaultAvatar }, ...avatarEras]
-    : avatarEras;
+  const requiresAvatarEra = Boolean(values.avatar && !values.keepsLegacyAvatar);
 
   function changeAvatar(member: string) {
     setValues((previous) => {
@@ -92,6 +88,7 @@ export default function CommunityProfileForm({
         ...previous,
         avatar: member,
         avatarEra: keepsEra ? era : "",
+        keepsLegacyAvatar: false,
         previewAvatar: member
           ? keepsEra ? { member, era } : previous.previewAvatar
           : { member: null, era: null },
@@ -103,8 +100,9 @@ export default function CommunityProfileForm({
     setValues((previous) => ({
       ...previous,
       avatarEra: era,
+      keepsLegacyAvatar: false,
       previewAvatar: era
-        ? { member: previous.avatar, era: era === defaultAvatar ? null : era }
+        ? { member: previous.avatar, era }
         : previous.previewAvatar,
     }));
   }
@@ -152,8 +150,10 @@ export default function CommunityProfileForm({
             <textarea name="bio" value={values.bio} onChange={(event) => update("bio", event.currentTarget.value)} rows={3} maxLength={280} className={fieldStyle} />
           </label>
           <div className="grid gap-5 sm:grid-cols-2">
-            <ProfileSelect name="avatarMember" label={copy.avatar} value={values.avatar} options={avatarMembers} empty={copy.initials} archived={copy.archived} change={changeAvatar} />
-            <ProfileSelect name="avatarEra" label={copy.avatarEra} value={values.avatarEra} options={avatarEraOptions} empty={copy.selectAvatarEra} archived={copy.archived} disabled={!values.avatar} required={Boolean(values.avatar)} change={changeAvatarEra} />
+            <ProfileSelect name="avatarMember" label={copy.avatar} value={values.avatar} options={catalog.members} empty={copy.selectAvatar} archived={copy.archived} change={changeAvatar} />
+            <ProfileSelect id="avatar-era" label={copy.avatarEra} value={values.avatarEra} options={avatarEras} empty={copy.selectAvatar} archived={copy.archived} disabled={!values.avatar} required={requiresAvatarEra} change={changeAvatarEra} />
+            {values.avatar && !avatarEras.length && <p className="text-xs text-zinc-400 sm:col-span-2">{copy.noAvatarEras}</p>}
+            <input type="hidden" name="avatarEra" value={values.avatarEra || (values.keepsLegacyAvatar ? "default" : "")} />
             <ProfileSelect name="bias" label={copy.bias} value={values.bias} options={catalog.members} empty={copy.none} archived={copy.archived} change={(value) => update("bias", value)} />
             <ProfileSelect name="era" label={copy.era} value={values.era} options={catalog.eras} empty={copy.none} archived={copy.archived} change={(value) => update("era", value)} />
           </div>

@@ -14,7 +14,7 @@ const fields = "handle,display_name,bio,avatar_member_id,avatar_era_id,bias_memb
 type AvatarPhoto = { member_id: string; era_id: string; storage_path: string };
 
 async function getAvatarPhotos(db: ProfileDb, profile?: Profile) {
-  const photos = db.from("community_era_avatars").select("member_id,era_id,storage_path");
+  const photos = db.from("community_era_avatars").select("member_id,era_id,storage_path").eq("is_active", true);
   if (!profile) return photos.returns<AvatarPhoto[]>();
   if (!profile.avatar_member_id || !profile.avatar_era_id) return { data: [], error: null };
   return photos.eq("member_id", profile.avatar_member_id).eq("era_id", profile.avatar_era_id).returns<AvatarPhoto[]>();

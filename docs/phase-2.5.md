@@ -280,16 +280,28 @@ com o link aberto no mesmo navegador que fez a solicitação.
 
 ### Avatares por integrante e Era
 
-- Em Editar perfil, **Avatar** escolhe a integrante e **Era Avatar** lista
-  as Eras com foto para ela. A prévia mantém a imagem anterior enquanto
-  falta selecionar uma opção válida. Se a nova integrante tiver foto da
-  Era escolhida, a prévia muda imediatamente. Retrato padrão e iniciais
-  continuam disponíveis. Bias e Era favorita são preferências independentes.
-- Para povoar o catálogo, faça upload ao bucket existente `archive-images`
-  no prefixo `avatars/`. Em `public.community_era_avatars`, associe o
-  `member_id` de `members` e o `era_id` de `watch_eras` ao
-  `storage_path` (por exemplo, `avatars/sheesh/asa.webp`) e registre a
-  página original em `source_url`. Ative `is_active` para disponibilizar
-  a foto após a curadoria. Há uma foto por combinação de integrante e Era.
-- Retratos de SHEESH e DRIP são os primeiros candidatos. A seleção de
-  fotos e o preenchimento do catálogo são posteriores à validação do fluxo.
+- Em **Editar perfil**, os campos **Avatar** e **Era Avatar** têm a opção
+  **Selecione**. Sem integrante, a prévia mostra as iniciais. A lista de
+  Eras mostra as fotos disponíveis para a integrante selecionada. Ao mudar
+  a integrante, a Era é preservada quando houver foto para as duas. Se
+  faltar uma Era compatível, a prévia conserva a imagem anterior até
+  completar a seleção. Perfis com retrato legado podem mantê-lo.
+- Em **Estúdio Visual → Integrantes → Fotos por Era**, o administrador
+  pode cadastrar uma foto pelo link direto, preencher a fonte e o crédito
+  e confirmar a permissão de uso. O arquivo é armazenado em
+  `archive-images/avatars/`. Cada integrante pode ter uma foto por Era.
+  **Usar como foto principal** é uma ação separada do cadastro no catálogo.
+- **Buscar fotos por Era nas galerias** usa as sete páginas do Kpop Wiki
+  e a seção **Promotional**, em ordem. `BABYMONS7ER` corresponde a
+  **SHEESH** e as primeiras fotos de perfil `BABYMONSTER` a **PRE-DEBUT**.
+  Fan Concert, Anniversary e World Tour são ignorados. Se uma Era ainda não
+  estiver no catálogo central, sua sugestão aparece depois de cadastrá-la
+  e consultar novamente. A busca sugere fotos para as Eras sem imagem
+  cadastrada. A gravação depende da seleção do administrador.
+- A busca e os downloads do Fandom ficam desabilitados até a autorização
+  para uso automatizado da fonte. Depois de obtê-la, habilitar
+  `FANDOM_AVATAR_IMPORT_ENABLED=1` no ambiente correspondente e validar
+  a leitura e a importação ao vivo. A licença de cada foto deve ser
+  conferida antes do cadastro.
+- Em homologação no PR #19. Aplicar as duas migrações de avatares no
+  projeto oficial quando o responsável aprovar a publicação.

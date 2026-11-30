@@ -1,10 +1,13 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AdminEraAvatars, { EraGalleryScan, type EraAvatarOption } from "@/components/AdminEraAvatars";
+import { discoverAvatarPhotos, type AvatarScanState } from "@/lib/admin/avatars/actions";
+import type { AvatarEra } from "@/lib/admin/avatars/gallery";
 import { useAdminText } from "@/components/useAdminText";
 
 type AssetKind = "home" | "member" | "collection" | "video";
@@ -25,6 +28,8 @@ type AssetTarget = {
 
 type Props = {
   targets: AssetTarget[];
+  eraCatalog: { eras: AvatarEra[]; photos: EraAvatarOption[]; sources: Record<string, string> } | null;
+  galleryScanEnabled: boolean;
 };
 
 type AssetFields = {
@@ -36,8 +41,10 @@ type AssetFields = {
 function AssetCard({
   target,
   onSave,
+  eraPhotos,
 }: {
   target: AssetTarget;
+  eraPhotos?: React.ReactNode;
   onSave: (
     target: AssetTarget,
     file: File,
@@ -141,6 +148,8 @@ function AssetCard({
             {target.kind === "member" ? `${t(target.description)} ${target.title}.` : t(target.description)}
           </p>
         </div>
+
+        {eraPhotos}
 
         {/* SELECT IMAGE */}
 
@@ -260,7 +269,7 @@ function AssetCard({
   );
 }
 
-export default function AdminVisualStudio({ targets }: Props) {
+export default function AdminVisualStudio({ targets, eraCatalog, galleryScanEnabled }: Props) {
   const router = useRouter();
   const t = useAdminText();
 
@@ -269,6 +278,7 @@ export default function AdminVisualStudio({ targets }: Props) {
   >("all");
 
   const [globalError, setGlobalError] = useState("");
+  const [scan, scanAction, scanning] = useActionState<AvatarScanState>(discoverAvatarPhotos, {});
 
   async function handleSave(
     target: AssetTarget,
@@ -436,6 +446,8 @@ export default function AdminVisualStudio({ targets }: Props) {
     }
   }
 
+  const existingPhotos = new Set(eraCatalog?.photos.map((entry) => `${entry.memberId}/${entry.eraId}`));
+  const photoSuggestions = scan.photos?.filter((photo) => !existingPhotos.has(`${photo.memberId}/${photo.eraId}`));
   const visibleTargets =
     activeCategory === "all"
       ? targets
@@ -473,6 +485,10 @@ export default function AdminVisualStudio({ targets }: Props) {
         ))}
       </div>
 
+      {activeCategory === "member" && (eraCatalog
+        ? <EraGalleryScan scan={{ ...scan, photos: photoSuggestions }} action={scanAction} pending={scanning} enabled={galleryScanEnabled} />
+        : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
+
       {/* GLOBAL ERROR */}
 
       {globalError && (
@@ -492,6 +508,15 @@ export default function AdminVisualStudio({ targets }: Props) {
             key={`${target.kind}-${target.id ?? target.assetKey ?? target.slug}`}
             target={target}
             onSave={handleSave}
+            eraPhotos={activeCategory === "member" && target.id && eraCatalog && (
+              <AdminEraAvatars
+                member={target.id}
+                eras={eraCatalog.eras}
+                photos={eraCatalog.photos.filter((photo) => photo.memberId === target.id)}
+                suggestions={photoSuggestions?.filter((photo) => photo.memberId === target.id) ?? []}
+                galleryUrl={eraCatalog.sources[target.slug]}
+              />
+            )}
           />
         ))}
       </div>

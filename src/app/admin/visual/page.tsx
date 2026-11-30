@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import AdminVisualStudio from "@/components/AdminVisualStudio";
 import AdminText from "@/components/AdminText";
+import { fandomGalleries } from "@/lib/admin/avatars/gallery";
 
 export default function AdminVisualPage() {
   return (
@@ -56,6 +57,8 @@ async function AdminVisualContent() {
     membersResult,
     collectionsResult,
     videosResult,
+    erasResult,
+    eraPhotosResult,
   ] = await Promise.all([
 
     supabase
@@ -86,6 +89,9 @@ async function AdminVisualContent() {
         "id, slug, title, youtube_video_id, thumbnail_url, thumbnail_alt, thumbnail_credit, thumbnail_source_url"
       )
       .order("created_at", { ascending: false }),
+
+    supabase.from("watch_eras").select("id,slug,name").eq("is_active", true).order("display_order").order("name"),
+    supabase.from("community_era_avatars").select("member_id,era_id,storage_path").eq("is_active", true),
 
   ]);
 
@@ -119,6 +125,15 @@ async function AdminVisualContent() {
   }
 
   const hero = heroResult.data;
+  const eraCatalog = erasResult.error || eraPhotosResult.error ? null : {
+    eras: erasResult.data,
+    sources: fandomGalleries,
+    photos: eraPhotosResult.data.map((row) => ({
+      memberId: row.member_id,
+      eraId: row.era_id,
+      imageUrl: supabase.storage.from("archive-images").getPublicUrl(row.storage_path).data.publicUrl,
+    })),
+  };
 
   const targets = [
 
@@ -272,7 +287,7 @@ async function AdminVisualContent() {
             </p>
           </div>
 
-          <AdminVisualStudio targets={targets} />
+          <AdminVisualStudio targets={targets} eraCatalog={eraCatalog} galleryScanEnabled={process.env.FANDOM_AVATAR_IMPORT_ENABLED === "1"} />
 
         </section>
 

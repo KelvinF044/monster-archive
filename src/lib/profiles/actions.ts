@@ -11,7 +11,8 @@ export type ProfileState = {
 };
 
 export async function saveProfile(_: ProfileState, form: FormData): Promise<ProfileState> {
-  if (!await getSessionClaims()) return { result: "unavailable" };
+  const claims = await getSessionClaims();
+  if (!claims) return { result: "unavailable" };
 
   const field = (name: string) => String(form.get(name) ?? "").trim();
   const handle = field("handle").replace(/^@/, "").toLowerCase();
@@ -32,6 +33,13 @@ export async function saveProfile(_: ProfileState, form: FormData): Promise<Prof
   if (Boolean(avatarEra) !== Boolean(avatar)) return { result: "invalidAvatar" };
 
   const db = await createClient();
+  if (avatarEra === "default") {
+    const { data: current, error } = await db.from("community_profiles")
+      .select("avatar_member_id").eq("user_id", claims.sub).maybeSingle();
+    if (error) return { result: "unavailable" };
+    if (current?.avatar_member_id !== avatar) return { result: "invalidAvatar" };
+  }
+
   const { error } = await db.rpc("save_community_profile_with_avatar", {
     profile_handle: handle,
     profile_display_name: displayName,
