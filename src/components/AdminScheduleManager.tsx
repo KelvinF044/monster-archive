@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } from "@/components/AdminConfirmation";
 import { allowedTransitions, canonicalSourceUrl, editableStatus, NEWS_STATUSES, PAGE_SIZE, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
-import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type EventFields, type EventList, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
+import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type EventFields, type EventList, type EventListItem, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
 import { scheduleCopy, scheduleError, type ScheduleCopy } from "@/lib/admin/schedule/messages";
-import { EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
+import { SBS_HOMEPAGE, SBS_SOURCE } from "@/lib/admin/schedule/source-config";
+import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
 
 const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
 const buttonClass="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
@@ -39,6 +40,9 @@ function dateLabel(value:string|null,locale:string){
 }
 
 type Filters={q:string;status:string;category:string;eventStatus:string;month:string};
+type BatchOutcome={key:string;id?:string;error?:string;existing?:boolean};
+const selectedStatuses = ["draft","in_review","approved"];
+
 type Props={initialList:EventList;catalogs:NewsCatalogs;initialDetail?:EventDetail};
 
 export default function AdminScheduleManager({initialList,catalogs:initialCatalogs,initialDetail}:Props){
@@ -50,6 +54,9 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
   const [applied,setApplied]=useState<Filters>(filters);
   const [editor,setEditor]=useState<EventDetail|null|undefined>(initialDetail);
   const [discoveredFields,setDiscoveredFields]=useState<EventFields>();
+  const [discoverySourceId,setDiscoverySourceId]=useState<string>();
+  const [selected,setSelected]=useState<Record<string,EventListItem>>({});
+  const [batchResult,setBatchResult]=useState<{outcome:BatchOutcome;event:EventListItem}[]>([]);
   const [savedDiscoveries,setSavedDiscoveries]=useState<Record<string,string>>({});
   const [dirty,setDirty]=useState(false);
   const [listBusy,setListBusy]=useState(false);
@@ -78,9 +85,10 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
     try{setEditor(await api<EventDetail>({id}));setDiscoveredFields(undefined);setDirty(false);setNotice("");}
     catch(e){setError(errorCode(e));}finally{setListBusy(false);}
   }
-  async function newEvent(fields?:EventFields){
+  async function newEvent(fields?:EventFields,sourceId?:string){
     if(!(await allowSwitch()))return;
     setDiscoveredFields(fields);
+    setDiscoverySourceId(sourceId);
     setEditor(null);
     setDirty(false);
     setError("");
@@ -96,6 +104,43 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
     setNotice(message);
     await getList(applied,Math.min(list.page,totalPages));
   }
+  const selectedEvents=Object.values(selected);
+  const approvable=selectedEvents.filter(event=>event.status==="draft"||event.status==="in_review");
+  const publishable=selectedEvents.filter(event=>event.status==="approved");
+  const eligiblePage=list.events.filter(event=>selectedStatuses.includes(event.status));
+  const allPageSelected=eligiblePage.length>0&&eligiblePage.every(event=>selected[event.id]);
+  function selectEvents(events:EventListItem[],checked:boolean){
+    setSelected(previous=>{
+      const next={...previous};
+      for(const event of events){
+        if(checked&&Object.keys(next).length<AGENDA_BATCH_LIMIT) next[event.id]=event;
+        if(!checked) delete next[event.id];
+      }
+      return next;
+    });
+  }
+  async function submitBatch(target:"approved"|"published",events:EventListItem[]){
+    if(dirty||editorBusy||listBusy||!events.length) return;
+    const summary=events.map(event=>`• ${(locale==="pt-BR"?event.title_pt||event.title_en:event.title_en||event.title_pt)||event.slug} · ${event.starts_on?dateLabel(event.starts_on,locale):c.noDateConfirmed}`).join("\n");
+    const label=target==="approved"?c.approveBatch:c.publishBatch;
+    if(!(await confirmation.confirm(`${label} (${events.length})? ${target==="published"?c.publishConfirm:c.approveBatchHint}\n\n${summary}`,label))) return;
+    setListBusy(true);setError("");setBatchResult([]);
+    try{
+      const items=events.map(event=>({id:event.id,expectedStatus:event.status,expectedUpdatedAt:event.updated_at}));
+      const {outcomes}=await api<{outcomes:BatchOutcome[]}>(undefined,{action:"batch_transition",target,items});
+      const byKey=new Map(outcomes.map(outcome=>[outcome.key,outcome]));
+      setBatchResult(events.flatMap(event=>{const outcome=byKey.get(event.id);return outcome?[{event,outcome}]:[];}));
+      selectEvents(events,false);
+      if(editor?.event&&byKey.get(editor.event.id)?.id) setEditor(await api<EventDetail>({id:editor.event.id}));
+      await getList(applied,list.page);
+    }catch(e){setError(errorCode(e));}finally{setListBusy(false);}
+  }
+  async function importDiscovered(items:EventSuggestion[],confirmEvidence:boolean){
+    const result=await api<{outcomes:BatchOutcome[]}>(undefined,{action:"batch_import",confirmEvidence,items:items.map(({fields,sourceId})=>({fields,sourceId}))});
+    setSavedDiscoveries(previous=>({...previous,...Object.fromEntries(result.outcomes.flatMap(item=>item.id?[[item.key,item.id]]:[]))}));
+    await getList(applied,1);
+    return result.outcomes;
+  }
   const editorKey=editor?editor.event.id+":"+editor.event.updated_at:editorIdentity;
 
   return <main className="min-h-screen bg-[#08090d] px-5 py-10 text-white md:px-6 md:py-12">
@@ -110,7 +155,9 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
       </header>
 
       <EventDiscovery copy={copy} locale={locale} disabled={listBusy||editorBusy} savedDiscoveries={savedDiscoveries}
-        onChoose={suggestion=>suggestion.existingId ? openEvent(suggestion.existingId) : newEvent(suggestion.fields)} />
+        sources={catalogs.sources.filter(source=>source.is_active&&isOfficialSourceKind(source.source_kind))}
+        confirmAction={confirmation.confirm} onImport={importDiscovered}
+        onChoose={suggestion=>suggestion.existingId ? openEvent(suggestion.existingId) : newEvent(suggestion.fields,suggestion.sourceId)} />
 
       <section className="mt-7">
         <form onSubmit={(e)=>{e.preventDefault();void getList(filters,1);}} className={`${panelClass} grid grid-cols-1 items-end gap-3 md:grid-cols-3`}>
@@ -126,11 +173,26 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
           <span className="text-xs font-bold tracking-wider text-zinc-400">{c.total}: <strong className="text-white">{list.total}</strong></span>
           <button type="button" onClick={()=>void getList(applied,list.page)} disabled={listBusy||editorBusy} className={buttonClass}>{c.refresh}</button>
         </div>
+        {selectedEvents.length>0&&<div className={panelClass+" mt-3 flex flex-wrap items-center gap-3"}>
+          <span className="text-sm text-zinc-300">{selectedEvents.length} {c.batchSelected}</span>
+          <button type="button" className={buttonClass} disabled={listBusy||editorBusy} onClick={()=>setSelected({})}>{c.clearSelection}</button>
+          <button type="button" className={primaryClass} disabled={listBusy||editorBusy||dirty||!approvable.length} onClick={()=>void submitBatch("approved",approvable)}>{c.approveBatch} ({approvable.length})</button>
+          <button type="button" className={primaryClass} disabled={listBusy||editorBusy||dirty||!publishable.length} onClick={()=>void submitBatch("published",publishable)}>{c.publishBatch} ({publishable.length})</button>
+        </div>}
+        {batchResult.length>0&&<details open className={panelClass+" mt-3"}>
+          <summary className="cursor-pointer text-sm font-semibold" role="status">{batchResult.filter(item=>item.outcome.id).length} {c.batchDone} · {batchResult.filter(item=>item.outcome.error).length} {c.batchPending}</summary>
+          <ul className="mt-2 space-y-1 text-xs text-zinc-300">{batchResult.filter(item=>item.outcome.error).map(({event,outcome})=><li key={event.id}>
+            <button type="button" disabled={listBusy||editorBusy} className="text-left text-purple-300 underline" onClick={()=>void openEvent(event.id)}>{(locale==="pt-BR"?event.title_pt:event.title_en)||event.slug}</button> · {scheduleError(copy,outcome.error!)}
+          </li>)}</ul>
+        </details>}
         <div className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.025]">
           {list.events.length===0?<p className="px-5 py-10 text-center text-sm text-zinc-400">{c.empty}</p>:
           <table className="w-full min-w-[810px] text-left text-xs">
-            <thead className="border-b border-white/10 text-zinc-500"><tr><th className="p-3">{c.details}</th><th className="p-3">{c.category}</th><th className="p-3">{c.status}</th><th className="p-3">{c.date}</th><th className="p-3">{c.activityStatus}</th><th className="p-3"><span className="sr-only">{c.edit}</span></th></tr></thead>
+            <thead className="border-b border-white/10 text-zinc-500"><tr><th className="p-3">
+              <input type="checkbox" aria-label={c.selectPage} checked={allPageSelected} disabled={listBusy||editorBusy||!eligiblePage.length||(!allPageSelected&&selectedEvents.length>=AGENDA_BATCH_LIMIT)} onChange={event=>selectEvents(eligiblePage,event.target.checked)} />
+            </th><th className="p-3">{c.details}</th><th className="p-3">{c.category}</th><th className="p-3">{c.status}</th><th className="p-3">{c.date}</th><th className="p-3">{c.activityStatus}</th><th className="p-3"><span className="sr-only">{c.edit}</span></th></tr></thead>
             <tbody>{list.events.map(event=><tr key={event.id} className={`border-b border-white/5 last:border-0 ${editor?.event.id===event.id?"bg-purple-500/10":""}`}>
+              <td className="p-3">{selectedStatuses.includes(event.status)&&<input type="checkbox" aria-label={`${c.selectEvent} ${event.slug}`} checked={Boolean(selected[event.id])} disabled={listBusy||editorBusy||(!selected[event.id]&&selectedEvents.length>=AGENDA_BATCH_LIMIT)} onChange={change=>selectEvents([event],change.target.checked)} />}</td>
               <td className="p-3"><p className="font-bold text-zinc-100">{(locale==="pt-BR"?event.title_pt||event.title_en:event.title_en||event.title_pt)||c.untitled}</p><p className="mt-1 text-[10px] text-zinc-500">/{event.slug}{event.is_featured?" · ★":""}</p></td>
               <td className="p-3 text-zinc-400">{copy.categories[event.category]}</td><td className="p-3"><StatusBadge status={event.status} copy={copy}/></td>
               <td className="p-3 text-zinc-400 whitespace-nowrap">{event.starts_on?dateLabel(event.starts_on,locale):c.noDateConfirmed}<p className="mt-1 text-[10px] text-zinc-500">{event.time_kind==="timed"?[localEventClock(event.starts_at,event.timezone),event.timezone].filter(Boolean).join(" · "):copy.timeKinds[event.time_kind]}</p></td>
@@ -148,7 +210,7 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
 
       {editor!==undefined&&<div ref={editorTop} className="mt-8 scroll-mt-24">
         {notice&&<p role="status" className="mb-3 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
-        <EventEditor key={editorKey} detail={editor} discoveredFields={discoveredFields} catalogs={catalogs} copy={copy} locale={locale}
+        <EventEditor key={editorKey} detail={editor} discoveredFields={discoveredFields} discoverySourceId={discoverySourceId} catalogs={catalogs} copy={copy} locale={locale}
           onDirty={setDirty} onBusy={setEditorBusy} close={()=>void closeEditor()} onChanged={refreshAfterMutation} confirmAction={confirmation.confirm}
           onSourceRegistered={source=>setCatalogs(previous=>({...previous,sources:[...previous.sources.filter(v=>v.id!==source.id),source].sort((a,b)=>a.name.localeCompare(b.name))}))}/>
       </div>}
@@ -157,12 +219,15 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
   </main>;
 }
 
-function EventDiscovery({copy,locale,disabled,savedDiscoveries,onChoose}:{
+function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAction,onChoose,onImport}:{
   copy:ScheduleCopy;
   locale:string;
   disabled:boolean;
   savedDiscoveries:Record<string,string>;
+  sources:EditorialSource[];
+  confirmAction:ConfirmAction;
   onChoose:(suggestion:EventSuggestion)=>Promise<void>;
+  onImport:(items:EventSuggestion[],confirmEvidence:boolean)=>Promise<BatchOutcome[]>;
 }){
   const c=copy.text;
   const [provider,setProvider]=useState<EventProvider>("yg-schedule");
@@ -172,17 +237,40 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,onChoose}:{
     "yg-schedule":c.ygSchedule,
     choom:"BABYMONSTER WORLD TOUR [CHOOM]",
     coachella:"Coachella 2027 · YG Entertainment",
+    sbs:c.sbsSchedule,
+    official:c.registeredSchedule,
   };
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+
+  const [sourceId,setSourceId]=useState("");
+  const [url,setUrl]=useState("");
+  const [past,setPast]=useState(false);
+  const [selectedSlugs,setSelectedSlugs]=useState<string[]>([]);
+  const [confirmEvidence,setConfirmEvidence]=useState(false);
+  const [outcomes,setOutcomes]=useState<BatchOutcome[]>([]);
+  const importable=(items??[]).filter(item=>item.fields.starts_on&&!item.existingId&&!savedDiscoveries[item.fields.slug]);
+  const selectedItems=importable.filter(item=>selectedSlugs.includes(item.fields.slug)).slice(0,AGENDA_BATCH_LIMIT);
+
+  function resetSelection(){setSelectedSlugs([]);setConfirmEvidence(false);}
+
+  async function runImport(){
+    if(disabled||busy||!selectedItems.length) return;
+    const text=selectedItems.map(({fields})=>`• ${(locale==="pt-BR"?fields.title_pt:fields.title_en)||fields.title_en} · ${dateLabel(fields.starts_on,locale)}`).join("\n");
+    if(!(await confirmAction(`${c.importBatch} (${selectedItems.length})? ${confirmEvidence?c.importBatchConfirmedHint:c.importBatchHint}\n\n${text}`,c.importBatch))) return;
+    setBusy(true);setError("");
+    try { setOutcomes(await onImport(selectedItems,confirmEvidence));resetSelection(); }
+    catch (error) { setError(errorCode(error)); }
+    finally { setBusy(false); }
+  }
 
   async function search(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     setBusy(true);
     setError("");
-    setResult(null);
+    setResult(null);resetSelection();setOutcomes([]);
     try {
-      setResult(await api<EventDiscoveryResult>({view:"discover",provider}));
+      setResult(await api<EventDiscoveryResult>({view:"discover",provider,period:past?"past":"upcoming",...(provider==="official"?{sourceId,url}:{})}));
     } catch (error) {
       setError(errorCode(error));
     } finally {
@@ -198,28 +286,43 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,onChoose}:{
           <Field label={c.eventDiscoverySource}>
             <select className={fieldClass} value={provider} onChange={event=>{
               setProvider(event.target.value as EventProvider);
-              setResult(null);
+              setResult(null);resetSelection();setOutcomes([]);
               setError("");
             }}>
               {EVENT_PROVIDERS.map(value=><option key={value} value={value}>{providerLabels[value]}</option>)}
             </select>
           </Field>
         </div>
-        <button type="submit" className={primaryClass}>{busy?c.loading:c.findEvents}</button>
+        {provider==="official"&&<>
+          <div className="min-w-48 flex-1"><Field label={c.chooseSource}><select value={sourceId} onChange={e=>{setSourceId(e.target.value);setResult(null);resetSelection();setOutcomes([]);}} className={fieldClass} required><option value="">{c.chooseSource}</option>{sources.map(source=><option key={source.id} value={source.id}>{source.name}</option>)}</select></Field></div>
+          <div className="min-w-56 flex-1"><Field label={c.announcementUrl}><input type="url" maxLength={2048} value={url} onChange={e=>{setUrl(e.target.value);setResult(null);resetSelection();setOutcomes([]);}} className={fieldClass} placeholder="https://..." /></Field></div>
+        </>}
+        <label className="flex items-center gap-2 px-1 py-2 text-xs text-zinc-300"><input type="checkbox" checked={past} onChange={e=>{setPast(e.target.checked);setResult(null);resetSelection();setOutcomes([]);}}/>{c.pastDiscoveries}</label>
+        <button type="submit" className={primaryClass} disabled={provider==="official"&&!sourceId}>{busy?c.loading:c.findEvents}</button>
       </fieldset>
     </form>
     {error&&<p role="alert" className="mt-3 text-sm text-red-300">{scheduleError(copy,error)}</p>}
     {result?.incomplete&&<p role="status" className="mt-3 text-sm text-amber-300">{c.schedulePartial}</p>}
-    {!result?.incomplete&&items?.length===0&&<p role="status" className="mt-3 text-sm text-zinc-400">{c.noUpcomingDiscoveries}</p>}
+    {!result?.incomplete&&items?.length===0&&<p role="status" className="mt-3 text-sm text-zinc-400">{past?c.noPastDiscoveries:c.noUpcomingDiscoveries}</p>}
+    {importable.length>0&&<div className="mt-3 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={selectedItems.length===Math.min(AGENDA_BATCH_LIMIT,importable.length)} disabled={busy||disabled} onChange={event=>{setConfirmEvidence(false);setSelectedSlugs(event.target.checked?importable.slice(0,AGENDA_BATCH_LIMIT).map(item=>item.fields.slug):[]);}} />{c.selectResults}</label>
+      <button type="button" className={primaryClass} disabled={busy||disabled||!selectedItems.length} onClick={()=>void runImport()}>{c.importBatch} ({selectedItems.length})</button>
+      <label className="flex basis-full items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={confirmEvidence} disabled={busy||disabled||!selectedItems.length} onChange={event=>setConfirmEvidence(event.target.checked)} />{c.confirmBatchEvidence}</label>
+    </div>}
+    {outcomes.length>0&&<div className="mt-3 text-xs text-zinc-300" role="status">
+      <p>{outcomes.filter(item=>item.id&&!item.existing).length} {c.batchImported} · {outcomes.filter(item=>item.existing).length} {c.batchExisting} · {outcomes.filter(item=>item.error).length} {c.batchPending}</p>
+      {outcomes.filter(item=>item.error).map(item=><p key={item.key} className="mt-1">{item.key} · {scheduleError(copy,item.error!)}</p>)}
+    </div>}
     {Boolean(items?.length)&&<ul className="mt-4 divide-y divide-white/10 rounded-lg border border-white/10">
       {items?.map(suggestion=>{
         const {fields}=suggestion;
         const existingId=suggestion.existingId??savedDiscoveries[fields.slug]??null;
         return <li key={fields.slug} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="min-w-0">
-            <p className="break-words text-sm font-semibold">{locale==="pt-BR"?fields.title_pt:fields.title_en}</p>
+            {!existingId&&fields.starts_on&&<input type="checkbox" className="mr-2" aria-label={`${c.selectEvent} ${fields.slug}`} checked={selectedSlugs.includes(fields.slug)} disabled={busy||disabled||(!selectedSlugs.includes(fields.slug)&&selectedSlugs.length>=AGENDA_BATCH_LIMIT)} onChange={evt=>{setConfirmEvidence(false);setSelectedSlugs(previous=>evt.target.checked?[...previous,fields.slug]:previous.filter(slug=>slug!==fields.slug));}} />}
+            <span className="break-words text-sm font-semibold">{(locale==="pt-BR"?fields.title_pt:fields.title_en)||fields.title_en||fields.title_pt}</span>
             <p className="mt-1 text-xs text-zinc-400">
-              {[dateLabel(fields.starts_on,locale), fields.start_time||copy.timeKinds.time_tba, fields.timezone].filter(Boolean).join(" · ")}
+              {[fields.starts_on?dateLabel(fields.starts_on,locale):c.noDateConfirmed, fields.starts_on?(fields.start_time||copy.timeKinds.time_tba):null, fields.timezone].filter(Boolean).join(" · ")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -233,26 +336,30 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,onChoose}:{
   </details>;
 }
 
-type EditorProps={detail:EventDetail|null;discoveredFields?:EventFields;catalogs:NewsCatalogs;copy:ScheduleCopy;locale:string;onDirty:(value:boolean)=>void;onBusy:(value:boolean)=>void;close:()=>void;onChanged:(id:string,message:string)=>Promise<void>;onSourceRegistered:(source:EditorialSource)=>void;confirmAction:ConfirmAction};
-function EventEditor({detail,discoveredFields,catalogs,copy,locale,onDirty,onBusy,close,onChanged,onSourceRegistered,confirmAction}:EditorProps){
+type EditorProps={detail:EventDetail|null;discoveredFields?:EventFields;discoverySourceId?:string;catalogs:NewsCatalogs;copy:ScheduleCopy;locale:string;onDirty:(value:boolean)=>void;onBusy:(value:boolean)=>void;close:()=>void;onChanged:(id:string,message:string)=>Promise<void>;onSourceRegistered:(source:EditorialSource)=>void;confirmAction:ConfirmAction};
+function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,locale,onDirty,onBusy,close,onChanged,onSourceRegistered,confirmAction}:EditorProps){
   const c=copy.text;
   const event=detail?.event;
   const baseline=useMemo(()=>event?eventFields(event):discoveredFields??blankEvent(),[event,discoveredFields]);
   const suggestedSourceUrl=discoveredFields?.official_event_url??"";
   const needsDiscoveredSource=Boolean(suggestedSourceUrl&&!detail?.sources.some(link=>link.official_evidence||link.source_url===suggestedSourceUrl));
-  const ygSource=needsDiscoveredSource?catalogs.sources.find(source=>
-    source.is_active&&source.source_kind==="official_group"&&canonicalSourceUrl(source.homepage_url)==="https://ygfamily.com/"
+  const fromSbs=suggestedSourceUrl.startsWith(SBS_HOMEPAGE);
+  const defaultSource=fromSbs?SBS_SOURCE:{name:"YG Entertainment",homepage_url:"https://ygfamily.com/",source_kind:"official_group" as const};
+  const discoveredSource=needsDiscoveredSource?catalogs.sources.find(source=>
+    source.is_active&&isOfficialSourceKind(source.source_kind)&&
+    (discoverySourceId?source.id===discoverySourceId:canonicalSourceUrl(source.homepage_url)===defaultSource.homepage_url)
   ):undefined;
+  const prefillSource=needsDiscoveredSource&&!discoveredSource&&!discoverySourceId;
   const [form,setForm]=useState<EventFields>(baseline);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
-  const [sourceId,setSourceId]=useState(ygSource?.id??"");
+  const [sourceId,setSourceId]=useState(discoveredSource?.id??"");
   const [sourceUrl,setSourceUrl]=useState(needsDiscoveredSource?suggestedSourceUrl:"");
   const [officialEvidence,setOfficialEvidence]=useState(false);
-  const [sourceName,setSourceName]=useState(needsDiscoveredSource&&!ygSource?"YG Entertainment":"");
-  const [homepage,setHomepage]=useState(needsDiscoveredSource&&!ygSource?"https://ygfamily.com/":"");
-  const [kind,setKind]=useState<SourceKind>(needsDiscoveredSource?"official_group":"manual");
+  const [sourceName,setSourceName]=useState(prefillSource?defaultSource.name:"");
+  const [homepage,setHomepage]=useState(prefillSource?defaultSource.homepage_url:"");
+  const [kind,setKind]=useState<SourceKind>(prefillSource?defaultSource.source_kind:"manual");
   const [videoSearch,setVideoSearch]=useState("");
   const [videoResults,setVideoResults]=useState<RelatedVideo[]>([]);
   const [searched,setSearched]=useState(false);
@@ -307,6 +414,10 @@ function EventEditor({detail,discoveredFields,catalogs,copy,locale,onDirty,onBus
       const result=await api<{id:string}>(undefined,payload);
       await onChanged(result.id,c.sourceAttached);setSourceUrl("");setOfficialEvidence(false);
     }catch(e){setError(errorCode(e));}finally{setPending(false);}
+  }
+  async function confirmSource(linkId:string){
+    if(disabled||!event||!(await confirmAction(c.confirmSourcePrompt,c.confirmSource)))return;
+    await run({...common(),action:"confirm_source",link_id:linkId},c.sourceConfirmed);
   }
   async function lookupVideos(){
     setPending(true);setError("");
@@ -395,7 +506,23 @@ function EventEditor({detail,discoveredFields,catalogs,copy,locale,onDirty,onBus
     {!event?<p className="mt-5 rounded-lg border border-white/10 p-4 text-xs text-zinc-400">{c.saveFirst}</p>:<>
       <section className={panelClass+" mt-5"}>
         <h3 className="text-sm font-black">{c.sources}</h3><p className="mt-2 text-xs leading-5 text-zinc-500">{c.sourcesHelp}</p>
-        <div className="mt-4 space-y-2">{detail.sources.length===0?<p className="text-sm text-zinc-500">{c.noSources}</p>:detail.sources.map(source=><div key={source.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-3"><div className="min-w-0"><p className="text-xs font-bold">{source.source_name} <span className={source.official_evidence?"text-green-300":"text-zinc-500"}>· {source.official_evidence?c.officialBadge:c.referenceBadge}</span></p><a href={source.source_url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-purple-300 hover:underline">{source.source_url}</a></div>{!locked&&<button type="button" disabled={busy} onClick={()=>void run({...common(),action:"remove_source",link_id:source.id},c.relationSaved)} className={buttonClass}>{c.remove}</button>}</div>)}</div>
+        <div className="mt-4 space-y-2">
+          {detail.sources.length===0&&<p className="text-sm text-zinc-500">{c.noSources}</p>}
+          {detail.sources.map(source=>{
+            const registered=catalogs.sources.find(item=>item.id===source.source_id);
+            const confirmable=!source.official_evidence&&registered?.is_active&&isOfficialSourceKind(registered.source_kind);
+            return <div key={source.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 p-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold">{source.source_name} <span className={source.official_evidence?"text-green-300":"text-zinc-500"}>· {source.official_evidence?c.officialBadge:c.referenceBadge}</span></p>
+                <a href={source.source_url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-purple-300 hover:underline">{source.source_url}</a>
+              </div>
+              {!locked&&<div className="flex flex-wrap gap-2">
+                {confirmable&&<button type="button" disabled={busy} onClick={()=>void confirmSource(source.id)} className={buttonClass}>{c.confirmSource}</button>}
+                <button type="button" disabled={busy} onClick={()=>void run({...common(),action:"remove_source",link_id:source.id},c.relationSaved)} className={buttonClass}>{c.remove}</button>
+              </div>}
+            </div>;
+          })}
+        </div>
         {!locked&&<>
           <div className="mt-4 grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
             <Field label={c.chooseSource}><select disabled={busy} value={sourceId} onChange={e=>{setSourceId(e.target.value);setOfficialEvidence(false);}} className={fieldClass}><option value="">{c.chooseSource}</option>{catalogs.sources.filter(v=>v.is_active).map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>

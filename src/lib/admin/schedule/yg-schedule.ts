@@ -24,10 +24,10 @@ export function calendarDay(at: Date, timeZone: string) {
   }).format(at);
 }
 
-export function ygScheduleMonths(now: Date) {
+export function ygScheduleMonths(now: Date, offsetFromCurrent = 0, monthCount = 3) {
   const [year, month] = calendarDay(now, SEOUL).slice(0, 7).split("-").map(Number);
-  return Array.from({ length: 3 }, (_, offset) => {
-    const day = new Date(Date.UTC(year, month - 1 + offset, 1));
+  return Array.from({ length: monthCount }, (_, offset) => {
+    const day = new Date(Date.UTC(year, month - 1 + offsetFromCurrent + offset, 1));
     const period = day.toISOString().slice(0, 7);
     const url = new URL(`/api/artist/schedule/list/${YG_ARTIST_ID}/${day.getUTCFullYear()}/${day.getUTCMonth() + 1}`, EVENT_SOURCE_URLS["yg-schedule"]);
     return { period, url: url.href };

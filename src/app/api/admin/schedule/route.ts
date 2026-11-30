@@ -5,6 +5,7 @@ import { loadNewsCatalogs, searchNewsVideos, type AdminDatabase } from "@/lib/ad
 import { isOfficialSourceKind, parseEvent } from "@/lib/admin/schedule/model";
 import { loadEventDetail, loadEventList } from "@/lib/admin/schedule/queries";
 import { discoverEvents } from "@/lib/admin/schedule/discover-events";
+import { scheduleBatch } from "@/lib/admin/schedule/batch";
 import { isEventProvider } from "@/lib/admin/schedule/discovery";
 
 const response = (data:unknown,status=200) => NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
@@ -26,7 +27,10 @@ export async function GET(request:NextRequest){
     if (p.get("view") === "discover") {
       const provider = p.get("provider");
       if (!isEventProvider(provider)) return fail("invalid_request");
-      const result = await discoverEvents(admin.supabase, provider);
+      const sourceId = p.get("sourceId");
+      const url = p.get("url");
+      if (provider === "official" && (!isUuid(sourceId) || (url && !canonicalSourceUrl(url)))) return fail("invalid_request");
+      const result = await discoverEvents(admin.supabase, provider, new Date(), { sourceId: sourceId ?? undefined, url: url ?? undefined, past: p.get("period")==="past" });
       return result ? response(result) : fail("discovery_unavailable", 422);
     }
     if(p.get("view")==="catalogs") return response(await loadNewsCatalogs(admin.supabase));
@@ -61,6 +65,11 @@ export async function POST(request:NextRequest){
     try{body=readObject(JSON.parse(raw));}catch{return fail("invalid_request");}
     if(!body||typeof body.action!=="string") return fail("invalid_request");
     const db=admin.supabase;
+
+    if (body.action === "batch_import" || body.action === "batch_transition") {
+      const outcomes = await scheduleBatch(db, body.action, body.items, body.target, body.confirmEvidence === true);
+      return outcomes ? response({ outcomes }) : fail("invalid_request");
+    }
 
     if(body.action==="register_source"){
       const name=textValue(body.name,160,true), homepage=canonicalSourceUrl(body.homepage_url);
@@ -120,6 +129,19 @@ export async function POST(request:NextRequest){
       // The database rejects a repeated canonical URL within this same event.
       const {error}=await db.from("agenda_event_sources").insert({event_id:id,source_id:source.data.id,source_name:source.data.name,source_url:url,canonical_url:canonical,official_evidence:body.official_evidence});
       return error?dbFailure(error):response({id});
+    }
+
+    if(body.action==="confirm_source"){
+      if(!isUuid(body.link_id)) return fail("invalid_request");
+      const link=await db.from("agenda_event_sources").select("id,source_id,official_evidence").eq("event_id",id).eq("id",body.link_id).maybeSingle();
+      if(link.error) return dbFailure(link.error);
+      if(!link.data) return fail("not_found",404);
+      const source=await db.from("editorial_sources").select("is_active,source_kind").eq("id",link.data.source_id).maybeSingle();
+      if(source.error) return dbFailure(source.error);
+      if(!source.data?.is_active||!isOfficialSourceKind(source.data.source_kind)) return fail("official_source_required",409);
+      if(link.data.official_evidence) return response({id});
+      const {data,error}=await db.from("agenda_event_sources").update({official_evidence:true}).eq("event_id",id).eq("id",link.data.id).eq("source_id",link.data.source_id).select("id").maybeSingle();
+      return error?dbFailure(error):data?response({id}):fail("stale",409);
     }
 
     if(body.action==="remove_source"){

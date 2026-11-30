@@ -1,8 +1,9 @@
 import type { EventFields } from "./model.ts";
 
-export const EVENT_PROVIDERS = ["yg-schedule", "choom", "coachella"] as const;
+export const AGENDA_BATCH_LIMIT = 100;
+export const EVENT_PROVIDERS = ["yg-schedule", "choom", "coachella", "sbs", "official"] as const;
 export type EventProvider = typeof EVENT_PROVIDERS[number];
-export type EventSuggestion = { fields: EventFields; existingId: string | null };
+export type EventSuggestion = { fields: EventFields; existingId: string | null; sourceId?: string };
 export type EventDiscoveryResult = { suggestions: EventSuggestion[]; incomplete?: boolean };
 
 export const EVENT_SOURCE_URLS = {

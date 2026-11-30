@@ -58,3 +58,22 @@ body {
     object-position: center top;
   }
 }
+
+/* Birthday colors follow the member's profile palette and never update
+   the colors saved to an account. */
+[data-member-celebration] {
+  --color-purple-100: oklch(95% .035 var(--celebration-hue));
+  --color-purple-200: oklch(91% .055 var(--celebration-hue));
+  --color-purple-300: oklch(83% .10 var(--celebration-hue));
+  --color-purple-400: oklch(74% .14 var(--celebration-hue));
+  --color-purple-500: oklch(57% .17 var(--celebration-hue));
+  --color-purple-600: oklch(49% .16 var(--celebration-hue));
+  --color-purple-700: oklch(42% .15 var(--celebration-hue));
+}
+[data-member-celebration="ruka"] { --celebration-hue: 292; }
+[data-member-celebration="pharita"] { --celebration-hue: 351; }
+[data-member-celebration="asa"] { --celebration-hue: 269; }
+[data-member-celebration="ahyeon"] { --celebration-hue: 24; }
+[data-member-celebration="rami"] { --celebration-hue: 166; }
+[data-member-celebration="rora"] { --celebration-hue: 66; }
+[data-member-celebration="chiquita"] { --celebration-hue: 319; }
