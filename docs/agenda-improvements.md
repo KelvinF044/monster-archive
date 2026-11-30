@@ -45,3 +45,12 @@ profile during the celebration. Account theme settings are independent.
    selectors with selections still active.
 4. Verify April contains AHYEON DAY and ASA DAY, then test the Seoul midnight
    boundaries and the theme on the public routes.
+
+## Production release
+
+The migration was applied to the production Supabase project on 2026-11-30.
+[PR #17](https://github.com/KelvinF044/monster-archive/pull/17) went live on
+2026-11-30. The official site rendered the April calendar and upcoming
+birthdays in PT-BR and English. The production schedule API required an
+administrative session, and both batch functions were installed. Batch
+workflow writes and the SBS search parser were tested before production.
