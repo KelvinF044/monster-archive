@@ -54,3 +54,29 @@ The migration was applied to the production Supabase project on 2026-11-30.
 birthdays in PT-BR and English. The production schedule API required an
 administrative session, and both batch functions were installed. Batch
 workflow writes and the SBS search parser were tested before production.
+
+## Public agenda and editorial links
+
+The owner approved the release on 2026-11-30 after reviewing the Preview.
+[PR #18](https://github.com/KelvinF044/monster-archive/pull/18) tracks the
+release and its Vercel deployment.
+
+- Home highlights the next event, with a category icon and color, days until
+  the event, local venue information and the visitor's time when available.
+- The agenda groups dates by month and consecutive concerts by tour. Calendar
+  cells wrap event titles and use more compact cards when a date has multiple
+  entries. Event time and location are available on the event page. Birthday
+  cards use the site's current member photos.
+- April 1 marks the recurring anniversary of BABYMONS7ER, the debut with all
+  seven members. It appears alongside the member birthdays.
+- On this day in the archive appears on Home when published events occurred
+  on the same month and day in a prior year.
+- In Events, the Related news section can link a news article to an existing
+  event. Both public pages show the link when both records are published.
+
+Before deploying to an environment, apply
+`20261130181405_agenda_event_articles.sql` to its Supabase project. Preview
+examples include already-public tour and Coachella dates copied to the test
+database. Check Home, the December 2026 and April 2027 calendars, and the
+event and news detail links in both languages. Verify that links involving
+draft content stay private.

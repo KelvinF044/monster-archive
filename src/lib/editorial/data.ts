@@ -3,22 +3,26 @@ import { createClient } from "@supabase/supabase-js";
 import type { NewsArticle } from "../admin/news/model";
 import type { EventRow } from "../admin/schedule/model";
 import { monthBounds } from "../admin/schedule/model";
+import { archiveAnniversaryDates } from "./agenda-presentation";
+import { birthdayDay } from "./birthdays";
 import { type Filters, PUBLIC_PAGE_SIZE, CALENDAR_LIMIT, hasFilters, eventTimeFilter, validSlug } from "./model";
 
 export type News = Pick<NewsArticle,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"cover_image_url"|"cover_image_alt_pt"|"cover_image_alt_en"|"era_id"|"is_featured"> & { display_date: string };
 export type Article = News & Pick<NewsArticle,"body_pt"|"body_en"|"cover_image_credit"|"cover_image_source_url">;
 export type Event = Pick<EventRow,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"location"|"venue_name"|"official_event_url"|"starts_on"|"ends_on"|"starts_at"|"ends_at"|"time_kind"|"timezone"|"event_status"|"era_id"|"is_featured">;
 export type Catalog = { id: string; name: string; slug: string };
-export type Catalogs = { eras: { id: string; name: string }[]; members: Catalog[] };
+export type MemberCatalog = Catalog & { image_url: string | null };
+export type Catalogs = { eras: { id: string; name: string }[]; members: MemberCatalog[] };
 export type HomeNewsItem = Pick<News,
   "id" | "slug" | "title_pt" | "title_en" | "category" | "display_date" |
   "cover_image_url" | "cover_image_alt_pt" | "cover_image_alt_en"
 >;
 export type HomeEventItem = Pick<Event,
   "id" | "slug" | "title_pt" | "title_en" | "category" | "event_status" |
-  "starts_on" | "ends_on" | "starts_at" | "ends_at" | "time_kind" | "timezone"
+  "starts_on" | "ends_on" | "starts_at" | "ends_at" | "time_kind" | "timezone" | "location" | "venue_name"
 >;
-export type Relations = { sources: { source_name: string; source_url: string }[]; members: Catalog[]; videos: { title: string; href: string }[] };
+type RelatedContent = { slug: string; title_pt: string | null; title_en: string | null };
+export type Relations = { sources: { source_name: string; source_url: string }[]; members: Catalog[]; videos: { title: string; href: string }[]; editorial: (RelatedContent & { href: string })[] };
 
 // Always use the public role, even when a signed-in administrator visits a public page.
 // No cookies, user session, service-role credential, or private editorial table.
@@ -38,7 +42,7 @@ export async function catalogs(): Promise<Catalogs> {
   const db = publicDb();
   const [eras, members] = await Promise.all([
     db.from("watch_eras").select("id,name").order("display_order").order("name"),
-    db.from("members").select("id,name,slug").eq("is_active", true).order("display_order"),
+    db.from("members").select("id,name,slug,image_url").eq("is_active", true).order("display_order"),
   ]);
   check(eras,members);
   return { eras: eras.data ?? [], members: members.data ?? [] };
@@ -97,7 +101,7 @@ export async function homeNews(): Promise<HomeNewsItem[]> {
 export async function homeEvents(now: Date): Promise<HomeEventItem[]> {
   const result = await publicDb()
     .from("agenda_events")
-    .select("id,slug,title_pt,title_en,category,event_status,starts_on,ends_on,starts_at,ends_at,time_kind,timezone")
+    .select("id,slug,title_pt,title_en,category,event_status,starts_on,ends_on,starts_at,ends_at,time_kind,timezone,location,venue_name")
     .eq("status", "published")
     .lte("published_at", now.toISOString())
     .in("event_status", ["confirmed", "rescheduled"])
@@ -109,6 +113,17 @@ export async function homeEvents(now: Date): Promise<HomeEventItem[]> {
 
   check(result);
   return result.data ?? [];
+}
+
+export async function onThisDay(now: Date): Promise<Event[]> {
+  const dates = archiveAnniversaryDates(birthdayDay(now));
+  if (!dates.length) return [];
+  const result = await publicDb().from("agenda_events").select(eventFields)
+    .eq("status", "published").lte("published_at", now.toISOString())
+    .in("event_status", ["confirmed", "completed", "rescheduled"])
+    .in("starts_on", dates).order("starts_on", { ascending: false }).order("starts_at").order("id").limit(3);
+  check(result);
+  return (result.data ?? []) as Event[];
 }
 
 export async function articleBySlug(slug: string): Promise<Article | null> {
@@ -124,10 +139,11 @@ export async function eventBySlug(slug: string, now: Date): Promise<Event | null
 export async function relations(section: "news" | "schedule", id: string): Promise<Relations> {
   const db = publicDb();
   const table = section === "news" ? "news_article" : "agenda_event", key = section === "news" ? "article_id" : "event_id";
-  const [sources, memberLinks, videoLinks] = await Promise.all([
+  const [sources, memberLinks, videoLinks, editorial] = await Promise.all([
     db.from(table+"_sources").select("source_name,source_url").eq(key,id).order("created_at").order("id"),
     db.from(table+"_members").select("member_id").eq(key,id),
     db.from(table+"_videos").select("video_id").eq(key,id),
+    relatedEditorial(db, section, id).catch(() => []),
   ]);
   check(sources,memberLinks,videoLinks);
   const memberIds = (memberLinks.data ?? []).map(v=>v.member_id);
@@ -141,8 +157,23 @@ export async function relations(section: "news" | "schedule", id: string): Promi
   const collectionIds = [...new Set((links.data ?? []).map(v=>v.collection_id))];
   const collections = collectionIds.length ? await db.from("watch_collections").select("id,slug").eq("is_active",true).in("id",collectionIds).order("display_order").order("id") : {data:[],error:null};
   check(collections);
-  return { sources: sources.data ?? [], members: members.data ?? [], videos: (videos.data ?? []).flatMap(video => {
+  return { sources: sources.data ?? [], members: members.data ?? [], editorial, videos: (videos.data ?? []).flatMap(video => {
     const collection = collections.data?.find(c => links.data?.some(l => l.video_id===video.id && l.collection_id===c.id));
     return collection ? [{title:video.title,href:`/watch/${encodeURIComponent(collection.slug)}/${encodeURIComponent(video.slug)}`}] : [];
   }) };
+}
+
+async function relatedEditorial(db: ReturnType<typeof publicDb>, section: "news" | "schedule", id: string) {
+  const linkedArticles = section === "schedule";
+  const result = await db.from("agenda_event_articles")
+    .select("event_id,article_id").eq(linkedArticles ? "event_id" : "article_id", id);
+  check(result);
+  const ids = (result.data ?? []).map(link => linkedArticles ? link.article_id : link.event_id);
+  if (!ids.length) return [];
+  const destination = linkedArticles ? "news" : "schedule";
+  const content = await db.from(linkedArticles ? "public_news_feed" : "agenda_events")
+    .select("slug,title_pt,title_en").in("id", ids)
+    .order(linkedArticles ? "display_date" : "starts_on", { ascending: !linkedArticles }).order("slug");
+  check(content);
+  return ((content.data ?? []) as RelatedContent[]).map(item => ({ ...item, href: `/${destination}/${item.slug}` }));
 }

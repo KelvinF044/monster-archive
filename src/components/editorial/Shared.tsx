@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { NEWS_CATEGORIES, publicUrl } from "@/lib/admin/news/model";
 import { EVENT_CATEGORIES, EVENT_STATUSES } from "@/lib/admin/schedule/model";
-import { editorialHref, PUBLIC_PAGE_SIZE, type Filters } from "@/lib/editorial/model";
+import { editorialHref, localText, PUBLIC_PAGE_SIZE, type Filters } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { Catalogs, Relations } from "@/lib/editorial/data";
 
@@ -50,9 +50,17 @@ export function ExternalLink({ url, children }: { url:string|null;children:React
   const safe = publicUrl(url);
   return safe ? <a className="break-words text-purple-300 underline-offset-4 hover:underline" href={safe} target="_blank" rel="noopener noreferrer">{children} ↗</a> : <span>{children}</span>;
 }
-export function RelationPanel({ relations, locale }: { relations:Relations;locale:Locale }) {
+export function RelationPanel({ relations, locale, section }: { relations:Relations;locale:Locale;section:"news"|"schedule" }) {
   const c=editorialCopy(locale);
+  const title = section === "schedule" ? (locale === "pt-BR" ? "Notícias relacionadas" : "Related news")
+    : (locale === "pt-BR" ? "Eventos relacionados" : "Related events");
   return <aside className="space-y-5">
+    {relations.editorial.length>0 && <section className={panel+" p-5"}>
+      <h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{title}</h2>
+      <ul className="space-y-3 text-sm">{relations.editorial.map(item=><li key={item.href}>
+        <Link className="text-purple-300 hover:underline" href={item.href}>{localText(item.title_pt,item.title_en,locale)} ↗</Link>
+      </li>)}</ul>
+    </section>}
     {relations.sources.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.source}</h2><ul className="space-y-3 text-sm">{relations.sources.map((s,i)=><li key={i}><ExternalLink url={s.source_url}>{s.source_name}</ExternalLink></li>)}</ul></section>}
     {relations.members.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedMembers}</h2><div className="flex flex-wrap gap-2">{relations.members.map(m=><Link key={m.id} className={button} href={"/members/"+encodeURIComponent(m.slug)}>{m.name}</Link>)}</div></section>}
     {relations.videos.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedVideos}</h2><ul className="space-y-3 text-sm">{relations.videos.map(v=><li key={v.href}><Link className="text-purple-300 hover:underline" href={v.href}>{v.title} ↗</Link></li>)}</ul></section>}

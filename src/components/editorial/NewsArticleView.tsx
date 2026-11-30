@@ -33,7 +33,7 @@ export default function NewsArticleView({ article, info }: { article?: Article; 
             <ExternalLink url={original.source_url}>{c.readOriginal} · {original.source_name}</ExternalLink>
           </p>}
         </div>
-        {info?<RelationPanel relations={info[1]} locale={locale}/>:<Message text={c.unavailable}/>}
+        {info?<RelationPanel relations={info[1]} locale={locale} section="news"/>:<Message text={c.unavailable}/>}
       </div>
     </article>
   </PageFrame>;
