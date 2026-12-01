@@ -22,7 +22,7 @@
 
 .daily-archive-masthead::before {
   left: 30%;
-  background: #342343 url("/daily-archive-cover.webp") center 32% / cover no-repeat;
+  background: #342343 url("/daily-archive-cover.webp") center 5% / cover no-repeat;
   opacity: .76;
 }
 

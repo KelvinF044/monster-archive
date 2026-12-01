@@ -163,7 +163,7 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
               <p className="daily-archive-winning-title">{latest.video.title}</p>
               <p className="daily-archive-win-count">{countLabel}</p>
               <a className="daily-archive-watch-link" href={watchUrl}>
-                {copy.watch} <span aria-hidden="true">↗</span>
+                {copy.watch} <span aria-hidden="true">→</span>
               </a>
             </div>
             <div className="daily-archive-player">
@@ -224,7 +224,7 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
                           <span className="daily-archive-option-title">{video.title}</span>
                           <span className="daily-archive-option-format">{copy[video.format]}</span>
                         </span>
-                        <span className="daily-archive-option-arrow" aria-hidden="true">↗</span>
+                        <span className="daily-archive-option-arrow" aria-hidden="true">→</span>
                       </button>
                     ))}
                   </div>
