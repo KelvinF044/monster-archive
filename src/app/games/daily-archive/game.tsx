@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -33,7 +33,6 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [error, setError] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const input = useRef<HTMLInputElement>(null);
 
   const latest = guesses[0];
   const solved = Boolean(latest?.watchUrl);
@@ -43,7 +42,8 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
     const searchable = normalizeTitle(`${title} ${copy[format]}`);
     return !guessed.has(slug) && terms.every((term) => searchable.includes(term));
   });
-  const expanded = showSuggestions && options.length > 0;
+  const hasQuery = query.trim().length > 0;
+  const expanded = showSuggestions && hasQuery && options.length > 0;
   const activeOption = expanded ? options[highlighted] : undefined;
 
   function selectVideo(video: VideoOption) {
@@ -64,7 +64,7 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
       selectVideo(activeOption ?? options[0]);
     }
 
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length > 0) {
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && hasQuery && options.length > 0) {
       event.preventDefault();
       const next = event.key === "ArrowDown"
         ? (highlighted + 1) % options.length
@@ -96,7 +96,6 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
         setGuesses((current) => [guess, ...current]);
         setSelected(null);
         setQuery("");
-        if (!guess.watchUrl) input.current?.focus();
       } catch {
         setError(true);
       }
@@ -129,7 +128,6 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 flex-1">
                 <input
-                  ref={input}
                   id="archive-video-search"
                   role="combobox"
                   aria-autocomplete="list"
@@ -180,7 +178,7 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
                 {isPending ? copy.checking : copy.submit}
               </button>
             </div>
-            {showSuggestions && !expanded && <p className="mt-3 text-sm text-zinc-300" role="status">{copy.noResults}</p>}
+            {showSuggestions && hasQuery && !expanded && <p className="mt-3 text-sm text-zinc-300" role="status">{copy.noResults}</p>}
             {error && <p className="mt-3 text-sm text-rose-200" role="alert">{copy.error}</p>}
             <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm text-zinc-300">
               <span>{copy.unlimited}</span>
@@ -189,7 +187,7 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
           </form>
         )}
 
-        {guesses.length >= 3 && (
+        {!solved && guesses.length >= 3 && (
           <section className="mt-5 rounded-xl border border-violet-400/20 bg-violet-400/8 px-4 py-3">
             <h2 className="text-sm font-semibold text-violet-200">{copy.hintsTitle}</h2>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-zinc-200">

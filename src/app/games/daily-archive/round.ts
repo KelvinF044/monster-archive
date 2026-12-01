@@ -53,6 +53,7 @@ export function evaluateGuess(slug: string): Guess | null {
   const video = videos.find((video) => video.slug === slug);
 
   if (!answer || !video) return null;
+  const collection = answer.format === "mv" ? "music-videos" : "music-show-stages";
 
   return {
     video,
@@ -63,7 +64,7 @@ export function evaluateGuess(slug: string): Guess | null {
       : "unknown",
     year: compareYear(video.year, answer.year),
     watchUrl: video.slug === answer.slug
-      ? `https://www.themonsterarchive.com/watch/music-videos/${answer.slug}`
+      ? `https://www.themonsterarchive.com/watch/${collection}/${answer.slug}`
       : null,
   };
 }
