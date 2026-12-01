@@ -4,6 +4,8 @@ import { connection } from "next/server";
 
 import { getLocale } from "@/lib/i18n/server";
 
+import "./game.css";
+
 import { getArchiveCopy } from "./copy";
 import DailyArchiveGame from "./game";
 import { archivePreviewEnabled, getVideoOptions } from "./round";

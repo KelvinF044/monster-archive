@@ -1,196 +1,255 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import { usePathname } from "next/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import YouTubePlayer from "@/components/YouTubePlayer";
+import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
 import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
 import type { Guess, VideoOption } from "./round";
 
 const indicators = {
-  match: { symbol: "✓", color: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200" },
-  different: { symbol: "×", color: "border-rose-400/25 bg-rose-400/10 text-rose-200" },
-  unknown: { symbol: "—", color: "border-white/10 bg-white/4 text-zinc-300" },
-  earlier: { symbol: "↓", color: "border-amber-400/25 bg-amber-400/10 text-amber-200" },
-  later: { symbol: "↑", color: "border-amber-400/25 bg-amber-400/10 text-amber-200" },
-};
+  match: "✓",
+  different: "×",
+  unknown: "—",
+  earlier: "↓",
+  later: "↑",
+} as const;
+
+const listId = "archive-video-options";
+const revealTimeMs = 700;
+const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 function normalizeTitle(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-const listId = "archive-video-options";
+function VideoThumbnail({ video, compact = false }: { video: VideoOption; compact?: boolean }) {
+  return (
+    <div className={compact ? "daily-archive-compact-thumb" : "daily-archive-guess-thumb"} aria-hidden="true">
+      <YouTubeThumbnail videoId={video.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
+    </div>
+  );
+}
 
 export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) {
   const { locale } = useLanguage();
   const copy = getArchiveCopy(locale);
+  const pathname = usePathname();
+
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<VideoOption | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const [guesses, setGuesses] = useState<Guess[]>([]);
   const [error, setError] = useState(false);
+  const [showVictory, setShowVictory] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const input = useRef<HTMLInputElement>(null);
+  const victoryHeading = useRef<HTMLHeadingElement>(null);
+  const requestInFlight = useRef(false);
 
   const latest = guesses[0];
-  const solved = Boolean(latest?.watchUrl);
+  const watchUrl = latest?.watchUrl;
+  const solved = Boolean(watchUrl);
+  const countLabel = guesses.length === 1 ? copy.oneAttempt : copy.attempts(guesses.length);
   const guessed = new Set(guesses.map(({ video }) => video.slug));
   const terms = normalizeTitle(query.trim()).split(/\s+/);
   const options = videos.filter(({ slug, title, format }) => {
-    const searchable = normalizeTitle(`${title} ${copy[format]}`);
+    const searchable = normalizeTitle([title, copy[format]].join(" "));
     return !guessed.has(slug) && terms.every((term) => searchable.includes(term));
   });
   const hasQuery = query.trim().length > 0;
-  const expanded = showSuggestions && hasQuery && options.length > 0;
+  const expanded = showSuggestions && hasQuery && options.length > 0 && !isPending && !solved;
   const activeOption = expanded ? options[highlighted] : undefined;
 
-  function selectVideo(video: VideoOption) {
-    setSelected(video);
-    setQuery(video.title);
+  useEffect(() => {
+    if (!solved) return;
+    const delay = window.matchMedia(reducedMotion).matches ? 0 : revealTimeMs;
+    const timeout = window.setTimeout(() => setShowVictory(true), delay);
+    return () => window.clearTimeout(timeout);
+  }, [solved]);
+
+  useEffect(() => {
+    if (!showVictory) return;
+    const heading = victoryHeading.current;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia(reducedMotion).matches ? "auto" : "smooth",
+    });
+  }, [showVictory]);
+
+  function closeSuggestions() {
     setShowSuggestions(false);
     setHighlighted(-1);
   }
 
-  function handleSearchKeys(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      setShowSuggestions(false);
-      setHighlighted(-1);
-    }
+  function submitVideo(video: VideoOption) {
+    if (solved || requestInFlight.current || guessed.has(video.slug)) return;
 
-    if (event.key === "Enter" && expanded && (activeOption || options.length === 1)) {
-      event.preventDefault();
-      selectVideo(activeOption ?? options[0]);
-    }
-
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && hasQuery && options.length > 0) {
-      event.preventDefault();
-      const next = event.key === "ArrowDown"
-        ? (highlighted + 1) % options.length
-        : highlighted <= 0 ? options.length - 1 : highlighted - 1;
-
-      setShowSuggestions(true);
-      setHighlighted(next);
-      requestAnimationFrame(() => {
-        document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
-      });
-    }
-  }
-
-  function handleGuess(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selected || guessed.has(selected.slug) || isPending || solved) return;
-
-    const { slug } = selected;
+    requestInFlight.current = true;
     setError(false);
-    setShowSuggestions(false);
+    closeSuggestions();
     startTransition(async () => {
       try {
-        const guess = await submitGuess(slug);
+        const guess = await submitGuess(video.slug);
         if (!guess) {
           setError(true);
           return;
         }
 
         setGuesses((current) => [guess, ...current]);
-        setSelected(null);
         setQuery("");
       } catch {
         setError(true);
+      } finally {
+        requestInFlight.current = false;
       }
     });
   }
 
-  return (
-    <main className="min-h-screen bg-[#0b0911] bg-[radial-gradient(ellipse_at_top,#241638,transparent_38rem)] px-4 pb-24 pt-12 text-white sm:px-6 sm:pt-20">
-      <div className="mx-auto max-w-3xl">
-        <header className="mx-auto mb-8 max-w-xl text-center sm:mb-12">
-          <p className="mb-3 text-sm font-semibold text-violet-300">{copy.name}</p>
-          <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{copy.title}</h1>
-          <p className="mt-4 text-pretty text-base text-zinc-300">{copy.intro}</p>
-        </header>
+  function handleGuess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasQuery || isPending || solved) return;
 
-        {solved && latest.watchUrl ? (
-          <section className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-6 text-center sm:p-8" aria-live="polite">
-            <h2 className="text-2xl font-semibold text-emerald-200">{copy.solved}</h2>
-            <p className="mt-2 font-medium">{latest.video.title}</p>
-            <p className="mt-1 text-sm text-zinc-300">{guesses.length === 1 ? copy.oneAttempt : copy.attempts(guesses.length)}</p>
-            <a href={latest.watchUrl} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-violet-600 px-5 font-semibold hover:bg-violet-500">
-              {copy.watch}
-            </a>
+    const choice = activeOption ?? (options.length === 1 ? options[0] : undefined);
+    if (choice) {
+      submitVideo(choice);
+      return;
+    }
+
+    input.current?.focus();
+    setShowSuggestions(true);
+    setHighlighted(options.length ? 0 : -1);
+  }
+
+  function handleSearchKeys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") closeSuggestions();
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (!hasQuery || !options.length || isPending || solved) return;
+
+    event.preventDefault();
+    const next = event.key === "ArrowDown"
+      ? (highlighted + 1) % options.length
+      : (highlighted <= 0 ? options.length - 1 : highlighted - 1);
+
+    setShowSuggestions(true);
+    setHighlighted(next);
+    requestAnimationFrame(() => {
+      document.getElementById(listId + "-" + next)?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  return (
+    <main className="daily-archive-stage">
+      <header className="daily-archive-masthead">
+        <div className="daily-archive-masthead-inner">
+          <p className="daily-archive-wordmark">{copy.name}</p>
+          <h1>{copy.headingStart}{" "}<span>{copy.headingEnd}</span></h1>
+          <p className="daily-archive-intro">{copy.intro}</p>
+        </div>
+      </header>
+
+      <div className="daily-archive-board">
+        {showVictory && watchUrl ? (
+          <section className="daily-archive-victory" aria-labelledby="archive-victory">
+            <div className="daily-archive-victory-copy">
+              <span className="daily-archive-victory-mark" aria-hidden="true">✓</span>
+              <h2 id="archive-victory" tabIndex={-1} ref={victoryHeading}>{copy.victory}</h2>
+              <p className="daily-archive-winning-title">{latest.video.title}</p>
+              <p className="daily-archive-win-count">{countLabel}</p>
+              <a className="daily-archive-watch-link" href={watchUrl}>
+                {copy.watch} <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <div className="daily-archive-player">
+              <YouTubePlayer videoId={latest.video.youtubeId} title={latest.video.title} expectedPath={pathname} />
+            </div>
           </section>
         ) : (
-          <form onSubmit={handleGuess} className="rounded-2xl border border-white/12 bg-[#181321] p-4 shadow-2xl shadow-black/20 sm:p-6">
-            <label htmlFor="archive-video-search" className="mb-2 block text-sm font-semibold">
-              {copy.searchLabel}
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative min-w-0 flex-1">
+          <form
+            onSubmit={handleGuess}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) closeSuggestions();
+            }}
+            aria-busy={isPending}
+            className="daily-archive-console"
+          >
+            <label className="daily-archive-search-label" htmlFor="archive-video-search">{copy.searchLabel}</label>
+
+            <div className="daily-archive-search-row">
+              <div className="daily-archive-search-field">
                 <input
+                  ref={input}
                   id="archive-video-search"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-expanded={expanded}
                   aria-controls={expanded ? listId : undefined}
-                  aria-activedescendant={activeOption ? `${listId}-${highlighted}` : undefined}
+                  aria-activedescendant={activeOption ? listId + "-" + highlighted : undefined}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
-                    setSelected(null);
                     setShowSuggestions(true);
                     setHighlighted(-1);
                     setError(false);
                   }}
                   onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => {
-                    setShowSuggestions(false);
-                    setHighlighted(-1);
-                  }}
                   onKeyDown={handleSearchKeys}
                   autoComplete="off"
                   placeholder={copy.placeholder}
-                  readOnly={isPending}
-                  className="min-h-12 w-full rounded-lg border border-white/15 bg-[#100d16] px-4 text-base text-white placeholder:text-zinc-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-400/40"
+                  readOnly={isPending || solved}
+                  className="daily-archive-search-input"
                 />
                 {expanded && (
-                  <div id={listId} role="listbox" aria-label={copy.searchLabel} className="absolute inset-x-0 top-full z-10 mt-2 max-h-64 overflow-y-auto rounded-lg border border-white/15 bg-[#21192d] p-1 shadow-xl shadow-black/50">
+                  <div id={listId} role="listbox" aria-label={copy.searchLabel} className="daily-archive-options">
                     {options.map((video, index) => (
                       <button
                         key={video.slug}
-                        id={`${listId}-${index}`}
+                        id={listId + "-" + index}
                         type="button"
                         role="option"
                         tabIndex={-1}
                         aria-selected={highlighted === index}
                         onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => selectVideo(video)}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-white/10 aria-selected:bg-violet-500/25"
+                        onClick={() => submitVideo(video)}
+                        className="daily-archive-option"
                       >
-                        <span className="min-w-0 wrap-break-word">{video.title}</span>
-                        <span className="shrink-0 text-xs text-violet-200">{copy[video.format]}</span>
+                        <VideoThumbnail video={video} compact />
+                        <span>
+                          <span className="daily-archive-option-title">{video.title}</span>
+                          <span className="daily-archive-option-format">{copy[video.format]}</span>
+                        </span>
+                        <span className="daily-archive-option-arrow" aria-hidden="true">↗</span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-              <button type="submit" disabled={!selected || isPending} className="min-h-12 rounded-lg bg-violet-600 px-5 text-sm font-semibold hover:bg-violet-500 disabled:bg-violet-600/35 disabled:text-white/70">
-                {isPending ? copy.checking : copy.submit}
+
+              <button className="daily-archive-send" type="submit" disabled={!hasQuery || !options.length || isPending || solved} aria-label={copy.submit}>
+                <span>{isPending ? copy.checking : copy.submit}</span>
+                <span className="daily-archive-send-icon" aria-hidden="true">{isPending ? "…" : "→"}</span>
               </button>
             </div>
-            {showSuggestions && hasQuery && !expanded && <p className="mt-3 text-sm text-zinc-300" role="status">{copy.noResults}</p>}
-            {error && <p className="mt-3 text-sm text-rose-200" role="alert">{copy.error}</p>}
-            <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm text-zinc-300">
+
+            {showSuggestions && hasQuery && !options.length && <p className="daily-archive-feedback" role="status">{copy.noResults}</p>}
+            {error && <p className="daily-archive-error" role="alert">{copy.error}</p>}
+            <div className="daily-archive-console-footer">
               <span>{copy.unlimited}</span>
-              <span role="status">{guesses.length === 1 ? copy.oneAttempt : copy.attempts(guesses.length)}</span>
+              <span role="status" className="daily-archive-count">{countLabel}</span>
             </div>
           </form>
         )}
 
         {!solved && guesses.length >= 3 && (
-          <section className="mt-5 rounded-xl border border-violet-400/20 bg-violet-400/8 px-4 py-3">
-            <h2 className="text-sm font-semibold text-violet-200">{copy.hintsTitle}</h2>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-zinc-200">
+          <section className="daily-archive-hints">
+            <h2>{copy.hintsTitle}</h2>
+            <ul>
               <li>{copy.hints[0]}</li>
               {guesses.length >= 5 && <li>{copy.hints[1]}</li>}
             </ul>
@@ -198,13 +257,29 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
         )}
 
         {guesses.length > 0 && (
-          <section className="mt-8" aria-labelledby="archive-guesses">
-            <h2 id="archive-guesses" className="mb-3 text-lg font-semibold">{copy.history}</h2>
-            <ul className="space-y-3">
+          <section className="daily-archive-history" aria-labelledby="archive-guesses">
+            <div className="daily-archive-history-header">
+              <h2 id="archive-guesses">{copy.history}</h2>
+              <details className="daily-archive-legend">
+                <summary>{copy.legend}</summary>
+                <ul>
+                  {(Object.keys(indicators) as (keyof typeof indicators)[]).map((kind) => (
+                    <li key={kind} data-tone={kind}>
+                      <span aria-hidden="true">{indicators[kind]}</span> {copy[kind]}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+
+            <ul className="daily-archive-guesses">
               {guesses.map((guess) => (
-                <li key={guess.video.slug} className="rounded-xl border border-white/10 bg-[#14101c] p-3 sm:p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-zinc-100">{guess.video.title}</h3>
-                  <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <li key={guess.video.slug} className="daily-archive-guess" data-winner={Boolean(guess.watchUrl)}>
+                  <div className="daily-archive-guess-identity">
+                    <VideoThumbnail video={guess.video} />
+                    <h3>{guess.video.title}</h3>
+                  </div>
+                  <dl className="daily-archive-clues">
                     {([
                       ["format", copy[guess.video.format]],
                       ["era", guess.video.era],
@@ -212,16 +287,15 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
                       ["year", guess.video.year],
                     ] as const).map(([field, value]) => {
                       const comparison = guess[field];
-                      const { symbol, color } = indicators[comparison];
 
                       return (
-                        <div key={field} className={`min-w-0 rounded-lg border px-2.5 py-2 ${color}`}>
-                          <dt className="text-xs font-medium">{copy[field]}</dt>
-                          <dd className="mt-1 flex items-start justify-between gap-1 text-sm font-semibold">
-                            <span className="min-w-0 wrap-break-word">{value}</span>
-                            <span aria-hidden="true">{symbol}</span>
+                        <div key={field} className="daily-archive-clue" data-tone={comparison}>
+                          <dt>{copy[field]}</dt>
+                          <dd className="daily-archive-clue-value">{value}</dd>
+                          <dd className="daily-archive-clue-status">
+                            <span aria-hidden="true">{indicators[comparison]}</span>
+                            {comparison !== "unknown" && copy[comparison]}
                           </dd>
-                          {comparison !== "unknown" && <dd className="mt-0.5 text-xs">{copy[comparison]}</dd>}
                         </div>
                       );
                     })}

@@ -9,6 +9,7 @@ export type VideoOption = {
   slug: string;
   title: string;
   format: VideoFormat;
+  youtubeId: string;
 };
 
 type ArchiveVideo = VideoOption & {
@@ -36,7 +37,7 @@ const answerSlug = "yt-58536861495a73374a374d";
 export const archivePreviewEnabled = process.env.VERCEL_ENV !== "production";
 
 export function getVideoOptions(): VideoOption[] {
-  return videos.map(({ slug, title, format }) => ({ slug, title, format }));
+  return videos.map(({ slug, title, format, youtubeId }) => ({ slug, title, format, youtubeId }));
 }
 
 function compare(value: string, answer: string): Comparison {
