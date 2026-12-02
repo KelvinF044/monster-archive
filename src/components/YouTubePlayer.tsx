@@ -11,6 +11,7 @@ type YouTubePlayerProps = {
   expectedPath: string;
   origin?: string;
   startSeconds?: number;
+  autoPlayMuted?: boolean;
   history?: { videoId: string; version: number };
 };
 
@@ -55,7 +56,7 @@ function loadYouTubeApi() {
 }
 
 export default function YouTubePlayer({
-  videoId, title, expectedPath, origin, startSeconds = 0, history,
+  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history,
 }: YouTubePlayerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectionRef = useRef<{ iframe: HTMLIFrameElement; readyPlayer?: Player }>(null);
@@ -185,6 +186,11 @@ export default function YouTubePlayer({
   const params = new URLSearchParams({ enablejsapi: "1" });
   if (origin) params.set("origin", origin);
   if (initialStart > 0) params.set("start", String(initialStart));
+  if (autoPlayMuted) {
+    params.set("autoplay", "1");
+    params.set("mute", "1");
+    params.set("playsinline", "1");
+  }
 
   return (
     <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
