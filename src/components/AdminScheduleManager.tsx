@@ -7,7 +7,7 @@ import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } fro
 import { allowedTransitions, canonicalSourceUrl, editableStatus, NEWS_STATUSES, PAGE_SIZE, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
 import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type RelatedArticle, type EventFields, type EventList, type EventListItem, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
 import { scheduleCopy, scheduleError, type ScheduleCopy } from "@/lib/admin/schedule/messages";
-import { SBS_HOMEPAGE, SBS_SOURCE } from "@/lib/admin/schedule/source-config";
+import { SBS_HOMEPAGE, SBS_SOURCE, YG_JAPAN_HOMEPAGE, YG_JAPAN_SOURCE } from "@/lib/admin/schedule/source-config";
 import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
 
 const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
@@ -235,6 +235,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
   const items=result?.suggestions;
   const providerLabels:Record<EventProvider,string>={
     "yg-schedule":c.ygSchedule,
+    "yg-japan":c.ygJapanSchedule,
     choom:"BABYMONSTER WORLD TOUR [CHOOM]",
     coachella:"Coachella 2027 · YG Entertainment",
     sbs:c.sbsSchedule,
@@ -343,8 +344,9 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
   const baseline=useMemo(()=>event?eventFields(event):discoveredFields??blankEvent(),[event,discoveredFields]);
   const suggestedSourceUrl=discoveredFields?.official_event_url??"";
   const needsDiscoveredSource=Boolean(suggestedSourceUrl&&!detail?.sources.some(link=>link.official_evidence||link.source_url===suggestedSourceUrl));
-  const fromSbs=suggestedSourceUrl.startsWith(SBS_HOMEPAGE);
-  const defaultSource=fromSbs?SBS_SOURCE:{name:"YG Entertainment",homepage_url:"https://ygfamily.com/",source_kind:"official_group" as const};
+  const defaultSource=suggestedSourceUrl.startsWith(SBS_HOMEPAGE)?SBS_SOURCE
+    :suggestedSourceUrl.startsWith(YG_JAPAN_HOMEPAGE)?YG_JAPAN_SOURCE
+    :{name:"YG Entertainment",homepage_url:"https://ygfamily.com/",source_kind:"official_group" as const};
   const discoveredSource=needsDiscoveredSource?catalogs.sources.find(source=>
     source.is_active&&isOfficialSourceKind(source.source_kind)&&
     (discoverySourceId?source.id===discoverySourceId:canonicalSourceUrl(source.homepage_url)===defaultSource.homepage_url)

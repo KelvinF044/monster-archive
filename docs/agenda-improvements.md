@@ -80,3 +80,16 @@ examples include already-public tour and Coachella dates copied to the test
 database. Check Home, the December 2026 and April 2027 calendars, and the
 event and news detail links in both languages. Verify that links involving
 draft content stay private.
+
+## YG Entertainment Japan media calendar
+
+The Events admin source picker includes **YG Japan · Official media schedule**.
+It reads MEDIA entries by month in Japan time for the upcoming search and the
+existing six-month history search. The first night of the 2026 FNS Music
+Festival and the December MTV special are examples. Entries include the
+official announcement and a local date. The review editor can add a time
+after checking the relevant program or performer schedule.
+
+Register the YG Entertainment Japan official-group source in each Supabase
+environment before testing import. Validate both languages, the current
+search and the historical search in Preview before releasing to production.
