@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import YouTubePlayer from "@/components/YouTubePlayer";
@@ -10,7 +10,7 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
 import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
-import type { Guess, PreviousVideo, VideoOption } from "./round";
+import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 
 const indicators = {
   match: "✓",
@@ -38,27 +38,38 @@ function VideoThumbnail({ video, compact = false }: { video: VideoOption; compac
 }
 
 export default function DailyArchiveGame({
+  day,
+  rolloverAt,
+  available,
   videos,
   previousVideo,
+  initialProgress,
 }: {
+  day: string;
+  rolloverAt: number;
+  available: boolean;
   videos: VideoOption[];
   previousVideo: PreviousVideo | null;
+  initialProgress: RoundProgress;
 }) {
   const { locale } = useLanguage();
   const copy = getArchiveCopy(locale);
   const pathname = usePathname();
+  const router = useRouter();
 
   const [query, setQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
-  const [guesses, setGuesses] = useState<Guess[]>([]);
+  const [progress, setProgress] = useState(initialProgress);
   const [error, setError] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [restoredVictory] = useState(() => Boolean(initialProgress.guesses[0]?.watchUrl));
+  const [showVictory, setShowVictory] = useState(restoredVictory);
   const [isPending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const victoryHeading = useRef<HTMLHeadingElement>(null);
   const requestInFlight = useRef(false);
 
+  const { guesses, hints } = progress;
   const latest = guesses[0];
   const watchUrl = latest?.watchUrl;
   const solved = Boolean(watchUrl);
@@ -74,21 +85,34 @@ export default function DailyArchiveGame({
   const activeOption = expanded ? options[highlighted] : undefined;
 
   useEffect(() => {
-    if (!solved) return;
+    function refreshAfterRollover() {
+      if (Date.now() >= rolloverAt) router.refresh();
+    }
+
+    const timer = window.setTimeout(refreshAfterRollover, Math.max(0, rolloverAt - Date.now()) + 200);
+    document.addEventListener("visibilitychange", refreshAfterRollover);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshAfterRollover);
+    };
+  }, [rolloverAt, router]);
+
+  useEffect(() => {
+    if (!solved || restoredVictory) return;
     const delay = window.matchMedia(reducedMotion).matches ? 0 : revealTimeMs;
     const timeout = window.setTimeout(() => setShowVictory(true), delay);
     return () => window.clearTimeout(timeout);
-  }, [solved]);
+  }, [restoredVictory, solved]);
 
   useEffect(() => {
-    if (!showVictory) return;
+    if (!showVictory || restoredVictory) return;
     const heading = victoryHeading.current;
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({
       block: "nearest",
       behavior: window.matchMedia(reducedMotion).matches ? "auto" : "smooth",
     });
-  }, [showVictory]);
+  }, [restoredVictory, showVictory]);
 
   function closeSuggestions() {
     setShowSuggestions(false);
@@ -96,20 +120,25 @@ export default function DailyArchiveGame({
   }
 
   function submitVideo(video: VideoOption) {
-    if (solved || requestInFlight.current || guessed.has(video.slug)) return;
+    if (!available || solved || requestInFlight.current || guessed.has(video.slug)) return;
 
     requestInFlight.current = true;
     setError(false);
     closeSuggestions();
     startTransition(async () => {
       try {
-        const guess = await submitGuess(video.slug);
-        if (!guess) {
+        const result = await submitGuess(day, video.slug);
+        if (!result) {
           setError(true);
           return;
         }
 
-        setGuesses((current) => [guess, ...current]);
+        if (result.status === "expired") {
+          router.refresh();
+          return;
+        }
+
+        setProgress(result.progress);
         setQuery("");
       } catch {
         setError(true);
@@ -178,10 +207,12 @@ export default function DailyArchiveGame({
                 videoId={latest.video.youtubeId}
                 title={latest.video.title}
                 expectedPath={pathname}
-                autoPlayMuted
+                autoPlayMuted={!restoredVictory}
               />
             </div>
           </section>
+        ) : !available ? (
+          <p className="daily-archive-console">{copy.unavailable}</p>
         ) : (
           <form
             onSubmit={handleGuess}
@@ -258,12 +289,12 @@ export default function DailyArchiveGame({
           </form>
         )}
 
-        {!solved && guesses.length > 0 && (
+        {!solved && hints.length > 0 && (
           <section className="daily-archive-hints">
             <h2>{copy.hintsTitle}</h2>
             <ul>
-              {copy.hints.slice(0, guesses.length).map((hint, index) => (
-                <li key={index}>{hint}</li>
+              {hints.map((hint, index) => (
+                <li key={index}>{hint[locale]}</li>
               ))}
             </ul>
           </section>
