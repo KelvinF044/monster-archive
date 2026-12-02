@@ -12,6 +12,8 @@ import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 import ShareResult from "./share";
+import { recordWin } from "./stats";
+import DailyArchiveStats from "./stats-panel";
 
 const indicators = {
   match: "✓",
@@ -74,6 +76,7 @@ export default function DailyArchiveGame({
   const latest = guesses[0];
   const watchUrl = latest?.watchUrl;
   const solved = Boolean(watchUrl);
+  const winningTitle = solved ? latest.video.title : undefined;
   const countLabel = guesses.length === 1 ? copy.oneAttempt : copy.attempts(guesses.length);
   const guessed = new Set(guesses.map(({ video }) => video.slug));
   const terms = normalizeTitle(query.trim()).split(/\s+/);
@@ -97,6 +100,10 @@ export default function DailyArchiveGame({
       document.removeEventListener("visibilitychange", refreshAfterRollover);
     };
   }, [rolloverAt, router]);
+
+  useEffect(() => {
+    if (winningTitle) recordWin({ day, title: winningTitle, attempts: guesses.length });
+  }, [day, guesses.length, winningTitle]);
 
   useEffect(() => {
     if (!solved || restoredVictory) return;
@@ -192,6 +199,7 @@ export default function DailyArchiveGame({
       </header>
 
       <div className="daily-archive-board">
+        <DailyArchiveStats day={day} revealPending={solved && !showVictory} />
         {showVictory && watchUrl ? (
           <section className="daily-archive-victory" aria-labelledby="archive-victory">
             <div className="daily-archive-victory-copy">
