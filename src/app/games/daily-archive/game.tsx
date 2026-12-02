@@ -309,8 +309,6 @@ export default function DailyArchiveGame({
           </form>
         )}
 
-        {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
-
         {!solved && hints.length > 0 && (
           <section className="daily-archive-hints">
             <h2>{copy.hintsTitle}</h2>
@@ -371,6 +369,8 @@ export default function DailyArchiveGame({
             </ul>
           </section>
         )}
+
+        {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
 
         {previousVideo && (
           <p className="daily-archive-previous">
