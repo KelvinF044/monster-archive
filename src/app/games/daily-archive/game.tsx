@@ -10,6 +10,7 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
 import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
+import DailyArchiveRanking from "./ranking-panel";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 import ShareResult from "./share";
 import { recordWin } from "./stats";
@@ -47,6 +48,8 @@ export default function DailyArchiveGame({
   videos,
   previousVideo,
   initialProgress,
+  rankingEnabled,
+  signedIn,
 }: {
   day: string;
   rolloverAt: number;
@@ -54,6 +57,8 @@ export default function DailyArchiveGame({
   videos: VideoOption[];
   previousVideo: PreviousVideo | null;
   initialProgress: RoundProgress;
+  rankingEnabled: boolean;
+  signedIn: boolean;
 }) {
   const { locale } = useLanguage();
   const copy = getArchiveCopy(locale);
@@ -298,8 +303,13 @@ export default function DailyArchiveGame({
               <span>{copy.unlimited}</span>
               <span role="status" className="daily-archive-count">{countLabel}</span>
             </div>
+            {rankingEnabled && !signedIn && !guesses.length && (
+              <a className="daily-archive-ranking-signin" href="/login?next=daily-archive">{copy.rankSignIn}</a>
+            )}
           </form>
         )}
+
+        {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
 
         {!solved && hints.length > 0 && (
           <section className="daily-archive-hints">

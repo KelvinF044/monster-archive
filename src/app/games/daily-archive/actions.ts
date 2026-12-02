@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 
 import { getArchiveDay } from "./clock";
+import { getRankedSlugs, readRankingBoards, writeRankingPublication } from "./ranking";
 import {
   archivePath, getRoundProgress, getScheduledRounds,
   isVideoOption, progressCookie, readSavedSlugs,
@@ -17,6 +18,9 @@ export async function submitGuess(day: string, slug: string) {
 
   const cookieStore = await cookies();
   const savedSlugs = readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
+  const ranked = await getRankedSlugs(day, slug, savedSlugs.length === 0);
+  if (ranked) return { status: "ok", progress: getRoundProgress(round, ranked) } as const;
+
   const slugs = savedSlugs.includes(slug) ? savedSlugs : [...savedSlugs, slug];
   const progress = getRoundProgress(round, slugs);
   cookieStore.set(progressCookie, JSON.stringify({
@@ -31,4 +35,15 @@ export async function submitGuess(day: string, slug: string) {
   });
 
   return { status: "ok", progress } as const;
+}
+
+export async function loadArchiveRanking(day: string) {
+  if (day !== getArchiveDay()) return null;
+  return readRankingBoards(day);
+}
+
+export async function setArchiveRankingPublication(day: string, publish: boolean) {
+  if (day !== getArchiveDay() || typeof publish !== "boolean") return null;
+  if (!await writeRankingPublication(day, publish)) return null;
+  return readRankingBoards(day);
 }

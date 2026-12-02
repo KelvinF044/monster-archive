@@ -572,6 +572,52 @@
 .daily-archive-win-history li > span { overflow-wrap: anywhere; }
 .daily-archive-win-history small { color: #e3c8ff; }
 
+.daily-archive-ranking {
+  width: min(100%, 42rem);
+  margin: 1.2rem auto 0;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  border: 1px solid #e4c6ff35;
+  border-radius: 1rem;
+  background: #1c1427;
+  color: #efe5f6;
+}
+
+.daily-archive-ranking h2 { font-size: 1.15rem; font-weight: 800; }
+.daily-archive-ranking p { margin-top: .6rem; font-size: .85rem; }
+.daily-archive-ranking-periods { display: flex; gap: .5rem; margin-top: .75rem; }
+.daily-archive-ranking button {
+  min-height: 2.4rem;
+  padding: .25rem .8rem;
+  border: 1px solid #e4c6ff50;
+  border-radius: .55rem;
+  background: #30213d;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.daily-archive-ranking button[aria-pressed="true"] { background: #693a95; }
+.daily-archive-ranking button:disabled { opacity: .65; cursor: wait; }
+.daily-archive-ranking button:focus-visible,
+.daily-archive-ranking a:focus-visible,
+.daily-archive-ranking-signin:focus-visible { outline: 2px solid #f0c3ff; outline-offset: 3px; }
+.daily-archive-ranking-dates { color: #cdbdd9; }
+.daily-archive-ranking table { width: 100%; margin-top: .55rem; font-size: .8rem; }
+.daily-archive-ranking th, .daily-archive-ranking td {
+  padding: .48rem .3rem;
+  border-bottom: 1px solid #e4c6ff24;
+  text-align: start;
+}
+.daily-archive-ranking th { overflow-wrap: anywhere; }
+.daily-archive-ranking-position { color: #f2d7ff; font-weight: 800; }
+.daily-archive-ranking-sharing { margin-top: .9rem; font-size: .85rem; }
+.daily-archive-ranking-sharing button, .daily-archive-ranking > button { margin-top: .55rem; }
+.daily-archive-ranking a, .daily-archive-ranking-signin {
+  color: #e1bafa;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+.daily-archive-ranking-signin { display: inline-block; margin-top: .55rem; font-size: .78rem; }
+
 @media (min-width: 48rem) {
   .daily-archive-board:has(> .daily-archive-console ~ .daily-archive-history) {
     display: grid;
