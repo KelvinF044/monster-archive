@@ -7,7 +7,8 @@ import { EVENT_SOURCE_URLS, type EventDiscoveryResult, type EventProvider } from
 import { isOfficialSourceKind, type EventFields } from "./model";
 import { parseChoomSchedule, parseCoachellaAnnouncement } from "./parse-discovered-events";
 import { announcementReference, likelyAppearance, parseSbsAnnouncement, parseStructuredAnnouncements, readAnnouncementTitle, sameOfficialHost, sbsSearchUrls } from "./official-announcements";
-import { SBS_HOMEPAGE } from "./source-config";
+import { SBS_SOURCE, YG_JAPAN_SOURCE } from "./source-config";
+import { parseYgJapanSchedule, ygJapanScheduleMonths } from "./yg-japan-schedule";
 import { calendarDay, parseYgSchedule, ygScheduleMonths } from "./yg-schedule";
 
 type Discovery = { events: EventFields[]; incomplete: boolean; sourceId?: string };
@@ -33,7 +34,7 @@ async function readSbs(now: Date): Promise<Discovery> {
 }
 
 function parseSbsOrStructured(html: string, url: string) {
-  return sameOfficialHost(url, SBS_HOMEPAGE) ? parseSbsAnnouncement(html,url) : parseStructuredAnnouncements(html,url);
+  return sameOfficialHost(url, SBS_SOURCE.homepage_url) ? parseSbsAnnouncement(html,url) : parseStructuredAnnouncements(html,url);
 }
 
 async function readRegistered(db: AdminDatabase, options: Options): Promise<Discovery> {
@@ -67,6 +68,11 @@ async function readRegistered(db: AdminDatabase, options: Options): Promise<Disc
 async function readSource(db: AdminDatabase, provider: EventProvider, now: Date, options: Options): Promise<Discovery> {
   if (provider === "official") return readRegistered(db, options);
   if (provider === "sbs") return readSbs(now);
+  if (provider === "yg-japan") {
+    const months = ygJapanScheduleMonths(now, options.past ? -6 : 0, options.past ? 7 : 3);
+    return collected(await Promise.allSettled(months.map(async ({ period, url }) =>
+      parseYgJapanSchedule(await readText(url), period))));
+  }
   if (provider !== "yg-schedule") {
     const html = await readText(EVENT_SOURCE_URLS[provider]);
     const events = provider === "choom" ? parseChoomSchedule(html) : parseCoachellaAnnouncement(html);
@@ -116,17 +122,22 @@ export async function discoverEvents(db: AdminDatabase, provider: EventProvider,
     const row = matchingSlugs.data?.find(event => event.slug === fields.slug);
     // A shared calendar URL supports several unrelated events on one date.
     if (row || provider === "yg-schedule") return row?.id ?? null;
-    return matchingSources.data?.find(event => event.official_event_url === fields.official_event_url
-      && event.starts_on === (fields.starts_on || null)
-      && (event.location ?? "").trim().toLowerCase() === fields.location.toLowerCase()
-      && (provider === "choom" || provider === "coachella"
-        || Boolean(fields.title_en && event.title_en === fields.title_en)
-        || Boolean(fields.title_pt && event.title_pt === fields.title_pt)))?.id ?? null;
+    return matchingSources.data?.find(event => {
+      if (event.official_event_url !== fields.official_event_url || event.starts_on !== (fields.starts_on || null)) return false;
+      if (provider === "yg-japan") return true;
+      return (event.location ?? "").trim().toLowerCase() === fields.location.toLowerCase()
+        && (provider === "choom" || provider === "coachella"
+          || Boolean(fields.title_en && event.title_en === fields.title_en)
+          || Boolean(fields.title_pt && event.title_pt === fields.title_pt));
+    })?.id ?? null;
   }
 
-  const sbsSource = provider === "sbs"
-    ? await db.from("editorial_sources").select("id").eq("is_active", true).eq("source_kind", "official_broadcaster").eq("homepage_url", SBS_HOMEPAGE).limit(1).maybeSingle()
+  const builtInSource = provider === "sbs" ? SBS_SOURCE : provider === "yg-japan" ? YG_JAPAN_SOURCE : null;
+  const registered = builtInSource
+    ? await db.from("editorial_sources").select("id").eq("is_active", true)
+      .eq("source_kind", builtInSource.source_kind).eq("homepage_url", builtInSource.homepage_url)
+      .order("created_at").limit(1).maybeSingle()
     : null;
-  if (sbsSource?.error) throw new Error("database_error");
-  return { suggestions: upcoming.map(fields => ({ fields, existingId: existingId(fields), sourceId: sourceId ?? sbsSource?.data?.id })), incomplete };
+  if (registered?.error) throw new Error("database_error");
+  return { suggestions: upcoming.map(fields => ({ fields, existingId: existingId(fields), sourceId: sourceId ?? registered?.data?.id })), incomplete };
 }

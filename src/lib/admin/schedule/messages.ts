@@ -2,6 +2,7 @@ import { newsCopy } from "../news/messages";
 import type { EventCategory, EventStatus, TimeKind } from "./model";
 const en = {
   sbsSchedule:"SBS · Official announcements",
+  ygJapanSchedule:"YG Japan · Official media schedule",
   registeredSchedule:"Registered official source",
   announcementUrl:"Announcement URL (optional when the source has a feed)",
   pastDiscoveries:"Search past six months",
@@ -59,6 +60,7 @@ const en = {
 type ExtraCopy={ [K in keyof typeof en]: string };
 const pt:ExtraCopy={
   sbsSchedule:"SBS · Anúncios oficiais",
+  ygJapanSchedule:"YG Japan · Agenda oficial de mídia",
   registeredSchedule:"Fonte oficial cadastrada",
   announcementUrl:"URL do anúncio (opcional se a fonte tiver feed)",
   pastDiscoveries:"Buscar nos últimos seis meses",
