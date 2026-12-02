@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { getLocale } from "@/lib/i18n/server";
@@ -11,7 +10,7 @@ import { getArchiveCopy } from "./copy";
 import { getArchiveClock, getPreviousDay } from "./clock";
 import DailyArchiveGame from "./game";
 import {
-  archivePreviewEnabled, getPreviousVideo, getRoundProgress, getScheduledRounds,
+  getPreviousVideo, getRoundProgress, getScheduledRounds,
   getVideoOptions, progressCookie, readSavedSlugs,
 } from "./round";
 
@@ -21,13 +20,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: copy.name,
     description: copy.intro,
-    robots: { index: false, follow: false },
+    robots: process.env.VERCEL_ENV === "production" ? undefined : { index: false, follow: false },
   };
 }
 
 export default async function DailyArchivePage() {
   await connection();
-  if (!archivePreviewEnabled) notFound();
 
   const { day, rolloverAt } = getArchiveClock();
   const previousDay = getPreviousDay(day);

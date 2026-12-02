@@ -4,12 +4,12 @@ import { cookies } from "next/headers";
 
 import { getArchiveDay } from "./clock";
 import {
-  archivePath, archivePreviewEnabled, getRoundProgress, getScheduledRounds,
+  archivePath, getRoundProgress, getScheduledRounds,
   isVideoOption, progressCookie, readSavedSlugs,
 } from "./round";
 
 export async function submitGuess(day: string, slug: string) {
-  if (!archivePreviewEnabled || typeof slug !== "string" || !isVideoOption(slug)) return null;
+  if (typeof slug !== "string" || !isVideoOption(slug)) return null;
   if (day !== getArchiveDay()) return { status: "expired" } as const;
 
   const [round] = await getScheduledRounds([day]);

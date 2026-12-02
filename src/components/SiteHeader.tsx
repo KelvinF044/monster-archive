@@ -168,7 +168,7 @@ function DesktopNavigationItem({
 
   if (!item.children?.length) {
     return (
-      <NavigationLink href={item.href} className={linkClass}>
+      <NavigationLink href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={linkClass}>
         {item.label}
       </NavigationLink>
     );
@@ -297,6 +297,11 @@ export default function SiteHeader({
       })),
     },
     {
+      id: "games",
+      label: dictionary.navigation.games,
+      href: "/games/daily-archive",
+    },
+    {
       id: "about",
       label: dictionary.navigation.about,
       href: "/#about",
@@ -310,7 +315,7 @@ export default function SiteHeader({
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px_minmax(0,1fr)]">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
         <NavigationLink
           href="/"
           onClick={closeMobileNavigation}
@@ -321,7 +326,7 @@ export default function SiteHeader({
 
         <nav
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="hidden h-full w-[360px] grid-cols-4 items-center lg:grid lg:justify-self-center"
+          className="hidden h-full w-full grid-cols-5 items-center lg:grid lg:justify-self-center"
         >
           {navigation.map((item) => (
             <DesktopNavigationItem

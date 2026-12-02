@@ -40,12 +40,11 @@ type ScheduledRound = {
 
 export type RoundProgress = { guesses: Guess[]; hints: { "pt-BR": string; en: string }[] };
 
-// The Preview uses a curated sample of the published catalog.
+// The game uses a curated sample of the published catalog.
 const videos: ArchiveVideo[] = previewVideos.map((video) => ({
   ...video,
   format: video.format === "mv" ? "mv" : "performance",
 }));
-export const archivePreviewEnabled = process.env.VERCEL_ENV !== "production";
 export const progressCookie = "monster-daily-archive";
 export const archivePath = "/games/daily-archive";
 

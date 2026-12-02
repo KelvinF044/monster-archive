@@ -24,12 +24,16 @@ export function calendarDay(at: Date, timeZone: string) {
   }).format(at);
 }
 
+export function scheduleMonths(now: Date, timeZone: string, offsetFromCurrent: number, monthCount: number) {
+  const [year, month] = calendarDay(now, timeZone).slice(0, 7).split("-").map(Number);
+  return Array.from({ length: monthCount }, (_, offset) =>
+    new Date(Date.UTC(year, month - 1 + offsetFromCurrent + offset, 1)).toISOString().slice(0, 7));
+}
+
 export function ygScheduleMonths(now: Date, offsetFromCurrent = 0, monthCount = 3) {
-  const [year, month] = calendarDay(now, SEOUL).slice(0, 7).split("-").map(Number);
-  return Array.from({ length: monthCount }, (_, offset) => {
-    const day = new Date(Date.UTC(year, month - 1 + offsetFromCurrent + offset, 1));
-    const period = day.toISOString().slice(0, 7);
-    const url = new URL(`/api/artist/schedule/list/${YG_ARTIST_ID}/${day.getUTCFullYear()}/${day.getUTCMonth() + 1}`, EVENT_SOURCE_URLS["yg-schedule"]);
+  return scheduleMonths(now, SEOUL, offsetFromCurrent, monthCount).map(period => {
+    const [year, month] = period.split("-").map(Number);
+    const url = new URL(`/api/artist/schedule/list/${YG_ARTIST_ID}/${year}/${month}`, EVENT_SOURCE_URLS["yg-schedule"]);
     return { period, url: url.href };
   });
 }

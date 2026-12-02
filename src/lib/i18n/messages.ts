@@ -14,6 +14,7 @@ export type Dictionary = {
     events: string;
     members: string;
     watch: string;
+    games: string;
     about: string;
     globalArchive: string;
     selectLanguage: string;
@@ -196,6 +197,7 @@ export const messages: Record<Locale, Dictionary> = {
       events: "Events",
       members: "Members",
       watch: "Watch",
+      games: "Games",
       about: "About",
       globalArchive: "GLOBAL FAN ARCHIVE",
       selectLanguage: "Select language",
@@ -460,6 +462,7 @@ export const messages: Record<Locale, Dictionary> = {
       events: "Eventos",
       members: "Integrantes",
       watch: "Vídeos",
+      games: "Jogos",
       about: "Sobre",
       globalArchive: "ARQUIVO GLOBAL DE FÃS",
       selectLanguage: "Selecionar idioma",
