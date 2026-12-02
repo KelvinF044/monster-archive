@@ -11,6 +11,7 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
+import ShareResult from "./share";
 
 const indicators = {
   match: "✓",
@@ -198,9 +199,12 @@ export default function DailyArchiveGame({
               <h2 id="archive-victory" tabIndex={-1} ref={victoryHeading}>{copy.victory}</h2>
               <p className="daily-archive-winning-title">{latest.video.title}</p>
               <p className="daily-archive-win-count">{countLabel}</p>
-              <a className="daily-archive-watch-link" href={watchUrl}>
-                {copy.watch} <span aria-hidden="true">→</span>
-              </a>
+              <div className="daily-archive-victory-actions">
+                <a className="daily-archive-watch-link" href={watchUrl}>
+                  {copy.watch} <span aria-hidden="true">→</span>
+                </a>
+                <ShareResult day={day} guesses={guesses} path={pathname} />
+              </div>
             </div>
             <div className="daily-archive-player">
               <YouTubePlayer

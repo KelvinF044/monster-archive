@@ -32,6 +32,9 @@ const messages = {
     error: "Couldn't check your guess. Try again.",
     victory: "Victory!",
     watch: "Open in the archive",
+    share: "Share result",
+    shareCopied: "Result copied.",
+    shareManual: "Select and copy the result below.",
     previousVideo: "Yesterday’s video",
   },
   "pt-BR": {
@@ -65,6 +68,9 @@ const messages = {
     error: "O palpite não pôde ser conferido. Tente novamente.",
     victory: "Vitória!",
     watch: "Abrir no acervo",
+    share: "Compartilhar resultado",
+    shareCopied: "Resultado copiado.",
+    shareManual: "Selecione e copie o resultado abaixo.",
     previousVideo: "Vídeo do dia anterior",
   },
 };

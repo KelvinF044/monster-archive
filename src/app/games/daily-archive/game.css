@@ -462,12 +462,19 @@
 .daily-archive-winning-title { margin-top: .85rem; font-weight: 780; overflow-wrap: anywhere; }
 .daily-archive-win-count { margin-top: .25rem; color: #ddf0e8; font-size: .85rem; }
 
+.daily-archive-victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .85rem;
+}
+
 .daily-archive-watch-link {
   display: inline-flex;
   gap: .45rem;
   align-items: center;
   min-height: 2.6rem;
-  margin-top: .85rem;
   padding: .25rem .85rem;
   border: 1px solid #c5ffdf5c;
   border-radius: .6rem;
@@ -477,6 +484,19 @@
 }
 
 .daily-archive-watch-link:hover { background: #c5ffdf1c; }
+.daily-archive-share-button { cursor: pointer; }
+.daily-archive-share-feedback { flex-basis: 100%; min-width: 0; color: #ddf0e8; font-size: .85rem; }
+.daily-archive-share-feedback textarea {
+  width: 100%;
+  min-height: 8rem;
+  margin-top: .4rem;
+  padding: .5rem;
+  border: 1px solid #c5ffdf5c;
+  border-radius: .6rem;
+  background: #101519;
+  color: inherit;
+}
+
 .daily-archive-player { min-width: 0; }
 .daily-archive-player > div { min-height: 202px; }
 
