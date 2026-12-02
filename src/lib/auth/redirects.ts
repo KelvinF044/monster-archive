@@ -13,6 +13,7 @@ export function afterLogin(next: unknown) {
   if (next === "moderation") return "/admin/moderation";
   if (next === "profiles") return "/admin/profiles";
   if (next === "library") return "/library";
+  if (next === "daily-archive") return "/games/daily-archive";
   if (typeof next === "string" && /^\/watch\/[a-z0-9-]{1,120}\/[a-z0-9-]{1,160}$/.test(next)) return next;
   return "/account";
 }

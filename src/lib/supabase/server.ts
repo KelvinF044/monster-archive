@@ -23,7 +23,7 @@ export function createStatelessAuthClient() {
   });
 }
 
-export async function createClient() {
+export async function createClient(headers?: Record<string, string>) {
   const cookieStore = await cookies();
   const { supabaseUrl, supabaseKey } = getSupabaseSettings();
 
@@ -31,6 +31,7 @@ export async function createClient() {
     supabaseUrl,
     supabaseKey,
     {
+      global: headers ? { headers } : undefined,
       cookies: {
         getAll() {
           return cookieStore.getAll();

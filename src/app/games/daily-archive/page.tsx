@@ -3,12 +3,14 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import { getLocale } from "@/lib/i18n/server";
+import { getSessionClaims } from "@/lib/auth/session";
 
 import "./game.css";
 
 import { getArchiveCopy } from "./copy";
 import { getArchiveClock, getPreviousDay } from "./clock";
 import DailyArchiveGame from "./game";
+import { getRankedSlugs, rankingConfigured } from "./ranking";
 import {
   getPreviousVideo, getRoundProgress, getScheduledRounds,
   getVideoOptions, progressCookie, readSavedSlugs,
@@ -29,10 +31,16 @@ export default async function DailyArchivePage() {
 
   const { day, rolloverAt } = getArchiveClock();
   const previousDay = getPreviousDay(day);
-  const [schedule, cookieStore] = await Promise.all([getScheduledRounds([day, previousDay]), cookies()]);
+  const rankingEnabled = rankingConfigured();
+  const [schedule, cookieStore, claims] = await Promise.all([
+    getScheduledRounds([day, previousDay]),
+    cookies(),
+    rankingEnabled ? getSessionClaims() : null,
+  ]);
   const round = schedule.find(({ play_date }) => play_date === day);
   const previous = schedule.find(({ play_date }) => play_date === previousDay);
-  const slugs = readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
+  const ranked = round && claims ? await getRankedSlugs(day).catch(() => null) : null;
+  const slugs = ranked ?? readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
 
   return (
     <DailyArchiveGame
@@ -43,6 +51,8 @@ export default async function DailyArchivePage() {
       videos={getVideoOptions()}
       previousVideo={getPreviousVideo(previous)}
       initialProgress={getRoundProgress(round, slugs)}
+      rankingEnabled={rankingEnabled}
+      signedIn={Boolean(claims)}
     />
   );
 }
