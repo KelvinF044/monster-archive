@@ -174,6 +174,7 @@
 .daily-archive-send:disabled { opacity: .54; box-shadow: none; }
 .daily-archive-send:focus-visible,
 .daily-archive-watch-link:focus-visible,
+.daily-archive-stats summary:focus-visible,
 .daily-archive-legend summary:focus-visible {
   outline: 2px solid #f0c3ff;
   outline-offset: 4px;
@@ -500,6 +501,77 @@
 .daily-archive-player { min-width: 0; }
 .daily-archive-player > div { min-height: 202px; }
 
+.daily-archive-stats {
+  width: min(100%, 42rem);
+  margin: 0 auto .8rem;
+}
+
+.daily-archive-stats summary {
+  width: fit-content;
+  margin-inline-start: auto;
+  padding: .55rem .85rem;
+  border: 1px solid #d7b8ff4d;
+  border-radius: .65rem;
+  background: #1c1427;
+  color: #ecdaff;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 750;
+}
+
+.daily-archive-stats summary:hover { background: #2b1d3c; }
+
+.daily-archive-stats-panel {
+  margin-top: .65rem;
+  padding: clamp(.85rem, 3vw, 1.15rem);
+  border: 1px solid #e4c6ff35;
+  border-radius: 1rem;
+  background: #1c1427;
+}
+
+.daily-archive-stats-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .45rem;
+  margin-bottom: 1rem;
+}
+
+.daily-archive-stats-metrics > div {
+  padding: .65rem .5rem;
+  border-radius: .65rem;
+  background: #2a2035;
+  text-align: center;
+}
+
+.daily-archive-stats-metrics dt { color: #dfcdeb; font-size: .78rem; }
+.daily-archive-stats-metrics dd { font-size: 1.35rem; font-weight: 850; }
+.daily-archive-stats-panel h2 { font-size: .95rem; font-weight: 800; }
+.daily-archive-stats-note { margin-top: .45rem; color: #cdbdd9; font-size: .78rem; }
+
+.daily-archive-win-history {
+  max-height: 17rem;
+  overflow-y: auto;
+  margin-top: .35rem;
+}
+
+.daily-archive-win-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .12rem .65rem;
+  padding: .55rem 0;
+  border-bottom: 1px solid #e4c6ff24;
+  font-size: .85rem;
+}
+
+.daily-archive-win-history time {
+  grid-column: 1 / -1;
+  color: #cdbdd9;
+  font-size: .74rem;
+}
+
+.daily-archive-win-history li > span { overflow-wrap: anywhere; }
+.daily-archive-win-history small { color: #e3c8ff; }
+
 @media (min-width: 48rem) {
   .daily-archive-board:has(> .daily-archive-console ~ .daily-archive-history) {
     display: grid;
@@ -518,7 +590,7 @@
     margin: 0;
   }
 
-  .daily-archive-board > :is(.daily-archive-history, .daily-archive-previous) {
+  .daily-archive-board > :is(.daily-archive-history, .daily-archive-previous, .daily-archive-stats) {
     grid-column: 1 / -1;
   }
 }
@@ -541,6 +613,7 @@
   .daily-archive-send > span:first-child { display: none; }
   .daily-archive-options { right: -3.65rem; }
   .daily-archive-clues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-archive-stats-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-archive-victory { grid-template-columns: 1fr; }
 }
 
