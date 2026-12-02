@@ -249,8 +249,8 @@
 
 .daily-archive-hints {
   max-width: 42rem;
-  margin: 1rem auto 0;
-  padding: .9rem 1.1rem;
+  margin: .6rem auto 0;
+  padding: .6rem .85rem;
   border: 1px solid #d0a1ff42;
   border-inline-start: 3px solid #d0a1ff;
   border-radius: .75rem;
@@ -258,8 +258,8 @@
   color: #eee0ff;
 }
 
-.daily-archive-hints h2 { font-weight: 760; font-size: .9rem; }
-.daily-archive-hints ul { margin-top: .3rem; padding-inline-start: 1rem; list-style: disc; font-size: .85rem; }
+.daily-archive-hints h2 { font-weight: 760; font-size: .85rem; }
+.daily-archive-hints ul { margin-top: .25rem; padding-inline-start: .95rem; list-style: disc; font-size: .8rem; line-height: 1.45; }
 .daily-archive-hints li { animation: daily-archive-reveal .5s ease-out 1.64s both; }
 
 .daily-archive-previous {
@@ -285,6 +285,7 @@
 .daily-archive-previous a:focus-visible { outline: 2px solid #f0c3ff; outline-offset: 4px; }
 
 .daily-archive-history { margin-top: clamp(1.6rem, 3.5vw, 2.5rem); }
+.daily-archive-hints + .daily-archive-history { margin-top: clamp(1.15rem, 2.5vw, 2rem); }
 
 .daily-archive-history-header {
   display: flex;
@@ -478,6 +479,29 @@
 .daily-archive-watch-link:hover { background: #c5ffdf1c; }
 .daily-archive-player { min-width: 0; }
 .daily-archive-player > div { min-height: 202px; }
+
+@media (min-width: 48rem) {
+  .daily-archive-board:has(> .daily-archive-console ~ .daily-archive-history) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(15rem, 28%, 18rem);
+    align-items: start;
+    column-gap: .9rem;
+  }
+
+  .daily-archive-board:has(> .daily-archive-history) > .daily-archive-console {
+    width: 100%;
+    max-width: none;
+  }
+
+  .daily-archive-board > .daily-archive-hints {
+    width: 100%;
+    margin: 0;
+  }
+
+  .daily-archive-board > :is(.daily-archive-history, .daily-archive-previous) {
+    grid-column: 1 / -1;
+  }
+}
 
 @media (max-width: 48rem) {
   .daily-archive-masthead-inner, .daily-archive-board { width: calc(100% - 2rem); }
