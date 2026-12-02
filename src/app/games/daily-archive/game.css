@@ -1,6 +1,6 @@
 .daily-archive-stage {
   min-height: 100vh;
-  padding-bottom: 5rem;
+  padding-bottom: 6.5rem;
   color: #f8f5ff;
   background: radial-gradient(ellipse at 50% 14rem, #20152e 0%, #100d18 36rem, #090810 66rem);
 }
@@ -104,7 +104,9 @@
 .daily-archive-console {
   position: relative;
   z-index: 2;
-  padding: clamp(1rem, 3vw, 1.65rem);
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: clamp(.9rem, 2.5vw, 1.25rem);
 }
 
 .daily-archive-search-label,
@@ -135,7 +137,7 @@
 
 .daily-archive-search-input,
 .daily-archive-send {
-  min-height: 3.65rem;
+  min-height: 3.25rem;
   border-radius: .8rem;
 }
 
@@ -246,7 +248,8 @@
 .daily-archive-error { color: #ffb4bf; }
 
 .daily-archive-hints {
-  margin-top: 1rem;
+  max-width: 42rem;
+  margin: 1rem auto 0;
   padding: .9rem 1.1rem;
   border: 1px solid #d0a1ff42;
   border-inline-start: 3px solid #d0a1ff;
@@ -257,7 +260,29 @@
 
 .daily-archive-hints h2 { font-weight: 760; font-size: .9rem; }
 .daily-archive-hints ul { margin-top: .3rem; padding-inline-start: 1rem; list-style: disc; font-size: .85rem; }
-.daily-archive-hints li { animation: daily-archive-reveal .34s ease-out both; }
+.daily-archive-hints li { animation: daily-archive-reveal .5s ease-out 1.64s both; }
+
+.daily-archive-previous {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem .6rem;
+  margin: 2.4rem auto 0;
+  text-align: center;
+  color: #c5b7d2;
+  font-size: .9rem;
+}
+
+.daily-archive-previous a {
+  color: #edd6ff;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: #c89cff80;
+  text-underline-offset: .2em;
+}
+
+.daily-archive-previous a:hover { color: #fff; }
+.daily-archive-previous a:focus-visible { outline: 2px solid #f0c3ff; outline-offset: 4px; }
 
 .daily-archive-history { margin-top: clamp(1.6rem, 3.5vw, 2.5rem); }
 
@@ -320,7 +345,7 @@
 .daily-archive-guess-identity h3 { overflow-wrap: anywhere; font-size: .83rem; line-height: 1.3; font-weight: 780; }
 .daily-archive-guess-thumb { flex: 0 0 4.2rem; }
 
-.daily-archive-clues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.daily-archive-clues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; perspective: 48rem; }
 
 .daily-archive-clue,
 .daily-archive-legend li {
@@ -351,12 +376,12 @@
   border-top: 2px solid color-mix(in srgb, var(--signal), transparent 34%);
   border-radius: .55rem;
   background: linear-gradient(140deg, var(--surface) 30%, #14101d);
-  animation: daily-archive-reveal .32s cubic-bezier(.2,.75,.3,1) both;
+  animation: daily-archive-clue-reveal .68s cubic-bezier(.2,.75,.3,1) both;
 }
 
-.daily-archive-clue:nth-child(2) { animation-delay: .11s; }
-.daily-archive-clue:nth-child(3) { animation-delay: .22s; }
-.daily-archive-clue:nth-child(4) { animation-delay: .33s; }
+.daily-archive-clue:nth-child(2) { animation-delay: .32s; }
+.daily-archive-clue:nth-child(3) { animation-delay: .64s; }
+.daily-archive-clue:nth-child(4) { animation-delay: .96s; }
 
 .daily-archive-clue dt { color: var(--signal); font-size: .64rem; }
 .daily-archive-clue-value { margin-top: .22rem; overflow-wrap: anywhere; font-weight: 800; font-size: .9rem; line-height: 1.24; }
@@ -364,6 +389,11 @@
 
 @keyframes daily-archive-reveal {
   from { opacity: 0; transform: translateY(.45rem) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes daily-archive-clue-reveal {
+  from { opacity: 0; transform: translateY(.4rem) rotateX(-42deg); }
   to { opacity: 1; transform: none; }
 }
 
@@ -380,7 +410,7 @@
   background:
     radial-gradient(ellipse at left top, #334d3b 0%, transparent 70%),
     linear-gradient(130deg, #22293b, #151523 76%);
-  animation: daily-archive-reveal .42s ease-out both;
+  animation: daily-archive-reveal .88s ease-out both;
 }
 
 .daily-archive-victory-copy { text-align: center; padding: .35rem; }

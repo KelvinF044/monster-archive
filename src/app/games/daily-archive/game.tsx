@@ -10,7 +10,7 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
 import { submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
-import type { Guess, VideoOption } from "./round";
+import type { Guess, PreviousVideo, VideoOption } from "./round";
 
 const indicators = {
   match: "✓",
@@ -21,7 +21,8 @@ const indicators = {
 } as const;
 
 const listId = "archive-video-options";
-const revealTimeMs = 700;
+// Give the four clue cards time to finish before showing the victory panel.
+const revealTimeMs = 1750;
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 function normalizeTitle(value: string) {
@@ -36,7 +37,13 @@ function VideoThumbnail({ video, compact = false }: { video: VideoOption; compac
   );
 }
 
-export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) {
+export default function DailyArchiveGame({
+  videos,
+  previousVideo,
+}: {
+  videos: VideoOption[];
+  previousVideo: PreviousVideo | null;
+}) {
   const { locale } = useLanguage();
   const copy = getArchiveCopy(locale);
   const pathname = usePathname();
@@ -167,7 +174,12 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
               </a>
             </div>
             <div className="daily-archive-player">
-              <YouTubePlayer videoId={latest.video.youtubeId} title={latest.video.title} expectedPath={pathname} />
+              <YouTubePlayer
+                videoId={latest.video.youtubeId}
+                title={latest.video.title}
+                expectedPath={pathname}
+                autoPlayMuted
+              />
             </div>
           </section>
         ) : (
@@ -246,12 +258,13 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
           </form>
         )}
 
-        {!solved && guesses.length >= 3 && (
+        {!solved && guesses.length > 0 && (
           <section className="daily-archive-hints">
             <h2>{copy.hintsTitle}</h2>
             <ul>
-              <li>{copy.hints[0]}</li>
-              {guesses.length >= 5 && <li>{copy.hints[1]}</li>}
+              {copy.hints.slice(0, guesses.length).map((hint, index) => (
+                <li key={index}>{hint}</li>
+              ))}
             </ul>
           </section>
         )}
@@ -304,6 +317,13 @@ export default function DailyArchiveGame({ videos }: { videos: VideoOption[] }) 
               ))}
             </ul>
           </section>
+        )}
+
+        {previousVideo && (
+          <p className="daily-archive-previous">
+            <span>{copy.previousVideo}</span>
+            <a href={previousVideo.watchUrl}>{previousVideo.title}</a>
+          </p>
         )}
       </div>
     </main>

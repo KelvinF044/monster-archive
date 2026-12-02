@@ -29,12 +29,14 @@ const messages = {
     legend: "How to read clues",
     hintsTitle: "Extra clues",
     hints: [
+      "The song is on a studio album.",
       "The video came out after the album.",
       "The music video is set in a school.",
     ],
     error: "Couldn't check your guess. Try again.",
     victory: "Victory!",
     watch: "Open in the archive",
+    previousVideo: "Yesterday’s video",
   },
   "pt-BR": {
     name: "Arquivo Diário",
@@ -64,12 +66,14 @@ const messages = {
     legend: "Como ler as pistas",
     hintsTitle: "Pistas extras",
     hints: [
+      "A música faz parte de um álbum de estúdio.",
       "O vídeo saiu depois do álbum.",
       "O clipe se passa em uma escola.",
     ],
     error: "O palpite não pôde ser conferido. Tente novamente.",
     victory: "Vitória!",
     watch: "Abrir no acervo",
+    previousVideo: "Vídeo do dia anterior",
   },
 };
 

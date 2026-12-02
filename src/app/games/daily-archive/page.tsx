@@ -8,7 +8,7 @@ import "./game.css";
 
 import { getArchiveCopy } from "./copy";
 import DailyArchiveGame from "./game";
-import { archivePreviewEnabled, getVideoOptions } from "./round";
+import { archivePreviewEnabled, getPreviousVideo, getVideoOptions } from "./round";
 
 export async function generateMetadata(): Promise<Metadata> {
   const copy = getArchiveCopy(await getLocale());
@@ -24,5 +24,5 @@ export default async function DailyArchivePage() {
   await connection();
   if (!archivePreviewEnabled) notFound();
 
-  return <DailyArchiveGame videos={getVideoOptions()} />;
+  return <DailyArchiveGame videos={getVideoOptions()} previousVideo={getPreviousVideo()} />;
 }
