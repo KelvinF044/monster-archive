@@ -14,4 +14,8 @@ O lançamento reúne rodadas à meia-noite no fuso de São Paulo, tentativas ili
 
 ## Estatísticas pessoais
 
-Em homologação. O jogo registra um acerto por dia neste navegador. O painel mostra acertos, sequência atual, melhor sequência e média de tentativas. O histórico exibe data, vídeo e número de tentativas. Uma vitória do dia já restaurada pelo jogo pode iniciar o histórico.
+Homologação concluída e publicação aprovada em 2 de dezembro de 2026. O jogo registra um acerto por dia neste navegador. O painel mostra acertos, sequência atual, melhor sequência e média de tentativas. O histórico exibe data, vídeo e número de tentativas. Uma vitória do dia já restaurada pelo jogo pode iniciar o histórico.
+
+## Próxima etapa proposta — Ranking diário
+
+Visitantes continuam podendo jogar. Quem estiver logado poderá optar por publicar o resultado com seu apelido. O servidor registra as tentativas e aceita um resultado por conta e por rodada. A classificação usa o menor número de tentativas. Participantes empatados dividem a posição. A tabela mostra os dez primeiros colocados e a própria posição após a vitória.
