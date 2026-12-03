@@ -1,8 +1,9 @@
 export const PRESS_ARCHIVE_PAGE_LIMIT = 20;
-export type PressProvider = "korea-herald" | "korea-times";
-export const isPressProvider = (value: unknown): value is PressProvider => value === "korea-herald" || value === "korea-times";
+const PRESS_PROVIDERS = ["korea-herald", "korea-times", "billboard-br"] as const;
+export type PressProvider = typeof PRESS_PROVIDERS[number];
+export const isPressProvider = (value: unknown): value is PressProvider => PRESS_PROVIDERS.some(provider => provider === value);
 
-export const NEWS_PROVIDERS = ["yg", "korea-herald", "korea-times", "x", "rss"] as const;
+export const NEWS_PROVIDERS = ["yg", ...PRESS_PROVIDERS, "x", "rss"] as const;
 export type NewsProvider = typeof NEWS_PROVIDERS[number];
 
 export function isNewsProvider(input: unknown): input is NewsProvider {
@@ -14,8 +15,25 @@ export const NEWS_PRESETS = {
   yg: { name: "YG Entertainment", homepage_url: "https://ygfamily.com/", source_kind: "official_group", feed_url: null, discovery_method: "manual" },
   "korea-herald": { name: "The Korea Herald", homepage_url: "https://www.koreaherald.com/", source_kind: "trusted_press", feed_url: "https://www.koreaherald.com/rss/kh_Kpop", discovery_method: "rss" },
   "korea-times": { name: "The Korea Times", homepage_url: "https://www.koreatimes.co.kr/", source_kind: "trusted_press", feed_url: "https://feed.koreatimes.co.kr/k/entertainment.xml", discovery_method: "rss" },
+  "billboard-br": { name: "Billboard Brasil", homepage_url: "https://billboard.com.br/", source_kind: "trusted_press", feed_url: null, discovery_method: "api" },
   x: { name: "X — BABYMONSTER official", homepage_url: "https://x.com/YGBABYMONSTER_", source_kind: "official_group", feed_url: null, discovery_method: "api" },
 } as const;
+
+export function normalizedHomepage(value: string) {
+  try {
+    const url = new URL(value);
+    return url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, "");
+  } catch { return ""; }
+}
+
+export function billboardArticleUrl(value: string) {
+  try {
+    const url = new URL(value, NEWS_PRESETS["billboard-br"].homepage_url);
+    if (!["billboard.com.br", "www.billboard.com.br"].includes(url.hostname) || url.protocol !== "https:"
+      || url.username || url.password || url.port || !/^\/[a-z0-9][a-z0-9-]+\/?$/.test(url.pathname)) return null;
+    return new URL(url.pathname.replace(/\/?$/, "/"), NEWS_PRESETS["billboard-br"].homepage_url).href;
+  } catch { return null; }
+}
 
 export function ygReportUrl(value: string) {
   try {
@@ -47,6 +65,12 @@ export function discoveryUrlAliases(canonical: string) {
   if (host === "koreaherald.com" && /^\/article\/\d+\/?$/.test(url.pathname)) {
     const path = url.pathname.replace(/\/$/, "");
     return ["www.", "m.", ""].flatMap(prefix => ["", "/"].map(suffix => "https://" + prefix + host + path + suffix));
+  }
+  const billboard = billboardArticleUrl(canonical);
+  if (billboard) {
+    const path = new URL(billboard).pathname.replace(/\/$/, "");
+    return [...new Set([canonical, ...["", "www."].flatMap(prefix =>
+      ["", "/"].map(suffix => "https://" + prefix + "billboard.com.br" + path + suffix))])];
   }
   const id = xPostId(canonical);
   if (id) {

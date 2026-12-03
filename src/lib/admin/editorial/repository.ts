@@ -25,7 +25,9 @@ export async function listCandidates(db: AdminDatabase, params: URLSearchParams)
   if (isCandidateKind(kind)) query = query.eq("kind", kind);
   if (isCandidateStatus(status)) query = query.eq("status", status);
   if (term) query = query.ilike("original_title", `%${term}%`);
-  const { data, error, count } = await query.order("created_at", { ascending: false }).order("id")
+  const ascending = params.get("order") === "oldest";
+  const { data, error, count } = await query.order("source_published_at", { ascending, nullsFirst: false })
+    .order("created_at", { ascending }).order("id")
     .range((page - 1) * QUEUE_PAGE_SIZE, page * QUEUE_PAGE_SIZE - 1);
   if (error) throw new Error("database_error");
   return { candidates: data as Candidate[], total: count ?? 0, page };

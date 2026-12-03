@@ -263,6 +263,12 @@ The owner verified live bilingual generation and linked attribution on
   search their archives page by page. The first page can fall back to the latest
   feed if archive search is unavailable. Registered RSS and Atom feeds remain
   available.
+- Billboard Brasil searches its public articles by date. **All sources**
+  runs the integrated searches and active registered feeds from one action,
+  with X available as an explicit opt-in. The summary identifies unavailable
+  sources and keeps candidates found by the other searches.
+- Reviewers can sort the queue by original publication date in either
+  direction. Items without an original date follow dated candidates.
 - Matches are queued as pending. Source URLs already linked to archive entries
   and URLs already in the queue are skipped. YG hostname aliases are handled.
   Different publisher URLs can still describe the same story and are reviewed

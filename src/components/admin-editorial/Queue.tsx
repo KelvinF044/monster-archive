@@ -8,8 +8,8 @@ import type { EditorialCopy } from "@/lib/admin/editorial/messages";
 import EditorialAssist from "./Assist";
 import { Field, OriginalLink, buttonClass, inputClass, panelClass, primaryClass, timeLabel } from "./Controls";
 
-export type Filters = { q: string; kind: string; status: string; source: string };
-const emptyFilters: Filters = { q: "", kind: "", status: "", source: "" };
+export type Filters = { q: string; kind: string; status: string; source: string; order: string };
+const emptyFilters: Filters = { q: "", kind: "", status: "", source: "", order: "newest" };
 const statusClass: Record<CandidateStatus, string> = {
   pending: "bg-amber-500/10 text-amber-300",
   in_review: "bg-sky-500/10 text-sky-300",
@@ -49,7 +49,7 @@ export function Queue({ queue, filters, sources, copy, busy, load, submit, clear
       <button type="button" disabled={busy || !queue.total || filters.kind === "event"}
         className={buttonClass + " border-red-400/25 text-red-200 hover:border-red-400/60"} onClick={clear}>{c.clear}</button>
     </div>
-    <form key={JSON.stringify(filters)} className={panelClass + " grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr_auto]"} onSubmit={filter}>
+    <form key={JSON.stringify(filters)} className={panelClass + " grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.25fr_auto]"} onSubmit={filter}>
       <Field label={c.search}><input name="q" defaultValue={filters.q} className={inputClass} maxLength={100} /></Field>
       <Field label={c.status}><select name="status" className={inputClass} defaultValue={filters.status}>
         <option value="">{c.all}</option>{CANDIDATE_STATUSES.map(status => <option key={status} value={status}>{copy.statuses[status]}</option>)}
@@ -59,6 +59,10 @@ export function Queue({ queue, filters, sources, copy, busy, load, submit, clear
       </select></Field>
       <Field label={c.source}><select name="source" className={inputClass} defaultValue={filters.source}>
         <option value="">{c.all}</option>{sources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
+      </select></Field>
+      <Field label={c.publicationOrder}><select name="order" className={inputClass} defaultValue={filters.order}>
+        <option value="newest">{c.newest}</option>
+        <option value="oldest">{c.oldest}</option>
       </select></Field>
       <button type="submit" disabled={busy} className={primaryClass}>{c.filter}</button>
     </form>
