@@ -3,24 +3,20 @@ import { readObject } from "../news/model";
 import type { AdminDatabase } from "../news/queries";
 import { DEFAULT_BAND_FILTER, FEED_SCAN_LIMIT, matchesFeedTerm, parseDiscovery, type Discovery } from "./model";
 import { getSource, insertCandidate, listSources, sourceFields } from "./repository";
-import { isPressProvider, NEWS_PRESETS, type NewsProvider, type PressProvider } from "./publishers";
-import { parseHeraldArchive, parseTimesArchive, pressArchiveUrl } from "./press-archive";
+import { isPressProvider, NEWS_PRESETS, normalizedHomepage, type NewsProvider, type PressProvider } from "./publishers";
+import { parseBillboardArchive, parseHeraldArchive, parseTimesArchive, pressArchiveUrl } from "./press-archive";
 import { readFeed, readPublicBytes } from "./read-feed";
 import { readYgNews } from "./read-yg";
 
 type Preset = Exclude<NewsProvider, "rss">;
 
-function normalizedHomepage(value: string) {
-  try {
-    const parsed = new URL(value);
-    return parsed.hostname.replace(/^www\./, "") + parsed.pathname.replace(/\/$/, "");
-  } catch { return ""; }
-}
-
 async function presetSource(db: AdminDatabase, provider: Preset) {
   const preset = NEWS_PRESETS[provider];
-  const find = async () => (await listSources(db)).find(source =>
-    normalizedHomepage(source.homepage_url) === normalizedHomepage(preset.homepage_url) && source.source_kind === preset.source_kind);
+  const find = async () => {
+    const matches = (await listSources(db)).filter(source =>
+      normalizedHomepage(source.homepage_url) === normalizedHomepage(preset.homepage_url) && source.source_kind === preset.source_kind);
+    return matches.find(source => source.is_active) ?? matches[0];
+  };
   const existing = await find();
   if (existing) return existing;
   const result = await db.from("editorial_sources").insert({ ...preset, is_active: true }).select(sourceFields).single();
@@ -69,7 +65,9 @@ async function searchPressArchive(provider: PressProvider, page: number) {
   const isHerald = provider === "korea-herald";
   const bytes = await readPublicBytes(url, isHerald ? "text/html" : "application/json");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  return isHerald ? parseHeraldArchive(text) : parseTimesArchive(JSON.parse(text));
+  if (isHerald) return parseHeraldArchive(text);
+  const data: unknown = JSON.parse(text);
+  return provider === "billboard-br" ? parseBillboardArchive(data) : parseTimesArchive(data);
 }
 
 export async function discoverNews(db: AdminDatabase, provider: NewsProvider, sourceId: string | null, page = 1) {
@@ -94,8 +92,9 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
         items = await searchPressArchive(provider, page);
         scope = "archive";
       } catch (error) {
-        if (page !== 1) throw error;
-        items = (await readFeed(NEWS_PRESETS[provider].feed_url)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+        const feed = NEWS_PRESETS[provider].feed_url;
+        if (page !== 1 || !feed) throw error;
+        items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
         scope = "feed";
       }
     } else {

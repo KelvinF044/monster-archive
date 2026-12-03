@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { AdminConfirmationDialog, useAdminConfirmation } from "@/components/AdminConfirmation";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
+import { searchAllNews } from "@/lib/admin/editorial/discovery-batch";
 import { editorialAdminCopy, type EditorialError } from "@/lib/admin/editorial/messages";
 import { QUEUE_PAGE_SIZE, type DiscoverySource, type Queue as QueueData, type ScanResult } from "@/lib/admin/editorial/model";
 import { buttonClass, primaryClass } from "./Controls";
@@ -36,7 +37,7 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
   const copy = editorialAdminCopy(locale), c = copy.text;
   const [selectedTab, setSelectedTab] = useState<"sources" | "queue">("queue");
   const [workspace, setWorkspace] = useState<Workspace>({ sources, queue });
-  const [filters, setFilters] = useState<Filters>({ q: "", kind: "", status: "", source: "" });
+  const [filters, setFilters] = useState<Filters>({ q: "", kind: "", status: "", source: "", order: "newest" });
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const [error, setError] = useState<EditorialError | null>(failed ? "database_error" : null);
@@ -96,7 +97,10 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
       const action = input.action;
       let result: ScanResult;
       try {
-        result = await request<ScanResult>(undefined, input);
+        result = action === "discover_news" && input.provider === "all"
+          ? await searchAllNews(workspace.sources, input.includeX === true, ({ provider, sourceId }) =>
+              request<ScanResult>(undefined, { action, provider, sourceId }))
+          : await request<ScanResult>(undefined, input);
       } catch (cause) {
         if (cause instanceof EditorialApiError && cause.code === "scan_partial") {
           const refreshed = await fetchWorkspace(filters, 1).catch(() => null);
@@ -108,7 +112,7 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
       if (action === "scan" || action === "discover_news") setScan(result);
       else setMessage(action === "save_source" ? "sourceSaved" : action === "curate" ? "reviewSaved" : "candidateSaved");
       const showNew = action === "discover_news" && result.added > 0;
-      const next = showNew ? { q: "", kind: "news", status: "pending", source: "" } : filters;
+      const next = showNew ? { ...filters, q: "", kind: "news", status: "pending", source: "" } : filters;
       const page = action === "add_candidate" || action === "scan" || action === "discover_news" ? 1 : workspace.queue.page;
       setWorkspace(await fetchWorkspace(next, page));
       if (showNew) setFilters(next);
@@ -143,7 +147,8 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
           <p>{c.matches} {scan.matches} · {c.added} {scan.added} · {c.duplicates} {scan.duplicates}</p>
           {scan.scope === "feed" && scan.matches === 0 && <p className="mt-1">{c.feedNoMatches}</p>}
           {scan.scope === "archive" && scan.matches === 0 && <p className="mt-1">{c.archiveNoMatches}</p>}
-          {scan.truncated && <p className="mt-1">{c.scanLimit}</p>}
+          {scan.truncated && <p className="mt-1">{scan.scope === "all" ? c.combinedScanLimit : c.scanLimit}</p>}
+          {!!scan.failedSources?.length && <p className="mt-1 text-amber-300">{c.failedSources} {scan.failedSources.join(", ")}.</p>}
           {!!scan.failures && <p className="mt-1 text-amber-300">{c.scanFailures} {scan.failures}</p>}
         </>}
       </div>}

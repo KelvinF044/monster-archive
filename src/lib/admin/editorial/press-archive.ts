@@ -1,5 +1,5 @@
 import { load } from "cheerio/slim";
-import { PRESS_ARCHIVE_PAGE_LIMIT, type PressProvider } from "./publishers.ts";
+import { billboardArticleUrl, NEWS_PRESETS, PRESS_ARCHIVE_PAGE_LIMIT, type PressProvider } from "./publishers.ts";
 import { readObject } from "../news/model.ts";
 import { DEFAULT_BAND_FILTER, matchesFeedTerm, parseDiscovery } from "./model.ts";
 
@@ -11,6 +11,14 @@ export function pressArchiveUrl(provider: PressProvider, page: number) {
   if (provider === "korea-herald") {
     const params = new URLSearchParams({ page: String(page), q: DEFAULT_BAND_FILTER, stype: "NEWS" });
     return HERALD_HOMEPAGE + "search/detail?" + params;
+  }
+  if (provider === "billboard-br") {
+    const url = new URL("/wp-json/wp/v2/posts", NEWS_PRESETS[provider].homepage_url);
+    url.search = new URLSearchParams({
+      search: DEFAULT_BAND_FILTER, per_page: "20", page: String(page), orderby: "date", order: "desc",
+      _fields: "id,link,date_gmt,title,excerpt",
+    }).toString();
+    return url.href;
   }
   const params = new URLSearchParams({ query: DEFAULT_BAND_FILTER, sort: "RELEVANCE", page: String(page - 1), size: "20" });
   return "https://goatway.koreatimes.co.kr/api/home/ai/search/ARTICLE?" + params;
@@ -61,6 +69,29 @@ export function parseTimesArchive(input: unknown) {
     const snippet = htmlText(row.highlightContent || row.lead);
     const item = makeItem(row.slugUrl, title, snippet, typeof row.pubDt === "string" ? row.pubDt : "",
       TIMES_HOMEPAGE, typeof row.articleId === "string" ? row.articleId.slice(0, 512) : "");
+    return item ? [item] : [];
+  });
+}
+
+export function parseBillboardArchive(input: unknown) {
+  if (!Array.isArray(input)) throw new Error("Unrecognized Billboard Brasil search response");
+  return input.slice(0, 20).flatMap(value => {
+    const row = readObject(value);
+    const url = typeof row?.link === "string" ? billboardArticleUrl(row.link) : null;
+    if (!row || !url || typeof row.id !== "number" || !Number.isSafeInteger(row.id) || row.id <= 0) return [];
+    const renderedText = (field: unknown) => {
+      const rendered = readObject(field)?.rendered;
+      return typeof rendered === "string" ? plain(load(rendered.slice(0, 2600), {}, false).root().text()) : "";
+    };
+    const title = renderedText(row.title);
+    const excerpt = renderedText(row.excerpt);
+    if (!matchesFeedTerm({ original_title: title, original_excerpt: excerpt }, DEFAULT_BAND_FILTER)) return [];
+    const date = typeof row.date_gmt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(row.date_gmt)
+      ? row.date_gmt + "Z" : "";
+    const item = parseDiscovery({
+      source_url: url, original_title: title.slice(0, 250), original_excerpt: excerpt.split(" ").slice(0, 24).join(" ").slice(0, 300),
+      original_language: "pt-BR", external_id: String(row.id), source_published_at: date && Number.isFinite(Date.parse(date)) ? date : "",
+    });
     return item ? [item] : [];
   });
 }
