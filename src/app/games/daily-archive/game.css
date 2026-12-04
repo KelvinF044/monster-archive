@@ -814,6 +814,7 @@
   text-underline-offset: .17em;
 }
 .daily-archive-ranking-signin { display: inline-block; margin-top: .55rem; font-size: .78rem; }
+.daily-archive-ranking-notice { margin-top: .55rem; color: #ddd0e7; font-size: .78rem; }
 
 @media (min-width: 48rem) {
   .daily-archive-board:has(> .daily-archive-console ~ .daily-archive-history) {

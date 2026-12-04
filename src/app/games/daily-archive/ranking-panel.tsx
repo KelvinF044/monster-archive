@@ -142,7 +142,7 @@ export default function DailyArchiveRanking({ day }: { day: string }) {
                 <p>{copy.rankNextRound}</p>
               ) : board.published || board.canPublish ? (
                 <>
-                  <p>{board.published ? copy.rankPublished : copy.rankConsent}</p>
+                  <p>{board.published ? copy.rankPublished : copy.rankHidden}</p>
                   <button type="button" className="daily-archive-ranking-action" disabled={pending} onClick={() => publish(!board.published)}>
                     {board.published ? copy.rankWithdraw : copy.rankPublish}
                   </button>

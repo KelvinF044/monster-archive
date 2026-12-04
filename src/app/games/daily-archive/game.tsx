@@ -306,6 +306,9 @@ export default function DailyArchiveGame({
             {rankingEnabled && !signedIn && !guesses.length && (
               <a className="daily-archive-ranking-signin" href="/login?next=daily-archive">{copy.rankSignIn}</a>
             )}
+            {rankingEnabled && signedIn && !solved && (
+              <p className="daily-archive-ranking-notice">{copy.rankAutoNotice}</p>
+            )}
           </form>
         )}
 

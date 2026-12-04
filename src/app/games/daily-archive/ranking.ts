@@ -39,7 +39,7 @@ export async function getRankedSlugs(day: string, slug: string | null = null, st
   if (!db) return null;
 
   const { data, error } = await db.rpc("daily_archive_rank_progress", {
-    p_day: day, p_slug: slug, p_start: start,
+    p_day: day, p_slug: slug, p_start: start, p_auto_publish: true,
   });
   if (error) {
     console.error("Daily Archive ranked progress failed:", error.code);
