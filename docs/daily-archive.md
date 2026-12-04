@@ -21,3 +21,5 @@ Homologação concluída e publicação aprovada em 2 de dezembro de 2026. O jog
 Publicação aprovada em 2 de dezembro de 2026. Visitantes continuam podendo jogar. Quem começar a rodada com a conta conectada pode optar por publicar a vitória com seu nome de usuário. O servidor registra as tentativas em uma partida por conta e por dia. A publicação inclui o resultado nas duas classificações e pode ser retirada até a virada da rodada.
 
 O diário prioriza o menor número de tentativas. O semanal prioriza o número de acertos e usa o menor total de tentativas como desempate. Quando os critérios coincidem, os jogadores dividem a posição. A semana vai de segunda a domingo e vira à meia-noite de Brasília. Após a vitória, o botão Ver rankings fica abaixo dos palpites. O painel abre com o Top 10 e a posição do jogador quando o resultado já foi publicado.
+
+Publicação automática aprovada em 4 de dezembro de 2026. Novas vitórias de quem começa a rodada com a conta conectada e tem um nome de usuário no perfil entram automaticamente nos dois rankings. O jogador vê o aviso durante a rodada e pode retirar o resultado do dia. Resultados já registrados preservam sua visibilidade.
