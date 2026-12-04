@@ -1,0 +1,48 @@
+.monster-stage-office {
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+}
+
+.monster-stage-hotspot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  cursor: pointer;
+}
+
+/* Both buttons use coordinates within the same 16:9 frame as the art and canvas. */
+.monster-stage-desk {
+  inset: 34% 46% 30% 13%;
+}
+
+.monster-stage-rehearsal {
+  inset: 30% 4% 25% 63%;
+}
+
+.monster-stage-hotspot:hover,
+.monster-stage-hotspot:focus-visible {
+  border-color: #edbfdb9c;
+  background: #20142535;
+}
+
+.monster-stage-hotspot:focus-visible {
+  outline: 2px solid #ffd7ed;
+  outline-offset: 2px;
+}
+
+@media (min-width: 64rem) {
+  .monster-stage-office {
+    max-width: min(96rem, max(56rem, calc((100svh - 8rem) * 16 / 9)));
+  }
+
+  .monster-stage-actions {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 1rem;
+    inset-inline-start: 1rem;
+    width: min(20rem, 36%);
+  }
+}

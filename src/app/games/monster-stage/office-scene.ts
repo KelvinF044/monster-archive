@@ -2,8 +2,8 @@ import * as Phaser from "phaser";
 
 const width = 960;
 const height = 540;
-const traineeX = 712;
-const traineeY = 456;
+const waitingPoint = { x: 555, y: 465 };
+const rehearsalPoint = { x: 752, y: 449 };
 
 function makeTrainee(scene: Phaser.Scene) {
   const texture = scene.textures.createCanvas("trainee", 39, 49);
@@ -75,7 +75,9 @@ function makeTrainee(scene: Phaser.Scene) {
 class OfficeScene extends Phaser.Scene {
   private trainee?: Phaser.GameObjects.Image;
   private shadow?: Phaser.GameObjects.Ellipse;
-  private motion?: Phaser.Tweens.Tween;
+  private walk?: Phaser.Tweens.Tween;
+  private dance?: Phaser.Tweens.Tween;
+  private atRehearsal = false;
   private training = false;
 
   preload() {
@@ -85,28 +87,80 @@ class OfficeScene extends Phaser.Scene {
   create() {
     if (this.textures.exists("office")) this.add.image(0, 0, "office").setOrigin(0).setDisplaySize(width, height);
     makeTrainee(this);
-    this.shadow = this.add.ellipse(traineeX, traineeY, 105, 22, 0x211624, 0.58);
-    this.trainee = this.add.image(traineeX, traineeY, "trainee").setOrigin(0.5, 1).setScale(3);
-    this.setTraining(this.training);
+    this.shadow = this.add.ellipse(waitingPoint.x, waitingPoint.y, 105, 22, 0x211624, 0.58);
+    this.trainee = this.add.image(waitingPoint.x, waitingPoint.y, "trainee").setOrigin(0.5, 1).setScale(3);
+    if (this.atRehearsal) this.moveTrainee();
   }
 
-  setTraining(training: boolean) {
+  setActivity(atRehearsal: boolean, training: boolean) {
+    const locationChanged = this.atRehearsal !== atRehearsal;
+    const trainingChanged = this.training !== training;
+    this.atRehearsal = atRehearsal;
     this.training = training;
-    if (!this.trainee || !this.shadow) return;
-    this.motion?.remove();
-    this.trainee.setPosition(traineeX, traineeY).setAngle(0);
-    this.shadow.setX(traineeX);
-    if (!training || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    this.motion = this.tweens.add({
-      targets: this.trainee,
-      x: traineeX + 28,
-      y: traineeY - 14,
+    if (locationChanged) this.moveTrainee();
+    else if (trainingChanged && !this.walk) this.showTraining();
+  }
+
+  private moveTrainee() {
+    const { trainee, shadow } = this;
+    if (!trainee || !shadow) return;
+    this.walk?.remove();
+    this.walk = undefined;
+    this.dance?.remove();
+    this.dance = undefined;
+
+    const destination = this.atRehearsal ? rehearsalPoint : waitingPoint;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const distance = Phaser.Math.Distance.Between(shadow.x, shadow.y, destination.x, destination.y);
+    if (reducedMotion || distance < 1) {
+      trainee.setPosition(destination.x, destination.y).setAngle(0);
+      shadow.setPosition(destination.x, destination.y);
+      this.showTraining();
+      return;
+    }
+
+    const start = { x: shadow.x, y: shadow.y };
+    const steps = Math.max(1, Math.round(distance / 40));
+    const travel = { progress: 0 };
+    this.walk = this.tweens.add({
+      targets: travel,
+      progress: 1,
+      duration: distance * 3.6,
+      ease: "Linear",
+      onUpdate: () => {
+        const x = Phaser.Math.Linear(start.x, destination.x, travel.progress);
+        const y = Phaser.Math.Linear(start.y, destination.y, travel.progress);
+        const step = Math.sin(travel.progress * Math.PI * steps);
+        shadow.setPosition(x, y);
+        trainee.setPosition(x, y - Math.abs(step) * 7).setAngle(step * 4);
+      },
+      onComplete: () => {
+        this.walk = undefined;
+        this.showTraining();
+      },
+    });
+  }
+
+  private showTraining() {
+    const { trainee, shadow } = this;
+    if (!trainee || !shadow) return;
+    this.dance?.remove();
+    this.dance = undefined;
+
+    const point = this.atRehearsal ? rehearsalPoint : waitingPoint;
+    trainee.setPosition(point.x, point.y).setAngle(0);
+    shadow.setPosition(point.x, point.y);
+    if (!this.training || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    this.dance = this.tweens.add({
+      targets: trainee,
+      x: point.x + 24,
+      y: point.y - 14,
       angle: 8,
       ease: "Sine.InOut",
       duration: 480,
       yoyo: true,
       repeat: -1,
-      onUpdate: () => this.shadow?.setX(this.trainee?.x ?? traineeX),
+      onUpdate: () => shadow.setX(trainee.x),
     });
   }
 }
@@ -122,11 +176,12 @@ export function mountOffice(parent: HTMLDivElement) {
     pixelArt: true,
     banner: false,
     audio: { noAudio: true },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    input: { keyboard: false, mouse: false, touch: false },
+    scale: { mode: Phaser.Scale.NONE },
     scene,
   });
   return {
-    setTraining: (training: boolean) => scene.setTraining(training),
+    setActivity: (atRehearsal: boolean, training: boolean) => scene.setActivity(atRehearsal, training),
     destroy: () => game.destroy(true),
   };
 }
