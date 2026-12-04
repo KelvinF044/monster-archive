@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { watchCollections } from "@/data/watch";
+import { dailyArchivePath, monsterStagePath } from "@/lib/game-routes";
 
 import type { Locale } from "@/lib/i18n/config";
 
@@ -135,8 +136,10 @@ type NavigationEntry = {
   label: string;
 };
 
-type NavigationItem = NavigationEntry & {
+type NavigationItem = {
   id: string;
+  label: string;
+  href?: string;
   children?: NavigationEntry[];
 };
 
@@ -158,15 +161,17 @@ function DesktopNavigationItem({
   onOpenChange: (open: boolean) => void;
 }) {
   const triggerRef = useRef<HTMLAnchorElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const openedByHover = useRef(false);
   const active =
-    matchesPath(pathname, item.href) ||
+    (item.href && matchesPath(pathname, item.href)) ||
     Boolean(item.children?.some((entry) => matchesPath(pathname, entry.href)));
 
   const linkClass = `block w-full whitespace-nowrap px-1 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 ${
     active ? "text-purple-400" : "text-zinc-400 hover:text-white"
   }`;
 
-  if (!item.children?.length) {
+  if (!item.children?.length && item.href) {
     return (
       <NavigationLink href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={linkClass}>
         {item.label}
@@ -179,11 +184,15 @@ function DesktopNavigationItem({
   return (
     <div
       className="relative flex h-full items-center justify-center"
-      onMouseEnter={() => onOpenChange(true)}
+      onMouseEnter={() => {
+        if (!item.href && !open) openedByHover.current = true;
+        onOpenChange(true);
+      }}
       onMouseLeave={(event) => {
+        openedByHover.current = false;
         if (!event.currentTarget.contains(document.activeElement)) onOpenChange(false);
       }}
-      onFocusCapture={() => onOpenChange(true)}
+      onFocusCapture={item.href ? () => onOpenChange(true) : undefined}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           onOpenChange(false);
@@ -192,22 +201,40 @@ function DesktopNavigationItem({
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
-          triggerRef.current?.focus();
+          (triggerRef.current ?? buttonRef.current)?.focus();
+          openedByHover.current = false;
           onOpenChange(false);
         }
       }}
     >
-      <NavigationLink
-        ref={triggerRef}
-        href={item.href}
-        aria-current={pathname === item.href ? "page" : undefined}
-        aria-expanded={open}
-        aria-controls={id}
-        className={linkClass}
-        onClick={() => onOpenChange(false)}
-      >
-        {item.label}
-      </NavigationLink>
+      {item.href ? (
+        <NavigationLink
+          ref={triggerRef}
+          href={item.href}
+          aria-current={pathname === item.href ? "page" : undefined}
+          aria-expanded={open}
+          aria-controls={id}
+          className={linkClass}
+          onClick={() => onOpenChange(false)}
+        >
+          {item.label}
+        </NavigationLink>
+      ) : (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          className={`${linkClass} h-full cursor-pointer`}
+          onClick={() => {
+            const next = openedByHover.current || !open;
+            openedByHover.current = false;
+            onOpenChange(next);
+          }}
+        >
+          {item.label}
+        </button>
+      )}
       <div
         className={`absolute left-1/2 top-full z-[70] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-2 transition-all duration-200 ${
           open
@@ -220,7 +247,7 @@ function DesktopNavigationItem({
           aria-label={item.label}
           className="overflow-hidden rounded-lg border border-white/10 bg-[#08090d] py-1 shadow-2xl shadow-black/50"
         >
-          {item.children.map((entry) => {
+          {item.children?.map((entry) => {
             const selected = matchesPath(pathname, entry.href);
             return (
               <li key={entry.href}>
@@ -299,7 +326,10 @@ export default function SiteHeader({
     {
       id: "games",
       label: dictionary.navigation.games,
-      href: "/games/daily-archive",
+      children: [
+        { label: dictionary.navigation.dailyArchive, href: dailyArchivePath },
+        { label: "Monster Stage", href: monsterStagePath },
+      ],
     },
     {
       id: "about",
@@ -381,24 +411,34 @@ export default function SiteHeader({
           <div className="mx-auto flex max-w-7xl flex-col gap-4">
             {navigation.map((item) => {
               const expanded = mobileGroup === item.id;
-              const active = matchesPath(pathname, item.href) ||
+              const active = (item.href && matchesPath(pathname, item.href)) ||
                 item.children?.some((entry) => matchesPath(pathname, entry.href));
               const groupId = `mobile-${item.id}-menu`;
+              const toggleGroup = () => setMobileGroup((current) => current === item.id ? null : item.id);
+              const itemClass = `text-sm font-medium transition-colors ${active ? "text-purple-400" : "text-zinc-400 hover:text-white"}`;
               return (
                 <div key={item.id}>
                   <div className="flex min-h-9 items-center justify-between gap-4">
-                    <NavigationLink
-                      href={item.href}
-                      aria-current={pathname === item.href ? "page" : undefined}
-                      onClick={closeMobileNavigation}
-                      className={`text-sm font-medium transition-colors ${active ? "text-purple-400" : "text-zinc-400 hover:text-white"}`}
-                    >
-                      {item.label}
-                    </NavigationLink>
-                    {!!item.children?.length && (
+                    {item.href ? (
+                      <NavigationLink href={item.href} aria-current={pathname === item.href ? "page" : undefined} onClick={closeMobileNavigation} className={itemClass}>
+                        {item.label}
+                      </NavigationLink>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => setMobileGroup((current) => current === item.id ? null : item.id)}
+                        onClick={toggleGroup}
+                        aria-expanded={expanded}
+                        aria-controls={groupId}
+                        className={`flex min-h-11 w-full items-center justify-between gap-4 text-start ${itemClass}`}
+                      >
+                        {item.label}
+                        <span aria-hidden="true" className={`me-4 size-2 border-e-2 border-b-2 transition-transform ${expanded ? "-rotate-[135deg]" : "rotate-45"}`} />
+                      </button>
+                    )}
+                    {item.href && !!item.children?.length && (
+                      <button
+                        type="button"
+                        onClick={toggleGroup}
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         aria-label={locale === "pt-BR" ? `${expanded ? "Recolher" : "Expandir"} ${item.label}` : `${expanded ? "Collapse" : "Expand"} ${item.label}`}

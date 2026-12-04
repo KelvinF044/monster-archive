@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { dailyArchivePath, monsterStagePath } from "@/lib/game-routes";
 
 export const RECOVERY_COOKIE = "monster_password_recovery";
 export const SIGNUP_CONFIRMATION_COOKIE = "monster_signup_confirmation";
@@ -13,7 +14,8 @@ export function afterLogin(next: unknown) {
   if (next === "moderation") return "/admin/moderation";
   if (next === "profiles") return "/admin/profiles";
   if (next === "library") return "/library";
-  if (next === "daily-archive") return "/games/daily-archive";
+  if (next === "daily-archive") return dailyArchivePath;
+  if (next === "monster-stage") return monsterStagePath;
   if (typeof next === "string" && /^\/watch\/[a-z0-9-]{1,120}\/[a-z0-9-]{1,160}$/.test(next)) return next;
   return "/account";
 }
