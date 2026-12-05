@@ -1,3 +1,5 @@
+import { demoScore, isArrangement, recordingSeconds } from "./demo";
+import type { Arrangement, Recording } from "./demo";
 import { candidateIds, initialAttributes, isAttribute, isTraineeId, managerNameLimit } from "./roster";
 import type { Attribute, TraineeId } from "./roster";
 import { agendaLimit, applyRehearsals, trainingSeconds } from "./rehearsal";
@@ -50,6 +52,16 @@ function isPlan(value: unknown, agency: Agency | null): value is TrainingPlan {
   return isAttribute(plan?.attribute) && Boolean(agency?.trainees.some(trainee => trainee.id === plan.traineeId));
 }
 
+function readRecording(value: Recording | null | undefined): Recording | null {
+  if (!value || typeof value.id !== "string" || !isArrangement(value.arrangement) ||
+    !validInteger(value.startsAt) || !validInteger(value.endsAt, value.startsAt + 1) ||
+    !isTraineeId(value.lead?.traineeId) || !isTraineeId(value.support?.traineeId) ||
+    value.lead.traineeId === value.support.traineeId ||
+    !validInteger(value.lead.attribute) || !validInteger(value.support.attribute)) return null;
+  const { id, arrangement, startsAt, endsAt, lead, support } = value;
+  return { id, arrangement, startsAt, endsAt, lead, support };
+}
+
 function readProgress(value: unknown): StudioProgress {
   const saved = value as (Partial<StudioProgress> & {
     endsAt?: unknown;
@@ -81,7 +93,12 @@ function readProgress(value: unknown): StudioProgress {
       (change === null || (change && isAttribute(change.attribute) && validInteger(change.before) && validInteger(change.after, change.before + 1))));
   });
   const draft = Array.isArray(saved?.draft) ? saved.draft.slice(0, agendaLimit).filter(plan => isPlan(plan, agency)) : [];
+  const recording = readRecording(saved?.recording);
+  const previousDemo = readRecording(saved?.demo);
   return {
+    recording: agency ? recording : null,
+    demo: previousDemo ? { ...previousDemo, score: validInteger(saved?.demo?.score)
+      ? saved.demo.score : demoScore(previousDemo.lead.attribute, previousDemo.support.attribute) } : null,
     xp: validInteger(saved?.xp) ? saved.xp : 0,
     agency,
     mode: queue.length ? (saved?.mode === "agenda" ? "agenda" : "single") : null,
@@ -96,13 +113,14 @@ async function accessProgress(update?: (current: StudioProgress) => StudioProgre
   try {
     return await new Promise<StudioProgress>((resolve, reject) => {
       // The same transaction reads, validates and awards a claim across all open tabs.
-      const transaction = db.transaction(storeName, update ? "readwrite" : "readonly");
+      const transaction = db.transaction(storeName, "readwrite");
       const store = transaction.objectStore(storeName);
       const request = store.get(progressKey);
       let result: StudioProgress;
       request.onsuccess = () => {
         const current = readProgress(request.result);
-        result = update ? update(current) : current;
+        const settled = finishRecording(current, Date.now());
+        result = update ? update(settled) : settled;
         if (result !== current) store.put(result, progressKey);
       };
       transaction.oncomplete = () => resolve(result);
@@ -111,6 +129,39 @@ async function accessProgress(update?: (current: StudioProgress) => StudioProgre
   } finally {
     db.close();
   }
+}
+
+function finishRecording(current: StudioProgress, now: number): StudioProgress {
+  const { recording } = current;
+  if (!recording || recording.endsAt > now) return current;
+  return {
+    ...current,
+    recording: null,
+    demo: { ...recording, score: demoScore(recording.lead.attribute, recording.support.attribute) },
+  };
+}
+
+export function startRecording(arrangement: Arrangement, leadId: TraineeId, supportId: TraineeId) {
+  return accessProgress(current => {
+    const now = Date.now();
+    if (!isArrangement(arrangement) || leadId === supportId || current.recording ||
+      current.queue.some(rehearsal => rehearsal.endsAt > now)) return current;
+    const lead = current.agency?.trainees.find(member => member.id === leadId);
+    const support = current.agency?.trainees.find(member => member.id === supportId);
+    if (!lead || !support) return current;
+
+    return {
+      ...current,
+      recording: {
+        id: crypto.randomUUID(),
+        arrangement,
+        startsAt: now,
+        endsAt: now + recordingSeconds * 1000,
+        lead: { traineeId: leadId, attribute: lead.attributes[arrangement] },
+        support: { traineeId: supportId, attribute: support.attributes[arrangement] },
+      },
+    };
+  });
 }
 
 export function loadStudioProgress() {
@@ -141,7 +192,7 @@ export function createAgency(managerName: string, selection: readonly TraineeId[
 export function startTraining(traineeId: TraineeId, attribute: Attribute) {
   return accessProgress(current => {
     const plan = { traineeId, attribute };
-    return current.queue.length || !isPlan(plan, current.agency) ? current : startQueue(current, [plan], "single");
+    return current.recording || current.queue.length || !isPlan(plan, current.agency) ? current : startQueue(current, [plan], "single");
   });
 }
 
@@ -160,7 +211,7 @@ export function updateAgenda(expected: TrainingPlan[], draft: TrainingPlan[]) {
 
 export function startAgenda(expected: TrainingPlan[]) {
   return accessProgress(current => {
-    if (current.queue.length || !current.draft.length || !sameDraft(current.draft, expected)) return current;
+    if (current.recording || current.queue.length || !current.draft.length || !sameDraft(current.draft, expected)) return current;
     return { ...startQueue(current, current.draft, "agenda"), draft: [] };
   });
 }

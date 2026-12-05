@@ -9,6 +9,7 @@ O jogo está em homologação no preview da branch `feat/monster-stage-alpha`. A
 - Níveis do Manager e das idols, agenda de até três ensaios com progresso pelo tempo decorrido e relatório com resgate.
 - Salvamento no navegador com suporte aos dados das versões anteriores do Alpha.
 - Fichas permanentes do Manager e da dupla com retratos, níveis, XP e estado de ensaio. Os detalhes e a agenda abrem fora do cenário. O escritório inclui sombras suaves e animações que respeitam a preferência de movimento reduzido.
+- Estúdio de gravação com cabine, microfone e mesa de produção. A dupla grava demos de Vocal ou Rap. A nota usa os atributos do início da gravação e a demo ativa só é substituída quando a nova é concluída.
 
 ## Validação da evolução visual
 
@@ -16,9 +17,15 @@ O jogo está em homologação no preview da branch `feat/monster-stage-alpha`. A
 - Durante a troca automática de Nari para Sena, o cronômetro, a fila e o aviso de resgate ficaram visíveis com os painéis fechados. O resgate atualizou as barras e mostrou a subida de nível na ficha do Manager e na da Nari.
 - Ao reabrir, o escritório restaurou o nível, o XP, os atributos e o ensaio em andamento. O modo de movimento reduzido pausou as animações e manteve visível quem estava ensaiando.
 
+## Validação do estúdio
+
+- Escritório e Estúdio mantiveram o tamanho da cena ao abrir e fechar os painéis no desktop de 1366 × 768 e no celular vertical emulado de 360 × 780. As fichas e o cronômetro acompanharam a troca de sala.
+- A agenda bloqueou a gravação até o último ensaio. Durante a gravação, o treino individual e o início de uma nova agenda ficaram indisponíveis. O resgate de ensaios concluídos continuou disponível.
+- Com os mesmos atributos, trocar a parte principal de Sena para Nari mudou a nota de 19 para 17 em Vocal. Treinar Nari de 5 para 6 durante uma gravação preservou a nota daquela sessão. A gravação seguinte da mesma dupla obteve 19. Também foi conferida a gravação em Rap.
+- Fechar e reabrir durante a gravação restaurou o tempo restante e manteve a demo anterior. Reabrir em duas abas após o prazo produziu um único registro da demo concluída e preservou a formação, o XP e a agenda.
+
 ## Próximas entregas
 
-1. **Gravação da primeira demo no estúdio** — próxima entrega jogável. Preparar e registrar uma demo usando os atributos desenvolvidos nos ensaios.
-2. **Primeira audição** — avaliar e recrutar a candidata que ficou disponível após a formação inicial.
-3. **Showcase** — preparar a primeira apresentação da agência e mostrar seu resultado.
-4. **Missões com recompensas colecionáveis** — adicionar objetivos e recompensas que possam ser resgatadas e guardadas em uma coleção.
+1. **Primeira audição** — próxima entrega jogável. Avaliar e recrutar a terceira trainee.
+2. **Showcase** — preparar a primeira apresentação da agência e mostrar seu resultado.
+3. **Missões com recompensas colecionáveis** — adicionar objetivos e recompensas que possam ser resgatados e guardados em uma coleção.

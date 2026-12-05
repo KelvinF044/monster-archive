@@ -3,6 +3,29 @@
 }
 
 .monster-stage-office-header,
+.monster-stage-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.monster-stage-room {
+  min-height: 2.5rem;
+  padding-inline: 0.65rem;
+  border: 1px solid #bf93ba52;
+  border-radius: 0.55rem;
+  color: #eed9ec;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.monster-stage-room:hover,
+.monster-stage-room[aria-pressed="true"] {
+  border-color: #d696bd94;
+  background: #45304b;
+}
+
 .monster-stage-live {
   display: flex;
   flex-wrap: wrap;
@@ -172,6 +195,10 @@
   inset: 30% 4% 25% 63%;
 }
 
+.monster-stage-microphone {
+  inset: 23% 4% 36% 66%;
+}
+
 .monster-stage-hotspot:focus-visible {
   border-color: #edbfdb9c;
   outline: 2px solid #ffd7ed;
@@ -234,13 +261,9 @@
   }
 
   .monster-stage-workspace {
-    grid-template-columns: clamp(10.4rem, 15vw, 13.5rem) minmax(0, 1fr);
+    grid-template-columns: clamp(10.4rem, 14vw, 13.5rem) minmax(0, 1fr) clamp(15rem, 21vw, 18rem);
     align-items: start;
     gap: 0.75rem;
-  }
-
-  .monster-stage-workspace[data-panel-open="true"] {
-    grid-template-columns: clamp(10.4rem, 15vw, 13.5rem) minmax(0, 1fr) clamp(15.25rem, 22vw, 19.5rem);
   }
 
   .monster-stage-roster-list {

@@ -1,18 +1,25 @@
 import * as Phaser from "phaser";
 import { characterHeight, characterWidth, paintCharacter } from "./character-art";
 import type { CharacterId } from "./character-art";
+import { roomBackgrounds } from "./rooms";
+import type { StageRoom } from "./rooms";
 import type { TraineeId } from "./roster";
 
 const width = 960;
 const height = 540;
-const managerPoint = { x: 383, y: 434 };
-const waitingPoints = [{ x: 520, y: 460 }, { x: 625, y: 486 }] as const;
+const roomPositions = {
+  office: { manager: { x: 383, y: 434 }, waiting: [{ x: 520, y: 460 }, { x: 625, y: 486 }] },
+  studio: { manager: { x: 330, y: 444 }, waiting: [{ x: 487, y: 465 }, { x: 623, y: 490 }] },
+} as const;
 const rehearsalPoint = { x: 764, y: 449 };
+const recordingPoint = { x: 756, y: 448 };
+const supportPoint = { x: 465, y: 447 };
 
 type Actor = {
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
-  home: { x: number; y: number };
+  destination: { x: number; y: number };
+  performing: boolean;
   walking?: Phaser.Tweens.Tween;
   animation?: Phaser.Tweens.Tween;
 };
@@ -20,46 +27,49 @@ type Actor = {
 export type OfficeActivity = {
   roster: readonly TraineeId[];
   rehearsal: TraineeId | null;
-  running: boolean;
+  support: TraineeId | null;
 };
 
 class OfficeScene extends Phaser.Scene {
   private actors = new Map<TraineeId, Actor>();
-  private activity: OfficeActivity = { roster: [], rehearsal: null, running: false };
+  private activity: OfficeActivity = { roster: [], rehearsal: null, support: null };
   private ready = false;
   private motion?: MediaQueryList;
   private reducedMotion = false;
   private manager?: Actor;
 
+  constructor(private readonly room: StageRoom) {
+    super();
+  }
+
   preload() {
-    this.load.image("office", "/monster-stage/office.webp");
+    this.load.image("room", roomBackgrounds[this.room]);
   }
 
   create() {
-    if (this.textures.exists("office")) this.add.image(0, 0, "office").setOrigin(0).setDisplaySize(width, height);
+    if (this.textures.exists("room")) this.add.image(0, 0, "room").setOrigin(0).setDisplaySize(width, height);
     this.makeShadow();
     this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.reducedMotion = this.motion.matches;
-    this.manager = this.addActor("manager", managerPoint);
+    this.manager = this.addActor("manager", roomPositions[this.room].manager);
     this.ready = true;
     this.updateActors();
   }
 
   setActivity(activity: OfficeActivity) {
-    const previous = this.activity;
     this.activity = activity;
-    if (this.ready) this.updateActors(previous);
+    if (this.ready) this.updateActors();
   }
 
   update() {
     const reducedMotion = this.motion?.matches ?? false;
     if (reducedMotion === this.reducedMotion) return;
     this.reducedMotion = reducedMotion;
-    if (this.manager) this.settleActor(this.manager, false);
-    for (const [id, actor] of this.actors) {
+    if (this.manager) this.settleActor(this.manager);
+    for (const actor of this.actors.values()) {
       actor.walking?.remove();
       actor.walking = undefined;
-      this.settleActor(actor, this.activity.rehearsal === id);
+      this.settleActor(actor);
     }
   }
 
@@ -80,7 +90,7 @@ class OfficeScene extends Phaser.Scene {
     return Phaser.Math.Linear(1.82, 2.2, Phaser.Math.Clamp((y - 408) / 82, 0, 1));
   }
 
-  private addActor(id: CharacterId, home: Actor["home"]): Actor {
+  private addActor(id: CharacterId, home: Actor["destination"]): Actor {
     if (!this.textures.exists(id)) {
       const texture = this.textures.createCanvas(id, characterWidth, characterHeight);
       if (!texture) throw new Error("Could not create a character texture");
@@ -89,13 +99,13 @@ class OfficeScene extends Phaser.Scene {
     }
     const shadow = this.add.image(home.x, home.y, "floor-shadow");
     const sprite = this.add.image(home.x, home.y, id).setOrigin(0.5, 1);
-    const actor = { home, sprite, shadow };
-    this.settleActor(actor, false);
+    const actor = { destination: home, performing: false, sprite, shadow };
+    this.settleActor(actor);
     return actor;
   }
 
-  private updateActors(previous?: OfficeActivity) {
-    const { roster, rehearsal, running } = this.activity;
+  private updateActors() {
+    const { roster, rehearsal, support } = this.activity;
     for (const [id, actor] of this.actors) {
       if (roster.includes(id)) continue;
       actor.walking?.remove();
@@ -105,18 +115,19 @@ class OfficeScene extends Phaser.Scene {
       this.actors.delete(id);
     }
     roster.forEach((id, slot) => {
-      const home = waitingPoints[slot];
+      const home = roomPositions[this.room].waiting[slot];
       if (!home) return;
-      const existing = this.actors.get(id);
-      const actor = existing ?? this.addActor(id, home);
+      const actor = this.actors.get(id) ?? this.addActor(id, home);
       this.actors.set(id, actor);
-      const wasAtRehearsal = Boolean(existing && previous?.rehearsal === id);
-      const isAtRehearsal = rehearsal === id;
-      if (wasAtRehearsal !== isAtRehearsal || actor.home !== home) {
-        actor.home = home;
-        this.moveActor(id, actor);
-      } else if (isAtRehearsal && running !== previous?.running && !actor.walking) {
-        this.settleActor(actor, true);
+      const performing = rehearsal === id;
+      const point = performing ? (this.room === "studio" ? recordingPoint : rehearsalPoint) : support === id ? supportPoint : home;
+      const changedPerformance = actor.performing !== performing;
+      actor.performing = performing;
+      if (actor.destination !== point) {
+        actor.destination = point;
+        this.moveActor(actor);
+      } else if (changedPerformance && !actor.walking) {
+        this.settleActor(actor);
       }
     });
   }
@@ -127,16 +138,16 @@ class OfficeScene extends Phaser.Scene {
     actor.sprite.setPosition(x, y - lift).setScale(scale).setDepth(y).setAngle(angle);
   }
 
-  private moveActor(id: TraineeId, actor: Actor) {
+  private moveActor(actor: Actor) {
     actor.walking?.remove();
     actor.walking = undefined;
     actor.animation?.remove();
     actor.animation = undefined;
-    const destination = this.activity.rehearsal === id ? rehearsalPoint : actor.home;
+    const { destination } = actor;
     const start = { x: actor.shadow.x, y: actor.shadow.y - 1 };
     const distance = Phaser.Math.Distance.Between(start.x, start.y, destination.x, destination.y);
     if (distance < 1 || this.reducedMotion) {
-      this.settleActor(actor, this.activity.rehearsal === id);
+      this.settleActor(actor);
       return;
     }
 
@@ -155,24 +166,25 @@ class OfficeScene extends Phaser.Scene {
       },
       onComplete: () => {
         actor.walking = undefined;
-        this.settleActor(actor, this.activity.rehearsal === id);
+        this.settleActor(actor);
       },
     });
   }
 
-  private settleActor(actor: Actor, atRehearsal: boolean) {
-    const point = atRehearsal ? rehearsalPoint : actor.home;
+  private settleActor(actor: Actor) {
+    const point = actor.destination;
     actor.animation?.remove();
     actor.animation = undefined;
     this.positionActor(actor, point.x, point.y);
     if (this.reducedMotion) return;
 
-    if (atRehearsal && this.activity.running) {
+    if (actor.performing) {
+      const recording = this.room === "studio";
       actor.animation = this.tweens.add({
         targets: actor.sprite,
-        x: point.x + 21,
-        y: point.y - 13,
-        angle: 8,
+        x: point.x + (recording ? 6 : 21),
+        y: point.y - (recording ? 4 : 13),
+        angle: recording ? 3 : 8,
         ease: "Sine.InOut",
         duration: 480,
         yoyo: true,
@@ -193,8 +205,8 @@ class OfficeScene extends Phaser.Scene {
   }
 }
 
-export function mountOffice(parent: HTMLDivElement) {
-  const scene = new OfficeScene();
+export function mountOffice(parent: HTMLDivElement, room: StageRoom) {
+  const scene = new OfficeScene(room);
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
     parent,

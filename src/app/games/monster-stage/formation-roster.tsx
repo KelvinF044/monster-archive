@@ -1,5 +1,6 @@
 import type { CSSProperties, MouseEvent } from "react";
 import type { CharacterId } from "./character-art";
+import type { Recording } from "./demo";
 import type { StageCopy } from "./copy";
 import { characterName, managerColors, traineeStatus } from "./formation";
 import LevelProgress from "./levels";
@@ -8,13 +9,14 @@ import { idolLevelXp, managerLevelXp } from "./rehearsal";
 import type { Agency, Training } from "./rehearsal";
 import { candidates } from "./roster";
 
-export default function FormationRoster({ copy, agency, xp, active, upcoming, completed, gains, selected, controls, onSelect }: {
+export default function FormationRoster({ copy, agency, xp, active, upcoming, completed, recording, gains, selected, controls, onSelect }: {
   copy: StageCopy;
   agency: Agency;
   xp: number;
   active: Training | null;
   upcoming: Training[];
   completed: Training[];
+  recording: Recording | null;
   gains: Partial<Record<CharacterId, number>>;
   selected: CharacterId | null;
   controls: string;
@@ -28,11 +30,11 @@ export default function FormationRoster({ copy, agency, xp, active, upcoming, co
           const isManager = id === "manager";
           const name = characterName(id, agency.managerName);
           const colors = isManager ? managerColors : candidates[id];
-          const status = isManager ? copy.manager : traineeStatus(copy, id, active, upcoming, completed);
-          const isRehearsing = active?.traineeId === id;
+          const status = isManager ? copy.manager : traineeStatus(copy, id, active, upcoming, completed, recording);
+          const isWorking = active?.traineeId === id || recording?.lead.traineeId === id || recording?.support.traineeId === id;
           const gained = gains[id] ?? 0;
           return (
-            <li key={id} data-character={id} data-active={isRehearsing} data-selected={selected === id}
+            <li key={id} data-character={id} data-active={isWorking} data-selected={selected === id}
               className="monster-stage-character"
               style={{ "--character-accent": colors.color, "--portrait-background": colors.background } as CSSProperties}>
               <div className="monster-stage-portrait">

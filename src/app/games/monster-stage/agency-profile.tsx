@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { TraineeAttributes } from "./agency-setup";
 import type { CharacterId } from "./character-art";
+import type { Recording } from "./demo";
 import type { StageCopy } from "./copy";
 import { managerColors, traineeStatus } from "./formation";
 import LevelProgress from "./levels";
@@ -9,13 +10,14 @@ import { idolLevelXp, managerLevelXp } from "./rehearsal";
 import type { Agency, Training } from "./rehearsal";
 import { candidates } from "./roster";
 
-export default function AgencyProfile({ copy, agency, xp, active, upcoming, completed, character }: {
+export default function AgencyProfile({ copy, agency, xp, active, upcoming, completed, recording, character }: {
   copy: StageCopy;
   agency: Agency;
   xp: number;
   active: Training | null;
   upcoming: Training[];
   completed: Training[];
+  recording: Recording | null;
   character?: CharacterId;
 }) {
   const members = character ? agency.trainees.filter(member => member.id === character) : agency.trainees;
@@ -51,7 +53,7 @@ export default function AgencyProfile({ copy, agency, xp, active, upcoming, comp
                   </div>
                   <div className="min-w-0">
                     <h4 className="monster-stage-full-name text-sm font-extrabold" style={{ color: person.color }}>{person.name}</h4>
-                    <p className="text-xs text-[#e2cce3]">{traineeStatus(copy, member.id, active, upcoming, completed)}</p>
+                    <p className="text-xs text-[#e2cce3]">{traineeStatus(copy, member.id, active, upcoming, completed, recording)}</p>
                   </div>
                 </div>
                 <LevelProgress copy={copy} name={person.name} xp={member.xp} threshold={idolLevelXp} />

@@ -6,16 +6,18 @@ import { attributeGain, attributes, candidates, isAttribute, isTraineeId } from 
 import type { Attribute, TraineeId } from "./roster";
 import { trainingReward, trainingSeconds } from "./rehearsal";
 import type { StudioProgress, Training } from "./rehearsal";
+import { formatClock } from "./use-studio";
 import RehearsalReport from "./rehearsal-report";
 
 const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-[#cf9db875] bg-[#21182a] px-2 text-base text-[#f9e9f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ecacd4] lg:text-sm";
 
-export default function TrainingPanel({ copy, progress, active, completed, remaining, pending, onStart, onClaim }: {
+export default function TrainingPanel({ copy, progress, active, completed, remaining, recordingRemaining, pending, onStart, onClaim }: {
   copy: StageCopy;
   progress: StudioProgress;
   active: Training | null;
   completed: Training[];
   remaining: number;
+  recordingRemaining: number;
   pending: boolean;
   onStart: (traineeId: TraineeId, attribute: Attribute) => void;
   onClaim: (ids: string[]) => void;
@@ -73,8 +75,9 @@ export default function TrainingPanel({ copy, progress, active, completed, remai
         </div>
       )}
       {mode === "agenda" && <p className="mt-2 text-xs text-[#cdb4d2]">{copy.useSchedule}</p>}
+      {progress.recording && <p className="mt-2 text-xs text-[#f3cfb1]">{copy.rehearsalAvailable(formatClock(recordingRemaining))}</p>}
       {canStart && chosen && (
-        <button type="button" disabled={pending} onClick={() => onStart(chosen.id, canStart)}
+        <button type="button" disabled={pending || Boolean(progress.recording)} onClick={() => onStart(chosen.id, canStart)}
           className="mt-2.5 min-h-11 w-full rounded-lg bg-[#d9a0d4] px-3 text-sm font-extrabold text-[#2e1739] hover:bg-[#edb9e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-60">
           {copy.start}
         </button>

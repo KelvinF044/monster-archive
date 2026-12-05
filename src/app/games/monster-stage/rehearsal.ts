@@ -1,3 +1,4 @@
+import type { Demo, Recording } from "./demo";
 import { attributeGain } from "./roster";
 import type { Attribute, Attributes, TraineeId } from "./roster";
 
@@ -36,6 +37,8 @@ export type StudioProgress = {
   draft: TrainingPlan[];
   queue: Training[];
   receipts: TrainingReceipt[];
+  recording: Recording | null;
+  demo: Demo | null;
 };
 
 export function levelProgress(xp: number, threshold: number) {

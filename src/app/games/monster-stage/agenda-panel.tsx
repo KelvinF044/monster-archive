@@ -2,12 +2,13 @@ import type { StageCopy } from "./copy";
 import { agendaLimit } from "./rehearsal";
 import type { Agency, StudioProgress, Training, TrainingPlan } from "./rehearsal";
 import { attributes, candidates, isAttribute, isTraineeId } from "./roster";
+import { formatClock } from "./use-studio";
 import RehearsalReport from "./rehearsal-report";
 
 const actionClass = "min-h-10 min-w-10 rounded-lg border border-[#c899b86b] text-sm font-bold text-[#f4d5ec] hover:bg-[#46304d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-45";
 const fieldClass = "mt-1 block min-h-10 w-full rounded-md border border-[#cf9db875] bg-[#221928] px-1.5 text-base text-[#f9e9f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] lg:text-sm";
 
-export default function AgendaPanel({ copy, agency, progress, upcoming, active, completed, pending, onEdit, onStart, onClaim }: {
+export default function AgendaPanel({ copy, agency, progress, upcoming, active, completed, recordingRemaining, pending, onEdit, onStart, onClaim }: {
   copy: StageCopy;
   agency: Agency;
   progress: StudioProgress;
@@ -15,6 +16,7 @@ export default function AgendaPanel({ copy, agency, progress, upcoming, active, 
   active: Training | null;
   completed: Training[];
   pending: boolean;
+  recordingRemaining: number;
   onEdit: (draft: TrainingPlan[]) => void;
   onStart: () => void;
   onClaim: (ids: string[]) => void;
@@ -46,12 +48,13 @@ export default function AgendaPanel({ copy, agency, progress, upcoming, active, 
         </ol>
       )}
 
+      {progress.recording && <p className="mb-2 text-xs text-[#f3cfb1]">{copy.rehearsalAvailable(formatClock(recordingRemaining))}</p>}
       {queue.length === 0 && (
         <>
           <p className="mb-2 text-xs text-[#e7cee8]">{copy.agendaInstructions}</p>
           <div className="mb-2 flex flex-wrap gap-2">
             <button type="button" className={actionClass + " px-2.5 text-xs"} disabled={pending || draft.length >= agendaLimit} onClick={() => onEdit([...draft, { traineeId: first, attribute: candidates[first].specialty }])}>{copy.addRehearsal}</button>
-            <button type="button" className="min-h-10 rounded-lg bg-[#dfaad7] px-2.5 text-xs font-extrabold text-[#29162f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-45" disabled={pending || !draft.length} onClick={onStart}>{copy.startAgenda}</button>
+            <button type="button" className="min-h-10 rounded-lg bg-[#dfaad7] px-2.5 text-xs font-extrabold text-[#29162f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-45" disabled={pending || !draft.length || Boolean(progress.recording)} onClick={onStart}>{copy.startAgenda}</button>
           </div>
           <ol className="space-y-2">
             {draft.map((plan, index) => (
