@@ -3,11 +3,12 @@ import { candidates } from "./roster";
 import { applyRehearsals } from "./rehearsal";
 import type { StudioProgress, Training } from "./rehearsal";
 
-export default function RehearsalReport({ copy, progress, completed, pending, onClaim }: {
+export default function RehearsalReport({ copy, progress, completed, pending, onClaim, embedded = false }: {
   copy: StageCopy;
   progress: StudioProgress;
   completed: Training[];
   pending: boolean;
+  embedded?: boolean;
   onClaim: (ids: string[]) => void;
 }) {
   const projected = applyRehearsals(progress, completed).receipts;
@@ -18,8 +19,8 @@ export default function RehearsalReport({ copy, progress, completed, pending, on
   if (!rows.length) return null;
 
   return (
-    <section aria-label={copy.report} className="mt-3 space-y-2 border-t border-[#bf93ba40] pt-3">
-      <h4 className="text-sm font-extrabold text-[#fae9f5]">{copy.report}</h4>
+    <section aria-label={copy.report} className={embedded ? "space-y-2" : "mt-3 space-y-2 border-t border-[#bf93ba40] pt-3"}>
+      {!embedded && <h4 className="text-sm font-extrabold text-[#fae9f5]">{copy.report}</h4>}
       <ol className="space-y-1.5">
         {rows.map(({ receipt, claimed }) => {
           const { change, levels, xp } = receipt;

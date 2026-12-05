@@ -47,7 +47,7 @@ export default function FormationRoster({ copy, agency, xp, active, upcoming, co
                   {status}
                 </p>
                 <LevelProgress copy={copy} name={name} xp={characterXp} threshold={isManager ? managerLevelXp : idolLevelXp} />
-                <p aria-live="polite" className="mt-0.5 text-xs font-bold text-[#c6efdb] empty:mt-0">{gained > 0 ? copy.levelsGained(gained) : null}</p>
+                <p aria-live="polite" className="monster-stage-level-gain">{gained > 0 ? copy.levelsGained(gained) : null}</p>
               </div>
               <button type="button" aria-label={copy.openProfile(name)} aria-controls={controls} aria-expanded={selected === id}
                 className="absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f7cbe6]"

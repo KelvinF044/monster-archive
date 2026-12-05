@@ -3,6 +3,7 @@ import { characterHeight, characterWidth, paintCharacter } from "./character-art
 import type { CharacterId } from "./character-art";
 import { roomBackgrounds } from "./rooms";
 import type { StageRoom } from "./rooms";
+import { candidates } from "./roster";
 import type { TraineeId } from "./roster";
 
 const width = 960;
@@ -37,6 +38,7 @@ class OfficeScene extends Phaser.Scene {
   private motion?: MediaQueryList;
   private reducedMotion = false;
   private manager?: Actor;
+  private rehearsalCue?: Phaser.GameObjects.Ellipse;
 
   constructor(private readonly room: StageRoom) {
     super();
@@ -49,6 +51,7 @@ class OfficeScene extends Phaser.Scene {
   create() {
     if (this.textures.exists("room")) this.add.image(0, 0, "room").setOrigin(0).setDisplaySize(width, height);
     this.makeShadow();
+    if (this.room === "office") this.rehearsalCue = this.add.ellipse(0, 0, 92, 23).setVisible(false);
     this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.reducedMotion = this.motion.matches;
     this.manager = this.addActor("manager", roomPositions[this.room].manager);
@@ -63,13 +66,20 @@ class OfficeScene extends Phaser.Scene {
 
   update() {
     const reducedMotion = this.motion?.matches ?? false;
-    if (reducedMotion === this.reducedMotion) return;
-    this.reducedMotion = reducedMotion;
-    if (this.manager) this.settleActor(this.manager);
-    for (const actor of this.actors.values()) {
-      actor.walking?.remove();
-      actor.walking = undefined;
-      this.settleActor(actor);
+    if (reducedMotion !== this.reducedMotion) {
+      this.reducedMotion = reducedMotion;
+      if (this.manager) this.settleActor(this.manager);
+      for (const actor of this.actors.values()) {
+        actor.walking?.remove();
+        actor.walking = undefined;
+        this.settleActor(actor);
+      }
+    }
+
+    const active = this.activity.rehearsal && this.actors.get(this.activity.rehearsal);
+    if (active && this.rehearsalCue) {
+      const { x, y, depth } = active.shadow;
+      this.rehearsalCue.setPosition(x, y).setDepth(depth - 1);
     }
   }
 
@@ -106,6 +116,13 @@ class OfficeScene extends Phaser.Scene {
 
   private updateActors() {
     const { roster, rehearsal, support } = this.activity;
+    if (this.rehearsalCue) {
+      this.rehearsalCue.setVisible(rehearsal !== null);
+      if (rehearsal) {
+        const color = Phaser.Display.Color.HexStringToColor(candidates[rehearsal].color).color;
+        this.rehearsalCue.setFillStyle(color, 0.2).setStrokeStyle(2, color, 0.9);
+      }
+    }
     for (const [id, actor] of this.actors) {
       if (roster.includes(id)) continue;
       actor.walking?.remove();

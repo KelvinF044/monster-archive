@@ -24,6 +24,14 @@ O jogo está em homologação no preview da branch `feat/monster-stage-alpha`. A
 - Com os mesmos atributos, trocar a parte principal de Sena para Nari mudou a nota de 19 para 17 em Vocal. Treinar Nari de 5 para 6 durante uma gravação preservou a nota daquela sessão. A gravação seguinte da mesma dupla obteve 19. Também foi conferida a gravação em Rap.
 - Fechar e reabrir durante a gravação restaurou o tempo restante e manteve a demo anterior. Reabrir em duas abas após o prazo produziu um único registro da demo concluída e preservou a formação, o XP e a agenda.
 
+## Rodada visual da agência
+
+- Escritório e Estúdio usam a mesma composição, com fichas à esquerda, atalhos junto ao cronômetro e controles à direita no desktop ou abaixo do cenário no celular.
+- A mesa abre a Agenda, a área de ensaio abre o treino e o microfone abre a produção e a demo ativa. O aviso de XP abre o relatório na sala atual, com acesso direto de volta à gravação no Estúdio.
+- A trainee do ensaio é destacada no piso e na formação. A cabine exibe REC durante a gravação.
+- Nas capturas de 1366 × 768, o cenário visível passou de 824 × 464 para 908 × 622. Em 360 × 780, passou de 336 × 190 para 336 × 252. A abertura dos controles manteve a posição e a escala da cena nas duas salas.
+- O roteiro em português e inglês cobre teclado e toque, troca de sala durante a gravação, resgate de XP com retorno à mesma gravação, troca automática de trainee na agenda e recuperação do progresso ao reabrir.
+
 ## Próximas entregas
 
 1. **Primeira audição** — próxima entrega jogável. Avaliar e recrutar a terceira trainee.
