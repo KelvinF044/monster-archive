@@ -1,30 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { mountOffice } from "./office-scene";
+import type { mountOffice, OfficeActivity } from "./office-scene";
 
-type OfficeCanvasProps = {
-  atRehearsal: boolean;
-  training: boolean;
-  onError: () => void;
-};
-
-export default function OfficeCanvas({ atRehearsal, training, onError }: OfficeCanvasProps) {
+export default function OfficeCanvas({ activity, onError }: { activity: OfficeActivity; onError: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const office = useRef<ReturnType<typeof mountOffice> | null>(null);
-  const activity = useRef({ atRehearsal, training });
+  const currentActivity = useRef(activity);
 
   useEffect(() => {
-    activity.current = { atRehearsal, training };
-    office.current?.setActivity(atRehearsal, training);
-  }, [atRehearsal, training]);
+    currentActivity.current = activity;
+    office.current?.setActivity(activity);
+  }, [activity]);
 
   useEffect(() => {
     let mounted = true;
     import("./office-scene").then(({ mountOffice }) => {
       if (!mounted || !host.current) return;
       office.current = mountOffice(host.current);
-      office.current.setActivity(activity.current.atRehearsal, activity.current.training);
+      office.current.setActivity(currentActivity.current);
     }).catch(() => { if (mounted) onError(); });
     return () => {
       mounted = false;

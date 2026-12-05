@@ -1,116 +1,70 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import NavigationLink from "@/components/NavigationLink";
-import OfficeCanvas from "./office-canvas";
+import AgencySetup, { TraineeAttributes } from "./agency-setup";
 import { stageCopy } from "./copy";
+import OfficeCanvas from "./office-canvas";
+import { candidates } from "./roster";
+import TrainingPanel from "./training-panel";
+import { claimTraining, createAgency, startTraining } from "./training-store";
+import useStudio from "./use-studio";
 import "./office.css";
-import { claimTraining, loadStudioProgress, progressChannel, startTraining, trainingReward, trainingSeconds } from "./training-store";
-import type { StudioProgress } from "./training-store";
 
 type OfficeArea = "desk" | "rehearsal";
+
+const markerClass = "inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-md border border-[#ebc2e073] bg-[#211827f5] px-2.5 py-1.5 text-center text-xs leading-tight font-bold text-[#f9e4f2] shadow-md data-[selected=true]:border-[#f4c2e0] data-[selected=true]:bg-[#512f4c]";
 
 export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const { locale } = useLanguage();
   const copy = stageCopy[locale];
-  const [progress, setProgress] = useState<StudioProgress | null>(null);
-  const [now, setNow] = useState(0);
-  const [storageError, setStorageError] = useState(false);
+  const { progress, pending, storageError, running, remaining, clock, complete, save, refresh } = useStudio();
   const [sceneError, setSceneError] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [awarded, setAwarded] = useState(false);
   const [selectedArea, setSelectedArea] = useState<OfficeArea | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const panelToggle = useRef<HTMLButtonElement>(null);
-  const busy = useRef(false);
-  const revision = useRef(0);
-  const channel = useRef<BroadcastChannel | null>(null);
   const reportSceneError = useCallback(() => setSceneError(true), []);
-  const beginRequest = useCallback(() => ++revision.current, []);
 
-  const refresh = useCallback(async () => {
-    if (busy.current) return;
-    const request = beginRequest();
-    try {
-      const result = await loadStudioProgress();
-      if (request !== revision.current) return;
-      setProgress(result.progress);
-      setNow(Date.now());
-      setStorageError(false);
-    } catch {
-      if (request === revision.current) setStorageError(true);
-    }
-  }, [beginRequest]);
-
-  useEffect(() => {
-    const initialRead = window.setTimeout(refresh, 0);
-    let updates: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel === "function") {
-      try {
-        updates = new BroadcastChannel(progressChannel);
-      } catch {
-        // IndexedDB still keeps rewards atomic when tab notifications are unavailable.
-      }
-    }
-    channel.current = updates;
-    if (updates) updates.onmessage = () => void refresh();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearTimeout(initialRead);
-      beginRequest();
-      channel.current = null;
-      updates?.close();
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [beginRequest, refresh]);
-
-  const endsAt = progress?.endsAt ?? null;
-  const remaining = endsAt === null ? trainingSeconds : Math.min(trainingSeconds, Math.max(0, Math.ceil((endsAt - now) / 1000)));
-  const training = endsAt !== null && remaining > 0;
-  const complete = endsAt !== null && remaining === 0;
-  const atRehearsal = selectedArea === "rehearsal" || endsAt !== null;
-
-  useEffect(() => {
-    if (!training) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 200);
-    return () => window.clearInterval(interval);
-  }, [training]);
-
-  async function handleTraining() {
-    if (busy.current || !progress || training) return;
-    busy.current = true;
-    const request = beginRequest();
-    setPending(true);
-    setAwarded(false);
-    setStorageError(false);
-    try {
-      const result = endsAt === null ? await startTraining() : await claimTraining(endsAt);
-      if (request !== revision.current) return;
-      setProgress(result.progress);
-      setNow(Date.now());
-      setAwarded(result.awarded);
-      channel.current?.postMessage("updated");
-    } catch {
-      if (request === revision.current) setStorageError(true);
-    } finally {
-      busy.current = false;
-      if (request === revision.current) setPending(false);
-    }
-  }
-
-  const clock = `${Math.floor(remaining / 60).toString().padStart(2, "0")}:${(remaining % 60).toString().padStart(2, "0")}`;
-  const status = progress ? (complete ? copy.complete : training ? copy.running : copy.ready) : copy.loading;
+  const agency = progress?.agency ?? null;
+  const session = progress?.training ?? null;
+  const activity = useMemo(() => ({
+    roster: agency?.trainees.map(member => member.id) ?? [],
+    rehearsal: session?.traineeId ?? null,
+    running,
+  }), [agency, session, running]);
   const xp = progress ? new Intl.NumberFormat(locale).format(progress.xp) : "—";
   const isDesk = selectedArea === "desk";
-  const markerClass = "inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-md border border-[#ebc2e073] bg-[#211827f5] px-2.5 py-1.5 text-center text-xs leading-tight font-bold text-[#f9e4f2] shadow-md data-[selected=true]:border-[#f4c2e0] data-[selected=true]:bg-[#512f4c]";
 
   function selectArea(area: OfficeArea) {
     setPanelOpen(selectedArea !== area || !panelOpen);
     setSelectedArea(area);
   }
+
+  const dashboard = (
+    <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs sm:gap-2">
+      {running && session && (
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef] sm:gap-2 sm:px-3">
+          <span>{candidates[session.traineeId].name} · {copy.running}</span>
+          <span role="timer" aria-label={copy.remaining} className="font-mono font-bold tabular-nums text-[#faecf7]">{clock}</span>
+        </div>
+      )}
+      <div className="flex items-center gap-1.5 rounded-lg border border-[#ce9e7f57] bg-[#38272f] px-2 py-1.5 text-[#ecc3aa] sm:gap-2 sm:px-3">
+        <span>{copy.totalXp}</span>
+        <strong aria-live="polite" className="tabular-nums text-[#f8d5ad]">{xp}</strong>
+      </div>
+    </div>
+  );
+
+  const trainingControls = progress && (
+    <TrainingPanel copy={copy} progress={progress} remaining={remaining} pending={pending}
+      onStart={(id, attribute) => {
+        panelToggle.current?.focus({ preventScroll: true });
+        void save(() => startTraining(id, attribute));
+      }}
+      onClaim={id => void save(() => claimTraining(id))}
+    />
+  );
 
   return (
     <main className="mx-auto w-full max-w-[100rem] px-3 pb-5 sm:px-6">
@@ -143,99 +97,95 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
         </div>
       </header>
 
-      <section aria-labelledby="studio-heading" className="monster-stage-office">
-        <div className="flex min-h-12 items-center justify-between gap-2 py-1.5">
-          <h2 id="studio-heading" className="text-sm font-bold text-[#f6e2f2] sm:text-base">{copy.office}</h2>
-          <p role="status" className="sr-only">{complete ? copy.rewardAvailable : ""}</p>
-          <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs sm:gap-2">
-            {training && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef] sm:gap-2 sm:px-3">
-                <span>{copy.running}</span>
-                <span role="timer" aria-label={copy.remaining} className="font-mono font-bold tabular-nums text-[#faecf7]">{clock}</span>
-              </div>
-            )}
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#ce9e7f57] bg-[#38272f] px-2 py-1.5 text-[#ecc3aa] sm:gap-2 sm:px-3">
-              <span>{copy.totalXp}</span>
-              <strong aria-live="polite" className="tabular-nums text-[#f8d5ad]">{xp}</strong>
-            </div>
-          </div>
+      {!progress ? (
+        <div className="mx-auto mt-5 max-w-5xl">
+          {storageError ? <button type="button" onClick={() => void refresh()} className="min-h-11 rounded-lg border border-[#ce98c7] px-4 text-sm font-bold hover:bg-[#3e2a45]">{copy.retry}</button>
+            : <p role="status" className="text-sm text-[#e5cce5]">{copy.loading}</p>}
         </div>
-
-        <div className="relative">
-          <div className="rounded-xl border border-[#bf93ba59] bg-[#211725] shadow-[0_14px_38px_#08071066]">
-            <div className="relative aspect-video overflow-hidden rounded-[inherit] bg-[url('/monster-stage/office.webp')] bg-cover bg-center">
-              <OfficeCanvas atRehearsal={atRehearsal} training={training} onError={reportSceneError} />
-              <button type="button" className="monster-stage-hotspot monster-stage-desk" aria-expanded={isDesk && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("desk")}>
-                <span className={markerClass} data-selected={isDesk && panelOpen}>
-                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#edb386]" />
-                  {copy.desk}
-                </span>
-              </button>
-              <button type="button" className="monster-stage-hotspot monster-stage-rehearsal" aria-label={copy.trainingArea} aria-describedby={complete ? "rehearsal-reward" : undefined} aria-expanded={selectedArea === "rehearsal" && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("rehearsal")}>
-                <span className="flex max-w-full flex-col items-center gap-1">
-                  <span className={markerClass} data-selected={selectedArea === "rehearsal" && panelOpen}>
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#d4a2eb]" />
-                    {copy.trainingArea}
-                  </span>
-                  {complete && <span id="rehearsal-reward" className="rounded-md border border-[#b5efd0]/60 bg-[#21382d] px-2 py-1 text-center text-[0.68rem] leading-tight font-bold text-[#cbf6dc]">{copy.rewardAvailable}</span>}
-                </span>
-              </button>
-            </div>
+      ) : !agency ? (
+        <>
+          <div className="mx-auto mt-3 max-w-5xl">{dashboard}</div>
+          {session ? (
+            <section aria-labelledby="legacy-training" className="mx-auto mt-4 max-w-lg rounded-2xl border border-[#c899b84d] bg-[#221829] p-4 sm:p-6">
+              <h2 id="legacy-training" className="text-xl font-extrabold text-[#fae9f5]">{copy.legacyTraining}</h2>
+              <p className="mt-1 mb-4 text-sm text-[#dbc4df]">{copy.legacyHelp}</p>
+              {trainingControls}
+            </section>
+          ) : <AgencySetup copy={copy} pending={pending} lastClaim={progress.lastClaim} onCreate={(name, selection) => void save(() => createAgency(name, selection))} />}
+        </>
+      ) : (
+        <section aria-labelledby="studio-heading" className="monster-stage-office">
+          <div className="flex min-h-12 items-center justify-between gap-2 py-1.5">
+            <h2 id="studio-heading" className="text-sm font-bold text-[#f6e2f2] sm:text-base">{copy.office}</h2>
+            <p role="status" className="sr-only">{complete ? copy.rewardAvailable : ""}</p>
+            {dashboard}
           </div>
-
-          {selectedArea !== null && (
-            <section aria-labelledby="studio-actions-heading" className="monster-stage-actions mt-2 overflow-hidden rounded-xl border border-[#be94bb69] bg-[#1c1423fa] shadow-[0_12px_32px_#100d17a6] lg:mt-0" onKeyDown={(event) => {
-              if (event.key !== "Escape" || !panelOpen) return;
-              setPanelOpen(false);
-              panelToggle.current?.focus();
-            }}>
-              <div className="flex items-center justify-between gap-3 px-3 sm:px-4">
-                <h3 id="studio-actions-heading" className="text-sm font-extrabold text-[#fae9f5]">{isDesk ? copy.traineeProfile : copy.training}</h3>
-                <button ref={panelToggle} type="button" aria-label={panelOpen ? copy.collapseActions : copy.expandActions} aria-controls="studio-actions" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]">
-                  <span aria-hidden="true" className={`size-2 border-e-2 border-b-2 ${panelOpen ? "-translate-y-0.5 rotate-45" : "translate-y-0.5 rotate-225"}`} />
+          <div className="relative">
+            <div className="rounded-xl border border-[#bf93ba59] bg-[#211725] shadow-[0_14px_38px_#08071066]">
+              <div className="relative aspect-video overflow-hidden rounded-[inherit] bg-[url('/monster-stage/office.webp')] bg-cover bg-center">
+                <OfficeCanvas activity={activity} onError={reportSceneError} />
+                <button type="button" className="monster-stage-hotspot monster-stage-desk" aria-expanded={isDesk && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("desk")}>
+                  <span className={markerClass} data-selected={isDesk && panelOpen}>
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#edb386]" />
+                    {copy.desk}
+                  </span>
+                </button>
+                <button type="button" className="monster-stage-hotspot monster-stage-rehearsal" aria-label={copy.trainingArea} aria-describedby={complete ? "rehearsal-reward" : undefined} aria-expanded={selectedArea === "rehearsal" && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("rehearsal")}>
+                  <span className="flex max-w-full flex-col items-center gap-1">
+                    <span className={markerClass} data-selected={selectedArea === "rehearsal" && panelOpen}>
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#d4a2eb]" />
+                      {copy.trainingArea}
+                    </span>
+                    {complete && <span id="rehearsal-reward" className="rounded-md border border-[#b5efd0]/60 bg-[#21382d] px-2 py-1 text-center text-[0.68rem] leading-tight font-bold text-[#cbf6dc]">{copy.rewardAvailable}</span>}
+                  </span>
                 </button>
               </div>
-              <div id="studio-actions" hidden={!panelOpen} className="border-t border-[#bf93ba40] px-3 pt-2 pb-3 sm:px-4">
-                {isDesk ? (
-                  <dl className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <dt className="text-xs text-[#d3b9d1]">{copy.trainee}</dt>
-                      <dd className="text-xl font-black text-[#fbebf5]">Nari</dd>
-                    </div>
-                    <div className="rounded-lg bg-[#38272f] px-3 py-1.5 text-end text-[#f8d5ad]">
-                      <dt className="text-xs text-[#ecc3aa]">{copy.totalXp}</dt>
-                      <dd className="text-sm font-extrabold tabular-nums">{xp} XP</dd>
-                    </div>
-                  </dl>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-[#e4c9e5]">
-                      <p role="status" className={complete ? "font-bold text-[#b5efd0]" : "font-bold"}>{status}</p>
-                      <span>{trainingSeconds} s · +{trainingReward} XP</span>
-                    </div>
-                    {training ? (
-                      <div role="progressbar" aria-label={copy.training} aria-valuemin={0} aria-valuemax={trainingSeconds} aria-valuenow={trainingSeconds - remaining} className="mt-3 h-2 rounded-full bg-[#40304b]">
-                        <div className="h-full rounded-full bg-[#dc9bbb] motion-safe:transition-[width]" style={{ width: `${(trainingSeconds - remaining) / trainingSeconds * 100}%` }} />
+            </div>
+
+            {selectedArea !== null && (
+              <section aria-labelledby="studio-actions-heading" className="monster-stage-actions mt-2 overflow-hidden rounded-xl border border-[#be94bb69] bg-[#1c1423fa] shadow-[0_12px_32px_#100d17a6] lg:mt-0" onKeyDown={(event) => {
+                if (event.key !== "Escape" || !panelOpen) return;
+                setPanelOpen(false);
+                panelToggle.current?.focus();
+              }}>
+                <div className="flex items-center justify-between gap-3 px-3 sm:px-4">
+                  <h3 id="studio-actions-heading" className="text-sm font-extrabold text-[#fae9f5]">{isDesk ? copy.agencyProfile : copy.training}</h3>
+                  <button ref={panelToggle} type="button" aria-label={panelOpen ? copy.collapseActions : copy.expandActions} aria-controls="studio-actions" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]">
+                    <span aria-hidden="true" className={`size-2 border-e-2 border-b-2 ${panelOpen ? "-translate-y-0.5 rotate-45" : "translate-y-0.5 rotate-225"}`} />
+                  </button>
+                </div>
+                <div id="studio-actions" hidden={!panelOpen} className="border-t border-[#bf93ba40] px-3 pt-2 pb-3 sm:px-4">
+                  {isDesk ? (
+                    <div className="space-y-2">
+                      <p className="break-words text-sm font-bold text-[#f9e4f2]">
+                        <span className="text-xs font-normal text-[#cdb4d2]">{copy.managerName} · </span>{agency.managerName}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {agency.trainees.map(member => {
+                          const status = session?.traineeId === member.id ? (running ? copy.running : copy.rewardAvailable) : copy.ready;
+                          return (
+                            <article key={member.id} aria-label={candidates[member.id].name} className="min-w-0 rounded-lg border border-[#bf93ba52] bg-[#2d2235] p-2">
+                              <h4 className="text-sm font-extrabold" style={{ color: candidates[member.id].color }}>{candidates[member.id].name}</h4>
+                              <p className="mb-1 text-xs text-[#e2cce3]">{status}</p>
+                              <TraineeAttributes copy={copy} id={member.id} values={member.attributes} />
+                            </article>
+                          );
+                        })}
                       </div>
-                    ) : (
-                      <button type="button" disabled={pending || (!progress && !storageError)} onClick={(event) => {
-                        if (event.detail === 0) panelToggle.current?.focus();
-                        void (progress ? handleTraining() : refresh());
-                      }} className={`mt-2.5 min-h-11 w-full rounded-lg px-3 text-center text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:cursor-default disabled:bg-[#3b2b46] disabled:text-[#d9c8df] ${complete ? "bg-[#b5efd0] text-[#14271f] hover:bg-[#d4f6e1]" : "bg-[#d9a0d4] text-[#2e1739] hover:bg-[#edb9e8]"}`}>
-                        {!progress && storageError ? copy.retry : complete ? copy.claim(trainingReward) : copy.start}
-                      </button>
-                    )}
-                    {awarded && <p className="mt-2 text-xs font-bold text-[#b5efd0]" role="status">{copy.reward(trainingReward)}</p>}
-                  </>
-                )}
-              </div>
-            </section>
-          )}
-        </div>
+                      <p className="text-xs text-[#cdb4d2]">{copy.reserve} · {candidates[agency.reserve].name}</p>
+                    </div>
+                  ) : trainingControls}
+                </div>
+              </section>
+            )}
+          </div>
+          {sceneError && <p className="mt-2 text-sm text-[#f4b5c5]" role="status">{copy.officeError}</p>}
+        </section>
+      )}
+      <div className="mx-auto max-w-5xl">
         <p className="mt-2.5 text-xs text-[#d2bdd7]">{copy.local}</p>
         {storageError && <p className="mt-2 text-sm text-[#f4b5c5]" role="alert">{copy.storageError}</p>}
-        {sceneError && <p className="mt-2 text-sm text-[#f4b5c5]" role="status">{copy.officeError}</p>}
-      </section>
+      </div>
     </main>
   );
 }
