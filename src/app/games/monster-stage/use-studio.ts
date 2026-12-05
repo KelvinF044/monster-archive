@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadStudioProgress, progressChannel, trainingSeconds } from "./training-store";
-import type { StudioProgress } from "./training-store";
+import { queueAt, trainingSeconds } from "./rehearsal";
+import type { StudioProgress } from "./rehearsal";
+import { loadStudioProgress, progressChannel } from "./training-store";
 
 export default function useStudio() {
   const [progress, setProgress] = useState<StudioProgress | null>(null);
@@ -52,16 +53,16 @@ export default function useStudio() {
     };
   }, [invalidate, refresh]);
 
-  const endsAt = progress?.training?.endsAt ?? null;
-  const remaining = endsAt === null ? trainingSeconds : Math.min(trainingSeconds, Math.max(0, Math.ceil((endsAt - now) / 1000)));
-  const running = endsAt !== null && remaining > 0;
-  const complete = endsAt !== null && remaining === 0;
+  const timeline = queueAt(progress?.queue ?? [], now);
+  const { active, upcoming } = timeline;
+  const remaining = active ? Math.min(trainingSeconds, Math.max(0, Math.ceil((active.endsAt - now) / 1000))) : 0;
+  const ticking = upcoming.length > 0;
 
   useEffect(() => {
-    if (!running) return;
+    if (!ticking) return;
     const interval = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [ticking]);
 
   async function save(mutate: () => Promise<StudioProgress>) {
     if (busy.current || !progress) return;
@@ -84,5 +85,5 @@ export default function useStudio() {
   }
 
   const clock = `${Math.floor(remaining / 60).toString().padStart(2, "0")}:${(remaining % 60).toString().padStart(2, "0")}`;
-  return { progress, storageError, pending, remaining, running, complete, clock, save, refresh };
+  return { progress, storageError, pending, remaining, timeline, clock, save, refresh };
 }

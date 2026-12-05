@@ -4,36 +4,40 @@ import { useState } from "react";
 import type { StageCopy } from "./copy";
 import { attributeGain, attributes, candidates, isAttribute, isTraineeId } from "./roster";
 import type { Attribute, TraineeId } from "./roster";
-import { trainingReward, trainingSeconds } from "./training-store";
-import type { StudioProgress } from "./training-store";
+import { trainingReward, trainingSeconds } from "./rehearsal";
+import type { StudioProgress, Training } from "./rehearsal";
+import RehearsalReport from "./rehearsal-report";
 
 const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-[#cf9db875] bg-[#21182a] px-2 text-base text-[#f9e9f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ecacd4] lg:text-sm";
 
-export default function TrainingPanel({ copy, progress, remaining, pending, onStart, onClaim }: {
+export default function TrainingPanel({ copy, progress, active, completed, remaining, pending, onStart, onClaim }: {
   copy: StageCopy;
   progress: StudioProgress;
+  active: Training | null;
+  completed: Training[];
   remaining: number;
   pending: boolean;
   onStart: (traineeId: TraineeId, attribute: Attribute) => void;
-  onClaim: (id: string) => void;
+  onClaim: (ids: string[]) => void;
 }) {
   const [selectedId, setSelectedId] = useState<TraineeId | null>(null);
   const [selectedAttribute, setSelectedAttribute] = useState<Attribute | null>(null);
-  const { agency, training, lastClaim } = progress;
+  const { agency, mode, queue } = progress;
+  const training = active ?? completed[0];
+  const legacy = !agency && training;
   const chosen = agency?.trainees.find(member => member.id === selectedId) ?? agency?.trainees[0];
   const attribute = selectedAttribute ?? (chosen ? candidates[chosen.id].specialty : null);
-  const running = training !== null && remaining > 0;
-  const complete = training !== null && remaining === 0;
+  const running = Boolean(active);
   const gain = chosen && attribute ? attributeGain(chosen.id, attribute) : null;
-  const change = lastClaim?.change;
+  const canStart = !queue.length && chosen && attribute;
 
   return (
     <>
       {training ? (
         <p className="text-sm font-bold text-[#f4deef]">
-          {candidates[training.traineeId].name}{training.attribute && ` · ${copy.attributes[training.attribute]}`} · {complete ? copy.complete : copy.running}
+          {candidates[training.traineeId].name}{training.attribute && ` · ${copy.attributes[training.attribute]}`} · {running ? copy.running : copy.complete}
         </p>
-      ) : chosen && attribute && (
+      ) : canStart && (
         <>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs font-bold text-[#e7cee8]">
@@ -68,18 +72,19 @@ export default function TrainingPanel({ copy, progress, remaining, pending, onSt
           <div className="h-full rounded-full bg-[#dc9bbb] motion-safe:transition-[width]" style={{ width: `${(trainingSeconds - remaining) / trainingSeconds * 100}%` }} />
         </div>
       )}
-      {!running && (
-        <button type="button" disabled={pending || (!complete && (!chosen || !attribute))} onClick={() => {
-          if (training) onClaim(training.id);
-          else if (chosen && attribute) onStart(chosen.id, attribute);
-        }} className={`mt-2.5 min-h-11 w-full rounded-lg px-3 text-center text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-60 ${complete ? "bg-[#b5efd0] text-[#14271f] hover:bg-[#d4f6e1]" : "bg-[#d9a0d4] text-[#2e1739] hover:bg-[#edb9e8]"}`}>
-          {complete ? copy.claim(trainingReward) : copy.start}
+      {mode === "agenda" && <p className="mt-2 text-xs text-[#cdb4d2]">{copy.useSchedule}</p>}
+      {canStart && chosen && (
+        <button type="button" disabled={pending} onClick={() => onStart(chosen.id, canStart)}
+          className="mt-2.5 min-h-11 w-full rounded-lg bg-[#d9a0d4] px-3 text-sm font-extrabold text-[#2e1739] hover:bg-[#edb9e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc] disabled:opacity-60">
+          {copy.start}
         </button>
       )}
-      <p role="status" className="mt-1 text-xs font-bold text-[#b5efd0] empty:hidden">
-        {!training && lastClaim && change &&
-          `${candidates[lastClaim.traineeId].name} · ${copy.attributeResult(copy.attributes[change.attribute], change.before, change.after)} · +${lastClaim.xp} XP`}
-      </p>
+      {legacy && !running ? (
+        <button type="button" disabled={pending} onClick={() => onClaim([legacy.id])}
+          className="mt-2.5 min-h-11 w-full rounded-lg bg-[#b5efd0] px-3 text-sm font-extrabold text-[#14271f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b5efd0] disabled:opacity-60">
+          {copy.claim(trainingReward)}
+        </button>
+      ) : <RehearsalReport copy={copy} progress={progress} completed={completed} pending={pending} onClaim={onClaim} />}
     </>
   );
 }

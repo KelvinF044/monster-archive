@@ -3,12 +3,16 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import NavigationLink from "@/components/NavigationLink";
-import AgencySetup, { TraineeAttributes } from "./agency-setup";
+import AgencyProfile from "./agency-profile";
+import AgencySetup from "./agency-setup";
+import AgendaPanel from "./agenda-panel";
 import { stageCopy } from "./copy";
+import LevelProgress from "./levels";
 import OfficeCanvas from "./office-canvas";
+import { managerLevelXp } from "./rehearsal";
 import { candidates } from "./roster";
 import TrainingPanel from "./training-panel";
-import { claimTraining, createAgency, startTraining } from "./training-store";
+import { claimRehearsals, createAgency, startAgenda, startTraining, updateAgenda } from "./training-store";
 import useStudio from "./use-studio";
 import "./office.css";
 
@@ -19,22 +23,29 @@ const markerClass = "inline-flex max-w-full flex-wrap items-center justify-cente
 export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const { locale } = useLanguage();
   const copy = stageCopy[locale];
-  const { progress, pending, storageError, running, remaining, clock, complete, save, refresh } = useStudio();
+  const { progress, pending, storageError, remaining, clock, timeline, save, refresh } = useStudio();
+  const { active, upcoming, completed } = timeline;
+  const complete = completed.length > 0;
   const [sceneError, setSceneError] = useState(false);
   const [selectedArea, setSelectedArea] = useState<OfficeArea | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [deskView, setDeskView] = useState<"profile" | "agenda">("profile");
   const panelToggle = useRef<HTMLButtonElement>(null);
   const reportSceneError = useCallback(() => setSceneError(true), []);
 
   const agency = progress?.agency ?? null;
-  const session = progress?.training ?? null;
+  const session = active ?? completed[0];
   const activity = useMemo(() => ({
     roster: agency?.trainees.map(member => member.id) ?? [],
-    rehearsal: session?.traineeId ?? null,
-    running,
-  }), [agency, session, running]);
+    rehearsal: active?.traineeId ?? null,
+    running: Boolean(active),
+  }), [agency, active]);
   const xp = progress ? new Intl.NumberFormat(locale).format(progress.xp) : "—";
   const isDesk = selectedArea === "desk";
+
+  function claim(ids: string[]) {
+    void save(() => claimRehearsals(ids));
+  }
 
   function selectArea(area: OfficeArea) {
     setPanelOpen(selectedArea !== area || !panelOpen);
@@ -42,27 +53,32 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   }
 
   const dashboard = (
-    <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs sm:gap-2">
-      {running && session && (
+    <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 text-xs sm:gap-2">
+      {active && (
         <div className="flex items-center gap-1.5 rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef] sm:gap-2 sm:px-3">
-          <span>{candidates[session.traineeId].name} · {copy.running}</span>
+          <span>{candidates[active.traineeId].name} · {copy.running}</span>
           <span role="timer" aria-label={copy.remaining} className="font-mono font-bold tabular-nums text-[#faecf7]">{clock}</span>
         </div>
       )}
-      <div className="flex items-center gap-1.5 rounded-lg border border-[#ce9e7f57] bg-[#38272f] px-2 py-1.5 text-[#ecc3aa] sm:gap-2 sm:px-3">
-        <span>{copy.totalXp}</span>
-        <strong aria-live="polite" className="tabular-nums text-[#f8d5ad]">{xp}</strong>
-      </div>
+      {progress?.mode === "agenda" && (
+        <span className="rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef]">{copy.queueCount(upcoming.length)}</span>
+      )}
+      {progress && (
+        <div className="min-w-28 rounded-lg border border-[#ce9e7f57] bg-[#38272f] px-2 py-1.5 sm:px-3">
+          <p className="mb-1 text-[#ecc3aa]">{copy.manager} · <span>{copy.totalXp} <strong aria-live="polite">{xp}</strong></span></p>
+          <LevelProgress copy={copy} name={copy.manager} xp={progress.xp} threshold={managerLevelXp} />
+        </div>
+      )}
     </div>
   );
 
   const trainingControls = progress && (
-    <TrainingPanel copy={copy} progress={progress} remaining={remaining} pending={pending}
+    <TrainingPanel copy={copy} progress={progress} active={active} completed={completed} remaining={remaining} pending={pending}
       onStart={(id, attribute) => {
         panelToggle.current?.focus({ preventScroll: true });
         void save(() => startTraining(id, attribute));
       }}
-      onClaim={id => void save(() => claimTraining(id))}
+      onClaim={claim}
     />
   );
 
@@ -111,11 +127,11 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
               <p className="mt-1 mb-4 text-sm text-[#dbc4df]">{copy.legacyHelp}</p>
               {trainingControls}
             </section>
-          ) : <AgencySetup copy={copy} pending={pending} lastClaim={progress.lastClaim} onCreate={(name, selection) => void save(() => createAgency(name, selection))} />}
+          ) : <AgencySetup copy={copy} pending={pending} lastClaim={progress.receipts.at(-1) ?? null} onCreate={(name, selection) => void save(() => createAgency(name, selection))} />}
         </>
       ) : (
         <section aria-labelledby="studio-heading" className="monster-stage-office">
-          <div className="flex min-h-12 items-center justify-between gap-2 py-1.5">
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-1.5">
             <h2 id="studio-heading" className="text-sm font-bold text-[#f6e2f2] sm:text-base">{copy.office}</h2>
             <p role="status" className="sr-only">{complete ? copy.rewardAvailable : ""}</p>
             {dashboard}
@@ -149,31 +165,30 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
                 panelToggle.current?.focus();
               }}>
                 <div className="flex items-center justify-between gap-3 px-3 sm:px-4">
-                  <h3 id="studio-actions-heading" className="text-sm font-extrabold text-[#fae9f5]">{isDesk ? copy.agencyProfile : copy.training}</h3>
+                  <h3 id="studio-actions-heading" className="text-sm font-extrabold text-[#fae9f5]">{isDesk ? (deskView === "agenda" ? copy.agenda : copy.agencyProfile) : copy.training}</h3>
                   <button ref={panelToggle} type="button" aria-label={panelOpen ? copy.collapseActions : copy.expandActions} aria-controls="studio-actions" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]">
                     <span aria-hidden="true" className={`size-2 border-e-2 border-b-2 ${panelOpen ? "-translate-y-0.5 rotate-45" : "translate-y-0.5 rotate-225"}`} />
                   </button>
                 </div>
-                <div id="studio-actions" hidden={!panelOpen} className="border-t border-[#bf93ba40] px-3 pt-2 pb-3 sm:px-4">
+                <div id="studio-actions" hidden={!panelOpen} className="monster-stage-contents border-t border-[#bf93ba40] px-3 pt-2 pb-3 sm:px-4">
                   {isDesk ? (
-                    <div className="space-y-2">
-                      <p className="break-words text-sm font-bold text-[#f9e4f2]">
-                        <span className="text-xs font-normal text-[#cdb4d2]">{copy.managerName} · </span>{agency.managerName}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {agency.trainees.map(member => {
-                          const status = session?.traineeId === member.id ? (running ? copy.running : copy.rewardAvailable) : copy.ready;
-                          return (
-                            <article key={member.id} aria-label={candidates[member.id].name} className="min-w-0 rounded-lg border border-[#bf93ba52] bg-[#2d2235] p-2">
-                              <h4 className="text-sm font-extrabold" style={{ color: candidates[member.id].color }}>{candidates[member.id].name}</h4>
-                              <p className="mb-1 text-xs text-[#e2cce3]">{status}</p>
-                              <TraineeAttributes copy={copy} id={member.id} values={member.attributes} />
-                            </article>
-                          );
-                        })}
+                    <>
+                      <div role="group" aria-label={copy.desk} className="mb-2 grid grid-cols-2 gap-1">
+                        {(["profile", "agenda"] as const).map(view => (
+                          <button key={view} type="button" aria-pressed={deskView === view} onClick={() => setDeskView(view)}
+                            className="min-h-10 rounded-lg border border-[#bf93ba52] px-2 text-xs font-bold text-[#fae9f5] aria-pressed:bg-[#503454] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc]">
+                            {view === "agenda" ? copy.agenda : copy.agencyProfile}
+                          </button>
+                        ))}
                       </div>
-                      <p className="text-xs text-[#cdb4d2]">{copy.reserve} · {candidates[agency.reserve].name}</p>
-                    </div>
+                      {deskView === "agenda" ? (
+                        <AgendaPanel copy={copy} agency={agency} progress={progress} active={active} upcoming={upcoming} completed={completed} pending={pending}
+                          onEdit={draft => void save(() => updateAgenda(progress.draft, draft))}
+                          onStart={() => void save(() => startAgenda(progress.draft))}
+                          onClaim={claim}
+                        />
+                      ) : <AgencyProfile copy={copy} agency={agency} xp={progress.xp} active={active} completed={completed} />}
+                    </>
                   ) : trainingControls}
                 </div>
               </section>

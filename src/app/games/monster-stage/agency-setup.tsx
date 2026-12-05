@@ -5,7 +5,7 @@ import { characterHeight, characterWidth, paintCharacter } from "./character-art
 import type { StageCopy } from "./copy";
 import { attributes, candidateIds, candidates, initialAttributes, managerNameLimit, specialtyAdvantage } from "./roster";
 import type { Attributes, TraineeId } from "./roster";
-import type { TrainingReceipt } from "./training-store";
+import type { TrainingReceipt } from "./rehearsal";
 
 export function TraineeAttributes({ id, values, copy }: { id: TraineeId; values: Attributes; copy: StageCopy }) {
   return (

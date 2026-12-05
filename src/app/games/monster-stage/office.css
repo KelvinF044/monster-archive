@@ -33,6 +33,26 @@
   outline-offset: 2px;
 }
 
+.monster-stage-level {
+  appearance: none;
+  background: #59435a;
+  border: 0;
+}
+
+.monster-stage-level::-webkit-progress-bar {
+  background: #59435a;
+}
+
+.monster-stage-level::-webkit-progress-value {
+  background: #e2a9cf;
+  border-radius: 999px;
+}
+
+.monster-stage-level::-moz-progress-bar {
+  background: #e2a9cf;
+  border-radius: 999px;
+}
+
 @media (min-width: 64rem) {
   .monster-stage-office {
     max-width: min(96rem, max(56rem, calc((100svh - 8rem) * 16 / 9)));
@@ -43,6 +63,12 @@
     z-index: 1;
     inset-block-end: 1rem;
     inset-inline-start: 1rem;
-    width: min(20rem, 36%);
+    width: min(23rem, 43%);
+  }
+  .monster-stage-contents {
+    max-height: min(62svh, 30rem);
+    overflow-y: auto;
+    scrollbar-color: #8b687e transparent;
+    scrollbar-gutter: stable;
   }
 }
