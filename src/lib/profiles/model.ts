@@ -11,6 +11,7 @@ export type Profile = {
   display_name: string;
   bio: string;
   avatar_member_id: string | null;
+  avatar_era_id: string | null;
   bias_member_id: string | null;
   favorite_era_id: string | null;
   theme: Theme;
