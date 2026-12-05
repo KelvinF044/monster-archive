@@ -11,10 +11,10 @@ const rehearsalPoint = { x: 764, y: 449 };
 
 type Actor = {
   sprite: Phaser.GameObjects.Image;
-  shadow: Phaser.GameObjects.Ellipse;
+  shadow: Phaser.GameObjects.Image;
   home: { x: number; y: number };
   walking?: Phaser.Tweens.Tween;
-  rehearsing?: Phaser.Tweens.Tween;
+  animation?: Phaser.Tweens.Tween;
 };
 
 export type OfficeActivity = {
@@ -27,6 +27,8 @@ class OfficeScene extends Phaser.Scene {
   private actors = new Map<TraineeId, Actor>();
   private activity: OfficeActivity = { roster: [], rehearsal: null, running: false };
   private ready = false;
+  private motion?: MediaQueryList;
+  private manager?: Actor;
 
   preload() {
     this.load.image("office", "/monster-stage/office.webp");
@@ -34,7 +36,13 @@ class OfficeScene extends Phaser.Scene {
 
   create() {
     if (this.textures.exists("office")) this.add.image(0, 0, "office").setOrigin(0).setDisplaySize(width, height);
-    this.addActor("manager", managerPoint);
+    this.makeShadow();
+    this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.motion.addEventListener("change", this.onMotionChange);
+    const stopWatching = () => this.motion?.removeEventListener("change", this.onMotionChange);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWatching);
+    this.events.once(Phaser.Scenes.Events.DESTROY, stopWatching);
+    this.manager = this.addActor("manager", managerPoint);
     this.ready = true;
     this.updateActors();
   }
@@ -45,6 +53,32 @@ class OfficeScene extends Phaser.Scene {
     if (this.ready) this.updateActors(previous);
   }
 
+  private onMotionChange = () => {
+    if (this.manager) this.settleActor(this.manager, false);
+    for (const [id, actor] of this.actors) {
+      actor.walking?.remove();
+      actor.walking = undefined;
+      this.settleActor(actor, this.activity.rehearsal === id);
+    }
+  };
+
+  private makeShadow() {
+    const surface = this.textures.createCanvas("floor-shadow", 64, 64);
+    if (!surface) throw new Error("Could not create the floor shadow");
+    const context = surface.context;
+    const gradient = context.createRadialGradient(32, 32, 4, 32, 32, 32);
+    gradient.addColorStop(0, "rgba(18, 11, 20, 0.66)");
+    gradient.addColorStop(0.58, "rgba(18, 11, 20, 0.33)");
+    gradient.addColorStop(1, "rgba(18, 11, 20, 0)");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 64);
+    surface.refresh();
+  }
+
+  private floorScale(y: number) {
+    return Phaser.Math.Linear(1.82, 2.2, Phaser.Math.Clamp((y - 408) / 82, 0, 1));
+  }
+
   private addActor(id: CharacterId, home: Actor["home"]): Actor {
     if (!this.textures.exists(id)) {
       const texture = this.textures.createCanvas(id, characterWidth, characterHeight);
@@ -52,9 +86,11 @@ class OfficeScene extends Phaser.Scene {
       paintCharacter(texture.context, id);
       texture.refresh();
     }
-    const shadow = this.add.ellipse(home.x, home.y, 80, 16, 0x211624, 0.58).setDepth(home.y - 1);
-    const sprite = this.add.image(home.x, home.y, id).setOrigin(0.5, 1).setScale(2.25).setDepth(home.y);
-    return { home, sprite, shadow };
+    const shadow = this.add.image(home.x, home.y, "floor-shadow");
+    const sprite = this.add.image(home.x, home.y, id).setOrigin(0.5, 1);
+    const actor = { home, sprite, shadow };
+    this.settleActor(actor, false);
+    return actor;
   }
 
   private updateActors(previous?: OfficeActivity) {
@@ -62,7 +98,7 @@ class OfficeScene extends Phaser.Scene {
     for (const [id, actor] of this.actors) {
       if (roster.includes(id)) continue;
       actor.walking?.remove();
-      actor.rehearsing?.remove();
+      actor.animation?.remove();
       actor.sprite.destroy();
       actor.shadow.destroy();
       this.actors.delete(id);
@@ -79,26 +115,27 @@ class OfficeScene extends Phaser.Scene {
         actor.home = home;
         this.moveActor(id, actor);
       } else if (isAtRehearsal && running !== previous?.running && !actor.walking) {
-        this.showTraining(id, actor);
+        this.settleActor(actor, this.activity.rehearsal === id);
       }
     });
   }
 
   private positionActor(actor: Actor, x: number, y: number, lift = 0, angle = 0) {
-    actor.shadow.setPosition(x, y).setDepth(y - 1);
-    actor.sprite.setPosition(x, y - lift).setDepth(y).setAngle(angle);
+    const scale = this.floorScale(y);
+    actor.shadow.setPosition(x, y + 1).setDisplaySize(37 * scale, 12 * scale).setDepth(y - 1).setAlpha(1 - lift * 0.035);
+    actor.sprite.setPosition(x, y - lift).setScale(scale).setDepth(y).setAngle(angle);
   }
 
   private moveActor(id: TraineeId, actor: Actor) {
     actor.walking?.remove();
     actor.walking = undefined;
-    actor.rehearsing?.remove();
-    actor.rehearsing = undefined;
+    actor.animation?.remove();
+    actor.animation = undefined;
     const destination = this.activity.rehearsal === id ? rehearsalPoint : actor.home;
-    const start = { x: actor.shadow.x, y: actor.shadow.y };
+    const start = { x: actor.shadow.x, y: actor.shadow.y - 1 };
     const distance = Phaser.Math.Distance.Between(start.x, start.y, destination.x, destination.y);
-    if (distance < 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      this.showTraining(id, actor);
+    if (distance < 1 || this.motion?.matches) {
+      this.settleActor(actor, this.activity.rehearsal === id);
       return;
     }
 
@@ -117,28 +154,40 @@ class OfficeScene extends Phaser.Scene {
       },
       onComplete: () => {
         actor.walking = undefined;
-        this.showTraining(id, actor);
+        this.settleActor(actor, this.activity.rehearsal === id);
       },
     });
   }
 
-  private showTraining(id: TraineeId, actor: Actor) {
-    const atRehearsal = this.activity.rehearsal === id;
+  private settleActor(actor: Actor, atRehearsal: boolean) {
     const point = atRehearsal ? rehearsalPoint : actor.home;
-    actor.rehearsing?.remove();
-    actor.rehearsing = undefined;
+    actor.animation?.remove();
+    actor.animation = undefined;
     this.positionActor(actor, point.x, point.y);
-    if (!atRehearsal || !this.activity.running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    actor.rehearsing = this.tweens.add({
+    if (this.motion?.matches) return;
+
+    if (atRehearsal && this.activity.running) {
+      actor.animation = this.tweens.add({
+        targets: actor.sprite,
+        x: point.x + 21,
+        y: point.y - 13,
+        angle: 8,
+        ease: "Sine.InOut",
+        duration: 480,
+        yoyo: true,
+        repeat: -1,
+        onUpdate: () => actor.shadow.setX(actor.sprite.x).setAlpha(1 - (point.y - actor.sprite.y) * 0.035),
+      });
+      return;
+    }
+
+    actor.animation = this.tweens.add({
       targets: actor.sprite,
-      x: point.x + 24,
-      y: point.y - 14,
-      angle: 8,
+      scaleY: this.floorScale(point.y) * 1.025,
+      duration: 880 + point.x % 270,
       ease: "Sine.InOut",
-      duration: 480,
       yoyo: true,
       repeat: -1,
-      onUpdate: () => actor.shadow.setX(actor.sprite.x),
     });
   }
 }

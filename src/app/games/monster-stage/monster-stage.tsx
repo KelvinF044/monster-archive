@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import NavigationLink from "@/components/NavigationLink";
 import AgencyProfile from "./agency-profile";
 import AgencySetup from "./agency-setup";
 import AgendaPanel from "./agenda-panel";
+import type { CharacterId } from "./character-art";
 import { stageCopy } from "./copy";
+import { characterName } from "./formation";
+import FormationRoster from "./formation-roster";
 import LevelProgress from "./levels";
 import OfficeCanvas from "./office-canvas";
 import { managerLevelXp } from "./rehearsal";
@@ -16,9 +19,9 @@ import { claimRehearsals, createAgency, startAgenda, startTraining, updateAgenda
 import useStudio from "./use-studio";
 import "./office.css";
 
-type OfficeArea = "desk" | "rehearsal";
+type OfficeArea = "desk" | "rehearsal" | CharacterId;
 
-const markerClass = "inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-md border border-[#ebc2e073] bg-[#211827f5] px-2.5 py-1.5 text-center text-xs leading-tight font-bold text-[#f9e4f2] shadow-md data-[selected=true]:border-[#f4c2e0] data-[selected=true]:bg-[#512f4c]";
+const markerClass = "monster-stage-scene-label";
 
 export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const { locale } = useLanguage();
@@ -30,7 +33,10 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const [selectedArea, setSelectedArea] = useState<OfficeArea | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [deskView, setDeskView] = useState<"profile" | "agenda">("profile");
-  const panelToggle = useRef<HTMLButtonElement>(null);
+  const [levelGains, setLevelGains] = useState<Partial<Record<CharacterId, number>>>({});
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const panelTrigger = useRef<HTMLButtonElement>(null);
+  const rehearsalTrigger = useRef<HTMLButtonElement>(null);
   const reportSceneError = useCallback(() => setSceneError(true), []);
 
   const agency = progress?.agency ?? null;
@@ -43,27 +49,60 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const xp = progress ? new Intl.NumberFormat(locale).format(progress.xp) : "—";
   const isDesk = selectedArea === "desk";
 
-  function claim(ids: string[]) {
-    void save(() => claimRehearsals(ids));
+  const character = selectedArea && selectedArea !== "desk" && selectedArea !== "rehearsal" ? selectedArea : null;
+  const panelTitle = character && agency ? characterName(character, agency.managerName)
+    : isDesk ? (deskView === "agenda" ? copy.agenda : copy.agencyProfile) : copy.training;
+
+  useEffect(() => {
+    if (panelOpen) panelHeading.current?.focus();
+  }, [panelOpen, selectedArea]);
+
+  async function claim(ids: string[]) {
+    panelHeading.current?.focus({ preventScroll: true });
+    const result = await save(() => claimRehearsals(ids));
+    if (!result) return;
+    const gains: Partial<Record<CharacterId, number>> = {};
+    for (const receipt of result.receipts) {
+      if (!receipt.levels || !ids.includes(receipt.id)) continue;
+      const { manager, idol } = receipt.levels;
+      gains.manager = (gains.manager ?? 0) + manager.after - manager.before;
+      if (idol) gains[receipt.traineeId] = (gains[receipt.traineeId] ?? 0) + idol.after - idol.before;
+    }
+    setLevelGains(gains);
   }
 
-  function selectArea(area: OfficeArea) {
-    setPanelOpen(selectedArea !== area || !panelOpen);
+  function closePanel() {
+    setPanelOpen(false);
+    const trigger = panelTrigger.current;
+    (trigger?.isConnected ? trigger : rehearsalTrigger.current)?.focus();
+  }
+
+  function selectArea(area: OfficeArea, trigger: HTMLButtonElement) {
+    if (selectedArea === area && panelOpen) {
+      closePanel();
+      return;
+    }
+    panelTrigger.current = trigger;
     setSelectedArea(area);
+    setPanelOpen(true);
   }
 
   const dashboard = (
-    <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 text-xs sm:gap-2">
+    <div className="monster-stage-live">
       {active && (
-        <div className="flex items-center gap-1.5 rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef] sm:gap-2 sm:px-3">
+        <div className="monster-stage-live-pill monster-stage-live-active">
           <span>{candidates[active.traineeId].name} · {copy.running}</span>
-          <span role="timer" aria-label={copy.remaining} className="font-mono font-bold tabular-nums text-[#faecf7]">{clock}</span>
+          <span role="timer" aria-label={copy.remaining} className="font-mono text-[0.82rem] font-bold tabular-nums">{clock}</span>
         </div>
       )}
       {progress?.mode === "agenda" && (
-        <span className="rounded-lg border border-[#bf93ba52] bg-[#291e34] px-2 py-1.5 text-[#f4deef]">{copy.queueCount(upcoming.length)}</span>
+        <span className="monster-stage-live-pill">{copy.queueCount(upcoming.length)}</span>
       )}
-      {progress && (
+      {agency && complete && (
+        <button type="button" aria-expanded={panelOpen && selectedArea === "rehearsal"} aria-controls="studio-actions" onClick={event => selectArea("rehearsal", event.currentTarget)}
+          className="monster-stage-live-pill monster-stage-live-reward focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c6efdb]">{copy.rewardAvailable}</button>
+      )}
+      {progress && !agency && (
         <div className="min-w-28 rounded-lg border border-[#ce9e7f57] bg-[#38272f] px-2 py-1.5 sm:px-3">
           <p className="mb-1 text-[#ecc3aa]">{copy.manager} · <span>{copy.totalXp} <strong aria-live="polite">{xp}</strong></span></p>
           <LevelProgress copy={copy} name={copy.manager} xp={progress.xp} threshold={managerLevelXp} />
@@ -75,15 +114,15 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   const trainingControls = progress && (
     <TrainingPanel copy={copy} progress={progress} active={active} completed={completed} remaining={remaining} pending={pending}
       onStart={(id, attribute) => {
-        panelToggle.current?.focus({ preventScroll: true });
+        panelHeading.current?.focus({ preventScroll: true });
         void save(() => startTraining(id, attribute));
       }}
-      onClaim={claim}
+      onClaim={ids => void claim(ids)}
     />
   );
 
   return (
-    <main className="mx-auto w-full max-w-[100rem] px-3 pb-5 sm:px-6">
+    <main className="mx-auto w-full max-w-[108rem] px-3 pb-4 sm:px-5">
       <header className="flex min-h-14 items-center justify-between gap-x-2 border-b border-[#e4b8ed1f] py-2 sm:min-h-15 sm:gap-x-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
           <h1 className="text-sm leading-tight font-black tracking-[.06em] text-[#f9f0f5] sm:text-xl">
@@ -131,70 +170,72 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
         </>
       ) : (
         <section aria-labelledby="studio-heading" className="monster-stage-office">
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-1.5">
-            <h2 id="studio-heading" className="text-sm font-bold text-[#f6e2f2] sm:text-base">{copy.office}</h2>
+          <div className="monster-stage-office-header">
+            <h2 id="studio-heading" className="text-sm font-extrabold text-[#f6e2f2] sm:text-base">{copy.office}</h2>
             <p role="status" className="sr-only">{complete ? copy.rewardAvailable : ""}</p>
             {dashboard}
           </div>
-          <div className="relative">
-            <div className="rounded-xl border border-[#bf93ba59] bg-[#211725] shadow-[0_14px_38px_#08071066]">
+          <div className="monster-stage-workspace" data-panel-open={panelOpen}>
+            <FormationRoster copy={copy} agency={agency} xp={progress.xp} active={active} upcoming={upcoming} completed={completed}
+              gains={levelGains} selected={panelOpen ? character : null} controls="studio-actions"
+              onSelect={(id, event) => selectArea(id, event.currentTarget)} />
+
+            <div className="monster-stage-scene">
               <div className="relative aspect-video overflow-hidden rounded-[inherit] bg-[url('/monster-stage/office.webp')] bg-cover bg-center">
                 <OfficeCanvas activity={activity} onError={reportSceneError} />
-                <button type="button" className="monster-stage-hotspot monster-stage-desk" aria-expanded={isDesk && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("desk")}>
+                <button type="button" className="monster-stage-hotspot monster-stage-desk" aria-expanded={isDesk && panelOpen} aria-controls="studio-actions" onClick={event => selectArea("desk", event.currentTarget)}>
                   <span className={markerClass} data-selected={isDesk && panelOpen}>
                     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#edb386]" />
                     {copy.desk}
                   </span>
                 </button>
-                <button type="button" className="monster-stage-hotspot monster-stage-rehearsal" aria-label={copy.trainingArea} aria-describedby={complete ? "rehearsal-reward" : undefined} aria-expanded={selectedArea === "rehearsal" && panelOpen} aria-controls={selectedArea ? "studio-actions" : undefined} onClick={() => selectArea("rehearsal")}>
-                  <span className="flex max-w-full flex-col items-center gap-1">
-                    <span className={markerClass} data-selected={selectedArea === "rehearsal" && panelOpen}>
-                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#d4a2eb]" />
-                      {copy.trainingArea}
-                    </span>
-                    {complete && <span id="rehearsal-reward" className="rounded-md border border-[#b5efd0]/60 bg-[#21382d] px-2 py-1 text-center text-[0.68rem] leading-tight font-bold text-[#cbf6dc]">{copy.rewardAvailable}</span>}
+                <button ref={rehearsalTrigger} type="button" className="monster-stage-hotspot monster-stage-rehearsal" aria-expanded={selectedArea === "rehearsal" && panelOpen} aria-controls="studio-actions" onClick={event => selectArea("rehearsal", event.currentTarget)}>
+                  <span className={markerClass} data-selected={selectedArea === "rehearsal" && panelOpen}>
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#d4a2eb]" />
+                    {copy.trainingArea}
                   </span>
                 </button>
               </div>
+              {sceneError && <p className="mt-2 text-sm text-[#f4b5c5]" role="status">{copy.officeError}</p>}
             </div>
 
-            {selectedArea !== null && (
-              <section aria-labelledby="studio-actions-heading" className="monster-stage-actions mt-2 overflow-hidden rounded-xl border border-[#be94bb69] bg-[#1c1423fa] shadow-[0_12px_32px_#100d17a6] lg:mt-0" onKeyDown={(event) => {
-                if (event.key !== "Escape" || !panelOpen) return;
-                setPanelOpen(false);
-                panelToggle.current?.focus();
-              }}>
-                <div className="flex items-center justify-between gap-3 px-3 sm:px-4">
-                  <h3 id="studio-actions-heading" className="text-sm font-extrabold text-[#fae9f5]">{isDesk ? (deskView === "agenda" ? copy.agenda : copy.agencyProfile) : copy.training}</h3>
-                  <button ref={panelToggle} type="button" aria-label={panelOpen ? copy.collapseActions : copy.expandActions} aria-controls="studio-actions" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]">
-                    <span aria-hidden="true" className={`size-2 border-e-2 border-b-2 ${panelOpen ? "-translate-y-0.5 rotate-45" : "translate-y-0.5 rotate-225"}`} />
-                  </button>
-                </div>
-                <div id="studio-actions" hidden={!panelOpen} className="monster-stage-contents border-t border-[#bf93ba40] px-3 pt-2 pb-3 sm:px-4">
-                  {isDesk ? (
-                    <>
-                      <div role="group" aria-label={copy.desk} className="mb-2 grid grid-cols-2 gap-1">
-                        {(["profile", "agenda"] as const).map(view => (
-                          <button key={view} type="button" aria-pressed={deskView === view} onClick={() => setDeskView(view)}
-                            className="min-h-10 rounded-lg border border-[#bf93ba52] px-2 text-xs font-bold text-[#fae9f5] aria-pressed:bg-[#503454] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc]">
-                            {view === "agenda" ? copy.agenda : copy.agencyProfile}
-                          </button>
-                        ))}
-                      </div>
-                      {deskView === "agenda" ? (
-                        <AgendaPanel copy={copy} agency={agency} progress={progress} active={active} upcoming={upcoming} completed={completed} pending={pending}
-                          onEdit={draft => void save(() => updateAgenda(progress.draft, draft))}
-                          onStart={() => void save(() => startAgenda(progress.draft))}
-                          onClaim={claim}
-                        />
-                      ) : <AgencyProfile copy={copy} agency={agency} xp={progress.xp} active={active} completed={completed} />}
-                    </>
+            <section id="studio-actions" hidden={!panelOpen} aria-labelledby="studio-actions-heading" className="monster-stage-actions" onKeyDown={event => {
+              if (event.key === "Escape") closePanel();
+            }}>
+              <header className="flex items-center justify-between gap-2 px-2.5 sm:px-3">
+                <h3 ref={panelHeading} id="studio-actions-heading" tabIndex={-1} className="monster-stage-full-name min-w-0 py-2 text-sm font-extrabold text-[#fae9f5] focus:outline-none">{panelTitle}</h3>
+                <button type="button" aria-label={copy.collapseActions} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]" onClick={closePanel}>
+                  <span aria-hidden="true" className="size-2 -translate-y-0.5 rotate-45 border-e-2 border-b-2" />
+                </button>
+              </header>
+              {panelOpen && (
+                <div className="monster-stage-contents border-t border-[#bf93ba40] px-2.5 pt-2 pb-3 sm:px-3">
+                  {isDesk && (
+                    <div role="group" aria-label={copy.desk} className="mb-2 grid grid-cols-2 gap-1">
+                      {(["profile", "agenda"] as const).map(view => (
+                        <button key={view} type="button" aria-pressed={deskView === view} onClick={() => setDeskView(view)}
+                          className="min-h-10 rounded-lg border border-[#bf93ba52] px-2 text-xs font-bold text-[#fae9f5] aria-pressed:bg-[#503454] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eca8cc]">
+                          {view === "agenda" ? copy.agenda : copy.agencyProfile}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {isDesk && deskView === "agenda" ? (
+                    <AgendaPanel copy={copy} agency={agency} progress={progress} active={active} upcoming={upcoming} completed={completed} pending={pending}
+                      onEdit={draft => void save(() => updateAgenda(progress.draft, draft))}
+                      onStart={() => {
+                        panelHeading.current?.focus({ preventScroll: true });
+                        void save(() => startAgenda(progress.draft));
+                      }}
+                      onClaim={ids => void claim(ids)}
+                    />
+                  ) : isDesk || character ? (
+                    <AgencyProfile copy={copy} agency={agency} xp={progress.xp} active={active} upcoming={upcoming} completed={completed} character={character ?? undefined} />
                   ) : trainingControls}
                 </div>
-              </section>
-            )}
+              )}
+            </section>
           </div>
-          {sceneError && <p className="mt-2 text-sm text-[#f4b5c5]" role="status">{copy.officeError}</p>}
         </section>
       )}
       <div className="mx-auto max-w-5xl">

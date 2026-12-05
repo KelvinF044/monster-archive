@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { characterHeight, characterWidth, paintCharacter } from "./character-art";
+import { useState } from "react";
+import Portrait from "./portrait";
 import type { StageCopy } from "./copy";
 import { attributes, candidateIds, candidates, initialAttributes, managerNameLimit, specialtyAdvantage } from "./roster";
 import type { Attributes, TraineeId } from "./roster";
@@ -18,17 +18,6 @@ export function TraineeAttributes({ id, values, copy }: { id: TraineeId; values:
       ))}
     </dl>
   );
-}
-
-function Portrait({ id }: { id: TraineeId }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, characterWidth, characterHeight);
-    paintCharacter(ctx, id);
-  }, [id]);
-  return <canvas ref={canvas} width={characterWidth} height={characterHeight} className="h-[3.7rem] w-auto [image-rendering:pixelated]" aria-hidden="true" />;
 }
 
 export default function AgencySetup({ copy, pending, lastClaim, onCreate }: {
@@ -75,7 +64,7 @@ export default function AgencySetup({ copy, pending, lastClaim, onCreate }: {
                   <div className="h-full rounded-xl border border-[#cf9db858] bg-[#2c2034] p-2.5 transition-colors peer-checked:border-[#f6b9e0] peer-checked:bg-[#3e2a45] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#f9c5e8] peer-disabled:opacity-65 sm:p-3">
                     <div className="flex items-center gap-2.5 pb-2">
                       <div style={{ backgroundColor: candidate.background }} className="grid size-[3.7rem] shrink-0 place-items-center overflow-hidden rounded-lg">
-                        <Portrait id={id} />
+                        <Portrait id={id} className="h-[3.7rem]" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-lg font-black text-[#fbebf6]">{candidate.name}</p>

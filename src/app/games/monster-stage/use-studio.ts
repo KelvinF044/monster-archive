@@ -76,6 +76,7 @@ export default function useStudio() {
       setProgress(result);
       setNow(Date.now());
       channel.current?.postMessage("updated");
+      return result;
     } catch {
       if (request === revision.current) setStorageError(true);
     } finally {

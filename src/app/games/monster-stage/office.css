@@ -1,7 +1,157 @@
 .monster-stage-office {
-  width: 100%;
-  max-width: 96rem;
   margin-inline: auto;
+}
+
+.monster-stage-office-header,
+.monster-stage-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.monster-stage-office-header {
+  justify-content: space-between;
+  min-height: 3rem;
+  padding-block: 0.4rem;
+}
+
+.monster-stage-live {
+  justify-content: flex-start;
+}
+
+.monster-stage-live-pill {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid #a776a56b;
+  border-radius: 0.5rem;
+  background: #2b2033;
+  color: #f6dff0;
+  font-size: 0.75rem;
+}
+
+.monster-stage-live-active {
+  border-color: #d696bd94;
+  background: #45304b;
+}
+
+.monster-stage-live-reward {
+  min-height: 2.25rem;
+  cursor: pointer;
+  border-color: #a9dfc58c;
+  background: #233a32;
+  color: #d0f4e2;
+  font-weight: 700;
+}
+
+.monster-stage-live-reward:hover {
+  background: #305041;
+}
+
+.monster-stage-workspace,
+.monster-stage-roster-list {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.monster-stage-roster-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.monster-stage-character {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--character-accent) 35%, #291d30);
+  border-radius: 0.75rem;
+  padding: 0.55rem;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--portrait-background) 46%, #211827), #211827);
+}
+
+.monster-stage-character[data-character="manager"] {
+  grid-column: 1 / -1;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+}
+
+.monster-stage-character:hover,
+.monster-stage-character[data-selected="true"],
+.monster-stage-character[data-active="true"] {
+  border-color: var(--character-accent);
+}
+
+.monster-stage-character[data-active="true"] {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--portrait-background) 80%, #211827), #211827);
+}
+
+.monster-stage-portrait,
+.monster-stage-profile-portrait {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: var(--portrait-background);
+}
+
+.monster-stage-profile-portrait {
+  width: 2.25rem;
+  flex: none;
+}
+
+.monster-stage-character-name,
+.monster-stage-full-name {
+  overflow-wrap: anywhere;
+}
+
+.monster-stage-character-name {
+  color: var(--character-accent);
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.monster-stage-character-status {
+  display: flex;
+  min-height: 1.15rem;
+  align-items: center;
+  gap: 0.36rem;
+  color: #e6d3e8;
+  font-size: 0.69rem;
+  line-height: 1.25;
+}
+
+.monster-stage-character-status > span {
+  width: 0.3rem;
+  height: 0.3rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--character-accent);
+}
+
+.monster-stage-scene {
+  min-width: 0;
+  align-self: start;
+  width: 100%;
+  border: 1px solid #c888ad75;
+  border-radius: 0.9rem;
+  background: #211725;
+  box-shadow: 0 16px 36px #07060d88;
+}
+
+.monster-stage-actions {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #be94bb69;
+  border-radius: 0.75rem;
+  background: #1e1527;
+  box-shadow: 0 12px 30px #09070d78;
 }
 
 .monster-stage-hotspot {
@@ -13,7 +163,7 @@
   cursor: pointer;
 }
 
-/* Both buttons use coordinates within the same 16:9 frame as the art and canvas. */
+/* The hotspots use the same 16:9 coordinates as the art and canvas. */
 .monster-stage-desk {
   inset: 34% 46% 30% 13%;
 }
@@ -22,15 +172,40 @@
   inset: 30% 4% 25% 63%;
 }
 
-.monster-stage-hotspot:hover,
 .monster-stage-hotspot:focus-visible {
   border-color: #edbfdb9c;
-  background: #20142535;
-}
-
-.monster-stage-hotspot:focus-visible {
   outline: 2px solid #ffd7ed;
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .monster-stage-hotspot:hover {
+    border-color: #edbfdb9c;
+    background: #20142535;
+  }
+}
+
+.monster-stage-scene-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.4rem 0.48rem;
+  border: 1px solid #ebc2e073;
+  border-radius: 0.45rem;
+  background: #211827f5;
+  color: #f9e4f2;
+  font-size: 0.7rem;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 3px 10px #08050c88;
+}
+
+.monster-stage-scene-label[data-selected="true"] {
+  border-color: #f4c2e0;
+  background: #512f4c;
 }
 
 .monster-stage-level {
@@ -44,31 +219,55 @@
 }
 
 .monster-stage-level::-webkit-progress-value {
-  background: #e2a9cf;
+  background: var(--character-accent, #e2a9cf);
   border-radius: 999px;
 }
 
 .monster-stage-level::-moz-progress-bar {
-  background: #e2a9cf;
+  background: var(--character-accent, #e2a9cf);
   border-radius: 999px;
 }
 
 @media (min-width: 64rem) {
-  .monster-stage-office {
-    max-width: min(96rem, max(56rem, calc((100svh - 8rem) * 16 / 9)));
+  .monster-stage-office-header {
+    min-height: 3.25rem;
   }
 
-  .monster-stage-actions {
-    position: absolute;
-    z-index: 1;
-    inset-block-end: 1rem;
-    inset-inline-start: 1rem;
-    width: min(23rem, 43%);
+  .monster-stage-workspace {
+    grid-template-columns: clamp(10.4rem, 15vw, 13.5rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem;
   }
+
+  .monster-stage-workspace[data-panel-open="true"] {
+    grid-template-columns: clamp(10.4rem, 15vw, 13.5rem) minmax(0, 1fr) clamp(15.25rem, 22vw, 19.5rem);
+  }
+
+  .monster-stage-roster-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monster-stage-character,
+  .monster-stage-character[data-character="manager"] {
+    grid-template-columns: 2.7rem minmax(0, 1fr);
+    gap: 0.55rem;
+    padding: 0.65rem;
+  }
+
+  .monster-stage-scene {
+    max-width: max(45rem, calc((100svh - 8.15rem) * 16 / 9));
+    margin-inline: auto;
+  }
+
   .monster-stage-contents {
-    max-height: min(62svh, 30rem);
+    max-height: calc(100svh - 11rem);
     overflow-y: auto;
     scrollbar-color: #8b687e transparent;
     scrollbar-gutter: stable;
+  }
+
+  .monster-stage-scene-label {
+    padding: 0.48rem 0.65rem;
+    font-size: 0.75rem;
   }
 }
