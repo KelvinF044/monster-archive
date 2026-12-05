@@ -14,7 +14,7 @@ O jogo está em homologação no preview da branch `feat/monster-stage-alpha`. A
 
 - Layout conferido em 1366 × 768 no desktop e 360 × 780 no celular emulado. As três fichas permaneceram legíveis com um nome de 40 caracteres. Os painéis funcionaram com teclado e toque.
 - Durante a troca automática de Nari para Sena, o cronômetro, a fila e o aviso de resgate ficaram visíveis com os painéis fechados. O resgate atualizou as barras e mostrou a subida de nível na ficha do Manager e na da Nari.
-- Ao reabrir, o escritório restaurou o nível, o XP, os atributos e o ensaio em andamento. O cenário preservou as posições com movimento reduzido.
+- Ao reabrir, o escritório restaurou o nível, o XP, os atributos e o ensaio em andamento. O modo de movimento reduzido pausou as animações e manteve visível quem estava ensaiando.
 
 ## Próximas entregas
 

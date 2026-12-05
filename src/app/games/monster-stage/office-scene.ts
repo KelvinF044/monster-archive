@@ -28,6 +28,7 @@ class OfficeScene extends Phaser.Scene {
   private activity: OfficeActivity = { roster: [], rehearsal: null, running: false };
   private ready = false;
   private motion?: MediaQueryList;
+  private reducedMotion = false;
   private manager?: Actor;
 
   preload() {
@@ -38,10 +39,7 @@ class OfficeScene extends Phaser.Scene {
     if (this.textures.exists("office")) this.add.image(0, 0, "office").setOrigin(0).setDisplaySize(width, height);
     this.makeShadow();
     this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    this.motion.addEventListener("change", this.onMotionChange);
-    const stopWatching = () => this.motion?.removeEventListener("change", this.onMotionChange);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopWatching);
-    this.events.once(Phaser.Scenes.Events.DESTROY, stopWatching);
+    this.reducedMotion = this.motion.matches;
     this.manager = this.addActor("manager", managerPoint);
     this.ready = true;
     this.updateActors();
@@ -53,14 +51,17 @@ class OfficeScene extends Phaser.Scene {
     if (this.ready) this.updateActors(previous);
   }
 
-  private onMotionChange = () => {
+  update() {
+    const reducedMotion = this.motion?.matches ?? false;
+    if (reducedMotion === this.reducedMotion) return;
+    this.reducedMotion = reducedMotion;
     if (this.manager) this.settleActor(this.manager, false);
     for (const [id, actor] of this.actors) {
       actor.walking?.remove();
       actor.walking = undefined;
       this.settleActor(actor, this.activity.rehearsal === id);
     }
-  };
+  }
 
   private makeShadow() {
     const surface = this.textures.createCanvas("floor-shadow", 64, 64);
@@ -115,7 +116,7 @@ class OfficeScene extends Phaser.Scene {
         actor.home = home;
         this.moveActor(id, actor);
       } else if (isAtRehearsal && running !== previous?.running && !actor.walking) {
-        this.settleActor(actor, this.activity.rehearsal === id);
+        this.settleActor(actor, true);
       }
     });
   }
@@ -134,7 +135,7 @@ class OfficeScene extends Phaser.Scene {
     const destination = this.activity.rehearsal === id ? rehearsalPoint : actor.home;
     const start = { x: actor.shadow.x, y: actor.shadow.y - 1 };
     const distance = Phaser.Math.Distance.Between(start.x, start.y, destination.x, destination.y);
-    if (distance < 1 || this.motion?.matches) {
+    if (distance < 1 || this.reducedMotion) {
       this.settleActor(actor, this.activity.rehearsal === id);
       return;
     }
@@ -164,7 +165,7 @@ class OfficeScene extends Phaser.Scene {
     actor.animation?.remove();
     actor.animation = undefined;
     this.positionActor(actor, point.x, point.y);
-    if (this.motion?.matches) return;
+    if (this.reducedMotion) return;
 
     if (atRehearsal && this.activity.running) {
       actor.animation = this.tweens.add({
