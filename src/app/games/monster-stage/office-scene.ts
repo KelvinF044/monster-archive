@@ -9,11 +9,11 @@ import type { TraineeId } from "./roster";
 const width = 960;
 const height = 540;
 const roomPositions = {
-  office: { manager: { x: 383, y: 434 }, waiting: [{ x: 520, y: 460 }, { x: 625, y: 486 }] },
+  office: { manager: { x: 310, y: 400 }, waiting: [{ x: 444, y: 429 }, { x: 521, y: 468 }] },
   studio: { manager: { x: 330, y: 444 }, waiting: [{ x: 487, y: 465 }, { x: 623, y: 490 }] },
 } as const;
-const rehearsalPoint = { x: 764, y: 449 };
-const recordingPoint = { x: 756, y: 448 };
+const rehearsalPoint = { x: 626, y: 402 };
+const recordingPoint = { x: 710, y: 442 };
 const supportPoint = { x: 465, y: 447 };
 
 type Actor = {
@@ -97,7 +97,7 @@ class OfficeScene extends Phaser.Scene {
   }
 
   private floorScale(y: number) {
-    return Phaser.Math.Linear(1.82, 2.2, Phaser.Math.Clamp((y - 408) / 82, 0, 1));
+    return Phaser.Math.Linear(1.66, 2.05, Phaser.Math.Clamp((y - 395) / 95, 0, 1));
   }
 
   private addActor(id: CharacterId, home: Actor["destination"]): Actor {

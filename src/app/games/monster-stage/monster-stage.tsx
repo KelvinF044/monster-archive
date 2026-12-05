@@ -145,8 +145,8 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[108rem] px-3 pb-4 sm:px-4">
-      <header className="flex min-h-14 items-center justify-between gap-x-2 border-b border-[#e4b8ed1f] py-2 sm:min-h-15 sm:gap-x-4">
+    <main className="monster-stage-app mx-auto w-full max-w-[108rem] px-3 pb-4 sm:px-4" data-playing={Boolean(agency)}>
+      <header className="monster-stage-titlebar flex min-h-14 items-center justify-between gap-x-2 border-b border-[#e4b8ed1f] py-2 sm:min-h-15 sm:gap-x-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
           <h1 className="text-sm leading-tight font-black tracking-[.06em] text-[#f9f0f5] sm:text-xl">
             MONSTER <span className="text-[#e7a4c0]">STAGE</span>
@@ -254,7 +254,7 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
               <header className="flex items-center justify-between gap-2 px-2.5 sm:px-3">
                 <h3 ref={panelHeading} id="studio-actions-heading" tabIndex={-1} className="monster-stage-full-name min-w-0 py-2 text-sm font-extrabold text-[#fae9f5] focus:outline-none">{panelTitle}</h3>
                 <button type="button" aria-label={copy.collapseActions} className="grid size-11 shrink-0 place-items-center rounded-lg text-[#edc9e7] hover:bg-[#3a2745] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#eca8cc]" onClick={closePanel}>
-                  <span aria-hidden="true" className="size-2 -translate-y-0.5 rotate-45 border-e-2 border-b-2" />
+                  <span aria-hidden="true" className="monster-stage-collapse-icon size-2 border-e-2 border-b-2" />
                 </button>
               </header>
               {panelOpen && (
@@ -294,8 +294,8 @@ export default function MonsterStage({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
       )}
-      <div className="mx-auto max-w-5xl">
-        <p className="mt-2.5 text-xs text-[#d2bdd7]">{copy.local}</p>
+      <div className="monster-stage-storage mx-auto max-w-5xl">
+        <p className="text-xs text-[#e7d5ed]">{copy.local}</p>
         {storageError && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#f4b5c5]">
             <p role="alert">{copy.storageError}</p>

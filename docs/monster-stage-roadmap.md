@@ -32,6 +32,12 @@ O jogo está em homologação no preview da branch `feat/monster-stage-alpha`. A
 - Nas capturas de 1366 × 768, o cenário visível passou de 824 × 464 para 908 × 622. Em 360 × 780, passou de 336 × 190 para 336 × 252. A abertura dos controles manteve a posição e a escala da cena nas duas salas.
 - O roteiro em português e inglês cobre teclado e toque, troca de sala durante a gravação, resgate de XP com retorno à mesma gravação, troca automática de trainee na agenda e recuperação do progresso ao reabrir.
 
+## Cenário contínuo e interface sobreposta
+
+- No desktop, o cenário ocupa a janela abaixo da barra superior de ponta a ponta. Fichas, atalhos e painel de ações ficam sobre a cena. No celular, as ações abrem em um painel inferior recolhível.
+- O Escritório ganhou arte original em pixel art. Mesa, passagem e área de ensaio orientam os pontos de interação e o movimento das trainees. O Estúdio usa a mesma estrutura de interface.
+- Em 1366 × 768, Escritório e Estúdio renderizam em uma área visível de 1366 × 707 com o painel aberto ou fechado. O fluxo de homologação cobre os atalhos, as fichas, a agenda, o treino, a gravação, o resgate e o progresso ao reabrir.
+
 ## Próximas entregas
 
 1. **Primeira audição** — próxima entrega jogável. Avaliar e recrutar a terceira trainee.

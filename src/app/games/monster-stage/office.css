@@ -1,5 +1,22 @@
 .monster-stage-office {
-  margin-inline: auto;
+  position: relative;
+  isolation: isolate;
+}
+
+.monster-stage-workspace {
+  position: relative;
+}
+
+.monster-stage-office-header {
+  padding-block: 0.4rem;
+}
+
+.monster-stage-rooms {
+  padding: 0.18rem;
+  border: 1px solid #b18cab62;
+  border-radius: 0.75rem;
+  background: #1b1326f2;
+  box-shadow: 0 3px 14px #160c1d70;
 }
 
 .monster-stage-office-header,
@@ -10,7 +27,7 @@
 }
 
 .monster-stage-room {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   padding-inline: 0.65rem;
   border: 1px solid #bf93ba52;
   border-radius: 0.55rem;
@@ -37,9 +54,7 @@
 .monster-stage-office-header {
   align-items: center;
   justify-content: flex-start;
-  column-gap: 0.85rem;
-  min-height: 3rem;
-  padding-block: 0.4rem;
+  gap: 0.35rem 0.5rem;
 }
 
 .monster-stage-live {
@@ -77,33 +92,31 @@
   background: #305041;
 }
 
-.monster-stage-workspace,
-.monster-stage-roster-list {
-  display: grid;
-  gap: 0.55rem;
-  min-width: 0;
+.monster-stage-roster {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0.4rem;
+  inset-inline: 0.4rem;
 }
 
 .monster-stage-roster-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
 }
 
 .monster-stage-character {
   position: relative;
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.45rem;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.3rem;
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--character-accent) 35%, #291d30);
-  border-radius: 0.75rem;
-  padding: 0.42rem 0.5rem;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--portrait-background) 46%, #211827), #211827);
-}
-
-.monster-stage-character[data-character="manager"] {
-  grid-column: 1 / -1;
-  grid-template-columns: 2.6rem minmax(0, 1fr);
+  border: 1px solid color-mix(in srgb, var(--character-accent) 54%, #24172c);
+  border-radius: 0.65rem;
+  padding: 0.35rem;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--portrait-background) 48%, #211827), #1d1425f5);
+  box-shadow: 0 4px 12px #180c237a;
 }
 
 .monster-stage-character:hover,
@@ -138,7 +151,7 @@
 
 .monster-stage-character-name {
   color: var(--character-accent);
-  font-size: 0.84rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -149,7 +162,7 @@
   align-items: center;
   gap: 0.36rem;
   color: #e6d3e8;
-  font-size: 0.69rem;
+  font-size: 0.64rem;
   line-height: 1.25;
 }
 
@@ -181,15 +194,14 @@
 .monster-stage-scene {
   position: relative;
   container-type: size;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   overflow: clip;
   min-width: 0;
-  align-self: start;
   width: 100%;
   border: 1px solid #c888ad75;
   border-radius: 0.9rem;
   background: #211725;
-  box-shadow: 0 16px 36px #07060d88;
+  box-shadow: 0 12px 28px #07060d70;
 }
 
 /* Keep the art, Phaser actors and controls in the same 16:9 coordinate space. */
@@ -202,12 +214,13 @@
   translate: -50% -50%;
   background-position: center;
   background-size: cover;
+  image-rendering: pixelated;
 }
 
 .monster-stage-rec {
   position: absolute;
   top: 21%;
-  left: 77%;
+  left: 73%;
   display: flex;
   align-items: center;
   gap: 0.32rem;
@@ -233,12 +246,46 @@
 }
 
 .monster-stage-actions {
+  position: fixed;
+  z-index: 5;
+  inset-inline: 0.5rem;
+  inset-block-end: max(0.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  max-height: min(43dvh, 25rem);
   min-width: 0;
+  flex-direction: column;
   overflow: hidden;
-  border: 1px solid #be94bb69;
-  border-radius: 0.75rem;
-  background: #1e1527;
-  box-shadow: 0 12px 30px #09070d78;
+  border: 1px solid #d29cc5b3;
+  border-radius: 0.85rem;
+  background: linear-gradient(160deg, #332039, #1e1527 68%);
+  box-shadow: 0 12px 30px #09070db8;
+}
+
+.monster-stage-actions[hidden] {
+  display: none;
+}
+
+.monster-stage-actions > header {
+  flex: none;
+}
+
+.monster-stage-contents {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #98708a transparent;
+}
+
+.monster-stage-collapse-icon {
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+
+.monster-stage-storage {
+  margin-block-start: 0.6rem;
+}
+
+.monster-stage-character .monster-stage-level {
+  margin-block-start: 0.15rem;
 }
 
 .monster-stage-hotspot {
@@ -252,15 +299,15 @@
 
 /* The hotspots use the same 16:9 coordinates as the art and canvas. */
 .monster-stage-desk {
-  inset: 34% 46% 30% 13%;
+  inset: 41% 59% 36% 22%;
 }
 
 .monster-stage-rehearsal {
-  inset: 30% 13% 25% 63%;
+  inset: 37% 27% 28% 53%;
 }
 
 .monster-stage-microphone {
-  inset: 23% 13% 36% 70%;
+  inset: 24% 20% 36% 65%;
 }
 
 .monster-stage-hotspot:focus-visible {
@@ -325,49 +372,133 @@
   }
 }
 
+@media (width < 64rem) {
+  .monster-stage-character .monster-stage-level {
+    height: 0.24rem;
+  }
+
+  .monster-stage-character .monster-stage-level-gain {
+    inset-block-end: -0.3rem;
+    inset-inline-start: 0.32rem;
+    font-size: 0.5rem;
+  }
+
+  .monster-stage-character .monster-stage-xp {
+    font-size: 0.64rem;
+    line-height: 1.22;
+  }
+
+  .monster-stage-desk .monster-stage-scene-label {
+    max-width: 6rem;
+  }
+
+  .monster-stage-scene[data-room="studio"] {
+    aspect-ratio: 1.12;
+  }
+}
+
 @media (min-width: 64rem) {
-  .monster-stage-office-header {
-    min-height: 3.25rem;
+  .monster-stage-app[data-playing="true"] {
+    position: relative;
+    display: flex;
+    max-width: none;
+    min-height: 100svh;
+    flex-direction: column;
+    padding: 0;
   }
 
+  .monster-stage-app[data-playing="true"] .monster-stage-titlebar {
+    flex: none;
+    padding-inline: 0.85rem;
+  }
+
+  .monster-stage-office,
   .monster-stage-workspace {
-    grid-template-columns: clamp(9.5rem, 12.25vw, 12.5rem) minmax(0, 1fr) clamp(14rem, 17.5vw, 17rem);
-    align-items: start;
-    gap: 0.6rem;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 27rem;
   }
 
-  .monster-stage-actions {
-    grid-column: 3;
-    grid-row: 1;
+  .monster-stage-office-header {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 0.65rem;
+    inset-inline: 20%;
+    justify-content: center;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .monster-stage-office-header > * {
+    pointer-events: auto;
+  }
+
+  .monster-stage-roster {
+    inset-block-start: 0.85rem;
+    inset-inline: 0.85rem auto;
+    width: clamp(10rem, 14vw, 13rem);
+    max-height: calc(100% - 3.75rem);
+    overflow: auto;
   }
 
   .monster-stage-roster-list {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
   }
 
-  .monster-stage-character,
-  .monster-stage-character[data-character="manager"] {
-    grid-template-columns: 2.7rem minmax(0, 1fr);
-    gap: 0.55rem;
-    padding: 0.65rem;
+  .monster-stage-character {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem;
+  }
+
+  .monster-stage-character-name {
+    font-size: 0.84rem;
+  }
+
+  .monster-stage-character-status {
+    font-size: 0.69rem;
   }
 
   .monster-stage-scene {
-    aspect-ratio: 1.46;
-    max-width: max(39rem, calc((100svh - 7.25rem) * 16 / 9));
-    max-height: max(22rem, calc(100svh - 7.25rem));
-    margin-inline: auto;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .monster-stage-actions {
+    position: absolute;
+    inset-block: 4.65rem auto;
+    inset-inline: auto 0.85rem;
+    width: clamp(15rem, 21vw, 19rem);
+    max-height: calc(100% - 5.5rem);
+  }
+
+  .monster-stage-collapse-icon {
+    transform: translateX(-0.125rem) rotate(-45deg);
   }
 
   .monster-stage-contents {
-    max-height: max(13rem, calc(100svh - 10rem));
-    overflow-y: auto;
-    scrollbar-color: #8b687e transparent;
     scrollbar-gutter: stable;
   }
 
   .monster-stage-scene-label {
     padding: 0.48rem 0.65rem;
     font-size: 0.75rem;
+  }
+
+  .monster-stage-app[data-playing="true"] .monster-stage-storage {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: 0.65rem;
+    inset-inline-start: 0.85rem;
+    max-width: calc(100% - 1.7rem);
+    border-radius: 0.4rem;
+    background: #1b1326e8;
+    padding: 0.35rem 0.5rem;
   }
 }
