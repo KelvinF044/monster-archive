@@ -2,9 +2,13 @@ import { newsCopy } from "../news/messages";
 import type { EventCategory, EventStatus, TimeKind } from "./model";
 const en = {
   sbsSchedule:"SBS · Official announcements",
+  fujiSchedule:"Fuji TV · TV listings (Japan)",
+  fujiScheduleHint:"Covers seven days in each direction for Fuji TV.",
+  allEventSources:"All sources",
+  allEventSourcesHint:"Searches integrated schedules and active official sources with public feeds or machine-readable event listings.",
   ygJapanSchedule:"YG Japan · Official media schedule",
   registeredSchedule:"Registered official source",
-  announcementUrl:"Announcement URL (optional when the source has a feed)",
+  announcementUrl:"Announcement URL (optional)",
   pastDiscoveries:"Search past six months",
   noPastDiscoveries:"This source returned no events in the past six months.",
   confirmSource:"Mark as official confirmation",
@@ -60,9 +64,13 @@ const en = {
 type ExtraCopy={ [K in keyof typeof en]: string };
 const pt:ExtraCopy={
   sbsSchedule:"SBS · Anúncios oficiais",
+  fujiSchedule:"Fuji TV · Programação (Japão)",
+  fujiScheduleHint:"Para a Fuji TV, o período é de sete dias em cada direção.",
+  allEventSources:"Todas as fontes",
+  allEventSourcesHint:"Consulta as agendas integradas e as fontes oficiais ativas que têm feed ou agenda com dados estruturados.",
   ygJapanSchedule:"YG Japan · Agenda oficial de mídia",
   registeredSchedule:"Fonte oficial cadastrada",
-  announcementUrl:"URL do anúncio (opcional se a fonte tiver feed)",
+  announcementUrl:"URL do anúncio (opcional)",
   pastDiscoveries:"Buscar nos últimos seis meses",
   noPastDiscoveries:"Esta fonte não retornou eventos nos últimos seis meses.",
   confirmSource:"Marcar como confirmação oficial",

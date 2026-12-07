@@ -3,11 +3,12 @@ import "server-only";
 import { readFeed, readPublicBytes } from "../editorial/read-feed";
 import { canonicalSourceUrl } from "../news/model";
 import type { AdminDatabase } from "../news/queries";
-import { EVENT_SOURCE_URLS, type EventDiscoveryResult, type EventProvider } from "./discovery";
+import { compareDiscoveredDates, EVENT_SOURCE_URLS, type EventDiscoveryResult, type EventProvider } from "./discovery";
 import { isOfficialSourceKind, type EventFields } from "./model";
 import { parseChoomSchedule, parseCoachellaAnnouncement } from "./parse-discovered-events";
 import { announcementReference, likelyAppearance, parseSbsAnnouncement, parseStructuredAnnouncements, readAnnouncementTitle, sameOfficialHost, sbsSearchUrls } from "./official-announcements";
-import { SBS_SOURCE, YG_JAPAN_SOURCE } from "./source-config";
+import { FUJI_SOURCE, SBS_SOURCE, YG_JAPAN_SOURCE } from "./source-config";
+import { fujiScheduleDays, parseFujiSchedule } from "./fuji-schedule";
 import { parseYgJapanSchedule, ygJapanScheduleMonths } from "./yg-japan-schedule";
 import { calendarDay, parseYgSchedule, ygScheduleMonths } from "./yg-schedule";
 
@@ -54,7 +55,11 @@ async function readRegistered(db: AdminDatabase, options: Options): Promise<Disc
     };
   }
 
-  if (!data.feed_url) throw new Error("Paste an official announcement URL");
+  if (!data.feed_url) {
+    const url = canonicalSourceUrl(data.homepage_url);
+    if (!url || !sameOfficialHost(url, data.homepage_url)) throw new Error("Invalid official schedule URL");
+    return { events: parseSbsOrStructured(await readText(url), url), incomplete: false, sourceId: data.id };
+  }
   const items = await readFeed(data.feed_url);
   const related = items.filter(item => likelyAppearance(item.original_title + " " + (item.original_excerpt ?? "")) && sameOfficialHost(item.source_url, data.homepage_url)).slice(0, 8);
   const result = collected(await Promise.allSettled(related.map(async item => {
@@ -68,6 +73,12 @@ async function readRegistered(db: AdminDatabase, options: Options): Promise<Disc
 async function readSource(db: AdminDatabase, provider: EventProvider, now: Date, options: Options): Promise<Discovery> {
   if (provider === "official") return readRegistered(db, options);
   if (provider === "sbs") return readSbs(now);
+  if (provider === "fuji-tv") {
+    return collected(await Promise.allSettled(fujiScheduleDays(now, options.past).map(async ({ date, url }) => {
+      const bytes = await readPublicBytes(url, "application/json, text/javascript, application/javascript");
+      return parseFujiSchedule(JSON.parse(bytes.toString("utf8")), date);
+    })));
+  }
   if (provider === "yg-japan") {
     const months = ygJapanScheduleMonths(now, options.past ? -6 : 0, options.past ? 7 : 3);
     return collected(await Promise.allSettled(months.map(async ({ period, url }) =>
@@ -107,7 +118,7 @@ export async function discoverEvents(db: AdminDatabase, provider: EventProvider,
     return options.past ? event.starts_on>=calendarDay(oldest,zone)&&event.starts_on<today : !event.starts_on||event.starts_on>=today;
   })
     .map(event => [event.slug, event])).values()]
-    .sort((a, b) => Number(!a.starts_on) - Number(!b.starts_on) || (options.past ? b.starts_on.localeCompare(a.starts_on) : a.starts_on.localeCompare(b.starts_on)) || a.start_time.localeCompare(b.start_time) || a.slug.localeCompare(b.slug));
+    .sort((a, b) => compareDiscoveredDates(a, b, Boolean(options.past)));
 
   if (!upcoming.length) return { suggestions: [], incomplete };
 
@@ -132,7 +143,8 @@ export async function discoverEvents(db: AdminDatabase, provider: EventProvider,
     })?.id ?? null;
   }
 
-  const builtInSource = provider === "sbs" ? SBS_SOURCE : provider === "yg-japan" ? YG_JAPAN_SOURCE : null;
+  const builtInSource = provider === "sbs" ? SBS_SOURCE : provider === "yg-japan" ? YG_JAPAN_SOURCE
+    : provider === "fuji-tv" ? FUJI_SOURCE : null;
   const registered = builtInSource
     ? await db.from("editorial_sources").select("id").eq("is_active", true)
       .eq("source_kind", builtInSource.source_kind).eq("homepage_url", builtInSource.homepage_url)

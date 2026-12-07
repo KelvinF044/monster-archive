@@ -7,7 +7,8 @@ import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } fro
 import { allowedTransitions, canonicalSourceUrl, editableStatus, NEWS_STATUSES, PAGE_SIZE, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
 import { blankEvent, eventFields, eventReviewReady, EVENT_CATEGORIES, EVENT_STATUSES, TIME_KINDS, isOfficialSourceKind, localTimeCandidates, localEventClock, type EventCategory, type EventStatus, type EventDetail, type RelatedArticle, type EventFields, type EventList, type EventListItem, type EventAudit, type Occurrence, type TimeKind } from "@/lib/admin/schedule/model";
 import { scheduleCopy, scheduleError, type ScheduleCopy } from "@/lib/admin/schedule/messages";
-import { SBS_HOMEPAGE, SBS_SOURCE, YG_JAPAN_HOMEPAGE, YG_JAPAN_SOURCE } from "@/lib/admin/schedule/source-config";
+import { FUJI_HOMEPAGE, FUJI_SOURCE, SBS_HOMEPAGE, SBS_SOURCE, YG_JAPAN_HOMEPAGE, YG_JAPAN_SOURCE } from "@/lib/admin/schedule/source-config";
+import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
 import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
 
 const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
@@ -230,7 +231,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
   onImport:(items:EventSuggestion[],confirmEvidence:boolean)=>Promise<BatchOutcome[]>;
 }){
   const c=copy.text;
-  const [provider,setProvider]=useState<EventProvider>("yg-schedule");
+  const [provider,setProvider]=useState<EventProvider|"all">("yg-schedule");
   const [result,setResult]=useState<EventDiscoveryResult|null>(null);
   const items=result?.suggestions;
   const providerLabels:Record<EventProvider,string>={
@@ -239,6 +240,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
     choom:"BABYMONSTER WORLD TOUR [CHOOM]",
     coachella:"Coachella 2027 · YG Entertainment",
     sbs:c.sbsSchedule,
+    "fuji-tv":c.fujiSchedule,
     official:c.registeredSchedule,
   };
   const [busy,setBusy]=useState(false);
@@ -271,7 +273,12 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
     setError("");
     setResult(null);resetSelection();setOutcomes([]);
     try {
-      setResult(await api<EventDiscoveryResult>({view:"discover",provider,period:past?"past":"upcoming",...(provider==="official"?{sourceId,url}:{})}));
+      const period=past?"past":"upcoming";
+      setResult(provider==="all"
+        ? await searchAllEvents(sources,past,job=>api<EventDiscoveryResult>({
+          view:"discover",provider:job.provider,period,...(job.sourceId?{sourceId:job.sourceId}:{}),
+        }))
+        : await api<EventDiscoveryResult>({view:"discover",provider,period,...(provider==="official"?{sourceId,url}:{})}));
     } catch (error) {
       setError(errorCode(error));
     } finally {
@@ -286,10 +293,11 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
         <div className="min-w-48 flex-1">
           <Field label={c.eventDiscoverySource}>
             <select className={fieldClass} value={provider} onChange={event=>{
-              setProvider(event.target.value as EventProvider);
+              setProvider(event.target.value as EventProvider|"all");
               setResult(null);resetSelection();setOutcomes([]);
               setError("");
             }}>
+              <option value="all">{c.allEventSources}</option>
               {EVENT_PROVIDERS.map(value=><option key={value} value={value}>{providerLabels[value]}</option>)}
             </select>
           </Field>
@@ -303,7 +311,12 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
       </fieldset>
     </form>
     {error&&<p role="alert" className="mt-3 text-sm text-red-300">{scheduleError(copy,error)}</p>}
-    {result?.incomplete&&<p role="status" className="mt-3 text-sm text-amber-300">{c.schedulePartial}</p>}
+    {provider==="fuji-tv"&&<p className="mt-3 text-sm text-zinc-400">{c.fujiScheduleHint}</p>}
+    {provider==="all"&&<p className="mt-3 text-sm text-zinc-400">{c.allEventSourcesHint}</p>}
+    {result?.incomplete&&<div role="status" className="mt-3 text-sm text-amber-300">
+      <p>{c.schedulePartial}</p>
+      {Boolean(result.unavailable?.length)&&<p>{result.unavailable?.map(source=>source.name??providerLabels[source.provider]).join(" · ")}</p>}
+    </div>}
     {!result?.incomplete&&items?.length===0&&<p role="status" className="mt-3 text-sm text-zinc-400">{past?c.noPastDiscoveries:c.noUpcomingDiscoveries}</p>}
     {importable.length>0&&<div className="mt-3 flex flex-wrap items-center gap-3">
       <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={selectedItems.length===Math.min(AGENDA_BATCH_LIMIT,importable.length)} disabled={busy||disabled} onChange={event=>{setConfirmEvidence(false);setSelectedSlugs(event.target.checked?importable.slice(0,AGENDA_BATCH_LIMIT).map(item=>item.fields.slug):[]);}} />{c.selectResults}</label>
@@ -346,6 +359,7 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
   const needsDiscoveredSource=Boolean(suggestedSourceUrl&&!detail?.sources.some(link=>link.official_evidence||link.source_url===suggestedSourceUrl));
   const defaultSource=suggestedSourceUrl.startsWith(SBS_HOMEPAGE)?SBS_SOURCE
     :suggestedSourceUrl.startsWith(YG_JAPAN_HOMEPAGE)?YG_JAPAN_SOURCE
+    :suggestedSourceUrl.startsWith(FUJI_HOMEPAGE)?FUJI_SOURCE
     :{name:"YG Entertainment",homepage_url:"https://ygfamily.com/",source_kind:"official_group" as const};
   const discoveredSource=needsDiscoveredSource?catalogs.sources.find(source=>
     source.is_active&&isOfficialSourceKind(source.source_kind)&&

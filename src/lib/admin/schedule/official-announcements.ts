@@ -4,9 +4,12 @@ import { load } from "cheerio";
 import { canonicalSourceUrl, readObject, slugify } from "../news/model.ts";
 import { blankEvent, localTimeCandidates, parseEvent, validDate, validTimezone, type EventFields } from "./model.ts";
 
-const group = /\bBABY\s*MONSTER\b|베이비\s*몬스터/i;
+const group = /\bBABY[\s-]*MONSTER\b|베이비\s*몬스터|ベイビー?\s*モンスター/i;
+export function mentionsGroup(text: string) {
+  return group.test(text.normalize("NFKC"));
+}
 const officialSbsShows = /\bSBS\b|가요대전|인기가요|영스트리트|컬투쇼|파워FM|런닝맨/i;
-const appearance = /라인업|출연|출격|공연|녹화|방송|스페셜\s*무대|lineup|perform|appearance|broadcast/i;
+const appearance = /라인업|출연|출격|공연|녹화|방송|스페셜\s*무대|出演|登場|放送|番組|lineup|perform|appearance|broadcast|interview|programa|entrevista|apresenta|transmis|émission|diffusion|émis/i;
 
 
 export function sameOfficialHost(page: string, homepage: string) {
@@ -49,7 +52,7 @@ export function announcementReference(url: string, title: string): EventFields {
 }
 
 export function likelyAppearance(value: string) {
-  return group.test(value) && appearance.test(value);
+  return mentionsGroup(value) && appearance.test(value);
 }
 
 export function parseStructuredAnnouncements(html: string, url: string): EventFields[] {
@@ -62,7 +65,7 @@ export function parseStructuredAnnouncements(html: string, url: string): EventFi
     const types = Array.isArray(item["@type"]) ? item["@type"] : [item["@type"]];
     const name = schemaText(item.name).slice(0, 150);
     if (!types.some(type => typeof type === "string" && /Event$/.test(type)) || !name ||
-        !group.test(name + " " + schemaName(item.performer)) ||
+        !mentionsGroup(name + " " + schemaName(item.performer) + " " + schemaName(item.actor)) ||
         /Cancelled|Postponed/.test(String(item.eventStatus))) return [];
     const raw = typeof item.startDate === "string" ? item.startDate : "";
     const date = raw.slice(0, 10);
@@ -71,7 +74,9 @@ export function parseStructuredAnnouncements(html: string, url: string): EventFi
     const address = readObject(location?.address);
     const country = schemaText(address?.addressCountry);
     const explicitZone = typeof item.scheduleTimezone === "string" ? item.scheduleTimezone : "";
-    const zone = validTimezone(explicitZone) ? explicitZone : /^(?:KR|South Korea|Republic of Korea|대한민국)$/i.test(country) ? "Asia/Seoul" : "";
+    const localZone = /^(?:KR|South Korea|Republic of Korea|대한민국)$/i.test(country) ? "Asia/Seoul"
+      : /^(?:JP|Japan|日本)$/i.test(country) ? "Asia/Tokyo" : "";
+    const zone = validTimezone(explicitZone) ? explicitZone : localZone;
     const clock = raw.slice(11, 19);
     const hasOffset = /(?:Z|[+-]\d\d:\d\d)$/.test(raw);
     const choices = zone ? localTimeCandidates(date, clock, zone) : [];
@@ -87,7 +92,7 @@ export function parseStructuredAnnouncements(html: string, url: string): EventFi
       title_pt: name, title_en: name,
       summary_pt: `Participação do BABYMONSTER em ${name}, conforme o anúncio da fonte oficial.`,
       summary_en: `BABYMONSTER's appearance at ${name}, according to the official announcement.`,
-      category: types.some(type => type === "MusicEvent") ? "concert" : "other",
+      category: types.includes("BroadcastEvent") ? "broadcast" : types.includes("MusicEvent") ? "concert" : "other",
       location: schemaText(address?.addressLocality).slice(0, 200),
       venue_name: schemaText(location).slice(0, 200), official_event_url: url,
     };
