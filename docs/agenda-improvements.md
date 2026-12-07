@@ -93,3 +93,17 @@ after checking the relevant program or performer schedule.
 Register the YG Entertainment Japan official-group source in each Supabase
 environment before testing import. Validate both languages, the current
 search and the historical search in Preview before releasing to production.
+
+## Fuji TV and all sources
+
+**All sources** combines the integrated schedules with active official sources.
+It reads each registered feed or attempts to extract event data from the
+registered page. Sources that are unavailable are shown beside the results
+from the other sources. A specific announcement URL remains available in
+**Registered official source**.
+
+**Fuji TV · TV listings (Japan)** queries up to seven days in each direction
+using the broadcaster’s daily schedule. Episodes must name BABYMONSTER in
+the listing. The program's airing window is recorded in the summary and
+the segment time is left open for editorial review. The scope of the
+six-month history search depends on each publisher's own archive.

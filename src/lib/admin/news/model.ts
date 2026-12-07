@@ -22,7 +22,7 @@ export type NewsArticle = Omit<NewsFields, "era_id" | "title_pt" | "title_en" | 
   approved_at: string | null; published_at: string | null; updated_at: string; created_at: string;
 };
 export type NewsListItem = Pick<NewsArticle, "id" | "slug" | "title_pt" | "title_en" | "category" | "status" | "is_featured" | "era_id" | "updated_at" | "published_at">;
-export type EditorialSource = { id: string; name: string; homepage_url: string; source_kind: SourceKind; is_active: boolean };
+export type EditorialSource = { id: string; name: string; homepage_url: string; source_kind: SourceKind; is_active: boolean; feed_url?: string | null };
 export type NewsSourceLink = { id: string; source_id: string; source_name: string; source_url: string; canonical_url: string; source_published_at: string | null };
 export type NewsEra = { id: string; name: string; is_active: boolean };
 export type NewsMember = { id: string; name: string; is_active: boolean };

@@ -20,7 +20,7 @@ export async function loadNewsCatalogs(db: AdminDatabase): Promise<NewsCatalogs>
   const [eras,members,sources] = await Promise.all([
     db.from("watch_eras").select("id,name,is_active").order("display_order").order("name"),
     db.from("members").select("id,name,is_active").order("display_order").order("name"),
-    db.from("editorial_sources").select("id,name,homepage_url,source_kind,is_active").order("name").order("id").limit(500),
+    db.from("editorial_sources").select("id,name,homepage_url,source_kind,is_active,feed_url").order("name").order("id").limit(500),
   ]);
   if (eras.error||members.error||sources.error) throw new Error("database_error");
   return {eras:eras.data??[],members:members.data??[],sources:(sources.data??[]) as NewsCatalogs["sources"]};
