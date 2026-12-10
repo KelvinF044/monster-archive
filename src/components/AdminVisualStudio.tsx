@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AdminEraAvatarBatch from "@/components/AdminEraAvatarBatch";
+import AdminEraAvatars, { type AvatarEra, type EraAvatarOption } from "@/components/AdminEraAvatars";
 import { useAdminText } from "@/components/useAdminText";
 
 type AssetKind = "home" | "member" | "collection" | "video";
@@ -25,6 +27,7 @@ type AssetTarget = {
 
 type Props = {
   targets: AssetTarget[];
+  eraCatalog: { eras: AvatarEra[]; photos: EraAvatarOption[] } | null;
 };
 
 type AssetFields = {
@@ -36,8 +39,10 @@ type AssetFields = {
 function AssetCard({
   target,
   onSave,
+  eraPhotos,
 }: {
   target: AssetTarget;
+  eraPhotos?: React.ReactNode;
   onSave: (
     target: AssetTarget,
     file: File,
@@ -141,6 +146,8 @@ function AssetCard({
             {target.kind === "member" ? `${t(target.description)} ${target.title}.` : t(target.description)}
           </p>
         </div>
+
+        {eraPhotos}
 
         {/* SELECT IMAGE */}
 
@@ -260,7 +267,7 @@ function AssetCard({
   );
 }
 
-export default function AdminVisualStudio({ targets }: Props) {
+export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
   const router = useRouter();
   const t = useAdminText();
 
@@ -269,7 +276,6 @@ export default function AdminVisualStudio({ targets }: Props) {
   >("all");
 
   const [globalError, setGlobalError] = useState("");
-
   async function handleSave(
     target: AssetTarget,
     file: File,
@@ -473,6 +479,17 @@ export default function AdminVisualStudio({ targets }: Props) {
         ))}
       </div>
 
+      {activeCategory === "member" && (eraCatalog
+        ? <>
+          <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
+          <AdminEraAvatarBatch
+            members={visibleTargets.flatMap(({ id, slug, title }) => id ? [{ id, slug, name: title }] : [])}
+            eras={eraCatalog.eras}
+            photos={eraCatalog.photos}
+          />
+        </>
+        : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
+
       {/* GLOBAL ERROR */}
 
       {globalError && (
@@ -492,6 +509,13 @@ export default function AdminVisualStudio({ targets }: Props) {
             key={`${target.kind}-${target.id ?? target.assetKey ?? target.slug}`}
             target={target}
             onSave={handleSave}
+            eraPhotos={activeCategory === "member" && target.id && eraCatalog && (
+              <AdminEraAvatars
+                member={target.id}
+                eras={eraCatalog.eras}
+                photos={eraCatalog.photos.filter((photo) => photo.memberId === target.id)}
+              />
+            )}
           />
         ))}
       </div>
