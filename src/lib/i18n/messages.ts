@@ -15,6 +15,7 @@ export type Dictionary = {
     members: string;
     watch: string;
     games: string;
+    dailyArchive: string;
     about: string;
     globalArchive: string;
     selectLanguage: string;
@@ -198,6 +199,7 @@ export const messages: Record<Locale, Dictionary> = {
       members: "Members",
       watch: "Watch",
       games: "Games",
+      dailyArchive: "Daily Archive",
       about: "About",
       globalArchive: "GLOBAL FAN ARCHIVE",
       selectLanguage: "Select language",
@@ -463,6 +465,7 @@ export const messages: Record<Locale, Dictionary> = {
       members: "Integrantes",
       watch: "Vídeos",
       games: "Jogos",
+      dailyArchive: "Arquivo Diário",
       about: "Sobre",
       globalArchive: "ARQUIVO GLOBAL DE FÃS",
       selectLanguage: "Selecionar idioma",

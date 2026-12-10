@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { BirthdayProfile } from "@/lib/editorial/birthdays";
+import { monsterStagePath } from "@/lib/game-routes";
 import { useLanguage } from "./LanguageProvider";
 
 const seoul = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -25,6 +26,8 @@ export default function BirthdayTheme({ children, header, birthdays, initialMont
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
+
+  if (pathname === monsterStagePath) return <>{children}</>;
 
   const birthday = pathname.startsWith("/admin") ? undefined : birthdays.find(profile => profile.monthDay === monthDay);
   return <div className="contents" data-member-celebration={birthday?.slug}>
