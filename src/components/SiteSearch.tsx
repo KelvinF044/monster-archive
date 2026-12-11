@@ -224,9 +224,14 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
               onClick={() => go(entry)}
               className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${index === active ? "bg-purple-500/20 text-white" : "text-zinc-300"}`}
             >
-              {entry.thumbnail ? (
+              {entry.thumbnail && entry.kind === "member" ? (
+                <span className="flex h-10 w-16 shrink-0 items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={entry.thumbnail} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-full object-cover object-top ring-1 ring-white/15" />
+                </span>
+              ) : entry.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={entry.thumbnail} alt="" loading="lazy" className={`h-10 w-16 shrink-0 rounded object-cover ${entry.kind === "member" ? "object-top" : ""}`} />
+                <img src={entry.thumbnail} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded object-cover" />
               ) : (
                 <span aria-hidden="true" className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white/[0.05] text-[10px] font-bold uppercase tracking-wider text-purple-300">
                   {text.groups[entry.kind].slice(0, 3)}
