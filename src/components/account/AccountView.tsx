@@ -45,10 +45,11 @@ function ShareProfile({ handle, name }: { handle: string; name: string }) {
   );
 }
 
-export default function AccountView({ data, stats, overview, status, fallbackName, email, canManage }: {
+export default function AccountView({ data, stats, overview, startEditing, status, fallbackName, email, canManage }: {
   data: Awaited<ReturnType<typeof getOwnProfile>>;
   stats: Awaited<ReturnType<typeof getAccountStats>>;
   overview: Overview;
+  startEditing?: boolean;
   status?: string;
   fallbackName: string; email?: string; canManage: boolean;
 }) {
@@ -57,7 +58,7 @@ export default function AccountView({ data, stats, overview, status, fallbackNam
   const profileCopy = profileMessages(locale);
   const profile = data?.profile ?? null;
   // A new member starts on the form; everyone else sees the profile first.
-  const [editing, setEditing] = useState(!profile);
+  const [editing, setEditing] = useState(!profile || Boolean(startEditing));
   const statusText = status === "confirmed"
     ? copy.confirmed
     : status === "password-updated"

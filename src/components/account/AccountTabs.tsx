@@ -10,7 +10,7 @@ import { listsMessages } from "@/lib/lists/messages";
 import { listsHref } from "@/lib/lists/model";
 import { profileMessages } from "@/lib/profiles/messages";
 
-export type AccountTab = "profile" | "favorites" | "history" | "lists";
+export type AccountTab = "profile" | "favorites" | "history" | "lists" | "settings";
 type Counts = { favorites: number | null; lists: number | null; watched: number | null };
 
 /** One navigation for everything that belongs to the fan: profile and library sections. */
@@ -21,6 +21,7 @@ export default function AccountTabs({ active, counts }: { active: AccountTab; co
     { id: "favorites", href: "/library", label: favoritesMessages(locale).favorites, count: counts?.favorites },
     { id: "history", href: historyHref, label: historyMessages(locale).history, count: counts?.watched },
     { id: "lists", href: listsHref, label: listsMessages(locale).lists, count: counts?.lists },
+    { id: "settings", href: "/account/settings", label: profileMessages(locale).settings },
   ];
 
   return (

@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { formatShortDate } from "@/components/HomeFresh";
 import { useLanguage } from "@/components/LanguageProvider";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
-import { memberAccent } from "@/lib/design/colors";
+import { eraAccent, memberAccent } from "@/lib/design/colors";
 import { formatPlaybackPosition, historyHref } from "@/lib/history/model";
 import { listsHref, ownerListHref } from "@/lib/lists/model";
 import type { AccountOverview as Overview } from "@/lib/profiles/overview";
@@ -20,6 +20,8 @@ const copy = {
     lists: "Suas listas", allLists: "Ver listas", newList: "+ Nova lista", public: "Pública", private: "Privada",
     emptyTitle: "Seu espaço ainda está vazio",
     emptyText: "Assista vídeos, toque no coração para favoritar e escolha sua bias em Editar perfil. Tudo aparece aqui.",
+    summary: "Seu resumo de fã", videos: "vídeos assistidos", finished: "até o fim", minutes: "minutos de BABYMONSTER",
+    topMember: "Integrante que você mais vê", topEra: "Era que você mais vê", summaryNote: "Calculado com o seu histórico.",
     explore: "Explorar vídeos", chooseBias: "Escolha sua bias em Editar perfil para ver os vídeos e a agenda dela aqui.",
   },
   en: {
@@ -30,6 +32,8 @@ const copy = {
     lists: "Your lists", allLists: "See lists", newList: "+ New list", public: "Public", private: "Private",
     emptyTitle: "Your space is still empty",
     emptyText: "Watch videos, tap the heart to save favorites and pick your bias in Edit profile. Everything shows up here.",
+    summary: "Your fan summary", videos: "videos watched", finished: "to the end", minutes: "minutes of BABYMONSTER",
+    topMember: "Member you watch the most", topEra: "Era you watch the most", summaryNote: "Based on your watch history.",
     explore: "Explore videos", chooseBias: "Pick your bias in Edit profile to see her videos and schedule here.",
   },
 };
@@ -66,7 +70,8 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
   const { locale } = useLanguage();
   const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
   const bias = data.bias;
-  const empty = !data.continueWatching.length && !data.favorites.length && !data.lists.length && !bias;
+  const summary = data.summary;
+  const empty = !summary && !data.continueWatching.length && !data.favorites.length && !data.lists.length && !bias;
 
   if (empty) {
     return (
@@ -80,6 +85,36 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
 
   return (
     <div className="space-y-10">
+      {summary && (
+        <section aria-labelledby="overview-summary" className="rounded-2xl border border-white/10 bg-gradient-to-br from-purple-950/60 via-[#140f1f] to-[#0d0a14] p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="overview-summary" className="text-xl font-black sm:text-2xl">{text.summary}</h2>
+            <span className="text-[11px] text-zinc-500">{text.summaryNote}</span>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <li className="rounded-xl bg-white/[0.04] p-3">
+              <p className="text-2xl font-black tabular-nums">{summary.watched}</p>
+              <p className="text-xs text-zinc-400">{text.videos}{summary.completed ? ` · ${summary.completed} ${text.finished}` : ""}</p>
+            </li>
+            <li className="rounded-xl bg-white/[0.04] p-3">
+              <p className="text-2xl font-black tabular-nums">{summary.minutes}</p>
+              <p className="text-xs text-zinc-400">{text.minutes}</p>
+            </li>
+            {summary.topMember && (
+              <li className="rounded-xl p-3" style={{ background: `color-mix(in oklab, ${memberAccent(summary.topMember.slug)} 16%, transparent)` }}>
+                <p className="text-2xl font-black" style={{ color: memberAccent(summary.topMember.slug) }}>{summary.topMember.name}</p>
+                <p className="text-xs text-zinc-300">{text.topMember}</p>
+              </li>
+            )}
+            {summary.topEra && (
+              <li className="rounded-xl p-3" style={{ background: `color-mix(in oklab, ${eraAccent(summary.topEra.slug)} 16%, transparent)` }}>
+                <p className="truncate text-2xl font-black" style={{ color: eraAccent(summary.topEra.slug) }}>{summary.topEra.name}</p>
+                <p className="text-xs text-zinc-300">{text.topEra}</p>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
       {data.continueWatching.length > 0 && (
         <Section id="overview-continue" title={text.continue} link={<Link href={historyHref} className={more}>{text.history} →</Link>}>
           <div className={row}>

@@ -8,9 +8,9 @@ import { getAccountOverview } from "@/lib/profiles/overview";
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; edit?: string }>;
 }) {
-  const [account, { status }] = await Promise.all([getAccount(), searchParams]);
+  const [account, { status, edit }] = await Promise.all([getAccount(), searchParams]);
   if (!account) redirect("/login");
 
   const [data, stats] = await Promise.all([getOwnProfile(account.claims.sub), getAccountStats(account.claims.sub)]);
@@ -20,7 +20,7 @@ export default async function AccountPage({
   return (
     <>
       <AccountPrefsRefresh status={status} />
-      <AccountView key={status ?? ""} data={data} stats={stats} overview={overview} status={status} fallbackName={fallbackName} email={account.claims.email} canManage={account.role !== "member"} />
+      <AccountView key={status ?? ""} data={data} stats={stats} overview={overview} startEditing={edit === "1"} status={status} fallbackName={fallbackName} email={account.claims.email} canManage={account.role !== "member"} />
     </>
   );
 }
