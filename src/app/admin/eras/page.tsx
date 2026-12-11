@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import AdminEraManager from "@/components/AdminEraManager";
 import { createClient } from "@/lib/supabase/server";
 import AdminText from "@/components/AdminText";
+import { AdminPageHeader, adminButton } from "@/components/admin-ui";
 
 export default async function AdminErasPage() {
   await connection();
@@ -43,7 +44,7 @@ export default async function AdminErasPage() {
 
   if (erasError) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+      <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
         <div className="mx-auto max-w-5xl">
           <Link
             href="/admin"
@@ -83,42 +84,24 @@ export default async function AdminErasPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl">
-        <div className="border-b border-white/10 pb-8">
-          <Link
-            href="/admin"
-            className="text-xs font-bold text-zinc-500 transition hover:text-white"
-          >
-            <AdminText>← BACK TO DASHBOARD</AdminText>
-          </Link>
-
-          <p className="mt-8 text-xs font-bold tracking-[0.3em] text-purple-400">
-            <AdminText>MONSTER ARCHIVE / ADMIN / WATCH</AdminText>
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-4xl font-black"><AdminText>Era management.</AdminText></h1>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-500">
-                <AdminText>Maintain the central era catalog used to organize BABYMONSTER videos.</AdminText>
-              </p>
-            </div>
-
-            <Link
-              href="/admin/videos"
-              className="rounded-lg border border-white/10 px-4 py-3 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white"
-            >
+        <AdminPageHeader
+          eyebrow="MONSTER ARCHIVE / ARCHIVE"
+          title="Era management."
+          description="Maintain the central era catalog used to organize BABYMONSTER videos."
+          actions={(
+            <Link href="/admin/videos" className={adminButton.secondary}>
               <AdminText>MANAGE VIDEOS →</AdminText>
             </Link>
-          </div>
-        </div>
+          )}
+        />
 
         <div className="mt-10">
           <AdminEraManager initialEras={eras} initialReleases={releaseResult.data ?? []} />
         </div>
 
-        <footer className="mt-16 border-t border-white/10 pt-7 text-xs text-zinc-600">
+        <footer className="mt-16 border-t border-white/10 pt-7 text-xs text-zinc-500">
           <AdminText>MONSTER ARCHIVE ADMIN · Restricted access</AdminText>
         </footer>
       </div>

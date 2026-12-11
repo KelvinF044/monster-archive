@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import AdminText from "@/components/AdminText";
 import AdminLocalizedInput from "@/components/AdminLocalizedInput";
 import AdminVideoBulkList from "@/components/AdminVideoBulkList";
+import { AdminPageHeader, adminButton } from "@/components/admin-ui";
 
 type SearchParams = {
   q?: string | string[];
@@ -50,7 +51,7 @@ function buildPageUrl(
 
 function AdminVideosLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl animate-pulse">
         <div className="h-4 w-48 rounded bg-purple-400/20" />
         <div className="mt-5 h-12 w-72 rounded bg-white/10" />
@@ -344,42 +345,19 @@ async function AdminVideosContent({
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl">
 
-        {/* HEADER */}
-
-        <div className="flex flex-wrap items-center justify-between gap-5 border-b border-white/10 pb-8">
-          <div>
-            <p className="text-xs font-bold tracking-[0.3em] text-purple-400">
-              <AdminText>MONSTER ARCHIVE / CONTENT</AdminText>
-            </p>
-
-            <h1 className="mt-3 text-4xl font-black">
-              <AdminText>Watch Videos.</AdminText>
-            </h1>
-
-            <p className="mt-3 text-sm text-zinc-500">
-              <AdminText>Manage your audiovisual archive.</AdminText>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/admin"
-              className="rounded-lg border border-white/10 px-5 py-3 text-xs font-bold text-zinc-400 transition hover:text-white"
-            >
-              <AdminText>← DASHBOARD</AdminText>
-            </Link>
-
-            <Link
-              href="/admin/videos/new"
-              className="rounded-lg bg-white px-5 py-3 text-xs font-black text-black transition hover:bg-purple-200"
-            >
+        <AdminPageHeader
+          eyebrow="MONSTER ARCHIVE / ARCHIVE"
+          title="Watch Videos."
+          description="Manage your audiovisual archive."
+          actions={(
+            <Link href="/admin/videos/new" className={adminButton.primary}>
               <AdminText>+ ADD NEW VIDEO</AdminText>
             </Link>
-          </div>
-        </div>
+          )}
+        />
 
         {/* STATISTICS */}
 
@@ -436,7 +414,7 @@ async function AdminVideosContent({
                 type="search"
                 defaultValue={searchText}
                 placeholder="Search by title, era or source..."
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-400"
+                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
               />
             </div>
 
@@ -592,7 +570,7 @@ async function AdminVideosContent({
                     <AdminText>← PREVIOUS</AdminText>
                   </Link>
                 ) : (
-                  <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-700">
+                  <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-500">
                     <AdminText>← PREVIOUS</AdminText>
                   </span>
                 )}
@@ -609,7 +587,7 @@ async function AdminVideosContent({
                     <AdminText>NEXT →</AdminText>
                   </Link>
                 ) : (
-                  <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-700">
+                  <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-500">
                     <AdminText>NEXT →</AdminText>
                   </span>
                 )}

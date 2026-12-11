@@ -10,6 +10,7 @@ import type { getCommunityProfileDirectory } from "@/lib/admin/community-profile
 import { communityAccountControlMessages } from "@/lib/admin/community-profiles/control-messages";
 import { communityProfileAdminMessages } from "@/lib/admin/community-profiles/messages";
 import { accountActivityHref, directoryHref, profilesHref, type ProfileDirectoryEntry, type ProfileSort } from "@/lib/admin/community-profiles/model";
+import AdminText from "@/components/AdminText";
 
 const field = "w-full min-w-0 rounded-lg border border-white/20 bg-[#111019] px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-purple-400";
 const button = "rounded-lg border border-white/15 px-4 py-2.5 text-sm font-bold text-white hover:border-purple-400 focus-visible:outline-2 focus-visible:outline-purple-400 disabled:opacity-60";
@@ -78,7 +79,10 @@ export default function AdminCommunityProfiles({ actorId, directory, search, sor
     <main className="community-surface min-h-[65vh] text-white">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-black sm:text-4xl">{copy.title}</h1>
+          <div>
+            <p className="text-xs font-bold tracking-[0.3em] text-purple-400"><AdminText>MONSTER ARCHIVE / COMMUNITY</AdminText></p>
+            <h1 className="mt-3 text-3xl font-black sm:text-4xl">{copy.title}</h1>
+          </div>
           <Link href={accountActivityHref()} className={button}>{controlsCopy.audit}</Link>
         </div>
         {accountDeleted && (

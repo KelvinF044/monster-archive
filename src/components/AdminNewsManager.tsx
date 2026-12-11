@@ -6,8 +6,9 @@ import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { AdminConfirmationDialog, useAdminConfirmation, type ConfirmAction } from "@/components/AdminConfirmation";
 import { allowedTransitions, articleFields, blankNews, deletableNewsStatus, editableStatus, NEWS_CATEGORIES, NEWS_STATUSES, PAGE_SIZE, reviewReady, SOURCE_KINDS, type EditorialSource, type NewsCatalogs, type NewsCategory, type NewsDetail, type NewsFields, type NewsList, type NewsStatus, type RelatedVideo, type SourceKind } from "@/lib/admin/news/model";
 import { newsCopy, newsError, type NewsCopy } from "@/lib/admin/news/messages";
+import { AdminPageHeader } from "@/components/admin-ui";
 
-const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
+const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
 const buttonClass="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
 const primaryClass="rounded-lg bg-purple-500 px-4 py-2.5 text-xs font-black text-white transition hover:bg-purple-400 disabled:cursor-not-allowed disabled:opacity-40";
 const panelClass="rounded-xl border border-white/10 bg-white/[0.025] p-5";
@@ -36,7 +37,7 @@ type Filters={q:string;status:string;category:string};
 type Props={initialList:NewsList;catalogs:NewsCatalogs;initialDetail?:NewsDetail};
 
 export default function AdminNewsManager({initialList,catalogs:initialCatalogs,initialDetail}:Props){
-  const {locale,t}=useAdminLocale();
+  const {locale}=useAdminLocale();
   const copy=newsCopy(locale), c=copy.text;
   const [catalogs,setCatalogs]=useState(initialCatalogs);
   const [list,setList]=useState(initialList);
@@ -87,16 +88,10 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
   }
   const editorKey=editor?editor.article.id+":"+editor.article.updated_at:"new";
 
-  return <main className="min-h-screen bg-[#08090d] px-5 py-10 text-white md:px-6 md:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
     <div className="mx-auto max-w-7xl">
-      <header className="border-b border-white/10 pb-7">
-        <Link href="/admin" className="text-xs font-bold text-zinc-500 hover:text-white">{t("← BACK TO DASHBOARD")}</Link>
-        <p className="mt-6 text-xs font-bold tracking-[0.25em] text-purple-400">MONSTER ARCHIVE / {t("Phase 2.3 — Preview")}</p>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div><h1 className="text-4xl font-black">{c.heading}.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{c.intro}</p></div>
-          <button type="button" onClick={()=>void newArticle()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>
-        </div>
-      </header>
+      <AdminPageHeader eyebrow="MONSTER ARCHIVE / NEWS" title={c.heading+"."} description={c.intro}
+        actions={<button type="button" onClick={()=>void newArticle()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>} />
 
       <section className="mt-7">
         <form onSubmit={(e)=>{e.preventDefault();void getList(filters,1);}} className={`${panelClass} grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>

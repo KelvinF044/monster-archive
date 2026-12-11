@@ -85,7 +85,7 @@ export default function AdminShell({
 
   return (
     <div
-      className={`min-h-screen transition-[padding] duration-300 ${
+      className={`admin-scope min-h-screen transition-[padding] duration-300 ${
         collapsed ? "md:pr-16" : "md:pr-[284px]"
       }`}
     >

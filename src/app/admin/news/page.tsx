@@ -23,7 +23,7 @@ async function NewsWorkspace({searchParams}:Props){
   try {
     [data,list,detail]=await Promise.all([loadNewsCatalogs(admin.supabase),loadNewsList(admin.supabase,{page:1}),isUuid(edit)?loadNewsDetail(admin.supabase,edit):null]);
   }catch{
-    return <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white"><div className="mx-auto max-w-7xl rounded-xl border border-red-500/30 bg-red-500/5 p-6"><AdminText>Unable to load the news workspace. Confirm that the Phase 2.3.1 migration was applied.</AdminText></div></main>;
+    return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12"><div className="mx-auto max-w-7xl rounded-xl border border-red-500/30 bg-red-500/5 p-6"><AdminText>Unable to load the news workspace. Confirm that the Phase 2.3.1 migration was applied.</AdminText></div></main>;
   }
   return <AdminNewsManager key={detail?.article.id} catalogs={data} initialList={list} initialDetail={detail??undefined}/>;
 }

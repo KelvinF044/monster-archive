@@ -17,7 +17,7 @@ export default function NewVideoPage() {
 
 function NewVideoLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
       <div className="mx-auto max-w-5xl animate-pulse">
 
         <div className="h-4 w-48 rounded bg-purple-400/20" />
@@ -112,7 +112,7 @@ async function NewVideoContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
 
       <div className="mx-auto max-w-5xl">
 

@@ -10,8 +10,9 @@ import { scheduleCopy, scheduleError, type ScheduleCopy } from "@/lib/admin/sche
 import { FUJI_HOMEPAGE, FUJI_SOURCE, SBS_HOMEPAGE, SBS_SOURCE, YG_JAPAN_HOMEPAGE, YG_JAPAN_SOURCE } from "@/lib/admin/schedule/source-config";
 import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
 import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
+import { AdminPageHeader } from "@/components/admin-ui";
 
-const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
+const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
 const buttonClass="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
 const primaryClass="rounded-lg bg-purple-500 px-4 py-2.5 text-xs font-black text-white transition hover:bg-purple-400 disabled:cursor-not-allowed disabled:opacity-40";
 const panelClass="rounded-xl border border-white/10 bg-white/[0.025] p-5";
@@ -47,7 +48,7 @@ const selectedStatuses = ["draft","in_review","approved"];
 type Props={initialList:EventList;catalogs:NewsCatalogs;initialDetail?:EventDetail};
 
 export default function AdminScheduleManager({initialList,catalogs:initialCatalogs,initialDetail}:Props){
-  const {locale,t}=useAdminLocale();
+  const {locale}=useAdminLocale();
   const copy=scheduleCopy(locale), c=copy.text;
   const [catalogs,setCatalogs]=useState(initialCatalogs);
   const [list,setList]=useState(initialList);
@@ -144,16 +145,10 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
   }
   const editorKey=editor?editor.event.id+":"+editor.event.updated_at:editorIdentity;
 
-  return <main className="min-h-screen bg-[#08090d] px-5 py-10 text-white md:px-6 md:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
     <div className="mx-auto max-w-7xl">
-      <header className="border-b border-white/10 pb-7">
-        <Link href="/admin" className="text-xs font-bold text-zinc-500 hover:text-white">{t("← BACK TO DASHBOARD")}</Link>
-        <p className="mt-6 text-xs font-bold tracking-[0.25em] text-purple-400">MONSTER ARCHIVE / {t("Phase 2.3 — Preview")}</p>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div><h1 className="text-4xl font-black">{c.heading}.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{c.intro}</p></div>
-          <button type="button" onClick={()=>void newEvent()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>
-        </div>
-      </header>
+      <AdminPageHeader eyebrow="MONSTER ARCHIVE / AGENDA" title={c.heading+"."} description={c.intro}
+        actions={<button type="button" onClick={()=>void newEvent()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>} />
 
       <EventDiscovery copy={copy} locale={locale} disabled={listBusy||editorBusy} savedDiscoveries={savedDiscoveries}
         sources={catalogs.sources.filter(source=>source.is_active&&isOfficialSourceKind(source.source_kind))}

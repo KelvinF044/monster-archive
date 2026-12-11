@@ -643,7 +643,7 @@ export default function AdminVideoForm({
               className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none transition focus:border-purple-400"
             />
 
-            <p className="mt-2 text-xs text-zinc-600">
+            <p className="mt-2 text-xs text-zinc-500">
               {t("Standard links, Shorts, youtu.be and embed links are supported.")}
             </p>
           </div>
@@ -698,7 +698,7 @@ export default function AdminVideoForm({
                 ))}
             </select>
 
-            <p className="mt-2 text-xs leading-6 text-zinc-600">
+            <p className="mt-2 text-xs leading-6 text-zinc-500">
               {t("Choose an era from the central catalog. New videos can only be assigned to active eras. Manage the catalog in")}{" "}
               <Link
                 href="/admin/eras"

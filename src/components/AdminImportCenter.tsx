@@ -774,7 +774,7 @@ export default function AdminImportCenter({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
-            <p className="text-xs leading-5 text-zinc-600">
+            <p className="text-xs leading-5 text-zinc-500">
               {t("The collection and era are suggested defaults that you can configure. Each batch can be reviewed and adjusted before import.")}
             </p>
             <button
@@ -795,7 +795,7 @@ export default function AdminImportCenter({
             <h2 className="mt-2 text-2xl font-black">{t("Playlist library.")}</h2>
             <p className="mt-2 text-sm text-zinc-500">{t("Choose an active source to fetch the next videos.")}</p>
           </div>
-          <span className="text-xs text-zinc-600">{sources.length} {t("SOURCE(S)")}</span>
+          <span className="text-xs text-zinc-500">{sources.length} {t("SOURCE(S)")}</span>
         </div>
 
         {sources.length === 0 ? (
@@ -839,7 +839,7 @@ export default function AdminImportCenter({
                         {sourceEra ? ` · ${sourceEra.name}` : ""}
                       </p>
                       {source.last_scanned_at && (
-                        <p className="mt-2 text-[10px] text-zinc-600">
+                        <p className="mt-2 text-[10px] text-zinc-500">
                           {t("Last scanned:")} {formatDate(source.last_scanned_at, locale)}
                         </p>
                       )}
@@ -934,7 +934,7 @@ export default function AdminImportCenter({
             <div className="md:col-span-2">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold tracking-widest text-zinc-400">{t("MEMBERS IN THIS BATCH (OPTIONAL)")}</p>
-                <span className="text-[10px] text-zinc-600">{batchMemberIds.length} {t("SELECTED")}</span>
+                <span className="text-[10px] text-zinc-500">{batchMemberIds.length} {t("SELECTED")}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {members.map((member) => {
@@ -972,7 +972,7 @@ export default function AdminImportCenter({
               >
                 {savingDefaults ? t("SAVING...") : t("SAVE AS PLAYLIST DEFAULT")}
               </button>
-              <p className="text-[10px] text-zinc-600">{t("All selected videos will be created as drafts.")}</p>
+              <p className="text-[10px] text-zinc-500">{t("All selected videos will be created as drafts.")}</p>
             </div>
           </div>
 
@@ -1050,7 +1050,7 @@ export default function AdminImportCenter({
                     <span className="mt-2 block text-xs text-zinc-500">
                       {candidate.channelTitle} · {t("Playlist position")} {candidate.position + 1}
                     </span>
-                    <span className="mt-1 block text-xs text-zinc-600">
+                    <span className="mt-1 block text-xs text-zinc-500">
                       {t("Added to playlist:")} {formatDate(candidate.playlistAddedAt, locale)}
                     </span>
                     <span className="mt-3 inline-block text-[10px] font-bold text-purple-300">

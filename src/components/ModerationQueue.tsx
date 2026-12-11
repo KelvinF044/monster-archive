@@ -7,6 +7,7 @@ import { authMessages } from "@/lib/auth/messages";
 import type { getReportQueue } from "@/lib/moderation/data";
 import { moderationMessages } from "@/lib/moderation/messages";
 import { queueHref, reportFilters, type ReportFilter } from "@/lib/moderation/model";
+import AdminText from "@/components/AdminText";
 
 export default function ModerationQueue({ queue, status, page }: {
   queue: Awaited<ReturnType<typeof getReportQueue>>;
@@ -23,7 +24,10 @@ export default function ModerationQueue({ queue, status, page }: {
     <main className="community-surface min-h-[65vh] text-white">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-black sm:text-4xl">{copy.heading}</h1>
+          <div>
+            <p className="text-xs font-bold tracking-[0.3em] text-purple-400"><AdminText>MONSTER ARCHIVE / COMMUNITY</AdminText></p>
+            <h1 className="mt-3 text-3xl font-black sm:text-4xl">{copy.heading}</h1>
+          </div>
           <Link href="/account" className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-purple-400">
             {authMessages(locale).account}
           </Link>
