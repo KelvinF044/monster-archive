@@ -1,7 +1,7 @@
 
 export default function WatchLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
       <section className="mx-auto max-w-7xl px-6 py-24">
         <div className="h-4 w-56 animate-pulse rounded bg-purple-400/20" />
 

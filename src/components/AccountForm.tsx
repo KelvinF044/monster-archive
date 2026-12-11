@@ -11,7 +11,7 @@ import {
 import { authMessages } from "@/lib/auth/messages";
 
 const fieldClass = "mt-2 w-full rounded-lg border border-white/15 bg-black/30 px-4 py-3 text-sm text-white focus:border-purple-400 focus:outline-none";
-const buttonClass = "w-full rounded-lg bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 disabled:opacity-60";
+const buttonClass = "w-full rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 disabled:opacity-60";
 const linkClass = "font-semibold text-purple-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400";
 
 const actions = {

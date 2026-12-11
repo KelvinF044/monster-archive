@@ -19,7 +19,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
   const copy = dictionary.members;
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
 
       <section className="mx-auto max-w-7xl px-6 py-20">
 

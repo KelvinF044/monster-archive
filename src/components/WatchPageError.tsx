@@ -15,7 +15,7 @@ export default function WatchPageError(props: Props) {
   const title = props.section === "watch" ? dictionary.watch[props.title] : dictionary.videoPage[props.title];
 
   return (
-    <main className="min-h-[60vh] bg-[#08090d] px-6 py-20 text-white">
+    <main className="min-h-[60vh] bg-[#07060b] px-6 py-20 text-white">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-2xl font-black text-red-400">{title}</h1>
         {props.showDescription && <p className="mt-4 text-sm text-zinc-400">{dictionary.watch.errorDescription}</p>}

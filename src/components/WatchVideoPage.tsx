@@ -93,7 +93,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   ];
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
 
       <section className="mx-auto max-w-6xl px-6 py-14">
 
@@ -229,7 +229,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               href={video.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 block rounded-lg bg-white px-5 py-4 text-center text-xs font-black text-black transition hover:bg-purple-200"
+              className="mt-8 block rounded-full bg-white px-5 py-4 text-center text-xs font-black text-black transition hover:bg-purple-200"
             >
               {copy.watchOriginal}
             </a>

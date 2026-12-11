@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 function MemberProfileLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-20 text-white">
+    <main className="min-h-screen bg-[#07060b] px-6 py-20 text-white">
       <div className="mx-auto max-w-7xl animate-pulse">
         <div className="h-5 w-64 rounded bg-white/10" />
 

@@ -1,7 +1,7 @@
 
 export default function CollectionLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
       <header className="border-b border-white/10 px-6 py-5">
         <div className="mx-auto max-w-7xl">
           <div className="h-7 w-48 animate-pulse rounded bg-white/10" />

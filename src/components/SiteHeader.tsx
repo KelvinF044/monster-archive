@@ -3,6 +3,7 @@
 
 import SiteSearch from "@/components/SiteSearch";
 import NavigationLink from "@/components/NavigationLink";
+import BrandMark from "@/components/BrandMark";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -71,7 +72,7 @@ function LanguageSwitcher({
         aria-label={`Selected language: ${currentLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-10 w-16 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
+        className="flex h-10 w-16 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
       >
         {currentLabel}
 
@@ -163,8 +164,8 @@ function DesktopNavigationItem({
     matchesPath(pathname, item.href) ||
     Boolean(item.children?.some((entry) => matchesPath(pathname, entry.href)));
 
-  const linkClass = `block w-full whitespace-nowrap px-1 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 ${
-    active ? "text-purple-400" : "text-zinc-400 hover:text-white"
+  const linkClass = `nav-link block w-full whitespace-nowrap px-1 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 ${
+    active ? "is-active text-white" : "text-zinc-400 hover:text-white"
   }`;
 
   if (!item.children?.length) {
@@ -219,7 +220,7 @@ function DesktopNavigationItem({
         <ul
           id={id}
           aria-label={item.label}
-          className="overflow-hidden rounded-lg border border-white/10 bg-[#08090d] py-1 shadow-2xl shadow-black/50"
+          className="overflow-hidden rounded-lg border border-white/10 bg-[#07060b] py-1 shadow-2xl shadow-black/50"
         >
           {item.children.map((entry) => {
             const selected = matchesPath(pathname, entry.href);
@@ -316,14 +317,15 @@ export default function SiteHeader({
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
         <NavigationLink
           href="/"
           onClick={closeMobileNavigation}
-          className="shrink-0 text-base font-black tracking-[0.18em] sm:text-xl lg:justify-self-start"
+          className="shrink-0 text-xl sm:text-2xl lg:justify-self-start"
+          aria-label="MONSTER ARCHIVE"
         >
-          MONSTER<span className="text-purple-400">.</span>
+          <BrandMark />
         </NavigationLink>
 
         <nav
@@ -350,7 +352,7 @@ export default function SiteHeader({
             href={signedIn ? "/account" : "/login"}
             prefetch={false}
             onClick={closeMobileNavigation}
-            className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-purple-500/40 bg-purple-700 text-xs font-bold text-white transition hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px]"
+            className="flex h-10 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px]"
           >
             {signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
           </NavigationLink>
@@ -365,7 +367,7 @@ export default function SiteHeader({
               : (menuOpen ? "Close navigation menu" : "Open navigation menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-site-navigation"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-xl text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-xl text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden"
           >
             {menuOpen ? "×" : "☰"}
           </button>
@@ -376,7 +378,7 @@ export default function SiteHeader({
         <nav
           id="mobile-site-navigation"
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#08090d] px-6 py-5 lg:hidden"
+          className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-6 py-5 lg:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-4">
             {navigation.map((item) => {

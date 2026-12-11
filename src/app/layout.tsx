@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { Geist } from "next/font/google";
+import { Anton, Geist, Noto_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
 
 import "./globals.css";
@@ -13,6 +13,21 @@ import JsonLd from "@/components/JsonLd";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// Poster-style display face for page and section titles.
+const display = Anton({
+  variable: "--font-anton",
+  weight: "400",
+  subsets: ["latin"],
+});
+
+// Korean video titles (Hangul) render with a matching sans instead of the system fallback.
+const korean = Noto_Sans_KR({
+  variable: "--font-korean",
+  weight: ["400", "700", "900"],
+  subsets: ["latin"],
+  preload: false,
 });
 
 const siteName = "MONSTER ARCHIVE";
@@ -64,7 +79,7 @@ export const metadata: Metadata = {
 
 function LayoutFallback() {
   return (
-    <div className="min-h-screen bg-[#08090d]">
+    <div className="min-h-screen bg-[#07060b]">
       <div className="h-20 border-b border-white/10" />
 
       <div className="mx-auto max-w-7xl px-6 py-20">
@@ -83,7 +98,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${display.variable} ${korean.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />

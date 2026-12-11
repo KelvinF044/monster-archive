@@ -16,7 +16,7 @@ const WINDOW_DAYS = 30;
 
 export default function WhatsNewPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#08090d]" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#07060b]" />}>
       <WhatsNewContent />
     </Suspense>
   );

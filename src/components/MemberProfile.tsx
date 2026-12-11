@@ -134,7 +134,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
         };
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
 
       {/* MEMBER HERO */}
 
@@ -211,14 +211,14 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
               <a
                 href="#about"
-                className="rounded-lg bg-white px-6 py-3 text-sm font-bold text-black transition hover:bg-purple-200"
+                className="rounded-full bg-white px-6 py-3 text-sm font-bold text-black transition hover:bg-purple-200"
               >
                 {copy.exploreProfile}
               </a>
 
               <Link
                 href="/members"
-                className="rounded-lg border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10"
+                className="rounded-full border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10"
               >
                 {copy.allMembers}
               </Link>

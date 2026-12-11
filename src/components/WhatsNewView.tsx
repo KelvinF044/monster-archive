@@ -67,7 +67,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
       <div className="mx-auto max-w-7xl px-6 py-16">
         <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
         <h1 className="text-4xl font-black md:text-6xl">{text.title}</h1>

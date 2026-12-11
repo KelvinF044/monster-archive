@@ -169,7 +169,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
         onClick={openSearch}
         aria-label={text.open}
         aria-keyshortcuts="/ Control+K"
-        className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-2.5 text-zinc-300 transition hover:border-purple-400/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+        className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/10 px-2.5 text-zinc-300 transition hover:border-purple-400/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />

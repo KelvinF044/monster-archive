@@ -7,7 +7,7 @@ import { moderationMessages } from "@/lib/moderation/messages";
 import { reportReasons, type ReportDecision, type ReportKind } from "@/lib/moderation/model";
 
 const field = "mt-1.5 w-full min-w-0 rounded-lg border border-white/20 bg-[#111019] px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-purple-400";
-const button = "rounded-lg bg-purple-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60";
+const button = "rounded-full bg-purple-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60";
 
 export function ReportContent({ kind, target }: { kind: ReportKind; target: string }) {
   const { locale } = useLanguage();

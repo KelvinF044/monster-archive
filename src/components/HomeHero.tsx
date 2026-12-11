@@ -17,7 +17,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
 
       {/* RESPONSIVE BACKGROUND IMAGE */}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d] md:inset-0 md:aspect-auto">
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:inset-0 md:aspect-auto">
 
         {heroImage ? (
           <Image
@@ -30,20 +30,20 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
             className="archive-hero-image object-cover object-center"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
         )}
 
         {/* IMAGE FADE */}
 
-        <div className="absolute inset-0 bg-gradient-to-b from-[#08090d]/10 via-[#08090d]/25 to-[#08090d] md:bg-gradient-to-t md:from-[#08090d]/85 md:via-transparent md:to-[#08090d]/15" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#07060b]/10 via-[#07060b]/25 to-[#07060b] md:bg-gradient-to-t md:from-[#07060b]/85 md:via-transparent md:to-[#07060b]/15" />
 
       </div>
 
       {/* DARK OVERLAYS */}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08090d]/65 via-[#08090d]/35 to-[#08090d]/20 md:from-[#08090d]/85 md:via-[#08090d]/55 md:to-[#08090d]/20" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090d]/45 via-transparent to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
 
       {/* PURPLE EFFECTS */}
 
@@ -56,20 +56,20 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
       <div className="relative z-10 mx-auto max-w-7xl px-6 pt-28 pb-12 md:py-36">
 
         <div className="mb-8 flex items-center gap-3">
-          <span className="h-px w-10 bg-purple-400" />
+          <span className="h-px w-10 bg-gradient-to-r from-violet-400 to-hot" />
 
           <span className="text-xs font-bold tracking-[0.3em] text-purple-300">
             {home.heroEyebrow}
           </span>
         </div>
 
-        <h1 className="max-w-4xl text-[clamp(1.9rem,8.5vw,3rem)] font-black leading-[1.05] tracking-tight sm:text-5xl md:text-7xl lg:text-8xl">
+        <h1 className="max-w-4xl text-[clamp(3rem,15vw,4.75rem)] uppercase leading-[0.95] sm:text-6xl md:text-8xl lg:text-[7.5rem]">
           {home.heroLine1}
           <br />
           {home.heroLine2}
           <br />
 
-          <span className="bg-gradient-to-r from-purple-300 via-fuchsia-400 to-white bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-violet-300 via-fuchsia-400 to-hot bg-clip-text text-transparent">
             {home.heroLine3}
           </span>
         </h1>
@@ -83,14 +83,14 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
         <div className="mt-8 flex flex-wrap gap-3 md:mt-10 md:gap-4">
           <a
             href="#watch"
-            className="rounded-lg bg-white px-6 py-3.5 text-xs font-bold text-black transition hover:bg-purple-200 sm:px-7 sm:py-4 sm:text-sm"
+            className="rounded-full bg-white px-6 py-3.5 text-xs font-bold text-black shadow-[0_0_0_0_rgba(255,46,136,0)] transition hover:bg-violet-100 hover:shadow-[0_0_28px_rgba(255,46,136,0.35)] sm:px-7 sm:py-4 sm:text-sm"
           >
             {home.exploreArchive}
           </a>
 
           <a
             href="#about"
-            className="rounded-lg border border-white/30 bg-black/10 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-white/10 sm:px-7 sm:py-4 sm:text-sm"
+            className="rounded-full border border-white/30 bg-black/10 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-white/10 sm:px-7 sm:py-4 sm:text-sm"
           >
             {home.aboutProject}
           </a>

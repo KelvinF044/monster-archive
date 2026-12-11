@@ -21,7 +21,7 @@ type PageProps = {
 
 function CollectionLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-20 text-white">
+    <main className="min-h-screen bg-[#07060b] px-6 py-20 text-white">
       <div className="mx-auto max-w-7xl animate-pulse">
 
         <div className="h-4 w-48 rounded bg-purple-400/20" />

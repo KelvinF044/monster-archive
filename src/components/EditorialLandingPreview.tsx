@@ -41,7 +41,7 @@ export default function EditorialLandingPreview({ section }: { section: "news" |
   const text = copy[locale];
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-16 text-white md:py-24">
+    <main className="min-h-screen bg-[#07060b] px-6 py-16 text-white md:py-24">
       <div className="mx-auto max-w-7xl">
         <p className="text-xs font-bold tracking-[0.25em] text-purple-400">MONSTER ARCHIVE / {text.preview}</p>
         <h1 className="mt-5 text-4xl font-black md:text-6xl">{text[section].title}.</h1>

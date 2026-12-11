@@ -40,7 +40,7 @@ export default function AccountView({ data, status, fallbackName, email, canMana
               {favoritesMessages(locale).library}
             </Link>
             {canManage && (
-              <Link href="/admin" prefetch={false} className="rounded-lg bg-purple-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400">
+              <Link href="/admin" prefetch={false} className="rounded-full bg-purple-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400">
                 {copy.manage}
               </Link>
             )}

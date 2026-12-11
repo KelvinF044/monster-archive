@@ -32,7 +32,9 @@ export function EventCountdown({ event, locale, now }: { event: HomeEventItem; l
   const text = days === 0 ? (pt ? "Hoje" : "Today")
     : days === 1 ? (pt ? "Falta 1 dia" : "In 1 day")
     : pt ? `Faltam ${days} dias` : `In ${days} days`;
-  return <span className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-xs font-bold text-white">{text}</span>;
+  // K-pop style countdown ("D-3", "D-DAY"); the full sentence stays available to screen readers.
+  const badge = days === 0 ? "D-DAY" : `D-${days}`;
+  return <span className="chip chip-hot shrink-0 font-display text-[13px] tracking-wide" title={text}><span aria-hidden="true">{badge}</span><span className="sr-only">{text}</span></span>;
 }
 
 export function EventLocation({ event }: { event: Pick<Event, "venue_name" | "location"> }) {

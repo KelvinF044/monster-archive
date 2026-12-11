@@ -15,7 +15,7 @@ type Props = {
 
 export default function MemberVideosPage({ params }: Props) {
   return (
-    <Suspense fallback={<main aria-busy="true" className="min-h-[60vh] bg-[#08090d]" />}>
+    <Suspense fallback={<main aria-busy="true" className="min-h-[60vh] bg-[#07060b]" />}>
       <MemberVideos params={params} />
     </Suspense>
   );

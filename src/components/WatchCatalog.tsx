@@ -159,15 +159,15 @@ export default function WatchCatalog({
   }, [collections, category, search, dictionary, locale]);
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-[#07060b] text-white">
 
       {/* HERO */}
 
-      <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-[#08090d] md:min-h-[650px]">
+      <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-[#07060b] md:min-h-[650px]">
 
         {/* RESPONSIVE BACKGROUND IMAGE */}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d] md:inset-0 md:aspect-auto">
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:inset-0 md:aspect-auto">
 
           {heroImageUrl ? (
             <Image
@@ -180,22 +180,22 @@ export default function WatchCatalog({
               className="archive-hero-image object-contain object-top md:object-cover md:object-[center_20%]"
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d]" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
           )}
 
           {/* IMAGE FADE - SAME AS HOME */}
 
-          <div className="absolute inset-0 bg-gradient-to-b from-[#08090d]/10 via-[#08090d]/25 to-[#08090d] md:bg-gradient-to-t md:from-[#08090d]/85 md:via-transparent md:to-[#08090d]/15" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#07060b]/10 via-[#07060b]/25 to-[#07060b] md:bg-gradient-to-t md:from-[#07060b]/85 md:via-transparent md:to-[#07060b]/15" />
 
         </div>
 
         {/* DARK HORIZONTAL OVERLAY - SAME AS HOME */}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08090d]/65 via-[#08090d]/35 to-[#08090d]/20 md:from-[#08090d]/85 md:via-[#08090d]/55 md:to-[#08090d]/20" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
 
         {/* BOTTOM DARK OVERLAY - SAME AS HOME */}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090d]/45 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
 
         {/* PURPLE EFFECTS - SAME AS HOME */}
 
@@ -235,7 +235,7 @@ export default function WatchCatalog({
 
             <a
               href="#catalog"
-              className="mt-10 inline-block rounded-lg bg-white px-7 py-4 text-sm font-bold text-black transition hover:bg-purple-200"
+              className="mt-10 inline-block rounded-full bg-white px-7 py-4 text-sm font-bold text-black transition hover:bg-purple-200"
             >
               {copy.exploreCatalogue}
             </a>
