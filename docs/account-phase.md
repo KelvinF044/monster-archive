@@ -19,7 +19,7 @@ Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação d
   O crédito salvo é "© YG Entertainment · via Kpop Wiki (Fandom)" com o link da página do arquivo.
 - As sugestões ficam em `community_era_avatar_candidates` (só admins). Nada aparece para os fãs
   até o admin tocar em **Usar**, que grava em `community_era_avatars` por `save_manual_era_avatar`.
-- A legenda da galeria é associada à Era pelo slug (ex.: "Drip" → `drip`; "BABYMONS7ER" → `sheesh`).
+- A legenda da galeria é associada à Era pelo slug (ex.: "Drip" → `drip`; "BABYMONS7ER" → `sheesh`; "BABYMONSTER" → `pre-debut`).
   Seções sem Era correspondente (turnês, pacotes de aniversário, fotos de perfil) são ignoradas.
 
 ### Migrações

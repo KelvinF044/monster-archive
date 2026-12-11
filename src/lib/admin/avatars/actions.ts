@@ -162,10 +162,24 @@ export async function chooseFandomSuggestion(candidateId: string): Promise<Avata
   return { status };
 }
 
-export async function dismissFandomSuggestion(candidateId: string, dismissed: boolean): Promise<AvatarActionState> {
+export async function chooseFandomSuggestions(candidateIds: string[]): Promise<{ saved: number; failed: number }> {
+  if (!Array.isArray(candidateIds) || candidateIds.length > 200) return { saved: 0, failed: 0 };
+  let saved = 0;
+  let failed = 0;
+  for (const id of candidateIds) {
+    const { status } = await chooseFandomSuggestion(id);
+    if (status === "saved") saved += 1;
+    else failed += 1;
+  }
+  return { saved, failed };
+}
+
+export async function dismissFandomSuggestions(candidateIds: string[], dismissed: boolean): Promise<AvatarActionState> {
   const db = await getAdminDb();
-  if (!db || !uuid.test(candidateId)) return { status: "invalid" };
-  const { error } = await db.from("community_era_avatar_candidates").update({ dismissed }).eq("id", candidateId);
+  if (!db || !Array.isArray(candidateIds) || candidateIds.length > 200 || !candidateIds.every((id) => uuid.test(id))) {
+    return { status: "invalid" };
+  }
+  const { error } = await db.from("community_era_avatar_candidates").update({ dismissed }).in("id", candidateIds);
   revalidatePath("/admin/visual/era-photos");
   return { status: error ? "unavailable" : "saved" };
 }

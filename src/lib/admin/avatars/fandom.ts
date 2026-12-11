@@ -19,6 +19,8 @@ export const fandomGalleries: Record<string, string> = {
 // Gallery labels that are not the era name in our catalog.
 const eraAliases: Record<string, string> = {
   babymons7er: "sheesh",
+  // Profile photos labelled just "BABYMONSTER" are the pre-debut era.
+  babymonster: "pre-debut",
 };
 
 export type FandomPhoto = { file: string; label: string; caption: string; position: number };
