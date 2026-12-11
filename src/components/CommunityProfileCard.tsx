@@ -33,7 +33,6 @@ export default function CommunityProfileCard({
   const avatar = catalog.members.find((member) => member.id === profile?.avatar_member_id);
   const avatarPhoto = catalog.avatars.find((photo) =>
     photo.member_id === profile?.avatar_member_id && photo.era_id === profile.avatar_era_id);
-  const avatarEra = avatarPhoto && catalog.eras.find((entry) => entry.id === avatarPhoto.era_id);
   const avatarUrl = avatarPhoto?.image_url ?? avatar?.image_url;
   const bias = catalog.members.find((member) => member.id === profile?.bias_member_id);
   const era = catalog.eras.find((entry) => entry.id === profile?.favorite_era_id);
@@ -51,11 +50,6 @@ export default function CommunityProfileCard({
               <Image src={avatarUrl} alt="" fill quality={85} sizes="128px" className="object-cover object-top" />
             ) : initials}
           </div>
-          {avatar && avatarEra && (
-            <span className="chip chip-accent absolute -bottom-2 left-1/2 -translate-x-1/2 shadow-lg shadow-black/40" style={{ "--accent": eraAccent(avatarEra.slug), background: `color-mix(in oklab, ${eraAccent(avatarEra.slug)} 28%, #120d1c)` } as CSSProperties}>
-              {avatarEra.name}
-            </span>
-          )}
         </div>
         <div className="min-w-0 flex-1">
           <Heading className="break-words text-3xl font-black sm:text-4xl">{name}</Heading>

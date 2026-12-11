@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
+import CelebrationCard from "@/components/editorial/CelebrationCard";
 import { formatShortDate } from "@/components/HomeFresh";
 import { useLanguage } from "@/components/LanguageProvider";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
@@ -44,7 +45,7 @@ const more = "shrink-0 text-sm font-bold text-purple-300 hover:text-purple-200";
 
 function Section({ id, title, link, children, accent }: { id: string; title: ReactNode; link?: ReactNode; children: ReactNode; accent?: string }) {
   return (
-    <section aria-labelledby={id} className="space-y-3" style={accent ? { "--accent": accent } as CSSProperties : undefined}>
+    <section aria-labelledby={id} className="min-w-0 space-y-3" style={accent ? { "--accent": accent } as CSSProperties : undefined}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={id} className="text-xl font-black sm:text-2xl">{title}</h2>
         {link}
@@ -92,23 +93,23 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
             <span className="text-[11px] text-zinc-500">{text.summaryNote}</span>
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <li className="rounded-xl bg-white/[0.04] p-3">
+            <li className="min-w-0 rounded-xl bg-white/[0.04] p-3">
               <p className="text-2xl font-black tabular-nums">{summary.watched}</p>
               <p className="text-xs text-zinc-400">{text.videos}{summary.completed ? ` · ${summary.completed} ${text.finished}` : ""}</p>
             </li>
-            <li className="rounded-xl bg-white/[0.04] p-3">
+            <li className="min-w-0 rounded-xl bg-white/[0.04] p-3">
               <p className="text-2xl font-black tabular-nums">{summary.minutes}</p>
               <p className="text-xs text-zinc-400">{text.minutes}</p>
             </li>
             {summary.topMember && (
-              <li className="rounded-xl p-3" style={{ background: `color-mix(in oklab, ${memberAccent(summary.topMember.slug)} 16%, transparent)` }}>
-                <p className="text-2xl font-black" style={{ color: memberAccent(summary.topMember.slug) }}>{summary.topMember.name}</p>
+              <li className="min-w-0 rounded-xl p-3" style={{ background: `color-mix(in oklab, ${memberAccent(summary.topMember.slug)} 16%, transparent)` }}>
+                <p className="break-words text-lg font-black leading-tight sm:text-2xl" style={{ color: memberAccent(summary.topMember.slug) }}>{summary.topMember.name}</p>
                 <p className="text-xs text-zinc-300">{text.topMember}</p>
               </li>
             )}
             {summary.topEra && (
-              <li className="rounded-xl p-3" style={{ background: `color-mix(in oklab, ${eraAccent(summary.topEra.slug)} 16%, transparent)` }}>
-                <p className="truncate text-2xl font-black" style={{ color: eraAccent(summary.topEra.slug) }}>{summary.topEra.name}</p>
+              <li className="min-w-0 rounded-xl p-3" style={{ background: `color-mix(in oklab, ${eraAccent(summary.topEra.slug)} 16%, transparent)` }}>
+                <p className="break-words text-lg font-black leading-tight sm:text-2xl" style={{ color: eraAccent(summary.topEra.slug) }}>{summary.topEra.name}</p>
                 <p className="text-xs text-zinc-300">{text.topEra}</p>
               </li>
             )}
@@ -130,11 +131,11 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
         <Section id="overview-bias" accent={memberAccent(bias.slug)}
           title={<>{text.bias} <span style={{ color: memberAccent(bias.slug) }}>{bias.name}</span></>}
           link={<Link href={`/members/${bias.slug}`} className={more}>{text.profile} →</Link>}>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             {bias.highlights.latest.length > 0 && (
-              <div>
+              <div className="min-w-0">
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{text.biasVideos}</p>
-                <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0">
+                <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
                   {bias.highlights.latest.map((video) => (
                     <VideoCard key={video.id} href={video.href} title={video.title} videoId={video.youtube_video_id} thumbnail={video.thumbnail_url}
                       badge={formatShortDate(video.published_at, locale)} />
@@ -142,9 +143,16 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
                 </div>
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{text.biasEvents}</p>
-              {bias.highlights.events.length ? (
+              {bias.celebrations.length > 0 && (
+                <div className="mb-2 grid grid-cols-2 gap-2">
+                  {bias.celebrations.map((item) => (
+                    <CelebrationCard key={`${item.kind}-${item.slug}-${item.date}`} item={item} members={bias.members} locale={locale} />
+                  ))}
+                </div>
+              )}
+              {bias.highlights.events.length > 0 && (
                 <ul className="space-y-2">
                   {bias.highlights.events.map((event) => (
                     <li key={event.href}>
@@ -155,7 +163,8 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
                     </li>
                   ))}
                 </ul>
-              ) : <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-zinc-400">{text.noEvents}</p>}
+              )}
+              {!bias.celebrations.length && !bias.highlights.events.length && <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-zinc-400">{text.noEvents}</p>}
             </div>
           </div>
         </Section>
