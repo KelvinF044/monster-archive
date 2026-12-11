@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 import AdminImportVideoReview from "@/components/AdminImportVideoReview";
@@ -72,7 +72,12 @@ type Props = {
   apiConfigured: boolean;
   refreshConfigured: boolean;
   aiEnabled: boolean;
+  /** Opened from the review inbox: scan this source and preselect these videos. */
+  initialSourceId?: string | null;
+  initialVideoIds?: string[];
 };
+
+const PRESELECT_PAGE_LIMIT = 10;
 
 function parsePlaylistId(value: string): string | null {
   try {
@@ -126,6 +131,8 @@ export default function AdminImportCenter({
   apiConfigured,
   refreshConfigured,
   aiEnabled,
+  initialSourceId = null,
+  initialVideoIds = [],
 }: Props) {
   const supabase = createClient();
   const t = useAdminText();
@@ -343,7 +350,7 @@ export default function AdminImportCenter({
     setSavingDefaults(false);
   }
 
-  async function scanSource(source: ImportSource) {
+  async function scanSource(source: ImportSource, preselect: string[] = []) {
     clearMessages();
     setActiveSourceId(source.id);
     setBatchCollectionId(source.default_collection_id);
@@ -357,20 +364,50 @@ export default function AdminImportCenter({
     setLoadingPage(true);
 
     try {
-      const response = await fetch(
-        `/api/admin/import/playlist?sourceId=${encodeURIComponent(source.id)}`,
-        { cache: "no-store" }
-      );
-      const result = await response.json();
+      const readPage = async (pageToken?: string) => {
+        const params = new URLSearchParams({ sourceId: source.id });
+        if (pageToken) params.set("pageToken", pageToken);
+        const response = await fetch(`/api/admin/import/playlist?${params.toString()}`, { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? t("Unable to scan the playlist."));
+        }
+        return result as { items?: Candidate[]; nextPageToken?: string | null; totalResults?: number | null };
+      };
 
-      if (!response.ok) {
-        throw new Error(result.error ?? t("Unable to scan the playlist."));
+      const first = await readPage();
+      let loaded = mergeCandidates([], first.items ?? []);
+      let token = first.nextPageToken ?? null;
+
+      // Videos found by the daily search can be anywhere in the playlist:
+      // keep reading pages until every requested video is loaded.
+      const wanted = new Set(preselect);
+      const missing = () => [...wanted].filter((id) => !loaded.some((candidate) => candidate.videoId === id));
+      for (let page = 1; wanted.size && missing().length && token && page < PRESELECT_PAGE_LIMIT; page++) {
+        const next = await readPage(token);
+        loaded = mergeCandidates(loaded, next.items ?? []);
+        token = next.nextPageToken ?? null;
       }
 
-      setCandidates(mergeCandidates([], result.items ?? []));
-      setNextPageToken(result.nextPageToken ?? null);
-      setTotalResults(result.totalResults ?? null);
-      setSuccess(t("Playlist scanned. Results are loaded live from YouTube."));
+      setCandidates(loaded);
+      setNextPageToken(token);
+      setTotalResults(first.totalResults ?? null);
+
+      if (wanted.size) {
+        const ready = loaded
+          .filter((candidate) => wanted.has(candidate.videoId) && !candidate.alreadyRegistered)
+          .map((candidate) => candidate.videoId)
+          .slice(0, IMPORT_BATCH_LIMIT);
+        setSelectedIds(ready);
+        setArchiveFilter("unregistered");
+        const notFound = missing().length;
+        setSuccess(
+          `${ready.length} ${t("videos from the review inbox are selected. Confirm collection, era and members below, then import.")}` +
+          (notFound ? ` ${notFound} ${t("could not be found in the playlist anymore.")}` : "")
+        );
+      } else {
+        setSuccess(t("Playlist scanned. Results are loaded live from YouTube."));
+      }
     } catch (scanError) {
       setError(
         scanError instanceof Error
@@ -381,6 +418,15 @@ export default function AdminImportCenter({
       setLoadingPage(false);
     }
   }
+
+  // Opened from the review inbox: load the playlist once, after mounting.
+  useEffect(() => {
+    const source = initialSources.find((item) => item.id === initialSourceId && item.is_active);
+    if (!source) return;
+    const timer = window.setTimeout(() => void scanSource(source, initialVideoIds), 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function loadMore() {
     if (!activeSource || !nextPageToken) return;

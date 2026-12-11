@@ -6,9 +6,19 @@ import AdminImportCenter from "@/components/AdminImportCenter";
 import { createClient } from "@/lib/supabase/server";
 import AdminText from "@/components/AdminText";
 import { isImportAiEnabled } from "@/lib/admin/import/gateway";
+import { IMPORT_BATCH_LIMIT, uuidPattern, youtubeVideoIdPattern } from "@/lib/admin/import/review";
 
-export default async function AdminImportPage() {
+type SearchParams = { source?: string | string[]; videos?: string | string[] };
+
+const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
+
+export default async function AdminImportPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await connection();
+  const params = await searchParams;
+  const requestedSource = first(params.source);
+  const initialSourceId = requestedSource && uuidPattern.test(requestedSource) ? requestedSource : null;
+  const initialVideoIds = (first(params.videos) ?? "").split(",")
+    .filter((id) => youtubeVideoIdPattern.test(id)).slice(0, IMPORT_BATCH_LIMIT);
 
   const supabase = await createClient();
 
@@ -112,6 +122,8 @@ export default async function AdminImportPage() {
             eras={erasResult.data ?? []}
             members={membersResult.data ?? []}
             aiEnabled={isImportAiEnabled()}
+            initialSourceId={initialSourceId}
+            initialVideoIds={initialVideoIds}
             apiConfigured={Boolean(process.env.YOUTUBE_API_KEY)}
             refreshConfigured={
               Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) &&
