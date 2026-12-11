@@ -6,7 +6,7 @@ import { getArchiveDay } from "./clock";
 import { getRankedSlugs, readRankingBoards, writeRankingPublication } from "./ranking";
 import {
   archivePath, getEraOrder, getRoundProgress, getScheduledRounds,
-  isVideoOption, progressCookie, readSavedSlugs,
+  isPlayableDay, isVideoOption, progressCookie, readSavedSlugs,
 } from "./round";
 
 export async function submitGuess(day: string, slug: string) {
@@ -46,4 +46,16 @@ export async function setArchiveRankingPublication(day: string, publish: boolean
   if (day !== getArchiveDay() || typeof publish !== "boolean") return null;
   if (!await writeRankingPublication(day, publish)) return null;
   return readRankingBoards(day);
+}
+
+/**
+ * Replays a past day. Stateless: the browser keeps its own guesses for that day
+ * and sends them all. Nothing here counts for stats or leaderboards.
+ */
+export async function evaluatePracticeGuesses(day: string, slugs: string[]) {
+  if (!isPlayableDay(day, getArchiveDay()) || !Array.isArray(slugs)) return null;
+  const clean = [...new Set(slugs.filter((slug) => typeof slug === "string" && isVideoOption(slug)))].slice(0, 100);
+  const [round] = await getScheduledRounds([day]);
+  if (!round) return null;
+  return getRoundProgress(round, clean, await getEraOrder());
 }

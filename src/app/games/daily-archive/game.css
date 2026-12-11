@@ -1051,3 +1051,51 @@
   .daily-archive-clue-panel { grid-template-columns: 1fr; }
   .daily-archive-visual-frame { max-width: 16rem; }
 }
+
+/* Practice mode and past days */
+.daily-archive-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: .2rem .8rem;
+  border: 1px solid var(--da-line);
+  border-radius: 999px;
+  color: var(--da-violet-soft);
+  font-size: .74rem;
+  font-weight: 700;
+}
+.daily-archive-back:hover { background: rgb(255 255 255 / 6%); }
+.daily-archive-practice-note { margin-top: .6rem; color: var(--da-muted); font-size: .8rem; }
+
+.daily-archive-past { margin-top: .6rem; }
+.daily-archive-past-note { margin-top: .3rem; color: var(--da-muted); font-size: .78rem; }
+.daily-archive-past ul {
+  display: flex;
+  gap: .45rem;
+  margin: .65rem -1rem 0;
+  padding: 0 1rem .3rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.daily-archive-past ul::-webkit-scrollbar { display: none; }
+.daily-archive-past li { flex: none; scroll-snap-align: start; }
+.daily-archive-past-day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .1rem;
+  width: 4.1rem;
+  padding: .55rem .3rem;
+  border: 1px solid var(--da-line);
+  border-radius: 1rem;
+  background: var(--da-card);
+  transition: border-color .2s, background-color .2s;
+}
+.daily-archive-past-day:hover { border-color: rgb(196 181 253 / 40%); }
+.daily-archive-past-day[aria-current="page"] { border-color: var(--da-violet); background: rgb(139 92 246 / 18%); }
+.daily-archive-past-day[data-solved="true"] { border-color: color-mix(in oklab, var(--da-match) 45%, transparent); }
+.daily-archive-past-weekday { color: var(--da-muted); font-size: .6rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.daily-archive-past-date { font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.daily-archive-past-status { min-height: 1rem; color: var(--da-match); font-size: .8rem; font-weight: 900; }
+.daily-archive-story-button { background: rgb(255 255 255 / 6%); }

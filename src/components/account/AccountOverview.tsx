@@ -22,6 +22,7 @@ const copy = {
     emptyTitle: "Seu espaço ainda está vazio",
     emptyText: "Assista vídeos, toque no coração para favoritar e escolha sua bias em Editar perfil. Tudo aparece aqui.",
     summary: "Seu resumo de fã", videos: "vídeos assistidos", finished: "até o fim", minutes: "minutos de BABYMONSTER",
+    game: "Arquivo Diário", gameStreak: "dias seguidos acertando", gameWins: "acertos", gameLongest: "melhor sequência", gamePlay: "Jogar hoje",
     topMember: "Integrante que você mais vê", topEra: "Era que você mais vê", summaryNote: "Calculado com o seu histórico.",
     explore: "Explorar vídeos", chooseBias: "Escolha sua bias em Editar perfil para ver os vídeos e a agenda dela aqui.",
   },
@@ -34,6 +35,7 @@ const copy = {
     emptyTitle: "Your space is still empty",
     emptyText: "Watch videos, tap the heart to save favorites and pick your bias in Edit profile. Everything shows up here.",
     summary: "Your fan summary", videos: "videos watched", finished: "to the end", minutes: "minutes of BABYMONSTER",
+    game: "Daily Archive", gameStreak: "days in a row", gameWins: "wins", gameLongest: "longest streak", gamePlay: "Play today",
     topMember: "Member you watch the most", topEra: "Era you watch the most", summaryNote: "Based on your watch history.",
     explore: "Explore videos", chooseBias: "Pick your bias in Edit profile to see her videos and schedule here.",
   },
@@ -72,7 +74,8 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
   const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
   const bias = data.bias;
   const summary = data.summary;
-  const empty = !summary && !data.continueWatching.length && !data.favorites.length && !data.lists.length && !bias;
+  const game = data.game;
+  const empty = !summary && !game && !data.continueWatching.length && !data.favorites.length && !data.lists.length && !bias;
 
   if (empty) {
     return (
@@ -114,6 +117,19 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
               </li>
             )}
           </ul>
+        </section>
+      )}
+      {game && (
+        <section aria-labelledby="overview-game" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="min-w-0">
+            <h2 id="overview-game" className="text-lg font-black">{text.game}</h2>
+            <p className="mt-1 text-sm text-zinc-300">
+              <span className="text-2xl font-black tabular-nums text-white">🔥 {game.streak}</span> {text.gameStreak}
+              <span className="text-zinc-500"> · </span>{game.wins} {text.gameWins}
+              <span className="text-zinc-500"> · </span>{game.longest} {text.gameLongest}
+            </p>
+          </div>
+          <Link href="/games/daily-archive" className="rounded-full bg-purple-600 px-4 py-2 text-sm font-bold hover:bg-purple-500">{text.gamePlay} →</Link>
         </section>
       )}
       {data.continueWatching.length > 0 && (

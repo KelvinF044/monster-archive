@@ -8,12 +8,14 @@ import { useLanguage } from "@/components/LanguageProvider";
 import YouTubePlayer from "@/components/YouTubePlayer";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
-import { submitGuess } from "./actions";
+import { evaluatePracticeGuesses, submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
 import DailyArchiveRanking from "./ranking-panel";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 import ShareResult from "./share";
-import { getServerWinsSnapshot, getWinsSnapshot, getWinStats, recordWin, subscribeToWins } from "./stats";
+import { getServerWinsSnapshot, getWinsSnapshot, getWinStats, mergeWins, recordWin, subscribeToWins } from "./stats";
+import PastDays, { readPractice, savePractice } from "./past-days";
+import StoryButton from "@/components/StoryButton";
 import type { ArchiveWin } from "./stats";
 import { Countdown, KnownSummary, eraStyle } from "./known";
 import { HornDot } from "@/components/BrandMark";
@@ -37,9 +39,9 @@ function normalizeTitle(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-function useStreak(day: string) {
+function useStreak(day: string, accountWins: ArchiveWin[] | null) {
   const snapshot = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
-  return getWinStats(JSON.parse(snapshot) as ArchiveWin[], day).current;
+  return getWinStats(mergeWins(JSON.parse(snapshot) as ArchiveWin[], accountWins), day).current;
 }
 
 function VideoThumbnail({ video, compact = false }: { video: VideoOption; compact?: boolean }) {
@@ -59,7 +61,15 @@ export default function DailyArchiveGame({
   initialProgress,
   rankingEnabled,
   signedIn,
+  practice,
+  today,
+  pastDays,
+  accountWins,
 }: {
+  practice: boolean;
+  today: string;
+  pastDays: string[];
+  accountWins: ArchiveWin[] | null;
   day: string;
   rolloverAt: number;
   available: boolean;
@@ -116,8 +126,20 @@ export default function DailyArchiveGame({
   }, [rolloverAt, router]);
 
   useEffect(() => {
-    if (winningTitle) recordWin({ day, title: winningTitle, attempts: guesses.length });
-  }, [day, guesses.length, winningTitle]);
+    if (winningTitle && !practice) recordWin({ day, title: winningTitle, attempts: guesses.length });
+  }, [day, guesses.length, practice, winningTitle]);
+
+  // Practice rounds keep their guesses in this browser only.
+  useEffect(() => {
+    if (!practice || !available) return;
+    const saved = readPractice(day);
+    if (!saved?.slugs.length) return;
+    let active = true;
+    evaluatePracticeGuesses(day, saved.slugs).then((result) => {
+      if (active && result) setProgress(result);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [available, day, practice]);
 
   useEffect(() => {
     if (!solved || restoredVictory) return;
@@ -149,6 +171,19 @@ export default function DailyArchiveGame({
     closeSuggestions();
     startTransition(async () => {
       try {
+        if (practice) {
+          const slugs = [...guesses.map((guess) => guess.video.slug).reverse(), video.slug];
+          const next = await evaluatePracticeGuesses(day, slugs);
+          if (!next) {
+            setError(true);
+            return;
+          }
+          savePractice(day, slugs, Boolean(next.guesses[0]?.watchUrl));
+          setProgress(next);
+          setQuery("");
+          return;
+        }
+
         const result = await submitGuess(day, video.slug);
         if (!result) {
           setError(true);
@@ -204,7 +239,7 @@ export default function DailyArchiveGame({
 
   const misses = guesses.filter((guess) => !guess.watchUrl).length;
   const dateLabel = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(day));
-  const streak = useStreak(day);
+  const streak = useStreak(day, accountWins);
 
   return (
     <main className="daily-archive-stage" data-playing={available && !solved}>
@@ -217,14 +252,24 @@ export default function DailyArchiveGame({
           <h1>{copy.headingStart}{" "}<span>{copy.headingEnd}</span></h1>
           <p className="daily-archive-intro">{copy.intro}</p>
           <div className="daily-archive-meta">
-            <span className="chip chip-violet">{copy.today} · {dateLabel}</span>
-            <Countdown target={rolloverAt} label={copy.nextVideo} />
+            {practice ? (
+              <>
+                <span className="chip chip-violet">{copy.practiceLabel} · {dateLabel}</span>
+                <a className="daily-archive-back" href={archivePath}>← {copy.backToToday}</a>
+              </>
+            ) : (
+              <>
+                <span className="chip chip-violet">{copy.today} · {dateLabel}</span>
+                <Countdown target={rolloverAt} label={copy.nextVideo} />
+              </>
+            )}
           </div>
+          {practice && <p className="daily-archive-practice-note">{copy.practiceNote}</p>}
         </div>
       </header>
 
       <div className="daily-archive-board">
-        <DailyArchiveStats day={day} revealPending={solved && !showVictory} />
+        {!practice && <DailyArchiveStats day={day} revealPending={solved && !showVictory} accountWins={accountWins} />}
 
         {showVictory && watchUrl ? (
           <section className="daily-archive-victory" aria-labelledby="archive-victory">
@@ -241,13 +286,16 @@ export default function DailyArchiveGame({
               </div>
               <dl className="daily-archive-victory-stats">
                 <div><dt>{copy.playedIn}</dt><dd>{countLabel}</dd></div>
-                <div><dt>{copy.streakLabel}</dt><dd>{copy.days(Math.max(streak, 1))}</dd></div>
+                {practice
+                  ? <div><dt>{copy.practiceLabel}</dt><dd>{dateLabel}</dd></div>
+                  : <div><dt>{copy.streakLabel}</dt><dd>{copy.days(Math.max(streak, 1))}</dd></div>}
               </dl>
               <div className="daily-archive-victory-actions">
                 <a className="daily-archive-watch-link" href={watchUrl}>
                   {copy.watch} <span aria-hidden="true">→</span>
                 </a>
                 <ShareResult day={day} guesses={guesses} path={pathname} />
+                {!practice && <StoryButton src={`${archivePath}/story`} fileName={`arquivo-diario-${day}`} className="daily-archive-story-button" />}
               </div>
             </div>
             <div className="daily-archive-player">
@@ -340,10 +388,10 @@ export default function DailyArchiveGame({
               </div>
             </form>
 
-            {rankingEnabled && !signedIn && !guesses.length && (
+            {!practice && rankingEnabled && !signedIn && !guesses.length && (
               <a className="daily-archive-ranking-signin" href="/login?next=daily-archive">{copy.rankSignIn}</a>
             )}
-            {rankingEnabled && signedIn && !solved && (
+            {!practice && rankingEnabled && signedIn && !solved && (
               <p className="daily-archive-ranking-notice">{copy.rankAutoNotice}</p>
             )}
           </>
@@ -444,9 +492,11 @@ export default function DailyArchiveGame({
           </div>
         )}
 
-        {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
+        {!practice && rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
 
-        {previousVideo && (
+        <PastDays days={pastDays} today={today} current={day} accountWins={accountWins} />
+
+        {previousVideo && !practice && (
           <a className="daily-archive-previous" href={previousVideo.watchUrl}>
             <div className="daily-archive-compact-thumb" aria-hidden="true">
               <YouTubeThumbnail videoId={previousVideo.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />

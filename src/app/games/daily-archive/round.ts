@@ -67,16 +67,48 @@ export function getPreviousVideo(round: ScheduledRound | undefined): PreviousVid
   return video ? { title: video.title, watchUrl: getWatchUrl(video), youtubeId: video.youtubeId } : null;
 }
 
-export async function getScheduledRounds(dates: string[]): Promise<ScheduledRound[]> {
+function scheduleClient() {
   const url = process.env.DAILY_ARCHIVE_SUPABASE_URL;
   const key = process.env.DAILY_ARCHIVE_SUPABASE_PUBLISHABLE_KEY;
   const readKey = process.env.DAILY_ARCHIVE_READ_KEY;
-  if (!url || !key || !readKey) return [];
+  if (!url || !key || !readKey) return null;
 
-  const supabase = createClient(url, key, {
+  return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     global: { headers: { "x-daily-archive-key": readKey } },
   });
+}
+
+/** Days before `day` that had a round, newest first (the database only shows past and current rounds). */
+export async function getPastDays(day: string, limit = 21): Promise<string[]> {
+  const supabase = scheduleClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("daily_archive_rounds")
+    .select("play_date, video_slug")
+    .lt("play_date", day)
+    .order("play_date", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("Daily Archive past days could not be read:", error.code);
+    return [];
+  }
+  return (data ?? []).filter(({ video_slug }) => isVideoOption(video_slug)).map(({ play_date }) => play_date);
+}
+
+export function getVideoTitle(slug: string | null | undefined) {
+  return videos.find((video) => video.slug === slug)?.title ?? null;
+}
+
+export function isPlayableDay(value: unknown, today: string): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value >= today) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export async function getScheduledRounds(dates: string[]): Promise<ScheduledRound[]> {
+  const supabase = scheduleClient();
+  if (!supabase) return [];
 
   const { data, error } = await supabase
     .from("daily_archive_rounds")
