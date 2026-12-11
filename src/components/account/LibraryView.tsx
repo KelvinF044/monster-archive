@@ -5,16 +5,16 @@ import { ListMetadataForm } from "@/components/CommunityListForms";
 import FavoriteVideoCards from "@/components/FavoriteVideoCards";
 import RefreshLibraryHistory from "@/components/RefreshLibraryHistory";
 import HistoryCommandButton from "@/components/HistoryCommandButton";
-import { authMessages } from "@/lib/auth/messages";
 import { favoritesMessages } from "@/lib/favorites/messages";
 import { historyMessages } from "@/lib/history/messages";
-import { formatPlaybackPosition, historyHref } from "@/lib/history/model";
+import { formatPlaybackPosition } from "@/lib/history/model";
 import { listsMessages } from "@/lib/lists/messages";
-import { listsHref, ownerListHref } from "@/lib/lists/model";
+import { ownerListHref } from "@/lib/lists/model";
 import type { getLibraryFavorites } from "@/lib/favorites/data";
 import type { getLibraryHistory } from "@/lib/history/data";
 import type { getLibraryLists } from "@/lib/lists/data";
 import { useLanguage } from "@/components/LanguageProvider";
+import AccountTabs, { AccountMiniHeader } from "@/components/account/AccountTabs";
 
 type Props = {
   favorites: Awaited<ReturnType<typeof getLibraryFavorites>>;
@@ -24,9 +24,11 @@ type Props = {
   listsTab: boolean;
   tabPath: string;
   page: number;
+  identity: { name: string; handle: string | null; avatarUrl: string | null };
+  stats: { favorites: number | null; lists: number | null; watched: number | null };
 };
 
-export default function LibraryView({ favorites, history, lists, historyTab, listsTab, tabPath, page }: Props) {
+export default function LibraryView({ favorites, history, lists, historyTab, listsTab, tabPath, page, identity, stats }: Props) {
   const { locale } = useLanguage();
   const list = lists ?? history ?? favorites;
   const copy = favoritesMessages(locale);
@@ -34,23 +36,17 @@ export default function LibraryView({ favorites, history, lists, historyTab, lis
   const listsCopy = listsMessages(locale);
   const tabTitle = listsTab ? listsCopy.lists : historyTab ? historyCopy.history : copy.favorites;
   const pageLink = (number: number) => number === 1 ? tabPath : `${tabPath}${historyTab || listsTab ? "&" : "?"}page=${number}`;
-  const tabClass = (active: boolean) => `rounded-lg border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-purple-400 ${active ? "border-purple-400/45 bg-purple-500/15 text-white" : "border-white/15 text-zinc-300 hover:border-purple-400"}`;
 
   return (
     <main className="community-surface min-h-[calc(100svh-5rem)] text-white">
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-black sm:text-4xl">{copy.library}</h1>
-          <Link href="/account" className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-purple-400">
-            {authMessages(locale).account}
-          </Link>
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <h1 className="sr-only">{copy.library}</h1>
+        <div className="mb-4">
+          <AccountMiniHeader name={identity.name} handle={identity.handle} avatarUrl={identity.avatarUrl} />
         </div>
-
-        <nav aria-label={copy.library} className="mb-7 flex flex-wrap gap-2">
-          <Link href="/library" aria-current={!historyTab && !listsTab ? "page" : undefined} className={tabClass(!historyTab && !listsTab)}>{copy.favorites}</Link>
-          <Link href={historyHref} aria-current={historyTab ? "page" : undefined} className={tabClass(historyTab)}>{historyCopy.history}</Link>
-          <Link href={listsHref} aria-current={listsTab ? "page" : undefined} className={tabClass(listsTab)}>{listsCopy.lists}</Link>
-        </nav>
+        <div className="mb-7">
+          <AccountTabs active={listsTab ? "lists" : historyTab ? "history" : "favorites"} counts={stats} />
+        </div>
 
         <section aria-labelledby="library-section">
           <h2 id="library-section" className="mb-4 text-xl font-bold">{tabTitle}</h2>

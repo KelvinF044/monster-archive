@@ -6,6 +6,7 @@ import { getLibraryHistory } from "@/lib/history/data";
 import { historyHref } from "@/lib/history/model";
 import { getLibraryLists } from "@/lib/lists/data";
 import { listsHref } from "@/lib/lists/model";
+import { getAccountStats, getOwnProfile, profileAvatarUrl } from "@/lib/profiles/data";
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ page?: string; tab?: string }> }) {
   const [claims, params] = await Promise.all([getSessionClaims(), searchParams]);
@@ -23,5 +24,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const list = lists ?? history ?? favorites;
   if (list && page > 1 && list.cards.length === 0) redirect(tabPath);
 
-  return <LibraryView favorites={favorites} history={history} lists={lists} historyTab={historyTab} listsTab={listsTab} tabPath={tabPath} page={page} />;
+  const [own, stats] = await Promise.all([getOwnProfile(claims.sub), getAccountStats(claims.sub)]);
+  const profile = own?.profile ?? null;
+  const fallback = typeof claims.user_metadata?.display_name === "string" ? claims.user_metadata.display_name.trim().slice(0, 40) : "";
+  const identity = {
+    name: profile?.display_name || fallback || "MONSTIEZ",
+    handle: profile?.handle ?? null,
+    avatarUrl: own ? profileAvatarUrl(profile, own.catalog) : null,
+  };
+
+  return <LibraryView identity={identity} stats={stats} favorites={favorites} history={history} lists={lists} historyTab={historyTab} listsTab={listsTab} tabPath={tabPath} page={page} />;
 }

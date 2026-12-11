@@ -5,8 +5,8 @@ import { useState } from "react";
 import { AccountLogout } from "@/components/AccountForm";
 import CommunityProfileCard from "@/components/CommunityProfileCard";
 import CommunityProfileForm from "@/components/CommunityProfileForm";
+import AccountTabs from "@/components/account/AccountTabs";
 import { authMessages } from "@/lib/auth/messages";
-import { favoritesMessages } from "@/lib/favorites/messages";
 import { historyHref } from "@/lib/history/model";
 import { listsHref } from "@/lib/lists/model";
 import { profileMessages } from "@/lib/profiles/messages";
@@ -93,11 +93,11 @@ export default function AccountView({ data, stats, status, fallbackName, email, 
                   </button>
                   {profile?.is_public && <ShareProfile handle={profile.handle} name={profile.display_name} />}
                   {profile?.is_public && <Link href={`/u/${profile.handle}`} prefetch={false} className={pill}>{profileCopy.viewPublic}</Link>}
-                  <Link href="/library" className={pill}>{favoritesMessages(locale).library}</Link>
                   {canManage && <Link href="/admin" prefetch={false} className={pill}>{copy.manage}</Link>}
                 </>
               }
             />
+            <AccountTabs active="profile" counts={stats} />
             {profile && !profile.is_public && <p className="text-center text-xs text-zinc-400 sm:text-left">{profileCopy.privateHint}</p>}
             {editing && (
               <div id="edit-profile">

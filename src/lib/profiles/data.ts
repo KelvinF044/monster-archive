@@ -93,3 +93,10 @@ export async function getAccountStats(userId: string) {
   ]);
   return { favorites, lists, watched };
 }
+
+/** The photo shown for a profile: the chosen era photo, else the member's main photo. */
+export function profileAvatarUrl(profile: { avatar_member_id: string | null; avatar_era_id: string | null } | null, catalog: ProfileCatalog) {
+  if (!profile?.avatar_member_id) return null;
+  return catalog.avatars.find((photo) => photo.member_id === profile.avatar_member_id && photo.era_id === profile.avatar_era_id)?.image_url
+    ?? catalog.members.find((member) => member.id === profile.avatar_member_id)?.image_url ?? null;
+}
