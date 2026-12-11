@@ -6,8 +6,8 @@ import AdminDashboardTasks from "@/components/AdminDashboardTasks";
 import AdminText from "@/components/AdminText";
 import { AdminPage, AdminPageHeader, AdminSectionTitle, adminButton, adminPanel } from "@/components/admin-ui";
 import { getAccount } from "@/lib/auth/session";
-import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
-import { loadAutomationRun, loadReviewCounts } from "@/lib/admin/review/data";
+import { createClient } from "@/lib/supabase/server";
+import { loadReviewSummary } from "@/lib/admin/review/data";
 import { moderationHref } from "@/lib/moderation/model";
 
 const quickActions = [
@@ -25,9 +25,8 @@ export default async function AdminDashboard() {
   if (account.role === "member") redirect("/account?status=restricted");
   if (account.role === "moderator") redirect(moderationHref);
 
-  const admin = await requireActiveAdmin();
-  if (!admin) redirect("/admin/login");
-  const db = admin.supabase;
+  // getAccount already confirmed an active admin; RLS still protects every query.
+  const db = await createClient();
 
   const [published, collections, links, newsPublished, eventsPublished, recent, tasks] = await Promise.all([
     db.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
@@ -36,9 +35,7 @@ export default async function AdminDashboard() {
     db.from("news_articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("agenda_events").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_videos").select("id, title, status, published_at").order("created_at", { ascending: false }).limit(5),
-    loadAutomationRun(db)
-      .then(async (run) => ({ run, counts: await loadReviewCounts(db, run) }))
-      .catch(() => null),
+    loadReviewSummary(db).catch(() => null),
   ]);
 
   const statsError = published.error || collections.error || links.error || newsPublished.error || eventsPublished.error;

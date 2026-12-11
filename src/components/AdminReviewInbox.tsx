@@ -23,11 +23,14 @@ export type NewsReview = {
   sourceNames: Record<string, string>;
 };
 
-export type ReviewTabData =
-  | { tab: "videos"; videos: DiscoveredVideo[] }
-  | { tab: "news"; news: NewsReview }
-  | { tab: "agenda"; events: DraftEvent[] }
-  | { tab: "alerts"; alerts: PlaybackAlert[] };
+export type ReviewData = {
+  run: AutomationRun | null;
+  counts: ReviewCounts;
+  videos: DiscoveredVideo[];
+  news: NewsReview;
+  events: DraftEvent[];
+  alerts: PlaybackAlert[];
+};
 
 const IMPORT_LIMIT = 20;
 
@@ -59,9 +62,21 @@ function useFormatters() {
   };
 }
 
-export default function AdminReviewInbox({ counts, run, data }: { counts: ReviewCounts; run: AutomationRun | null; data: ReviewTabData }) {
+export default function AdminReviewInbox({ initialTab, data }: { initialTab: ReviewTab; data: ReviewData }) {
   const { t } = useAdminLocale();
   const { dateTime } = useFormatters();
+  const { counts, run } = data;
+  // Every tab is already loaded: switching only changes what is shown and
+  // keeps the address in sync so the tab survives a refresh or a shared link.
+  const [current, setCurrent] = useState<ReviewTab>(initialTab);
+
+  function openTab(tab: ReviewTab) {
+    setCurrent(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    if (tab !== "news") url.searchParams.delete("page");
+    window.history.replaceState(window.history.state, "", url);
+  }
 
   const tabs: { id: ReviewTab; label: string; count: number }[] = [
     { id: "videos", label: "Videos", count: counts.videos },
@@ -84,11 +99,16 @@ export default function AdminReviewInbox({ counts, run, data }: { counts: Review
 
       <nav aria-label={t("Review sections")} className="mt-6 flex gap-2 overflow-x-auto border-b border-white/10 pb-px">
         {tabs.map((tab) => {
-          const active = data.tab === tab.id;
+          const active = current === tab.id;
           return (
-            <Link
+            <a
               key={tab.id}
               href={`/admin/review?tab=${tab.id}`}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                event.preventDefault();
+                openTab(tab.id);
+              }}
               aria-current={active ? "page" : undefined}
               className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-purple-400 ${
                 active ? "border-purple-400 text-white" : "border-transparent text-zinc-400 hover:text-white"
@@ -98,16 +118,16 @@ export default function AdminReviewInbox({ counts, run, data }: { counts: Review
               <span className={`rounded-full px-2 py-0.5 text-[11px] ${tab.count ? "bg-amber-400 text-black" : "bg-white/10 text-zinc-400"}`}>
                 {tab.count}
               </span>
-            </Link>
+            </a>
           );
         })}
       </nav>
 
       <div className="mt-6">
-        {data.tab === "videos" && <VideosTab videos={data.videos} draftVideos={counts.draftVideos} />}
-        {data.tab === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
-        {data.tab === "agenda" && <AgendaTab run={run} events={data.events} />}
-        {data.tab === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
+        {current === "videos" && <VideosTab videos={data.videos} draftVideos={counts.draftVideos} />}
+        {current === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
+        {current === "agenda" && <AgendaTab run={run} events={data.events} />}
+        {current === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
       </div>
     </div>
   );

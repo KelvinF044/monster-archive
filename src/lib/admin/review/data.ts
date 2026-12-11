@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Candidate } from "@/lib/admin/editorial/model";
 import type { AdminDatabase } from "@/lib/admin/news/queries";
+import { getPlaybackAlerts as loadPlaybackAlerts } from "@/lib/watch/playback-checks";
 
 import { NEWS_REVIEW_PAGE_SIZE } from "./constants";
 
@@ -106,21 +107,31 @@ const count = async (query: PromiseLike<{ count: number | null; error: unknown }
   return value ?? 0;
 };
 
-export async function loadReviewCounts(db: AdminDatabase, run?: AutomationRun | null): Promise<ReviewCounts> {
-  const head = { count: "exact" as const, head: true };
-  const [videos, news, acceptedWithoutDraft, alerts, draftVideos, draftNews, draftEvents, automation] = await Promise.all([
-    loadDiscoveredVideos(db).then((list) => list.length),
-    count(db.from("editorial_candidates").select("id", head).eq("kind", "news").in("status", ["pending", "in_review"])),
+type Db = AdminDatabase;
+const head = { count: "exact" as const, head: true };
+
+/** Counts that do not depend on the lists shown in the review inbox. */
+function loadCountQueries(db: Db) {
+  return Promise.all([
     count(db.from("editorial_candidates").select("id", head).eq("kind", "news").eq("status", "accepted").is("draft_news_id", null)),
-    count(db.from("watch_playback_alerts").select("video_id", head)),
     count(db.from("watch_videos").select("id", head).eq("status", "draft")),
     count(db.from("news_articles").select("id", head).in("status", ["draft", "in_review", "approved"])),
     count(db.from("agenda_events").select("id", head).in("status", ["draft", "in_review", "approved"])),
-    run === undefined ? loadAutomationRun(db) : Promise.resolve(run),
+  ]);
+}
+
+/** Everything the dashboard and the menu badge need, loaded in parallel. */
+export async function loadReviewSummary(db: Db): Promise<{ run: AutomationRun | null; counts: ReviewCounts }> {
+  const [run, videos, news, alerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
+    loadAutomationRun(db),
+    loadDiscoveredVideos(db).then((list) => list.length),
+    count(db.from("editorial_candidates").select("id", head).eq("kind", "news").in("status", ["pending", "in_review"])),
+    count(db.from("watch_playback_alerts").select("video_id", head)),
+    loadCountQueries(db),
   ]);
   return {
-    videos, news, acceptedWithoutDraft, alerts, draftVideos, draftNews, draftEvents,
-    agenda: automation?.agendaSuggestions ?? 0,
+    run,
+    counts: { videos, news, acceptedWithoutDraft, alerts, draftVideos, draftNews, draftEvents, agenda: run?.agendaSuggestions ?? 0 },
   };
 }
 
@@ -161,4 +172,24 @@ export async function loadDraftEvents(db: AdminDatabase): Promise<DraftEvent[]> 
     startsOn: (row.starts_on as string | null) ?? null,
     status: row.status as string,
   }));
+}
+
+/**
+ * Every tab of the review inbox in one parallel round, so switching tabs on
+ * the page is instant instead of a new server request.
+ */
+export async function loadReviewWorkspace(db: Db, newsPage: number) {
+  const [run, videos, news, events, alerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
+    loadAutomationRun(db),
+    loadDiscoveredVideos(db),
+    loadNewsReview(db, newsPage),
+    loadDraftEvents(db),
+    loadPlaybackAlerts(db),
+    loadCountQueries(db),
+  ]);
+  const counts: ReviewCounts = {
+    videos: videos.length, news: news.total, acceptedWithoutDraft, alerts: alerts.total,
+    draftVideos, draftNews, draftEvents, agenda: run?.agendaSuggestions ?? 0,
+  };
+  return { run, counts, videos, news, events, alerts: alerts.alerts };
 }

@@ -4,13 +4,13 @@ import AdminLocaleProvider from "@/components/AdminLocaleProvider";
 import AdminShell from "@/components/AdminShell";
 import { getAccount } from "@/lib/auth/session";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
-import { loadReviewCounts, reviewTotal } from "@/lib/admin/review/data";
+import { loadReviewSummary, reviewTotal } from "@/lib/admin/review/data";
 
 async function pendingReviewCount() {
   const admin = await requireActiveAdmin();
   if (!admin) return 0;
   // The badge is a convenience: never block the admin area if it fails.
-  return loadReviewCounts(admin.supabase).then(reviewTotal).catch(() => 0);
+  return loadReviewSummary(admin.supabase).then(({ counts }) => reviewTotal(counts)).catch(() => 0);
 }
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
