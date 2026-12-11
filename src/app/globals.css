@@ -313,3 +313,7 @@ html[data-bias] ::selection {
   from { opacity: 0; transform: translateY(12px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+
+/* Tour globe balloons: positioned every frame by TourMap; fade in/out when a city gets close or far. */
+.globe-balloon { opacity: 0; visibility: hidden; transition: opacity 180ms ease, visibility 0s linear 180ms; will-change: transform; }
+.globe-balloon[data-show="1"] { opacity: 1; visibility: visible; transition: opacity 180ms ease; }

@@ -39,3 +39,21 @@ export function useDisplayZone() {
   const zone = useSyncExternalStore(subscribeZone, clientZone, serverZone);
   return { mode, zone: mode === "kst" ? "Asia/Seoul" : zone };
 }
+
+const subscribeMinute = (callback: () => void) => {
+  const timer = window.setInterval(callback, 60_000);
+  return () => window.clearInterval(timer);
+};
+
+/**
+ * Today's date (YYYY-MM-DD) in the clock the fan chose: their own time zone, or Korea when KST is on.
+ * Falls back to the server's day (Korea) before the page is interactive.
+ */
+export function useDisplayToday(fallback: string) {
+  const { zone } = useDisplayZone();
+  return useSyncExternalStore(
+    subscribeMinute,
+    () => (zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) : fallback),
+    () => fallback,
+  );
+}
