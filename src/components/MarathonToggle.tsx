@@ -1,6 +1,7 @@
 "use client";
 
 import { useMarathon } from "@/lib/design/bias";
+import { saveAccountPref } from "@/lib/design/accountPrefs";
 import { useLanguage } from "@/components/LanguageProvider";
 
 /** Marathon mode switch: on = vivid purple with a green light; off = muted purple with the light out. */
@@ -14,7 +15,10 @@ export default function MarathonToggle({ className = "" }: { className?: string 
       type="button"
       role="switch"
       aria-checked={on}
-      onClick={() => setMode(on ? "off" : "on")}
+      onClick={() => {
+        setMode(on ? "off" : "on");
+        void saveAccountPref({ marathon: !on });
+      }}
       title={pt ? "Ao terminar um vídeo, o próximo começa sozinho" : "When a video ends, the next one starts by itself"}
       className={`tap-target inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition sm:text-sm ${
         on

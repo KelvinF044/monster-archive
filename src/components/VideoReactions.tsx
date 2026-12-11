@@ -11,7 +11,7 @@ const OPTIONS = [
 ] as const;
 type Key = (typeof OPTIONS)[number]["key"];
 
-/** Quick reactions under a video. Totals for everyone; signed-in fans can react. Hidden if unavailable. */
+/** Quick reactions under a video (one per fan). Totals for everyone; signed-in fans can react. Hidden if unavailable. */
 export default function VideoReactions({ videoId, loginHref }: { videoId: string; loginHref: string }) {
   const { locale } = useLanguage();
   const pt = locale === "pt-BR";
@@ -35,7 +35,11 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
     if (!state.signedIn) { setHint(true); return; }
     const on = !state.mine.includes(key);
     const previous = state;
-    setState({ ...state, mine: on ? [...state.mine, key] : state.mine.filter((item) => item !== key), counts: { ...state.counts, [key]: Math.max(0, state.counts[key] + (on ? 1 : -1)) } });
+    // Only one reaction per video: picking another one moves your vote.
+    const counts = { ...state.counts };
+    for (const item of state.mine) counts[item] = Math.max(0, counts[item] - 1);
+    if (on) counts[key] += 1;
+    setState({ ...state, mine: on ? [key] : [], counts });
     if (on) { setPopped(key); window.setTimeout(() => setPopped(null), 600); }
     const response = await fetch("/api/reactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ videoId, reaction: key, on }) }).catch(() => null);
     if (!response?.ok) setState(previous);
@@ -43,7 +47,7 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
 
   return (
     <div className="mt-4">
-      <div role="group" aria-label={pt ? "Reações" : "Reactions"} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={pt ? "Reações (escolha uma)" : "Reactions (pick one)"} className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => {
           const chosen = state.mine.includes(option.key);
           return (

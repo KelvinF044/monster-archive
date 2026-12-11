@@ -1,9 +1,10 @@
 "use client";
 
 import { useBias } from "@/lib/design/bias";
+import { saveAccountPref } from "@/lib/design/accountPrefs";
 import { useLanguage } from "@/components/LanguageProvider";
 
-/** "My favorite" toggle on a member profile: the whole site then takes her color. */
+/** "My favorite" toggle on a member profile: the whole site then takes her color. Same value as the account profile's "Bias". */
 export default function BiasButton({ slug, name }: { slug: string; name: string }) {
   const [bias, setBias] = useBias();
   const { locale } = useLanguage();
@@ -13,7 +14,11 @@ export default function BiasButton({ slug, name }: { slug: string; name: string 
     <button
       type="button"
       aria-pressed={chosen}
-      onClick={() => setBias(chosen ? "" : slug)}
+      onClick={() => {
+        const next = chosen ? "" : slug;
+        setBias(next);
+        void saveAccountPref({ bias: next });
+      }}
       className={`group inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-bold transition ${
         chosen
           ? "border-(--accent) bg-(--accent)/20 text-white shadow-[0_0_24px_-6px_var(--accent)]"

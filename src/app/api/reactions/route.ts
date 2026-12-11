@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ counts, mine, signedIn: Boolean(claims) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
-/** Adds or removes one reaction of the signed-in fan. */
+/** Sets (or clears) the signed-in fan's single reaction on a video. */
 export async function POST(request: Request) {
   if (
     request.headers.get("content-type")?.split(";")[0] !== "application/json" ||
@@ -40,8 +40,17 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400 });
   }
   const db = await createClient();
-  const result = payload.on
-    ? await db.from("video_reactions").upsert({ video_id: payload.videoId, user_id: claims.sub, reaction: payload.reaction }, { onConflict: "video_id,user_id,reaction", ignoreDuplicates: true })
-    : await db.from("video_reactions").delete().eq("video_id", payload.videoId).eq("user_id", claims.sub).eq("reaction", payload.reaction);
+  // One reaction per fan per video: choosing another one replaces the previous choice.
+  const own = db.from("video_reactions");
+  let result;
+  if (payload.on) {
+    const current = await own.select("reaction").eq("video_id", payload.videoId).eq("user_id", claims.sub).maybeSingle();
+    result = current.data
+      ? await db.from("video_reactions").update({ reaction: payload.reaction }).eq("video_id", payload.videoId).eq("user_id", claims.sub)
+      : await db.from("video_reactions").insert({ video_id: payload.videoId, user_id: claims.sub, reaction: payload.reaction });
+    if (result.error?.code === "23505") result = await db.from("video_reactions").update({ reaction: payload.reaction }).eq("video_id", payload.videoId).eq("user_id", claims.sub);
+  } else {
+    result = await db.from("video_reactions").delete().eq("video_id", payload.videoId).eq("user_id", claims.sub).eq("reaction", payload.reaction);
+  }
   return new Response(null, { status: result.error ? 503 : 204 });
 }

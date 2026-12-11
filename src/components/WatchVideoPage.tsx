@@ -146,7 +146,13 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
           expectedPath={watchPath}
           startSeconds={history?.startSeconds}
           history={history && !history.paused ? { videoId: video.id, version: history.version } : undefined}
-          onEnded={() => { if (marathon === "on" && marathonNext) setShowNext(true); }}
+          onEnded={() => {
+            if (marathon !== "on" || !marathonNext) return;
+            // The popup can't show over a fullscreen video: step out of fullscreen first.
+            if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+            setShowNext(true);
+          }}
+          onPlaying={() => setShowNext(false)}
           autoStart={autoStart}
         />
 
