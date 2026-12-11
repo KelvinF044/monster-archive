@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import type { WatchEra } from "@/components/WatchVideoGrid";
+import { eraAccent } from "@/lib/design/colors";
 
 export type CampaignFilter = { type: "campaign" | "release"; id: string } | null;
 
@@ -22,6 +23,11 @@ function groupCampaigns(eras: WatchEra[]) {
   }
 
   return [...groups.values()];
+}
+
+/** Release groups take the color of their own name (DRIP -> drip); single eras use their slug. */
+function groupSlug(group: FilterGroup) {
+  return group.label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || group.campaigns[0].slug;
 }
 
 function filterStyle(active: boolean) {
@@ -65,7 +71,8 @@ export function CampaignFilters({
 
         if (!linkedRelease) {
           return (
-            <button key={group.id} type="button" onClick={() => onChange({ type: groupType, id: group.id })} aria-pressed={selected} className={`${buttonClass} ${filterStyle(selected)}`}>
+            <button key={group.id} type="button" onClick={() => onChange({ type: groupType, id: group.id })} aria-pressed={selected} className={`${buttonClass} ${filterStyle(selected)} inline-flex items-center gap-2`}>
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(groupSlug(group)) }} aria-hidden="true" />
               {group.label}
             </button>
           );
@@ -101,8 +108,9 @@ export function CampaignFilters({
                 type="button"
                 onClick={() => onChange({ type: "release", id: group.id })}
                 aria-pressed={selected}
-                className={`${buttonClass} min-h-11 rounded-r-none`}
+                className={`${buttonClass} min-h-11 rounded-r-none inline-flex items-center gap-2`}
               >
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(groupSlug(group)) }} aria-hidden="true" />
                 {group.label}{selectedCampaign ? ` · ${selectedCampaign.name}` : ""}
               </button>
               <button
@@ -129,8 +137,9 @@ export function CampaignFilters({
                       wrapper?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
                       setOpenId(null);
                     }}
-                    className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-400 ${selectedCampaign?.id === era.id ? "bg-purple-500 text-white" : "text-zinc-200 hover:bg-white/10"}`}
+                    className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-400 ${selectedCampaign?.id === era.id ? "bg-purple-500 text-white" : "text-zinc-200 hover:bg-white/10"} flex items-center gap-2`}
                   >
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(era.slug) }} aria-hidden="true" />
                     {era.name}
                   </button>
                 ))}

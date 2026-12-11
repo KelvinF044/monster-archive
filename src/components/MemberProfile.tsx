@@ -7,6 +7,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { getMemberArchiveCategory, type MemberArchiveCategory } from "@/lib/watch/member-archive-categories";
 import type { Member } from "@/data/members";
+import type { CSSProperties } from "react";
+import { memberAccent } from "@/lib/design/colors";
 import type { MemberHighlights } from "@/lib/watch/member-archive";
 
 const highlightCopy = {
@@ -134,13 +136,14 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
         };
 
   return (
-    <main className="min-h-screen bg-transparent text-white">
+    <main className="relative min-h-screen bg-transparent text-white" style={{ "--accent": memberAccent(member.slug) } as CSSProperties}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[560px] bg-[radial-gradient(60%_70%_at_80%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)]" />
 
       {/* MEMBER HERO */}
 
-      <section className="mx-auto max-w-7xl px-6 py-16">
+      <section className="relative mx-auto max-w-7xl px-6 py-16">
 
-        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">
+        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-(--accent)">
           BABYMONSTER / {copy.archiveLabel} / {member.number}
         </p>
 
@@ -151,7 +154,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
           <div>
             <h1 className="text-[clamp(3.5rem,9vw,7rem)] font-black leading-none tracking-tight">
               {member.name}
-              <span className="text-purple-400">.</span>
+              <span className="text-(--accent)">.</span>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-8 text-zinc-400">
@@ -162,7 +165,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             <div className="mt-7 grid max-w-xl grid-cols-2 gap-2 sm:mt-9 sm:gap-3">
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+              <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
                 <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.nationality.toUpperCase()}
                 </p>
@@ -172,7 +175,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+              <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
                 <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.birthday.toUpperCase()}
                 </p>
@@ -180,12 +183,12 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 <p className="mt-1.5 text-[15px] font-black leading-snug sm:mt-3 sm:text-lg">
                   {formattedBirthday}
                 </p>
-                <p className={`mt-1 text-[11px] font-semibold leading-snug sm:text-xs ${countdown.days === 0 ? "text-pink-300" : "text-purple-300"}`}>
+                <p className={`mt-1 text-[11px] font-semibold leading-snug sm:text-xs ${countdown.days === 0 ? "text-pink-300" : "text-(--accent)"}`}>
                   {countdown.days === 0 ? extra.today(member.name, countdown.age) : `${extra.countdown(countdown.days)} ${extra.turns(countdown.age)}`}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+              <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
                 <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.birthName.toUpperCase()}
                 </p>
@@ -195,7 +198,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+              <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
                 <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.hometown.toUpperCase()}
                 </p>
@@ -229,9 +232,9 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
           {/* MEMBER PHOTOGRAPH */}
 
           <div
-            className={`relative flex aspect-[4/5] max-h-[500px] items-center justify-center overflow-hidden rounded-2xl border ${
+            className={`relative flex aspect-[4/5] max-h-[500px] items-center justify-center overflow-hidden rounded-3xl border shadow-[0_30px_80px_-30px_var(--accent)] ${
               imageUrl
-                ? "border-zinc-700/60 bg-zinc-950"
+                ? "border-(--accent)/40 bg-zinc-950"
                 : `border-white/10 bg-gradient-to-br ${member.gradient}`
             }`}
           >
@@ -266,7 +269,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       {hasHighlights && highlights && (
         <section aria-labelledby="member-latest" className="border-t border-white/10">
           <div className="mx-auto max-w-7xl px-6 py-16">
-            <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">{extra.eyebrow} · {member.name}</p>
+            <p className="mb-4 text-xs font-bold tracking-[0.3em] text-(--accent)">{extra.eyebrow} · {member.name}</p>
             <h2 id="member-latest" className="text-3xl font-black md:text-4xl">{extra.title}</h2>
 
             {highlights.latest.length > 0 && (
@@ -274,10 +277,10 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 <h3 className="mb-4 text-xs font-bold tracking-[0.25em] text-zinc-400">{extra.latest.toUpperCase()}</h3>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {highlights.latest.map((video) => (
-                    <Link key={video.id} href={video.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400">
+                    <Link key={video.id} href={video.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-(--accent)/60 focus-visible:outline-2 focus-visible:outline-(--accent)">
                       <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient={member.gradient} />
                       <div className="p-4">
-                        <p className="text-[10px] font-bold tracking-widest text-purple-400">{shortDate(video.published_at, locale)}</p>
+                        <p className="text-[10px] font-bold tracking-widest text-(--accent)">{shortDate(video.published_at, locale)}</p>
                         <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
                       </div>
                     </Link>
@@ -295,12 +298,12 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                   <div key={group.key}>
                     <div className="mb-4 flex items-baseline justify-between gap-3">
                       <h3 className="text-xs font-bold tracking-[0.25em] text-zinc-400">{group.label.toUpperCase()}</h3>
-                      <Link href={group.moreHref} className="text-xs font-bold text-purple-300 hover:text-purple-200">{group.more} →</Link>
+                      <Link href={group.moreHref} className="text-xs font-bold text-(--accent) hover:text-purple-200">{group.more} →</Link>
                     </div>
                     <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03]">
                       {group.items.map((item) => (
                         <li key={item.href}>
-                          <Link href={item.href} className="flex items-center gap-4 px-4 py-3 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
+                          <Link href={item.href} className="flex items-center gap-4 px-4 py-3 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-(--accent)">
                             {item.image && (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
@@ -309,7 +312,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                               <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{shortDate(item.date, locale)}</span>
                               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{localTitle(item)}</span>
                             </span>
-                            <span aria-hidden="true" className="text-purple-300">→</span>
+                            <span aria-hidden="true" className="text-(--accent)">→</span>
                           </Link>
                         </li>
                       ))}
@@ -330,7 +333,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       >
         <div className="mx-auto max-w-7xl px-6 py-16">
 
-          <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">
+          <p className="mb-4 text-xs font-bold tracking-[0.3em] text-(--accent)">
             {labels.archiveEyebrow}
           </p>
 
@@ -358,7 +361,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 <Link
                   key={category}
                   href={`/members/${slug}/videos/${category}`}
-                  className={`group block ${cardClass} transition hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400`}
+                  className={`group block ${cardClass} transition hover:border-(--accent)/60 focus-visible:outline-2 focus-visible:outline-(--accent)`}
                 >
                   {cover && (
                     <YouTubeThumbnail
@@ -388,7 +391,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       >
         <div className="mx-auto max-w-7xl px-6 py-16">
 
-          <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">
+          <p className="mb-4 text-xs font-bold tracking-[0.3em] text-(--accent)">
             {labels.biographyEyebrow}
           </p>
 
@@ -402,7 +405,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             <article className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
 
-              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 01 / {labels.earlyInterest.toUpperCase()}
               </p>
 
@@ -420,7 +423,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             <article className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
 
-              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 02 / {labels.ygJourney.toUpperCase()}
               </p>
 
@@ -438,7 +441,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             <article className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
 
-              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 03 / {labels.offStage.toUpperCase()}
               </p>
 
@@ -456,7 +459,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             <article className="rounded-xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
 
-              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 04 / {labels.highlights.toUpperCase()}
               </p>
 
@@ -471,7 +474,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                     key={`${member.slug}-highlight-${index}`}
                     className="flex gap-3 text-sm leading-7 text-zinc-400"
                   >
-                    <span className="mt-1 shrink-0 text-purple-400">
+                    <span className="mt-1 shrink-0 text-(--accent)">
                       ✦
                     </span>
 
@@ -486,8 +489,8 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
           </div>
 
           {member.trivia[locale].length > 0 && (
-            <article className="mt-4 rounded-xl border border-purple-400/20 bg-purple-500/[0.04] p-6 md:p-8">
-              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+            <article className="mt-4 rounded-xl border border-(--accent)/30 bg-(--accent)/[0.04] p-6 md:p-8">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 05 / {labels.trivia.toUpperCase()}
               </p>
               <h3 className="mt-5 text-xl font-black">
@@ -499,7 +502,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                     key={`${member.slug}-trivia-${index}`}
                     className="flex gap-3 text-sm leading-7 text-zinc-300"
                   >
-                    <span className="mt-1 shrink-0 text-purple-400">✦</span>
+                    <span className="mt-1 shrink-0 text-(--accent)">✦</span>
                     <span>{fact}</span>
                   </li>
                 ))}
@@ -528,7 +531,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                   href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-purple-300"
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-bold text-zinc-300 transition hover:border-(--accent)/60 hover:text-(--accent)"
                 >
                   {source.label} ↗
                 </a>

@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import type { CSSProperties } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { memberAccent } from "@/lib/design/colors";
 
 type MemberCard = {
   slug: string;
@@ -53,13 +55,14 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
 
         {/* MEMBERS GRID */}
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
 
           {members.map((member) => (
             <Link
               key={member.slug}
               href={`/members/${member.slug}`}
-              className="group overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-purple-400/50"
+              style={{ "--accent": memberAccent(member.slug) } as CSSProperties}
+              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-(--accent)/70 hover:shadow-[0_20px_50px_-24px_var(--accent)] focus-visible:outline-2 focus-visible:outline-(--accent)"
             >
 
               {/* MEMBER PHOTOGRAPH */}
@@ -76,7 +79,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
                       `${member.name} — BABYMONSTER`
                     }
                     fill
-                    sizes="(max-width: 639px) calc(100vw - 3rem), (max-width: 1023px) calc((100vw - 4.25rem)/2), (max-width: 1279px) calc((100vw - 5.5rem)/3), 18.5rem"
+                    sizes="(max-width: 1023px) calc((100vw - 3.75rem)/2), (max-width: 1279px) calc((100vw - 5.5rem)/3), 18.5rem"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 )}
@@ -97,20 +100,15 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
 
               {/* MEMBER INFORMATION */}
 
-              <div className="p-5">
-                <h3 className="text-2xl font-black tracking-wide">
+              <div className="h-1 bg-(--accent)" aria-hidden="true" />
+              <div className="flex items-center justify-between gap-2 p-3 sm:p-5">
+                <h3 className="font-display text-xl uppercase tracking-wide sm:text-3xl">
                   {member.name}
                 </h3>
 
-                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="text-[10px] font-bold tracking-widest text-zinc-500">
-                    {copy.profileLink}
-                  </span>
-
-                  <span className="text-purple-400">
-                    ↗
-                  </span>
-                </div>
+                <span className="font-display text-sm text-(--accent) sm:text-base" aria-hidden="true">
+                  {member.number}
+                </span>
               </div>
 
             </Link>

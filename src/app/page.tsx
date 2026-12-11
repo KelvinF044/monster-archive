@@ -50,7 +50,9 @@ async function HomeContent() {
 
   const supabase = await createClient();
 
-  const [heroResult, collectionsResult] = await Promise.all([
+  const now = new Date();
+  const count = (result: { count: number | null; error: unknown }) => (result.error ? null : result.count);
+  const [heroResult, collectionsResult, videosCount, erasCount, eventsCount, nextEvents, latest] = await Promise.all([
     supabase
       .from("site_assets")
       .select("image_url")
@@ -72,7 +74,15 @@ async function HomeContent() {
       `)
       .eq("is_active", true)
       .order("display_order", { ascending: true }),
+
+    supabase.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
+    supabase.from("watch_eras").select("id", { count: "exact", head: true }).eq("is_active", true),
+    supabase.from("agenda_events").select("id", { count: "exact", head: true }).eq("status", "published").lte("published_at", now.toISOString()),
+    homeEvents(now).catch(() => []),
+    getRecentVideos(supabase, { limit: 1 }),
   ]);
+
+  const stats = { videos: count(videosCount), eras: count(erasCount), events: count(eventsCount) };
 
   if (heroResult.error) {
     console.error(
@@ -98,7 +108,7 @@ async function HomeContent() {
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <HomeHero heroImage={heroImage} />
+      <HomeHero heroImage={heroImage} stats={stats} nextEvent={nextEvents[0] ?? null} latest={latest?.[0] ?? null} now={now.toISOString()} />
 
       <Suspense fallback={null}>
         <HomeEditorialContent />

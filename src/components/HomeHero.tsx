@@ -2,15 +2,41 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
+import YouTubeThumbnail from "@/components/YouTubeThumbnail";
+import type { HomeEventItem } from "@/lib/editorial/data";
+import type { RecentVideo } from "@/lib/watch/recent";
+import { localText } from "@/lib/editorial/model";
+import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
 
 type HomeHeroProps = {
   heroImage: string | null;
+  stats: { videos: number | null; eras: number | null; events: number | null };
+  nextEvent: HomeEventItem | null;
+  latest: RecentVideo | null;
+  now: string;
 };
 
-export default function HomeHero({ heroImage }: HomeHeroProps) {
-  const { dictionary } = useLanguage();
+const quick = "group flex min-w-0 items-center gap-3 rounded-2xl border border-white/12 bg-black/45 p-2.5 pr-4 backdrop-blur-md transition hover:border-violet-300/60 focus-visible:outline-2 focus-visible:outline-purple-300";
+
+export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: HomeHeroProps) {
+  const { dictionary, locale } = useLanguage();
   const home = dictionary.home;
+  const pt = locale === "pt-BR";
+  const number = new Intl.NumberFormat(pt ? "pt-BR" : "en-US");
+  const statItems = [
+    { value: "07", label: home.membersStat },
+    stats.videos !== null && { value: number.format(stats.videos), label: pt ? "VÍDEOS" : "VIDEOS" },
+    stats.eras !== null && { value: number.format(stats.eras), label: "ERAS" },
+    stats.events !== null && { value: number.format(stats.events), label: pt ? "EVENTOS" : "EVENTS" },
+  ].filter(Boolean) as { value: string; label: string }[];
+  const days = nextEvent ? daysUntilEvent(nextEvent, new Date(now)) : null;
+  const startDay = nextEvent?.starts_on ? new Date(nextEvent.starts_on.slice(0, 10) + "T00:00:00Z") : null;
+  const shortDay = startDay && !Number.isNaN(startDay.getTime())
+    ? new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "2-digit", month: "short", timeZone: "UTC" }).format(startDay).replace(".", "").replace(" de ", " ").toUpperCase()
+    : "TBA";
+  const badge = days === null || days < 0 ? shortDay : days === 0 ? "D-DAY" : `D-${days}`;
 
   return (
     <section className="relative min-h-[650px] overflow-hidden border-b border-white/10 md:min-h-[clamp(760px,92svh,1000px)]">
@@ -96,41 +122,43 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
           </a>
         </div>
 
-        {/* ARCHIVE STATS */}
+        {/* NOW: next event and newest video */}
 
-        <div className="mt-12 grid w-full max-w-2xl grid-cols-3 gap-2 border-t border-white/10 pt-6 sm:gap-6 md:mt-20 md:pt-7">
-
-          <div className="min-w-0">
-            <p className="text-xl font-black leading-none sm:text-2xl">
-              07
-            </p>
-
-            <p className="mt-2 break-words text-[9px] leading-tight text-zinc-400 sm:text-xs">
-              {home.membersStat}
-            </p>
+        {(nextEvent || latest) && (
+          <div className="mt-10 grid max-w-3xl gap-2 sm:grid-cols-2 md:mt-14">
+            {nextEvent && (
+              <Link href={`/schedule/${nextEvent.slug}`} className={quick}>
+                <span className="grid h-14 min-w-16 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-600 to-hot px-2 text-center font-display text-lg leading-none text-white">{badge}</span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200">{pt ? "A seguir" : "Next up"}</span>
+                  <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{localText(nextEvent.title_pt, nextEvent.title_en, locale)}</span>
+                </span>
+              </Link>
+            )}
+            {latest && (
+              <Link href={latest.href} className={quick}>
+                <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl">
+                  <YouTubeThumbnail videoId={latest.youtube_video_id} thumbnailUrl={latest.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{pt ? "Novo no arquivo" : "New in the archive"}</span>
+                  <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{latest.title}</span>
+                </span>
+              </Link>
+            )}
           </div>
+        )}
 
-          <div className="min-w-0">
-            <p className="text-xl font-black leading-none sm:text-2xl">
-              ∞
-            </p>
+        {/* ARCHIVE STATS (real numbers from the archive) */}
 
-            <p className="mt-2 break-words text-[9px] leading-tight text-zinc-400 sm:text-xs">
-              {home.memoriesStat}
-            </p>
-          </div>
-
-          <div className="min-w-0">
-            <p className="whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-black leading-none tracking-tight">
-              {home.communityValue}
-            </p>
-
-            <p className="mt-2 break-words text-[9px] leading-tight text-zinc-400 sm:text-xs">
-              {home.communityStat}
-            </p>
-          </div>
-
-        </div>
+        <dl className="mt-8 grid w-full max-w-3xl grid-cols-4 gap-2 border-t border-white/10 pt-6 sm:gap-6 md:mt-12 md:pt-7">
+          {statItems.map((item) => (
+            <div key={item.label} className="flex min-w-0 flex-col-reverse">
+              <dt className="mt-2 break-words text-[9px] font-bold tracking-widest text-zinc-400 sm:text-xs">{item.label}</dt>
+              <dd className="font-display text-2xl leading-none tabular-nums sm:text-4xl">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

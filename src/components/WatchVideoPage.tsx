@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { eraAccent } from "@/lib/design/colors";
 import Link from "next/link";
 
 import { AddToListPicker } from "@/components/CommunityListForms";
@@ -145,11 +147,13 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               <Link
                 href={context.era.href}
                 title={extra.seeEra}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-purple-400/30 bg-purple-400/10 px-3.5 text-xs font-bold tracking-wider text-purple-200 hover:bg-purple-400/20 focus-visible:outline-2 focus-visible:outline-purple-400"
+                style={{ "--accent": eraAccent(context.era.slug) } as CSSProperties}
+                className="chip chip-accent min-h-9 gap-2 px-3.5 text-xs font-bold tracking-wider hover:brightness-125 focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
-                <span className="text-[10px] text-purple-400">{extra.era.toUpperCase()}</span>
+                <span className="h-2 w-2 rounded-full bg-(--accent)" aria-hidden="true" />
+                <span className="text-[10px] opacity-70">{extra.era.toUpperCase()}</span>
                 {context.era.name}
-                {context.era.release && <span className="font-medium text-purple-300/70">· {context.era.release}</span>}
+                {context.era.release && <span className="font-medium opacity-70">· {context.era.release}</span>}
               </Link>
             )}
             {context.members.map((member) => (

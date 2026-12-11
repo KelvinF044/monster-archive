@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { eraAccent } from "@/lib/design/colors";
 import { useMemo, useState } from "react";
 import { CampaignFilters, type CampaignFilter } from "@/components/CampaignFilters";
 import Link from "next/link";
@@ -179,6 +181,7 @@ export default function WatchVideoGrid({
       {filteredVideos.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
           {filteredVideos.map((video) => {
+            const eraSlug = video.era_id ? erasById.get(video.era_id)?.slug : undefined;
             const eraName =
               (video.era_id ? erasById.get(video.era_id)?.name : null) ??
               normalizeLegacyEra(video.era);
@@ -203,7 +206,7 @@ export default function WatchVideoGrid({
                       </p>
 
                       {eraName && (
-                        <span className="chip chip-violet max-w-full truncate px-2 py-0.5 text-[9px] tracking-wider sm:text-[10px]">
+                        <span style={{ "--accent": eraAccent(eraSlug) } as CSSProperties} className="chip chip-accent max-w-full truncate px-2 py-0.5 text-[9px] tracking-wider sm:text-[10px]">
                           {eraName}
                         </span>
                       )}

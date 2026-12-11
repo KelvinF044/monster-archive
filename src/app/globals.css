@@ -115,6 +115,13 @@ body {
   color: #ddd6fe;
 }
 
+/* Era / member colored chip: set --accent inline. */
+.chip-accent {
+  border-color: color-mix(in oklab, var(--accent, #a78bfa) 50%, transparent);
+  background: color-mix(in oklab, var(--accent, #a78bfa) 16%, transparent);
+  color: color-mix(in oklab, var(--accent, #a78bfa) 35%, white);
+}
+
 .auth-screen {
   background-color: #08090d;
   background-image:
