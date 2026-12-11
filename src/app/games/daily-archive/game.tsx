@@ -28,6 +28,7 @@ const indicators = {
 } as const;
 
 const listId = "archive-video-options";
+const archivePath = "/games/daily-archive";
 // Give the four clue cards time to finish before showing the victory panel.
 const revealTimeMs = 1750;
 const reducedMotion = "(prefers-reduced-motion: reduce)";
@@ -409,6 +410,18 @@ export default function DailyArchiveGame({
 
         {available && !solved && (
           <div className="daily-archive-clue-panel">
+            <section className="daily-archive-visual" aria-labelledby="archive-visual">
+              <h2 id="archive-visual">{copy.visualTitle}</h2>
+              <div className="daily-archive-visual-frame" data-locked={misses === 0}>
+                {misses > 0 ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- generated per player, not optimizable
+                  <img src={`${archivePath}/clue?m=${misses}&d=${day}`} alt={copy.visualAlt} width={320} height={180} />
+                ) : (
+                  <span><span aria-hidden="true">🔒</span> {copy.visualLocked}</span>
+                )}
+              </div>
+              {misses > 0 && <p className="daily-archive-visual-note">{copy.visualSharper}</p>}
+            </section>
               <section className="daily-archive-hints" aria-labelledby="archive-hints">
                 <h2 id="archive-hints">{copy.hintsTitle}</h2>
                 <ol>

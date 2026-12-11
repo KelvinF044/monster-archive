@@ -12,7 +12,7 @@ import { getArchiveClock, getPreviousDay } from "./clock";
 import DailyArchiveGame from "./game";
 import { getRankedSlugs, rankingConfigured } from "./ranking";
 import {
-  getPreviousVideo, getRoundProgress, getScheduledRounds,
+  getEraOrder, getPreviousVideo, getRoundProgress, getScheduledRounds,
   getVideoOptions, progressCookie, readSavedSlugs,
 } from "./round";
 
@@ -32,10 +32,11 @@ export default async function DailyArchivePage() {
   const { day, rolloverAt } = getArchiveClock();
   const previousDay = getPreviousDay(day);
   const rankingEnabled = rankingConfigured();
-  const [schedule, cookieStore, claims] = await Promise.all([
+  const [schedule, cookieStore, claims, eraOrder] = await Promise.all([
     getScheduledRounds([day, previousDay]),
     cookies(),
     rankingEnabled ? getSessionClaims() : null,
+    getEraOrder(),
   ]);
   const round = schedule.find(({ play_date }) => play_date === day);
   const previous = schedule.find(({ play_date }) => play_date === previousDay);
@@ -50,7 +51,7 @@ export default async function DailyArchivePage() {
       available={Boolean(round)}
       videos={getVideoOptions()}
       previousVideo={getPreviousVideo(previous)}
-      initialProgress={getRoundProgress(round, slugs)}
+      initialProgress={getRoundProgress(round, slugs, eraOrder)}
       rankingEnabled={rankingEnabled}
       signedIn={Boolean(claims)}
     />

@@ -63,7 +63,18 @@ export function KnownSummary({ guesses }: { guesses: Guess[] }) {
     : formatMiss ? copy[formatMiss.video.format === "mv" ? "performance" : "mv"] : null;
 
   const eraMatch = guesses.find((guess) => guess.era === "match");
-  const erasOut = new Set(guesses.filter((guess) => guess.era === "different").map((guess) => guess.video.era));
+  const erasOut = new Set(guesses.filter((guess) => guess.era !== "match").map((guess) => guess.video.era));
+
+  let eraFrom: Guess["video"] | null = null;
+  let eraTo: Guess["video"] | null = null;
+  for (const guess of guesses) {
+    const rank = guess.video.eraRank;
+    if (rank === null || rank === undefined) continue;
+    if (guess.era === "later" && (eraFrom?.eraRank ?? -Infinity) < rank) eraFrom = guess.video;
+    if (guess.era === "earlier" && (eraTo?.eraRank ?? Infinity) > rank) eraTo = guess.video;
+  }
+  const eraRange = eraFrom && eraTo ? copy.eraBetween(eraFrom.era, eraTo.era)
+    : eraFrom ? copy.eraAfter(eraFrom.era) : eraTo ? copy.eraBefore(eraTo.era) : null;
 
   const releaseMatch = guesses.find((guess) => guess.release === "match" && guess.video.release);
   const releasesOut = new Set(guesses.filter((guess) => guess.release === "different").map((guess) => guess.video.release));
@@ -82,12 +93,11 @@ export function KnownSummary({ guesses }: { guesses: Guess[] }) {
 
   const slots: Slot[] = [
     { field: "format", value: format },
-    {
-      field: "era",
-      value: eraMatch?.video.era ?? null,
-      era: eraMatch?.video.era,
-      note: !eraMatch && erasOut.size ? copy.ruledOut(erasOut.size) : undefined,
-    },
+    eraMatch
+      ? { field: "era", value: eraMatch.video.era, era: eraMatch.video.era }
+      : eraRange
+        ? { field: "era", value: eraRange, note: "≈" }
+        : { field: "era", value: null, note: erasOut.size ? copy.ruledOut(erasOut.size) : undefined },
     {
       field: "release",
       value: releaseMatch?.video.release ?? null,

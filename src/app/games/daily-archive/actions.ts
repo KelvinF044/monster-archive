@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { getArchiveDay } from "./clock";
 import { getRankedSlugs, readRankingBoards, writeRankingPublication } from "./ranking";
 import {
-  archivePath, getRoundProgress, getScheduledRounds,
+  archivePath, getEraOrder, getRoundProgress, getScheduledRounds,
   isVideoOption, progressCookie, readSavedSlugs,
 } from "./round";
 
@@ -19,10 +19,10 @@ export async function submitGuess(day: string, slug: string) {
   const cookieStore = await cookies();
   const savedSlugs = readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
   const ranked = await getRankedSlugs(day, slug, savedSlugs.length === 0);
-  if (ranked) return { status: "ok", progress: getRoundProgress(round, ranked) } as const;
+  if (ranked) return { status: "ok", progress: getRoundProgress(round, ranked, await getEraOrder()) } as const;
 
   const slugs = savedSlugs.includes(slug) ? savedSlugs : [...savedSlugs, slug];
-  const progress = getRoundProgress(round, slugs);
+  const progress = getRoundProgress(round, slugs, await getEraOrder());
   cookieStore.set(progressCookie, JSON.stringify({
     day,
     slugs: progress.guesses.map(({ video }) => video.slug).reverse(),

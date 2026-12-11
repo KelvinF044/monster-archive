@@ -18,7 +18,12 @@ type ArchiveVideo = VideoOption & {
   era: string;
   release: string | null;
   year: number;
+  /** Position of the era in the archive's era order (Admin > Eras), when known. */
+  eraRank?: number | null;
 };
+
+/** Era name (upper case) -> display order, as curated in the archive. */
+export type EraOrder = Map<string, number>;
 
 export type Guess = {
   video: ArchiveVideo;
@@ -105,6 +110,51 @@ export function readSavedSlugs(value: string | undefined, day: string): string[]
   }
 }
 
+let eraOrderCache: { at: number; value: Promise<EraOrder> } | null = null;
+
+/** Reads the archive's era order. Unknown eras simply get no direction arrow. */
+export function getEraOrder(): Promise<EraOrder> {
+  if (eraOrderCache && Date.now() - eraOrderCache.at < 3_600_000) return eraOrderCache.value;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return Promise.resolve(new Map());
+
+  const value = Promise.resolve(createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+    .from("watch_eras")
+    .select("name, display_order")
+    .eq("is_active", true))
+    .then(({ data, error }) => {
+      if (error) {
+        console.error("Daily Archive era order could not be read:", error.code);
+        eraOrderCache = null;
+        return new Map<string, number>();
+      }
+      return new Map((data ?? []).map(({ name, display_order }) => [String(name).toUpperCase(), Number(display_order)]));
+    })
+    .catch(() => {
+      eraOrderCache = null;
+      return new Map<string, number>();
+    });
+
+  eraOrderCache = { at: Date.now(), value };
+  return value;
+}
+
+function compareEra(value: ArchiveVideo, answer: ArchiveVideo, order: EraOrder): Comparison {
+  if (value.era === answer.era) return "match";
+  const mine = order.get(value.era.toUpperCase());
+  const target = order.get(answer.era.toUpperCase());
+  if (mine === undefined || target === undefined || mine === target) return "different";
+  return target < mine ? "earlier" : "later";
+}
+
+export function getAnswerVideo(round: ScheduledRound | undefined) {
+  return videos.find(({ slug }) => slug === round?.video_slug) ?? null;
+}
+
 function compare(value: string, answer: string): Comparison {
   return value === answer ? "match" : "different";
 }
@@ -114,14 +164,15 @@ function compareYear(value: number, answer: number): Comparison {
   return answer < value ? "earlier" : "later";
 }
 
-function evaluateGuess(slug: string, answer: ArchiveVideo): Guess | null {
-  const video = videos.find((video) => video.slug === slug);
+function evaluateGuess(slug: string, answer: ArchiveVideo, order: EraOrder): Guess | null {
+  const found = videos.find((video) => video.slug === slug);
 
-  if (!video) return null;
+  if (!found) return null;
+  const video = { ...found, eraRank: order.get(found.era.toUpperCase()) ?? null };
   return {
     video,
     format: compare(video.format, answer.format),
-    era: compare(video.era, answer.era),
+    era: compareEra(video, answer, order),
     release: video.release && answer.release
       ? compare(video.release, answer.release)
       : "unknown",
@@ -130,13 +181,17 @@ function evaluateGuess(slug: string, answer: ArchiveVideo): Guess | null {
   };
 }
 
-export function getRoundProgress(round: ScheduledRound | undefined, slugs: string[]): RoundProgress {
+export function getRoundProgress(
+  round: ScheduledRound | undefined,
+  slugs: string[],
+  order: EraOrder = new Map(),
+): RoundProgress {
   const answer = videos.find(({ slug }) => slug === round?.video_slug);
   if (!round || !answer) return { guesses: [], hints: [] };
 
   const guesses: Guess[] = [];
   for (const slug of slugs) {
-    const guess = evaluateGuess(slug, answer);
+    const guess = evaluateGuess(slug, answer, order);
     if (!guess) continue;
     guesses.push(guess);
     if (guess.watchUrl) break;
