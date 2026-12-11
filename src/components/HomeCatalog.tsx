@@ -93,7 +93,7 @@ export default function HomeCatalog({
       id="watch"
       className="mx-auto max-w-7xl px-6 py-20"
     >
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
         <div>
           <p className="mb-3 text-xs font-bold tracking-[0.25em] text-purple-400">
             {home.discoverEyebrow}
@@ -103,7 +103,7 @@ export default function HomeCatalog({
             {home.catalogTitle}
           </h2>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.catalogDescription}
           </p>
         </div>
@@ -114,21 +114,21 @@ export default function HomeCatalog({
             placeholder={home.searchPlaceholder}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-600 focus:border-purple-400"
+            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
           />
         </div>
       </div>
 
       {/* FILTERS */}
 
-      <div className="mb-9 flex flex-wrap gap-2">
+      <div className="-mx-6 mb-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-9 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {categories.map((item) => (
           <button
             key={item.value}
             type="button"
             aria-pressed={category === item.value}
             onClick={() => setCategory(item.value)}
-            className={`rounded-full px-5 py-2.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 snap-start rounded-full px-5 py-2.5 text-xs font-bold transition ${
               category === item.value
                 ? "bg-purple-500 text-white"
                 : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
@@ -147,7 +147,7 @@ export default function HomeCatalog({
           {home.collectionPlural}
         </span>
 
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-zinc-400">
           {String(filteredCollections.length).padStart(2, "0")}{" "}
           {home.collectionPlural}
         </span>
@@ -161,13 +161,13 @@ export default function HomeCatalog({
             {home.errorTitle}
           </p>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.errorDescription}
           </p>
         </div>
       ) : filteredCollections.length > 0 ? (
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
 
           {filteredCollections.map((item) => {
             const translated = home.collectionContent[item.slug];
@@ -192,7 +192,7 @@ export default function HomeCatalog({
                 {/* COLLECTION IMAGE */}
 
                 <div
-                  className={`relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br ${
+                  className={`relative flex aspect-[4/3] items-center sm:aspect-[16/10] justify-center overflow-hidden bg-gradient-to-br ${
                     gradients[item.category] || "from-zinc-800 to-black"
                   }`}
                 >
@@ -202,7 +202,7 @@ export default function HomeCatalog({
                       alt={item.cover_image_alt || title}
                       fill
                       quality={65}
-                      sizes="(max-width: 639px) calc(100vw - 3rem), (max-width: 1023px) calc((100vw - 4.25rem) / 2), (max-width: 1279px) calc((100vw - 5.5rem) / 3), 397px"
+                      sizes="(max-width: 639px) calc(50vw - 2rem), (max-width: 1023px) calc((100vw - 4.25rem) / 2), (max-width: 1279px) calc((100vw - 5.5rem) / 3), 397px"
                       className="object-cover transition duration-700 group-hover:scale-105"
                     />
                   ) : (
@@ -216,7 +216,7 @@ export default function HomeCatalog({
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/10 transition group-hover:from-black/45" />
 
-                  <span className="absolute right-5 top-5 rounded-full border border-white/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="absolute right-5 top-5 hidden rounded-full border sm:inline border-white/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
                     {getCategoryLabel(item.category)}
                   </span>
 
@@ -224,23 +224,23 @@ export default function HomeCatalog({
 
                 {/* COLLECTION INFORMATION */}
 
-                <div className="p-5">
-                  <div className="mb-3 flex items-center gap-2 text-[10px] font-bold tracking-widest text-purple-400">
-                    {label}
-                    <span className="text-zinc-700">/</span>
-                    {getCategoryLabel(item.category)}
+                <div className="p-3 sm:p-5">
+                  <div className="mb-1 flex items-center gap-2 text-[9px] font-bold tracking-widest text-purple-400 sm:mb-3 sm:text-[10px]">
+                    <span className="truncate">{label}</span>
+                    <span className="hidden text-zinc-700 sm:inline">/</span>
+                    <span className="hidden sm:inline">{getCategoryLabel(item.category)}</span>
                   </div>
 
-                  <h3 className="text-lg font-black tracking-wide">
+                  <h3 className="line-clamp-2 text-sm font-black leading-snug tracking-wide sm:text-lg">
                     {title}
                   </h3>
 
-                  <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-500">
+                  <p className="mt-2 hidden min-h-12 text-sm leading-6 text-zinc-400 sm:block">
                     {description}
                   </p>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
-                    <span className="text-[10px] font-bold tracking-widest text-zinc-500">
+                  <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
+                    <span className="text-[10px] font-bold tracking-widest text-zinc-400">
                       {home.collectionSingular}
                     </span>
 
@@ -262,7 +262,7 @@ export default function HomeCatalog({
             {home.noContentTitle}
           </p>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.noContentDescription}
           </p>
 

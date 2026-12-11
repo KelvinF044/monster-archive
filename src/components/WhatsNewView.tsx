@@ -56,7 +56,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
               <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
             )}
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, locale)}</span>
+              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, locale)}</span>
               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{title(item)}</span>
             </span>
             <span aria-hidden="true" className="text-purple-300">→</span>
@@ -67,7 +67,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-transparent text-white">
       <div className="mx-auto max-w-7xl px-6 py-16">
         <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
         <h1 className="text-4xl font-black md:text-6xl">{text.title}</h1>
@@ -75,7 +75,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
 
         <section aria-labelledby="new-videos" className="mt-14">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id="new-videos" className="text-2xl font-black">{text.videos}{videos?.length ? <span className="ml-2 text-base font-bold text-zinc-500">{videos.length}</span> : null}</h2>
+            <h2 id="new-videos" className="text-2xl font-black">{text.videos}{videos?.length ? <span className="ml-2 text-base font-bold text-zinc-400">{videos.length}</span> : null}</h2>
             <Link href="/watch" className="text-sm font-bold text-purple-300 hover:text-purple-200">{text.allVideos} <span aria-hidden="true">→</span></Link>
           </div>
           {!videos ? <p className={box}>{text.failed}</p> : !videos.length ? <p className={box}>{text.emptyVideos}</p> : (

@@ -13,6 +13,12 @@ type YouTubePlayerProps = {
   startSeconds?: number;
   autoPlayMuted?: boolean;
   history?: { videoId: string; version: number };
+  /** Called once when the video plays to the end (not on a stale "ended" state). */
+  onEnded?: () => void;
+  /** Called when playback starts or resumes. */
+  onPlaying?: () => void;
+  /** Start playing as soon as the player is ready (used by marathon mode after a user tap). */
+  autoStart?: boolean;
 };
 
 type Player = { getCurrentTime: () => number; getPlayerState: () => number };
@@ -56,8 +62,11 @@ function loadYouTubeApi() {
 }
 
 export default function YouTubePlayer({
-  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history,
+  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history, onEnded, onPlaying, autoStart = false,
 }: YouTubePlayerProps) {
+  const onEndedRef = useRef(onEnded);
+  const onPlayingRef = useRef(onPlaying);
+  useEffect(() => { onEndedRef.current = onEnded; onPlayingRef.current = onPlaying; }, [onEnded, onPlaying]);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectionRef = useRef<{ iframe: HTMLIFrameElement; readyPlayer?: Player }>(null);
   const onPlayerStateRef = useRef<((player: Player, state: number) => void) | null>(null);
@@ -169,6 +178,58 @@ export default function YouTubePlayer({
       document.removeEventListener("visibilitychange", flushWhenHidden);
     };
   }, [expectedPath, pathname, trackedVideo, version]);
+
+  // Passive listener for the embed's own state messages: works with or without the history binding.
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    // Only a real ending counts: the player was seen playing, then reached the last seconds and stopped.
+    let lastState: number | undefined;
+    let sawPlaying = false;
+    let currentTime = 0;
+    let duration = 0;
+    let ended = false;
+    const send = (message: object) => iframe.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE_ORIGIN);
+    const listen = () => {
+      send({ event: "listening", id: "monster-archive" });
+      if (autoStart) send({ event: "command", func: "playVideo", args: [] });
+    };
+    function onMessage(event: MessageEvent) {
+      if (event.source !== iframe?.contentWindow) return;
+      let data: { event?: string; info?: unknown } | null = null;
+      try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
+      let state: number | undefined;
+      if (data?.event === "onStateChange" && typeof data.info === "number") state = data.info;
+      if (data?.event === "infoDelivery" && data.info && typeof data.info === "object") {
+        const info = data.info as { playerState?: number; currentTime?: number; duration?: number };
+        if (typeof info.currentTime === "number") currentTime = info.currentTime;
+        if (typeof info.duration === "number" && info.duration > 0) duration = info.duration;
+        if (typeof info.playerState === "number") state = info.playerState;
+      }
+      if (state === undefined || state === lastState) return;
+      const previous = lastState;
+      lastState = state;
+      if (state === 1) {
+        sawPlaying = true;
+        ended = false;
+        onPlayingRef.current?.();
+        return;
+      }
+      const nearEnd = duration <= 0 || currentTime >= duration - 3;
+      if (state === 0 && sawPlaying && (previous === 1 || previous === 3) && nearEnd && !ended) {
+        ended = true;
+        onEndedRef.current?.();
+      }
+    }
+    window.addEventListener("message", onMessage);
+    iframe.addEventListener("load", listen);
+    const timers = [400, 1500, 3000].map((delay) => window.setTimeout(listen, delay));
+    return () => {
+      window.removeEventListener("message", onMessage);
+      iframe.removeEventListener("load", listen);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [autoStart, videoId]);
 
   useEffect(() => {
     const iframe = iframeRef.current;

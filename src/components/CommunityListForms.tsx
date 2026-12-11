@@ -12,7 +12,7 @@ import { listsMessages } from "@/lib/lists/messages";
 import { listsHref, publicListHref, type ListState } from "@/lib/lists/model";
 
 const button = "inline-flex min-h-10 items-center justify-center rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-zinc-200 hover:border-purple-400 focus-visible:outline-2 focus-visible:outline-purple-400 disabled:opacity-60";
-const primary = "rounded-lg bg-purple-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60";
+const primary = "rounded-full bg-purple-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60";
 const field = "mt-1.5 w-full min-w-0 rounded-lg border border-white/20 bg-[#111019] px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-purple-400";
 
 function ListFeedback({ state }: { state: ListState }) {

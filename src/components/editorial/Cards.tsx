@@ -21,7 +21,7 @@ export function NewsCard({ item, locale, catalog, featured=false }: {item:News;l
   </Link>;
 }
 const statusColors: Record<string,string> = { confirmed:"bg-emerald-500/15 text-emerald-300",completed:"bg-zinc-500/20 text-zinc-300",cancelled:"bg-red-500/15 text-red-300", postponed:"bg-amber-500/15 text-amber-300",rescheduled:"bg-blue-500/15 text-blue-300" };
-export function EventBadge({ status,locale }: {status:string;locale:Locale}) { return <span className={"inline-flex rounded-full px-3 py-1 text-xs font-bold "+(statusColors[status]??"bg-white/10 text-zinc-300")}>{label(status,locale)}</span>; }
+export function EventBadge({ status,locale }: {status:string;locale:Locale}) { return <span className={"chip border-transparent "+(statusColors[status]??"bg-white/10 text-zinc-300")}>{label(status,locale)}</span>; }
 export function EventCard({event,locale,catalog,now}:{event:Event;locale:Locale;catalog:Catalogs;now?:Date}) {
   const c=editorialCopy(locale), era=catalog.eras.find(e=>e.id===event.era_id);
   const visual=eventVisual(event.category);

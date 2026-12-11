@@ -1,5 +1,11 @@
 "use client";
 
+import { useEffect, useState, type CSSProperties } from "react";
+import MarathonToggle from "@/components/MarathonToggle";
+import VideoReactions from "@/components/VideoReactions";
+import MarathonNext, { AUTOSTART_KEY } from "@/components/MarathonNext";
+import { useMarathon } from "@/lib/design/bias";
+import { eraAccent } from "@/lib/design/colors";
 import Link from "next/link";
 
 import { AddToListPicker } from "@/components/CommunityListForms";
@@ -73,7 +79,7 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
       <div className="min-w-0 self-center">
         {label && <p className="text-[10px] font-bold tracking-widest text-purple-400">{label}</p>}
         <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{item.title}</p>
-        <p className="mt-1 text-[11px] text-zinc-500">{formatLocalizedDate(item.published_at, locale)}</p>
+        <p className="mt-1 text-[11px] text-zinc-400">{formatLocalizedDate(item.published_at, locale)}</p>
       </div>
     </Link>
   );
@@ -85,6 +91,16 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   const favoriteCopy = favoritesMessages(locale);
   const formattedDate = formatLocalizedDate(video.published_at, locale);
   const extra = contextCopy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const [marathon] = useMarathon();
+  const [showNext, setShowNext] = useState(false);
+  // Arrived here from marathon mode: start playing on its own (a one-time flag for this page).
+  const [autoStart] = useState(() => {
+    try { return typeof window !== "undefined" && window.sessionStorage.getItem(AUTOSTART_KEY) === watchPath; } catch { return false; }
+  });
+  const marathonNext = context.next ?? context.related[0] ?? null;
+  useEffect(() => {
+    try { if (window.sessionStorage.getItem(AUTOSTART_KEY) === watchPath) window.sessionStorage.removeItem(AUTOSTART_KEY); } catch { /* ignore */ }
+  }, [watchPath]);
   const localTitle = (item: { title_pt: string | null; title_en: string | null }) =>
     (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
   const linked = [
@@ -93,7 +109,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   ];
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <section className="mx-auto max-w-6xl px-6 py-14">
 
@@ -115,7 +131,9 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
             )}
             {account && <AddToListPicker videoId={video.id} choices={listChoices} />}
             <ShareButton path={watchPath} title={video.title} />
+            <MarathonToggle />
           </div>
+          <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
         </div>
 
         {/* YOUTUBE PLAYER */}
@@ -128,7 +146,19 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
           expectedPath={watchPath}
           startSeconds={history?.startSeconds}
           history={history && !history.paused ? { videoId: video.id, version: history.version } : undefined}
+          onEnded={() => {
+            if (marathon !== "on" || !marathonNext) return;
+            // The popup can't show over a fullscreen video: step out of fullscreen first.
+            if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+            setShowNext(true);
+          }}
+          onPlaying={() => setShowNext(false)}
+          autoStart={autoStart}
         />
+
+        {showNext && marathonNext && marathon === "on" && (
+          <MarathonNext next={marathonNext} onCancel={() => setShowNext(false)} />
+        )}
 
         {history && canSeeStaffDetails && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-400">
@@ -145,11 +175,13 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               <Link
                 href={context.era.href}
                 title={extra.seeEra}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-purple-400/30 bg-purple-400/10 px-3.5 text-xs font-bold tracking-wider text-purple-200 hover:bg-purple-400/20 focus-visible:outline-2 focus-visible:outline-purple-400"
+                style={{ "--accent": eraAccent(context.era.slug) } as CSSProperties}
+                className="chip chip-accent min-h-9 gap-2 px-3.5 text-xs font-bold tracking-wider hover:brightness-125 focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
-                <span className="text-[10px] text-purple-400">{extra.era.toUpperCase()}</span>
+                <span className="h-2 w-2 rounded-full bg-(--accent)" aria-hidden="true" />
+                <span className="text-[10px] opacity-70">{extra.era.toUpperCase()}</span>
                 {context.era.name}
-                {context.era.release && <span className="font-medium text-purple-300/70">· {context.era.release}</span>}
+                {context.era.release && <span className="font-medium opacity-70">· {context.era.release}</span>}
               </Link>
             )}
             {context.members.map((member) => (
@@ -190,14 +222,14 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
           <aside className="h-fit rounded-xl border border-white/10 bg-white/[0.03] p-6">
 
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
+            <p className="text-xs font-bold tracking-widest text-zinc-400">
               {copy.videoInformation}
             </p>
 
             <div className="mt-6 space-y-5">
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-600">
+                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
                   {copy.publicationDate}
                 </p>
 
@@ -207,7 +239,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               </div>
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-600">
+                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
                   {copy.originalSource}
                 </p>
 
@@ -218,7 +250,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
               {canSeeStaffDetails && (
                 <div>
-                  <p className="text-[10px] font-bold tracking-widest text-zinc-600">{copy.archiveStatus}</p>
+                  <p className="text-[10px] font-bold tracking-widest text-zinc-500">{copy.archiveStatus}</p>
                   <p className="mt-2 text-sm font-semibold text-green-400">{copy.published}</p>
                 </div>
               )}
@@ -229,7 +261,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               href={video.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 block rounded-lg bg-white px-5 py-4 text-center text-xs font-black text-black transition hover:bg-purple-200"
+              className="mt-8 block rounded-full bg-white px-5 py-4 text-center text-xs font-black text-black transition hover:bg-purple-200"
             >
               {copy.watchOriginal}
             </a>
@@ -256,7 +288,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
                 <li key={item.href}>
                   <Link href={item.href} className="flex items-center justify-between gap-4 px-5 py-4 text-sm hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="min-w-0">
-                      <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, locale)}</span>
+                      <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, locale)}</span>
                       <span className="mt-1 block truncate font-semibold text-zinc-100">{localTitle(item)}</span>
                     </span>
                     <span aria-hidden="true" className="text-purple-300">→</span>
@@ -295,7 +327,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
         {copy.footerDisclaimer}
       </footer>
 

@@ -5,13 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import WatchPageError from "@/components/WatchPageError";
 
 import WatchCatalog from "@/components/WatchCatalog";
+import { eraTimeline } from "@/lib/watch/era-timeline";
 
 export default async function WatchPage() {
   await connection();
 
   const supabase = await createClient();
 
-  const [collectionsResult, heroResult] = await Promise.all([
+  const [collectionsResult, heroResult, timeline] = await Promise.all([
     supabase
       .from("watch_collections")
       .select(`
@@ -33,6 +34,8 @@ export default async function WatchPage() {
       .select("image_url")
       .eq("asset_key", "home_hero")
       .maybeSingle(),
+
+    eraTimeline(supabase).catch(() => []),
   ]);
 
   if (collectionsResult.error) {
@@ -50,6 +53,7 @@ export default async function WatchPage() {
     <WatchCatalog
       collections={collectionsResult.data ?? []}
       heroImageUrl={heroResult.data?.image_url ?? null}
+      timeline={timeline}
     />
   );
 }

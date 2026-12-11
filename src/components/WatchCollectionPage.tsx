@@ -50,7 +50,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
       : "No videos found for this era.";
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <section className="mx-auto max-w-7xl px-6 py-20">
 
@@ -75,7 +75,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
             {copy.cataloguedVideos}
           </span>
 
-          <span className="text-xs text-zinc-600">
+          <span className="text-xs text-zinc-500">
             {copy.independentArchive}
           </span>
 
@@ -106,7 +106,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
               {copy.archiveGrowingTitle}
             </p>
 
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-zinc-500">
+            <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-zinc-400">
               {copy.noPublishedVideos} {copy.newEntriesSoon}
             </p>
 
@@ -124,7 +124,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
 
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
         {copy.footerDisclaimer}
       </footer>
 

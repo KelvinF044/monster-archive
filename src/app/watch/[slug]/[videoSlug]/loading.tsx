@@ -1,7 +1,7 @@
 
 export default function VideoLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <header className="border-b border-white/10 px-6 py-5">
         <div className="mx-auto max-w-7xl">

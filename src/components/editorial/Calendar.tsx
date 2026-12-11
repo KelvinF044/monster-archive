@@ -7,6 +7,7 @@ import { editorialCopy, label } from "@/lib/editorial/copy";
 import { button, panel } from "./Shared";
 import { EventCategory, eventVisual } from "./EventVisual";
 import CelebrationCard from "./CelebrationCard";
+import MobileCalendar from "./MobileCalendar";
 
 function CalendarEvent({ event, locale, compact }: { event: Event; locale: Locale; compact: boolean }) {
   const title = localText(event.title_pt, event.title_en, locale);
@@ -28,17 +29,16 @@ export default function Calendar({ f, events, celebrations, members, locale, tod
   today: string;
 }) {
   const c = editorialCopy(locale);
-  const pt = locale === "pt-BR";
   const month = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(f.month + "-01T00:00:00Z"));
-  return <section className={panel + " mb-8 overflow-hidden"} aria-label={c.calendar}>
-    <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+  return <section className={panel + " mb-8 overflow-hidden rounded-3xl"} aria-label={c.calendar}>
+    <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
       {f.month > "1900-01" ? <Link aria-label={c.previous} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, -1), page: 1 })}>← <span className="ml-1 hidden sm:inline">{c.previous}</span></Link> : <span/>}
-      <h2 className="text-lg font-black capitalize md:text-2xl">{month}</h2>
+      <h2 className="font-display text-2xl uppercase tracking-wide md:text-3xl">{month}</h2>
       {f.month < "9998-12" ? <Link aria-label={c.next} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, 1), page: 1 })}><span className="mr-1 hidden sm:inline">{c.next}</span> →</Link> : <span/>}
     </div>
-    <p className="px-4 pb-3 text-xs text-zinc-400 lg:hidden">{pt ? "Deslize para ver todos os dias da semana." : "Swipe to see all days of the week."}</p>
-    <div tabIndex={0} role="region" aria-label={month} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-purple-300">
-      <div className="min-w-[840px]">
+    <div className="lg:hidden"><MobileCalendar key={f.month} month={f.month} events={events} celebrations={celebrations} members={members} locale={locale} today={today}/></div>
+    <div tabIndex={0} role="region" aria-label={month} className="hidden focus-visible:outline-2 focus-visible:outline-purple-300 lg:block">
+      <div>
         <div className="grid grid-cols-7 border-t border-white/10">
           {c.days.map(day => <div key={day} className="p-2 text-center text-xs font-bold text-zinc-400">{day}</div>)}
         </div>

@@ -169,12 +169,12 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
         onClick={openSearch}
         aria-label={text.open}
         aria-keyshortcuts="/ Control+K"
-        className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-2.5 text-zinc-300 transition hover:border-purple-400/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+        className="tap-target flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] text-zinc-200 xl:w-auto xl:px-3 transition hover:border-purple-400/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <kbd className="hidden rounded border border-white/15 px-1.5 text-[10px] font-semibold text-zinc-500 xl:inline">/</kbd>
+        <kbd className="hidden rounded border border-white/15 px-1.5 text-[10px] font-semibold text-zinc-400 xl:inline">/</kbd>
       </button>
 
       <dialog
@@ -184,7 +184,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
         className="m-0 h-dvh max-h-none w-full max-w-none bg-[#111217] p-0 text-white backdrop:bg-black/70 sm:m-auto sm:mt-[12vh] sm:h-fit sm:max-h-[80vh] sm:w-[min(92vw,640px)] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-white/10 p-3">
-          <svg viewBox="0 0 24 24" className="ml-2 h-4 w-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="ml-2 h-4 w-4 shrink-0 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
           </svg>
           <input
@@ -202,7 +202,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
             aria-activedescendant={entries[active] ? `${listId}-${active}` : undefined}
             aria-label={text.open}
             placeholder={text.placeholder}
-            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm"
+            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-base text-white outline-none placeholder:text-zinc-400 sm:text-sm"
           />
           <button
             type="button"
@@ -239,14 +239,14 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{entry.title}</span>
-                <span className="block truncate text-[11px] text-zinc-500">{entry.detail}</span>
+                <span className="block truncate text-[11px] text-zinc-400">{entry.detail}</span>
               </span>
             </li>
           ))}
-          {status && <li className="px-3 py-6 text-center text-sm text-zinc-500">{status}</li>}
-          {loading && term.length >= 2 && <li className="px-3 py-2 text-xs text-zinc-500" aria-live="polite">{text.searching}</li>}
+          {status && <li className="px-3 py-6 text-center text-sm text-zinc-400">{status}</li>}
+          {loading && term.length >= 2 && <li className="px-3 py-2 text-xs text-zinc-400" aria-live="polite">{text.searching}</li>}
         </ul>
-        <p className="hidden border-t border-white/10 px-4 py-2 text-[11px] text-zinc-500 sm:block">{text.keys}</p>
+        <p className="hidden border-t border-white/10 px-4 py-2 text-[11px] text-zinc-400 sm:block">{text.keys}</p>
       </dialog>
     </>
   );

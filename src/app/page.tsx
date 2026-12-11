@@ -17,8 +17,8 @@ import { createClient } from "@/lib/supabase/server";
 
 function HomeFallback() {
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
-      <section className="min-h-[650px] overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d] px-6 py-28 md:min-h-[760px] md:py-36">
+    <main className="min-h-screen bg-transparent text-white">
+      <section className="min-h-[650px] overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] px-6 py-28 md:min-h-[760px] md:py-36">
         <div className="mx-auto max-w-7xl animate-pulse">
           <div className="mb-8 h-3 w-64 rounded bg-white/10" />
 
@@ -50,7 +50,9 @@ async function HomeContent() {
 
   const supabase = await createClient();
 
-  const [heroResult, collectionsResult] = await Promise.all([
+  const now = new Date();
+  const count = (result: { count: number | null; error: unknown }) => (result.error ? null : result.count);
+  const [heroResult, collectionsResult, videosCount, eventsCount, nextEvents, latest] = await Promise.all([
     supabase
       .from("site_assets")
       .select("image_url")
@@ -72,7 +74,14 @@ async function HomeContent() {
       `)
       .eq("is_active", true)
       .order("display_order", { ascending: true }),
+
+    supabase.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
+    supabase.from("agenda_events").select("id", { count: "exact", head: true }).eq("status", "published").lte("published_at", now.toISOString()),
+    homeEvents(now).catch(() => []),
+    getRecentVideos(supabase, { limit: 1 }),
   ]);
+
+  const stats = { videos: count(videosCount), events: count(eventsCount) };
 
   if (heroResult.error) {
     console.error(
@@ -97,8 +106,8 @@ async function HomeContent() {
   const collectionsError = Boolean(collectionsResult.error);
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
-      <HomeHero heroImage={heroImage} />
+    <main className="min-h-screen bg-transparent text-white">
+      <HomeHero heroImage={heroImage} stats={stats} nextEvent={nextEvents[0] ?? null} latest={latest?.[0] ?? null} now={now.toISOString()} />
 
       <Suspense fallback={null}>
         <HomeEditorialContent />

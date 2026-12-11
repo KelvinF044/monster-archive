@@ -1,13 +1,18 @@
 
 "use client";
 
+import Image from "next/image";
 import SiteSearch from "@/components/SiteSearch";
 import NavigationLink from "@/components/NavigationLink";
+import BrandMark from "@/components/BrandMark";
+import MobileTabBar from "@/components/MobileTabBar";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { watchCollections } from "@/data/watch";
+import { memberAccent } from "@/lib/design/colors";
+import { useMemberImages } from "@/lib/design/useMemberImages";
 
 import type { Locale } from "@/lib/i18n/config";
 
@@ -71,12 +76,13 @@ function LanguageSwitcher({
         aria-label={`Selected language: ${currentLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-10 w-16 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
+        className="tap-target flex h-10 w-10 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
       >
-        {currentLabel}
+        <span className="sm:hidden">{locale === "pt-BR" ? "PT" : "EN"}</span>
+        <span className="hidden sm:inline">{currentLabel}</span>
 
         <svg
-          className={`h-3 w-3 transition-transform ${
+          className={`hidden h-3 w-3 transition-transform sm:block ${
             open ? "rotate-180" : ""
           }`}
           viewBox="0 0 24 24"
@@ -93,7 +99,7 @@ function LanguageSwitcher({
         <div
           role="menu"
           aria-label="Available languages"
-          className="absolute right-0 top-full z-[60] min-w-28 overflow-hidden rounded-lg border border-white/10 bg-[#242424] py-2 shadow-2xl"
+          className="absolute right-0 top-full z-[60] mt-2 min-w-32 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
           {options.map((option) => {
             const selected = locale === option.code;
@@ -109,7 +115,7 @@ function LanguageSwitcher({
                   onChange(option.code);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between gap-5 px-4 py-3 text-left text-xs transition ${
+                className={`flex w-full items-center justify-between gap-5 rounded-xl px-3.5 py-2.5 text-left text-xs transition ${
                   selected
                     ? "bg-purple-500/15 font-bold text-purple-300"
                     : "text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -134,6 +140,9 @@ function LanguageSwitcher({
 type NavigationEntry = {
   href: string;
   label: string;
+  icon?: string;
+  accent?: string;
+  image?: string;
 };
 
 type NavigationItem = NavigationEntry & {
@@ -163,8 +172,8 @@ function DesktopNavigationItem({
     matchesPath(pathname, item.href) ||
     Boolean(item.children?.some((entry) => matchesPath(pathname, entry.href)));
 
-  const linkClass = `block w-full whitespace-nowrap px-1 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 ${
-    active ? "text-purple-400" : "text-zinc-400 hover:text-white"
+  const linkClass = `nav-link block w-full whitespace-nowrap px-1 text-center text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 ${
+    active ? "is-active text-white" : "text-zinc-400 hover:text-white"
   }`;
 
   if (!item.children?.length) {
@@ -219,7 +228,9 @@ function DesktopNavigationItem({
         <ul
           id={id}
           aria-label={item.label}
-          className="overflow-hidden rounded-lg border border-white/10 bg-[#08090d] py-1 shadow-2xl shadow-black/50"
+          className={`relative grid gap-1 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/70 before:to-transparent ${
+            item.children.length > 5 ? "min-w-80 grid-cols-2" : "min-w-56"
+          }`}
         >
           {item.children.map((entry) => {
             const selected = matchesPath(pathname, entry.href);
@@ -229,13 +240,25 @@ function DesktopNavigationItem({
                   href={entry.href}
                   aria-current={pathname === entry.href ? "page" : undefined}
                   onClick={() => onOpenChange(false)}
-                  className={`block whitespace-nowrap px-5 py-2.5 text-center text-xs transition focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-purple-400 ${
+                  className={`group/item flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-purple-400 ${
                     selected
-                      ? "bg-purple-500/25 font-bold text-white"
-                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                      ? "bg-violet-500/20 text-white"
+                      : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
                   }`}
                 >
-                  {entry.label}
+                  {entry.accent ? (
+                    <span aria-hidden="true" className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-black text-black ring-2 transition group-hover/item:scale-110" style={{ background: entry.accent, ["--tw-ring-color" as string]: entry.accent }}>
+                      {entry.image ? (
+                        <Image src={entry.image} alt="" width={32} height={32} sizes="32px" className="h-full w-full object-cover object-top" />
+                      ) : entry.label.slice(0, 1)}
+                    </span>
+                  ) : entry.icon ? (
+                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-sm transition group-hover/item:scale-110">
+                      {entry.icon}
+                    </span>
+                  ) : null}
+                  <span>{entry.label}</span>
+                  <span aria-hidden="true" className="ml-auto pl-2 text-xs text-zinc-500 opacity-0 transition group-hover/item:translate-x-0.5 group-hover/item:opacity-100">→</span>
                 </NavigationLink>
               </li>
             );
@@ -258,6 +281,11 @@ export default function SiteHeader({
   const [desktopGroup, setDesktopGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const { locale, setLocale, dictionary } = useLanguage();
+  const memberImages = useMemberImages();
+
+  const collectionIcons: Record<string, string> = {
+    MV: "🎬", "Pre-debut": "🌱", Stages: "🎤", Variety: "📺", Behind: "🎞️", Events: "🎪", Awards: "🏆",
+  };
 
   const categoryFilterKeys = {
     MV: "musicVideos",
@@ -275,9 +303,9 @@ export default function SiteHeader({
       label: dictionary.navigation.home,
       href: "/",
       children: [
-        { label: dictionary.navigation.news, href: "/news" },
-        { label: dictionary.navigation.events, href: "/schedule" },
-        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new" },
+        { label: dictionary.navigation.news, href: "/news", icon: "📰" },
+        { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
+        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },
       ],
     },
     {
@@ -287,6 +315,8 @@ export default function SiteHeader({
       children: memberLinks.map((member) => ({
         label: member.name,
         href: `/members/${member.slug}`,
+        accent: memberAccent(member.slug),
+        image: memberImages[member.slug],
       })),
     },
     {
@@ -296,6 +326,7 @@ export default function SiteHeader({
       children: watchCollections.map((collection) => ({
         href: `/watch/${collection.slug}`,
         label: dictionary.watch.filters[categoryFilterKeys[collection.category]],
+        icon: collectionIcons[collection.category],
       })),
     },
     {
@@ -315,15 +346,19 @@ export default function SiteHeader({
     setMobileGroup(null);
   }
 
+  const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
+    <>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
         <NavigationLink
           href="/"
           onClick={closeMobileNavigation}
-          className="shrink-0 text-base font-black tracking-[0.18em] sm:text-xl lg:justify-self-start"
+          className="shrink-0 text-xl sm:text-2xl lg:justify-self-start"
+          aria-label="MONSTER ARCHIVE"
         >
-          MONSTER<span className="text-purple-400">.</span>
+          <BrandMark />
         </NavigationLink>
 
         <nav
@@ -350,9 +385,13 @@ export default function SiteHeader({
             href={signedIn ? "/account" : "/login"}
             prefetch={false}
             onClick={closeMobileNavigation}
-            className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-purple-500/40 bg-purple-700 text-xs font-bold text-white transition hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px]"
+            aria-label={signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
+            className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/15 text-xs font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px] sm:border-0 sm:bg-gradient-to-r sm:from-violet-600 sm:to-fuchsia-600 sm:shadow-lg sm:shadow-violet-900/40"
           >
-            {signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+            </svg>
+            <span className="hidden sm:inline">{signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}</span>
           </NavigationLink>
           <button
             type="button"
@@ -365,9 +404,11 @@ export default function SiteHeader({
               : (menuOpen ? "Close navigation menu" : "Open navigation menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-site-navigation"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-xl text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden"
+            className={`tap-target h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden ${showTabBar ? "hidden" : "flex"}`}
           >
-            {menuOpen ? "×" : "☰"}
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}
+            </svg>
           </button>
         </div>
       </div>
@@ -376,23 +417,34 @@ export default function SiteHeader({
         <nav
           id="mobile-site-navigation"
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#08090d] px-6 py-5 lg:hidden"
+          className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-4">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2">
             {navigation.map((item) => {
               const expanded = mobileGroup === item.id;
               const active = matchesPath(pathname, item.href) ||
                 item.children?.some((entry) => matchesPath(pathname, entry.href));
               const groupId = `mobile-${item.id}-menu`;
               return (
-                <div key={item.id}>
-                  <div className="flex min-h-9 items-center justify-between gap-4">
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border transition-colors ${
+                    expanded ? "border-white/10 bg-white/[0.04]" : "border-transparent"
+                  }`}
+                >
+                  <div className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
                     <NavigationLink
                       href={item.href}
                       aria-current={pathname === item.href ? "page" : undefined}
                       onClick={closeMobileNavigation}
-                      className={`text-sm font-medium transition-colors ${active ? "text-purple-400" : "text-zinc-400 hover:text-white"}`}
+                      className={`flex flex-1 items-center gap-3 py-3 font-display text-2xl uppercase tracking-wide transition-colors ${
+                        active ? "text-white" : "text-zinc-400 hover:text-white"
+                      }`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`h-5 w-1 rounded-full ${active ? "bg-gradient-to-b from-violet-400 to-hot" : "bg-white/10"}`}
+                      />
                       {item.label}
                     </NavigationLink>
                     {!!item.children?.length && (
@@ -402,27 +454,31 @@ export default function SiteHeader({
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         aria-label={locale === "pt-BR" ? `${expanded ? "Recolher" : "Expandir"} ${item.label}` : `${expanded ? "Collapse" : "Expand"} ${item.label}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-purple-400/50 hover:text-white"
+                        className={`tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
+                          expanded
+                            ? "border-violet-400/40 bg-violet-500/15 text-white"
+                            : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-purple-400/50 hover:text-white"
+                        }`}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"
-                          className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}>
+                          className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}>
                           <path d="m6 9 6 6 6-6" />
                         </svg>
                       </button>
                     )}
                   </div>
                   {item.children && (
-                    <ul id={groupId} hidden={!expanded} className="mt-2 w-fit max-w-full rounded-lg border border-white/10 py-1">
+                    <ul id={groupId} hidden={!expanded} className="grid grid-cols-2 gap-2 px-4 pb-4">
                       {item.children.map((entry) => (
-                        <li key={entry.href}>
+                        <li key={entry.href} className="min-w-0">
                           <NavigationLink
                             href={entry.href}
                             aria-current={pathname === entry.href ? "page" : undefined}
                             onClick={closeMobileNavigation}
-                            className={`block whitespace-nowrap px-5 py-2.5 text-center text-xs transition ${
+                            className={`flex min-h-11 items-center justify-center truncate rounded-full border px-3 text-center text-xs font-bold transition ${
                               matchesPath(pathname, entry.href)
-                                ? "bg-purple-500/25 font-bold text-white"
-                                : "text-white/80 hover:bg-white/5 hover:text-white"
+                                ? "border-violet-400/50 bg-violet-500/20 text-white"
+                                : "border-white/10 bg-white/[0.03] text-zinc-200 hover:border-purple-400/50 hover:text-white"
                             }`}
                           >
                             {entry.label}
@@ -434,12 +490,27 @@ export default function SiteHeader({
                 </div>
               );
             })}
-            <div className="border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-600">
+            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
               {dictionary.navigation.globalArchive}
             </div>
           </div>
         </nav>
       )}
     </header>
+    {showTabBar && (
+      <MobileTabBar
+        pathname={pathname}
+        locale={locale}
+        labels={{ home: dictionary.navigation.home, watch: dictionary.navigation.watch, members: dictionary.navigation.members }}
+        menuOpen={menuOpen}
+        onMore={() => {
+          setMenuOpen((previous) => !previous);
+          setMobileGroup(null);
+          window.scrollTo({ top: 0 });
+        }}
+        onNavigate={closeMobileNavigation}
+      />
+    )}
+    </>
   );
 }

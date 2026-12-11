@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import Cover from "@/components/editorial/Cover";
-import EventTime from "@/components/editorial/EventTime";
-import { EventCategory, EventCountdown, EventLocation, eventVisual } from "@/components/editorial/EventVisual";
+import EventRow from "@/components/editorial/EventRow";
+import { EventCategory } from "@/components/editorial/EventVisual";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { HomeEventItem, HomeNewsItem } from "@/lib/editorial/data";
 import { displayDate, localText } from "@/lib/editorial/model";
@@ -50,7 +50,7 @@ export default function HomeEditorial({
 
   return (
     <div className="border-t border-white/10">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 xl:grid-cols-[2fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 md:py-14 xl:grid-cols-[2fr_1fr]">
         <section className="min-w-0" aria-labelledby="home-latest-news">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="home-latest-news" className="text-2xl font-black md:text-3xl">{editorial.latest}</h2>
@@ -58,14 +58,14 @@ export default function HomeEditorial({
           </div>
 
           {news?.length ? (
-            <ul className="grid gap-4 sm:grid-cols-3">
+            <ul className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
               {news.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
                   <Link className={cardLink + " group h-full"} href={`/news/${item.slug}`}>
                     <Cover url={item.cover_image_url} alt={localText(item.cover_image_alt_pt, item.cover_image_alt_en, locale)} />
-                    <div className="space-y-2 p-4">
-                      <p className="text-xs font-bold text-purple-300">{label(item.category, locale)}</p>
-                      <h3 className="break-words font-black leading-snug group-hover:text-purple-300">
+                    <div className="space-y-1.5 p-3 sm:p-4">
+                      <p className="text-[11px] font-bold text-purple-300">{label(item.category, locale)}</p>
+                      <h3 className="line-clamp-3 break-words text-sm font-bold leading-snug group-hover:text-purple-300 sm:text-base">
                         {localText(item.title_pt, item.title_en, locale)}
                       </h3>
                       <time className="block text-xs text-zinc-400" dateTime={item.display_date ?? undefined}>
@@ -86,25 +86,12 @@ export default function HomeEditorial({
           </div>
 
           {events?.length ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              {events.map((event, index) => {
-                const visual = eventVisual(event.category);
-                return <li key={event.id} className={index === 0 ? "sm:col-span-2 xl:col-span-1" : ""}>
-                  <Link href={`/schedule/${event.slug}`} className={`group block h-full space-y-2 rounded-2xl border p-4 transition hover:border-white/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 ${visual.surface} ${index === 0 ? "ring-1 ring-inset ring-white/10" : ""}`}>
-                    {index === 0 && <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-300">{copy.nextEvent}</p>}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <EventCategory category={event.category} locale={locale}/>
-                      <EventCountdown event={event} locale={locale} now={current}/>
-                    </div>
-                    <h3 className={`wrap-break-word font-black leading-snug group-hover:underline ${index === 0 ? "text-xl" : ""}`}>
-                      {localText(event.title_pt, event.title_en, locale)}
-                    </h3>
-                    {event.event_status === "rescheduled" && <p className="text-xs text-zinc-300">{label(event.event_status, locale)}</p>}
-                    <EventTime event={event} locale={locale}/>
-                    <EventLocation event={event}/>
-                  </Link>
-                </li>;
-              })}
+            <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1">
+              {events.map((event, index) => (
+                <li key={event.id} className={index === 0 ? "sm:col-span-2 xl:col-span-1" : ""}>
+                  <EventRow event={event} locale={locale} now={current} featured={index === 0} nextLabel={copy.nextEvent} />
+                </li>
+              ))}
             </ul>
           ) : <p className={message}>{events ? copy.emptyEvents : editorial.unavailable}</p>}
         </section>

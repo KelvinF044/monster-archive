@@ -139,7 +139,7 @@ export default function CommunityProfileForm({
             <p className="text-sm leading-relaxed text-zinc-400">{historyMessages(locale).privacyHint}</p>
           </fieldset>
           <div className="flex flex-wrap items-center gap-4 pt-2">
-            <button type="submit" className="rounded-lg bg-purple-700 px-5 py-3 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400">
+            <button type="submit" className="rounded-full bg-purple-700 px-5 py-3 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400">
               {pending ? copy.saving : copy.save}
             </button>
             {state.result && <p role="alert" className="text-sm text-red-200">{copy[state.result]}</p>}

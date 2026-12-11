@@ -15,7 +15,7 @@ export default function ConfirmEmailView({ confirm }: { confirm: () => Promise<v
         <div className="auth-card space-y-5 rounded-2xl border p-5 sm:p-7">
           <p className="text-sm text-zinc-300">{copy.confirmEmailHelp}</p>
           <form action={confirm}>
-            <button type="submit" className="w-full rounded-lg bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400">{copy.confirmEmail}</button>
+            <button type="submit" className="w-full rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400">{copy.confirmEmail}</button>
           </form>
           <Link href="/login" className="block text-center text-sm font-semibold text-purple-300 hover:underline">{copy.backToLogin}</Link>
         </div>

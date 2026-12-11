@@ -382,7 +382,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-purple-950 via-violet-900 to-black",
+    gradient: "from-green-950 via-emerald-900 to-black",
 
     bio: {
       en: {
@@ -478,7 +478,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-pink-950 via-rose-900 to-black",
+    gradient: "from-rose-950 via-pink-900 to-black",
 
     bio: {
       en: {
@@ -572,7 +572,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-blue-950 via-indigo-900 to-black",
+    gradient: "from-violet-950 via-purple-900 to-black",
 
     bio: {
       en: {
@@ -666,7 +666,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-red-950 via-red-900 to-black",
+    gradient: "from-orange-950 via-orange-900 to-black",
 
     bio: {
       en: {
@@ -760,7 +760,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-emerald-950 via-teal-900 to-black",
+    gradient: "from-sky-950 via-sky-900 to-black",
 
     bio: {
       en: {
@@ -854,7 +854,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-amber-950 via-orange-900 to-black",
+    gradient: "from-yellow-950 via-yellow-900 to-black",
 
     bio: {
       en: {
@@ -948,7 +948,7 @@ export const members = [
       ],
     },
 
-    gradient: "from-fuchsia-950 via-purple-900 to-black",
+    gradient: "from-fuchsia-950 via-pink-900 to-black",
 
     bio: {
       en: {

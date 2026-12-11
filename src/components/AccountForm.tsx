@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/BrandMark";
 import Link from "next/link";
 import { useActionState, useLayoutEffect, useState } from "react";
 
@@ -11,7 +12,7 @@ import {
 import { authMessages } from "@/lib/auth/messages";
 
 const fieldClass = "mt-2 w-full rounded-lg border border-white/15 bg-black/30 px-4 py-3 text-sm text-white focus:border-purple-400 focus:outline-none";
-const buttonClass = "w-full rounded-lg bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 disabled:opacity-60";
+const buttonClass = "w-full rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-purple-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400 disabled:opacity-60";
 const linkClass = "font-semibold text-purple-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400";
 
 const actions = {
@@ -86,7 +87,7 @@ function AccountFormContent({ variant, next, invalidLink, emailConfirmed }: Acco
     <main className="auth-screen flex min-h-[calc(100svh-5rem)] justify-center px-4 py-12 text-white sm:py-16">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <p className="text-3xl font-black tracking-[0.18em]">MONSTER<span className="text-purple-400">.</span></p>
+          <p className="text-4xl"><BrandMark /></p>
           <h1 className="mt-5 text-3xl font-black">{heading}</h1>
           {(signup || forgot) && <p className="mt-3 text-sm text-zinc-400">{signup ? copy.signupHelp : copy.forgotHelp}</p>}
         </div>

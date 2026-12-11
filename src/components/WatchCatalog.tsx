@@ -1,6 +1,9 @@
 
 "use client";
 
+import EraTimeline from "@/components/EraTimeline";
+import type { TimelineEra } from "@/lib/watch/era-timeline";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -22,6 +25,7 @@ type Collection = {
 type Props = {
   collections: Collection[];
   heroImageUrl: string | null;
+  timeline?: TimelineEra[];
 };
 
 /* COLLECTION COVER */
@@ -63,7 +67,7 @@ function CollectionCover({
             src={item.cover_image_url ?? ""}
             alt={item.cover_image_alt || localizedTitle}
             fill
-            sizes="(max-width: 639px) calc(100vw - 3rem), (max-width: 1023px) calc((100vw - 4.5rem) / 2), (max-width: 1279px) calc((100vw - 4rem) / 3), 394px"
+            sizes="(max-width: 639px) calc(50vw - 2rem), (max-width: 1023px) calc((100vw - 4.5rem) / 2), (max-width: 1279px) calc((100vw - 4rem) / 3), 394px"
             quality={85}
             onError={() => setImageFailed(true)}
             className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -89,7 +93,7 @@ function CollectionCover({
 
       {/* CATEGORY */}
 
-      <span className="absolute bottom-5 left-5 rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] font-bold tracking-widest text-white backdrop-blur-sm">
+      <span className="absolute bottom-5 left-5 hidden rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] sm:inline font-bold tracking-widest text-white backdrop-blur-sm">
         {categoryLabel.toUpperCase()}
       </span>
     </div>
@@ -99,6 +103,7 @@ function CollectionCover({
 export default function WatchCatalog({
   collections,
   heroImageUrl,
+  timeline = [],
 }: Props) {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -159,15 +164,15 @@ export default function WatchCatalog({
   }, [collections, category, search, dictionary, locale]);
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       {/* HERO */}
 
-      <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-[#08090d] md:min-h-[650px]">
+      <section className="relative isolate min-h-[560px] overflow-hidden bg-transparent md:min-h-[clamp(650px,80svh,900px)]">
 
         {/* RESPONSIVE BACKGROUND IMAGE */}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d] md:inset-0 md:aspect-auto">
+        <div className="fade-bottom pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(650px,80svh,900px)]">
 
           {heroImageUrl ? (
             <Image
@@ -175,33 +180,33 @@ export default function WatchCatalog({
               alt={dictionary.home.heroImageAlt}
               fill
               priority
-              quality={80}
+              quality={90}
               sizes="100vw"
-              className="archive-hero-image object-contain object-top md:object-cover md:object-[center_20%]"
+              className="archive-hero-image object-contain object-top md:object-cover md:object-top"
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#08090d]" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
           )}
 
           {/* IMAGE FADE - SAME AS HOME */}
 
-          <div className="absolute inset-0 bg-gradient-to-b from-[#08090d]/10 via-[#08090d]/25 to-[#08090d] md:bg-gradient-to-t md:from-[#08090d]/85 md:via-transparent md:to-[#08090d]/15" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#07060b]/10 via-[#07060b]/25 to-[#07060b] md:bg-gradient-to-t md:from-[#07060b]/85 md:via-transparent md:to-[#07060b]/15" />
 
         </div>
 
         {/* DARK HORIZONTAL OVERLAY - SAME AS HOME */}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08090d]/65 via-[#08090d]/35 to-[#08090d]/20 md:from-[#08090d]/85 md:via-[#08090d]/55 md:to-[#08090d]/20" />
+        <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
 
         {/* BOTTOM DARK OVERLAY - SAME AS HOME */}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090d]/45 via-transparent to-transparent" />
+        <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
 
         {/* PURPLE EFFECTS - SAME AS HOME */}
 
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(124,58,237,0.22),transparent_55%)]" />
+        <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(124,58,237,0.22),transparent_55%)]" />
 
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_90%,rgba(88,28,135,0.15),transparent_50%)]" />
+        <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_90%,rgba(88,28,135,0.15),transparent_50%)]" />
 
         {/* HERO CONTENT */}
 
@@ -235,7 +240,7 @@ export default function WatchCatalog({
 
             <a
               href="#catalog"
-              className="mt-10 inline-block rounded-lg bg-white px-7 py-4 text-sm font-bold text-black transition hover:bg-purple-200"
+              className="mt-10 inline-block rounded-full bg-white px-7 py-4 text-sm font-bold text-black transition hover:bg-purple-200"
             >
               {copy.exploreCatalogue}
             </a>
@@ -244,13 +249,17 @@ export default function WatchCatalog({
         </div>
       </section>
 
+      {/* ERA TIMELINE */}
+
+      <EraTimeline eras={timeline} />
+
       {/* CATALOGUE */}
 
       <section
         id="catalog"
         className="mx-auto max-w-7xl px-6 py-20"
       >
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
           <div>
             <p className="mb-3 text-xs font-bold tracking-[0.25em] text-purple-400">
               {copy.discoverEyebrow}
@@ -260,7 +269,7 @@ export default function WatchCatalog({
               {copy.catalogTitle}
             </h2>
 
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               {copy.catalogDescription}
             </p>
           </div>
@@ -272,21 +281,21 @@ export default function WatchCatalog({
               aria-label={copy.searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-600 focus:border-purple-400"
+              className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
             />
           </div>
         </div>
 
         {/* FILTERS */}
 
-        <div className="mb-10 flex flex-wrap gap-2">
+        <div className="-mx-6 mb-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setCategory(item.value)}
               aria-pressed={category === item.value}
-              className={`rounded-full px-5 py-3 text-xs font-bold transition ${
+              className={`tap-target shrink-0 snap-start rounded-full px-5 py-3 text-xs font-bold transition ${
                 category === item.value
                   ? "bg-purple-500 text-white"
                   : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
@@ -305,7 +314,7 @@ export default function WatchCatalog({
               copy.collectionHeaders.All}
           </span>
 
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-400">
             {String(filteredCollections.length).padStart(2, "0")}{" "}
             {copy.collectionPlural}
           </span>
@@ -314,7 +323,7 @@ export default function WatchCatalog({
         {/* DATABASE RESULTS */}
 
         {filteredCollections.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
 
             {filteredCollections.map((item) => {
               const translation =
@@ -348,21 +357,21 @@ export default function WatchCatalog({
 
                   {/* COLLECTION INFORMATION */}
 
-                  <div className="p-6">
-                    <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-purple-400">
+                  <div className="p-3 sm:p-6">
+                    <p className="mb-1 text-[9px] font-bold tracking-[0.2em] text-purple-400 sm:mb-3 sm:text-[10px]">
                       {localizedLabel}
                     </p>
 
-                    <h3 className="text-xl font-black tracking-wide">
+                    <h3 className="line-clamp-2 text-sm font-black leading-snug tracking-wide sm:text-xl">
                       {localizedTitle}
                     </h3>
 
-                    <p className="mt-3 min-h-12 text-sm leading-6 text-zinc-500">
+                    <p className="mt-3 hidden min-h-12 text-sm leading-6 text-zinc-400 sm:block">
                       {localizedDescription}
                     </p>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
-                      <span className="text-[10px] font-bold tracking-widest text-zinc-500">
+                    <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
+                      <span className="text-[10px] font-bold tracking-widest text-zinc-400">
                         {copy.collectionSingular}
                       </span>
 
@@ -383,7 +392,7 @@ export default function WatchCatalog({
               {copy.noCollectionsTitle}
             </p>
 
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               {copy.noCollectionsDescription}
             </p>
 
@@ -413,7 +422,7 @@ export default function WatchCatalog({
             {copy.informationTitle}
           </h2>
 
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-500">
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-400">
             {copy.informationDescription}
           </p>
         </div>
@@ -421,7 +430,7 @@ export default function WatchCatalog({
 
       {/* FOOTER */}
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
         {copy.footerDisclaimer}
       </footer>
 

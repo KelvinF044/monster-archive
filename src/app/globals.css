@@ -1,28 +1,125 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* The public site is dark-only: keep the night background whatever the
+     device's light/dark preference is. */
+  --background: #07060b;
+  --foreground: #ededed;
+  background-color: #07060b;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-korean), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-anton), var(--font-korean), Impact, "Arial Narrow", sans-serif;
+}
+
+/* MONSTER ARCHIVE palette: night-show black, electric violet, hot pink for
+   "new / live / D-day" moments only. */
+@theme {
+  --color-night: #07060b;
+  --color-night-800: #110e18;
+  --color-night-700: #181424;
+  --color-hot: #ff2e88;
+  --color-hot-soft: #ff7ab8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
+    --background: #07060b;
     --foreground: #ededed;
   }
 }
 
 body {
-  background: var(--background);
+  /* Transparent so the fixed ambient backdrop (body::before) shows; the root
+     element carries the solid night color. */
+  background: transparent;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), var(--font-korean), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Public site: page and section titles use the poster display face.
+   Anton has a single weight, so browsers must not fake a bolder one. */
+@layer base {
+:where(h1, h2) {
+  font-family: var(--font-anton), var(--font-korean), Impact, sans-serif;
+  font-synthesis-weight: none;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+/* Small label-style headings (eyebrows, panel captions) stay in the text face. */
+:where(h1, h2):where([class*="text-xs"], [class*="text-sm"], [class*="tracking-widest"], [class*="text-[1"]) {
+  font-family: var(--font-geist-sans), var(--font-korean), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+.admin-scope :where(h1, h2) {
+  font-family: inherit;
+  font-synthesis-weight: auto;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+}
+
+/* Tap feedback for buttons and button-like links on touch screens. */
+:where(button, a[class*="rounded"]):not(:disabled) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, a[class*="rounded-full"], a[class*="rounded-lg"]):not(:disabled):active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a):active { transform: none !important; }
+}
+
+/* Active item in the desktop navigation: a short violet-to-pink bar. */
+.nav-link { position: relative; }
+.nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #a78bfa, #ff2e88);
+}
+
+/* Standard "balloons" (chips): category, era, member, status. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 6%);
+  padding: 0.2rem 0.65rem;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.chip-hot {
+  border-color: rgb(255 46 136 / 45%);
+  background: rgb(255 46 136 / 14%);
+  color: #ffc2dc;
+}
+.chip-violet {
+  border-color: rgb(167 139 250 / 40%);
+  background: rgb(139 92 246 / 14%);
+  color: #ddd6fe;
+}
+
+/* Era / member colored chip: set --accent inline. */
+.chip-accent {
+  border-color: color-mix(in oklab, var(--accent, #a78bfa) 50%, transparent);
+  background: color-mix(in oklab, var(--accent, #a78bfa) 16%, transparent);
+  color: color-mix(in oklab, var(--accent, #a78bfa) 35%, white);
 }
 
 .auth-screen {
@@ -82,4 +179,137 @@ body {
 .admin-scope :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid rgb(192 132 252);
   outline-offset: 2px;
+}
+
+/* Ambient "night show" backdrop for public pages: soft violet and pink stage
+   lights plus a faint film grain, so plain sections are not flat black.
+   Fixed to the viewport, so it never moves or rescales with page content. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(75vw 65vh at 90% -8%, rgb(139 92 246 / 40%), transparent 68%),
+    radial-gradient(55vw 55vh at -6% 42%, rgb(255 46 136 / 18%), transparent 70%),
+    radial-gradient(80vw 55vh at 50% 110%, rgb(109 40 217 / 26%), transparent 66%),
+    #07060b;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Room for the mobile bottom navigation so it never covers page content. */
+@media (max-width: 1023px) {
+  body:has(.mobile-tabbar) {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Stage 6 polish ---------- */
+
+/* Loading placeholders: a soft light sweep instead of blinking. */
+@keyframes ma-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.animate-pulse,
+.animate-pulse :where([class*="bg-white/"], [class*="bg-purple-"]) {
+  animation: ma-shimmer 1.6s linear infinite;
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 7%) 50%, transparent 80%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Pages fade in on arrival (public pages only). */
+@keyframes ma-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+main {
+  animation: ma-page-in 0.3s ease-out both;
+}
+.admin-scope main { animation: none; }
+
+/* Bigger invisible tap area on touch screens for small pills and icons. */
+@media (pointer: coarse) {
+  .tap-target { position: relative; }
+  .tap-target::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+/* Visible keyboard focus everywhere on the public site. */
+:where(a, button, summary, select, input):focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+/* Fans who ask the phone for less motion get still pages. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hero images melt into the page instead of ending in a hard edge. */
+.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+/* ---------- Favorite member ("bias") theme ---------- */
+html[data-bias] body::before {
+  background:
+    radial-gradient(75vw 65vh at 90% -8%, color-mix(in oklab, var(--bias) 38%, transparent), transparent 68%),
+    radial-gradient(55vw 55vh at -6% 42%, rgb(255 46 136 / 14%), transparent 70%),
+    radial-gradient(80vw 55vh at 50% 110%, color-mix(in oklab, var(--bias) 22%, transparent), transparent 66%),
+    #07060b;
+}
+html[data-bias] .nav-link.is-active::after {
+  background: linear-gradient(90deg, var(--bias), #ff2e88);
+}
+html[data-bias] .bias-pill {
+  background: color-mix(in oklab, var(--bias) 32%, transparent) !important;
+  box-shadow: 0 0 18px color-mix(in oklab, var(--bias) 45%, transparent) !important;
+}
+html[data-bias] ::selection {
+  background: color-mix(in oklab, var(--bias) 45%, transparent);
+}
+
+/* ---------- Logo horns: a little wiggle on hover, sparkles on a member's birthday ---------- */
+@keyframes ma-horn-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg) scale(1.08); }
+  50% { transform: rotate(10deg) scale(1.12); }
+  75% { transform: rotate(-6deg) scale(1.05); }
+}
+@keyframes ma-horn-sparkle {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 6px #ff7ab8) drop-shadow(0 0 12px #a78bfa); }
+}
+.brand-mark .horn-dot { transform-origin: 50% 70%; transition: transform 0.2s; }
+.brand-mark:hover .horn-dot { animation: ma-horn-wiggle 0.7s ease-in-out; }
+[data-member-celebration] .brand-mark .horn-dot { animation: ma-horn-sparkle 1.8s ease-in-out infinite; }
+
+@keyframes ma-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes ma-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }

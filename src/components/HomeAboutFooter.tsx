@@ -24,12 +24,12 @@ export default function HomeAboutFooter() {
             {home.aboutTitle}
             <br />
 
-            <span className="text-zinc-500">
+            <span className="text-zinc-400">
               {home.aboutSubtitle}
             </span>
           </h2>
 
-          <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-zinc-500">
+          <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-zinc-400">
             {home.aboutDescription}
           </p>
         </div>
@@ -38,7 +38,7 @@ export default function HomeAboutFooter() {
       {/* FOOTER */}
 
       <footer className="border-t border-white/10 px-6 py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 text-xs text-zinc-600">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 text-xs text-zinc-500">
           <span className="font-black tracking-widest">
             MONSTER ARCHIVE
           </span>
