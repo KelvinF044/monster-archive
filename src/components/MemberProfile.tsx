@@ -507,39 +507,28 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-xs text-zinc-400">{labels.triviaSource}</p>
+              <p className="mt-4 text-[11px] text-zinc-500">{labels.triviaSource}</p>
             </article>
           )}
 
-          {/* SOURCES */}
+          {/* SOURCES (compact, collapsed by default) */}
 
-          <div className="mt-12 border-t border-white/10 pt-8">
-
-            <p className="text-xs font-bold tracking-[0.25em] text-zinc-400">
-              {labels.sources.toUpperCase()}
-            </p>
-
-            <p className="mt-3 text-sm text-zinc-400">
-              {labels.sourceDescription}
-            </p>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-
+          <details className="group mt-10 border-t border-white/10 pt-5 text-xs text-zinc-400">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-bold tracking-[0.2em] text-zinc-400 hover:text-white [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="transition group-open:rotate-90">▸</span>
+              {labels.sources.toUpperCase()} ({bio.sources.length})
+            </summary>
+            <p className="mt-3 text-[11px] text-zinc-500">{labels.sourceDescription}</p>
+            <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] leading-5">
               {bio.sources.map((source) => (
-                <a
-                  key={source.url}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-bold text-zinc-300 transition hover:border-(--accent)/60 hover:text-(--accent)"
-                >
-                  {source.label} ↗
-                </a>
+                <li key={source.url}>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-zinc-400 underline decoration-white/15 underline-offset-4 transition hover:text-(--accent) hover:decoration-(--accent)">
+                    {source.label} ↗
+                  </a>
+                </li>
               ))}
-
-            </div>
-
-          </div>
+            </ul>
+          </details>
 
           <div className="mt-14 border-t border-white/10 pt-8">
             <Link

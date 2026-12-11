@@ -144,24 +144,26 @@ export default function WatchVideoGrid({
     <div className="mt-6 sm:mt-10">
       {/* SORT ORDER */}
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 sm:mb-8">
-        <label
-          htmlFor="watch-video-sort"
-          className="flex flex-wrap items-center gap-3 text-xs font-bold tracking-widest text-zinc-400"
-        >
-          <span>{sortLabel}</span>
-          <select
-            id="watch-video-sort"
-            value={sortOrder}
-            onChange={(event) =>
-              setSortOrder(event.target.value as SortOrder)
-            }
-            className="min-w-48 rounded-lg border border-white/10 bg-[#111217] px-4 py-3 text-xs font-semibold tracking-normal text-white outline-none transition focus:border-purple-400"
-          >
-            <option value="newest">{newestFirst}</option>
-            <option value="oldest">{oldestFirst}</option>
-          </select>
-        </label>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">{sortLabel}</span>
+        <div role="group" aria-label={sortLabel} className="inline-flex shrink-0 rounded-full border border-white/10 bg-white/[0.04] p-1">
+          {(["newest", "oldest"] as SortOrder[]).map((order) => (
+            <button
+              key={order}
+              type="button"
+              aria-pressed={sortOrder === order}
+              onClick={() => setSortOrder(order)}
+              className={`tap-target inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-bold transition sm:text-xs ${
+                sortOrder === order
+                  ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              <span aria-hidden="true">{order === "newest" ? "↓" : "↑"}</span>
+              {order === "newest" ? newestFirst : oldestFirst}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ERA FILTERS */}

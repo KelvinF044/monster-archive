@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { watchCollections } from "@/data/watch";
+import { memberAccent } from "@/lib/design/colors";
 
 import type { Locale } from "@/lib/i18n/config";
 
@@ -96,7 +97,7 @@ function LanguageSwitcher({
         <div
           role="menu"
           aria-label="Available languages"
-          className="absolute right-0 top-full z-[60] min-w-28 overflow-hidden rounded-lg border border-white/10 bg-[#242424] py-2 shadow-2xl"
+          className="absolute right-0 top-full z-[60] mt-2 min-w-32 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
           {options.map((option) => {
             const selected = locale === option.code;
@@ -112,7 +113,7 @@ function LanguageSwitcher({
                   onChange(option.code);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between gap-5 px-4 py-3 text-left text-xs transition ${
+                className={`flex w-full items-center justify-between gap-5 rounded-xl px-3.5 py-2.5 text-left text-xs transition ${
                   selected
                     ? "bg-purple-500/15 font-bold text-purple-300"
                     : "text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -137,6 +138,8 @@ function LanguageSwitcher({
 type NavigationEntry = {
   href: string;
   label: string;
+  icon?: string;
+  accent?: string;
 };
 
 type NavigationItem = NavigationEntry & {
@@ -222,7 +225,9 @@ function DesktopNavigationItem({
         <ul
           id={id}
           aria-label={item.label}
-          className="overflow-hidden rounded-lg border border-white/10 bg-[#07060b] py-1 shadow-2xl shadow-black/50"
+          className={`relative grid gap-1 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/70 before:to-transparent ${
+            item.children.length > 5 ? "min-w-80 grid-cols-2" : "min-w-56"
+          }`}
         >
           {item.children.map((entry) => {
             const selected = matchesPath(pathname, entry.href);
@@ -232,13 +237,23 @@ function DesktopNavigationItem({
                   href={entry.href}
                   aria-current={pathname === entry.href ? "page" : undefined}
                   onClick={() => onOpenChange(false)}
-                  className={`block whitespace-nowrap px-5 py-2.5 text-center text-xs transition focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-purple-400 ${
+                  className={`group/item flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-purple-400 ${
                     selected
-                      ? "bg-purple-500/25 font-bold text-white"
-                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                      ? "bg-violet-500/20 text-white"
+                      : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
                   }`}
                 >
-                  {entry.label}
+                  {entry.accent ? (
+                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black text-black transition group-hover/item:scale-110" style={{ background: entry.accent }}>
+                      {entry.label.slice(0, 1)}
+                    </span>
+                  ) : entry.icon ? (
+                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-sm transition group-hover/item:scale-110">
+                      {entry.icon}
+                    </span>
+                  ) : null}
+                  <span>{entry.label}</span>
+                  <span aria-hidden="true" className="ml-auto pl-2 text-xs text-zinc-500 opacity-0 transition group-hover/item:translate-x-0.5 group-hover/item:opacity-100">→</span>
                 </NavigationLink>
               </li>
             );
@@ -262,6 +277,10 @@ export default function SiteHeader({
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const { locale, setLocale, dictionary } = useLanguage();
 
+  const collectionIcons: Record<string, string> = {
+    MV: "🎬", "Pre-debut": "🌱", Stages: "🎤", Variety: "📺", Behind: "🎞️", Events: "🎪", Awards: "🏆",
+  };
+
   const categoryFilterKeys = {
     MV: "musicVideos",
     "Pre-debut": "preDebut",
@@ -278,9 +297,9 @@ export default function SiteHeader({
       label: dictionary.navigation.home,
       href: "/",
       children: [
-        { label: dictionary.navigation.news, href: "/news" },
-        { label: dictionary.navigation.events, href: "/schedule" },
-        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new" },
+        { label: dictionary.navigation.news, href: "/news", icon: "📰" },
+        { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
+        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },
       ],
     },
     {
@@ -290,6 +309,7 @@ export default function SiteHeader({
       children: memberLinks.map((member) => ({
         label: member.name,
         href: `/members/${member.slug}`,
+        accent: memberAccent(member.slug),
       })),
     },
     {
@@ -299,6 +319,7 @@ export default function SiteHeader({
       children: watchCollections.map((collection) => ({
         href: `/watch/${collection.slug}`,
         label: dictionary.watch.filters[categoryFilterKeys[collection.category]],
+        icon: collectionIcons[collection.category],
       })),
     },
     {

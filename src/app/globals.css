@@ -263,3 +263,9 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+/* Hero images melt into the page instead of ending in a hard edge. */
+.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}

@@ -96,7 +96,7 @@ export function RelationPanel({ relations, locale, section }: { relations:Relati
         <Link className="text-purple-300 hover:underline" href={item.href}>{localText(item.title_pt,item.title_en,locale)} ↗</Link>
       </li>)}</ul>
     </section>}
-    {relations.sources.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.source}</h2><ul className="space-y-3 text-sm">{relations.sources.map((s,i)=><li key={i}><ExternalLink url={s.source_url}>{s.source_name}</ExternalLink></li>)}</ul></section>}
+    {relations.sources.length>0&&<section className="px-1"><h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{c.source}</h2><ul className="space-y-1.5 text-xs">{relations.sources.map((s,i)=><li key={i}><ExternalLink url={s.source_url}>{s.source_name}</ExternalLink></li>)}</ul></section>}
     {relations.members.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedMembers}</h2><div className="flex flex-wrap gap-2">{relations.members.map(m=><Link key={m.id} className={button} href={"/members/"+encodeURIComponent(m.slug)}>{m.name}</Link>)}</div></section>}
     {relations.videos.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedVideos}</h2><ul className="space-y-3 text-sm">{relations.videos.map(v=><li key={v.href}><Link className="text-purple-300 hover:underline" href={v.href}>{v.title} ↗</Link></li>)}</ul></section>}
   </aside>;

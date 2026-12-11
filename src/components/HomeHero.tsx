@@ -38,11 +38,11 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
   const badge = days === null || days < 0 ? shortDay : days === 0 ? "D-DAY" : `D-${days}`;
 
   return (
-    <section className="relative min-h-[650px] overflow-hidden border-b border-white/10 md:min-h-[clamp(760px,92svh,1000px)]">
+    <section className="relative min-h-[650px] overflow-hidden md:min-h-[clamp(760px,92svh,1000px)]">
 
       {/* RESPONSIVE BACKGROUND IMAGE */}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(760px,92svh,1000px)]">
+      <div className="fade-bottom pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(760px,92svh,1000px)]">
 
         {heroImage ? (
           <Image
@@ -66,19 +66,19 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
 
       {/* DARK OVERLAYS */}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
+      <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
+      <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
 
       {/* PURPLE EFFECTS */}
 
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(124,58,237,0.22),transparent_55%)]" />
+      <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(124,58,237,0.22),transparent_55%)]" />
 
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_90%,rgba(88,28,135,0.15),transparent_50%)]" />
+      <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_90%,rgba(88,28,135,0.15),transparent_50%)]" />
 
       {/* HERO CONTENT */}
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-[52vw] pb-12 sm:pt-[44vw] md:py-36">
+      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-[52vw] pb-10 sm:pt-[44vw] md:pt-36 md:pb-14">
 
         <div className="mb-8 flex items-center gap-3">
           <span className="h-px w-10 bg-gradient-to-r from-violet-400 to-hot" />
