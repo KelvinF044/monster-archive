@@ -262,27 +262,6 @@ export default function DailyArchiveGame({
           <p className="daily-archive-unavailable">{copy.unavailable}</p>
         ) : (
           <>
-            <KnownSummary guesses={guesses} />
-
-            <section className="daily-archive-hints" aria-labelledby="archive-hints">
-              <h2 id="archive-hints">{copy.hintsTitle}</h2>
-              <ol>
-                {[0, 1, 2].map((index) => {
-                  const hint = hints[index];
-                  return (
-                    <li key={index} data-locked={!hint}>
-                      <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
-                      {hint ? <span>{hint[locale]}</span> : (
-                        <span className="daily-archive-hint-locked">
-                          <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-
             <form
               onSubmit={handleGuess}
               onBlur={(event) => {
@@ -426,6 +405,30 @@ export default function DailyArchiveGame({
               ))}
             </ol>
           </section>
+        )}
+
+        {available && !solved && (
+          <div className="daily-archive-clue-panel">
+              <section className="daily-archive-hints" aria-labelledby="archive-hints">
+                <h2 id="archive-hints">{copy.hintsTitle}</h2>
+                <ol>
+                  {[0, 1, 2].map((index) => {
+                    const hint = hints[index];
+                    return (
+                      <li key={index} data-locked={!hint}>
+                        <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
+                        {hint ? <span>{hint[locale]}</span> : (
+                          <span className="daily-archive-hint-locked">
+                            <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            <KnownSummary guesses={guesses} />
+          </div>
         )}
 
         {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}

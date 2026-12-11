@@ -997,3 +997,30 @@
   .daily-archive-known-slot, .daily-archive-guess:first-child .daily-archive-clue { animation: none !important; }
   .daily-archive-send { transition: none; }
 }
+
+/* Extra clues + what you know, side by side in one compact card (after the guesses). */
+.daily-archive-clue-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: .9rem;
+  border: 1px solid var(--da-line);
+  border-radius: 1.25rem;
+  background: linear-gradient(160deg, var(--da-card-2), var(--da-card));
+}
+
+.daily-archive-clue-panel > section { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.daily-archive-clue-panel h2 { font-size: 1rem; }
+.daily-archive-clue-panel .daily-archive-hints ol { gap: .35rem; margin-top: .55rem; }
+.daily-archive-clue-panel .daily-archive-hints li { min-height: 2.15rem; padding: .3rem .65rem .3rem .3rem; font-size: .8rem; gap: .5rem; }
+.daily-archive-clue-panel .daily-archive-hint-number { width: 1.45rem; height: 1.45rem; font-size: .7rem; }
+.daily-archive-clue-panel .daily-archive-hint-locked { font-size: .74rem; }
+.daily-archive-clue-panel .daily-archive-known dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin-top: .55rem; }
+.daily-archive-clue-panel .daily-archive-known-slot { padding: .4rem .55rem; border-radius: .75rem; }
+.daily-archive-clue-panel .daily-archive-known-slot dd { font-size: .84rem; }
+.daily-archive-clue-panel .daily-archive-known-empty { margin-top: .45rem; font-size: .74rem; }
+
+@media (max-width: 47.99rem) {
+  .daily-archive-clue-panel { grid-template-columns: 1fr; }
+}
+.daily-archive-clue-panel .daily-archive-known-slot .daily-archive-known-note { font-size: .66rem; }
