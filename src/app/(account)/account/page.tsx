@@ -2,23 +2,25 @@ import AccountPrefsRefresh from "@/components/account/AccountPrefsRefresh";
 import AccountView from "@/components/account/AccountView";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/auth/session";
-import { getOwnProfile } from "@/lib/profiles/data";
+import { getAccountStats, getOwnProfile } from "@/lib/profiles/data";
+import { getAccountOverview } from "@/lib/profiles/overview";
 
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; edit?: string }>;
 }) {
-  const [account, { status }] = await Promise.all([getAccount(), searchParams]);
+  const [account, { status, edit }] = await Promise.all([getAccount(), searchParams]);
   if (!account) redirect("/login");
 
-  const data = await getOwnProfile(account.claims.sub);
+  const [data, stats] = await Promise.all([getOwnProfile(account.claims.sub), getAccountStats(account.claims.sub)]);
+  const overview = await getAccountOverview(account.claims.sub, data?.profile?.bias_member_id ?? null);
   const name = account.claims.user_metadata?.display_name;
   const fallbackName = typeof name === "string" ? name.trim().slice(0, 40) : "";
   return (
     <>
       <AccountPrefsRefresh status={status} />
-      <AccountView data={data} status={status} fallbackName={fallbackName} email={account.claims.email} canManage={account.role !== "member"} />
+      <AccountView key={status ?? ""} data={data} stats={stats} overview={overview} startEditing={edit === "1"} status={status} fallbackName={fallbackName} email={account.claims.email} canManage={account.role !== "member"} />
     </>
   );
 }
