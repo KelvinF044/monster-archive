@@ -1,6 +1,7 @@
 
 "use client";
 
+import SiteSearch from "@/components/SiteSearch";
 import NavigationLink from "@/components/NavigationLink";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -342,9 +343,7 @@ export default function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3 lg:justify-self-end">
-          <span className="hidden whitespace-nowrap text-xs font-bold tracking-wider text-zinc-500 xl:block">
-            {dictionary.navigation.globalArchive}
-          </span>
+          <SiteSearch memberLinks={memberLinks} />
           <LanguageSwitcher locale={locale} onChange={setLocale} />
           <NavigationLink
             href={signedIn ? "/account" : "/login"}
