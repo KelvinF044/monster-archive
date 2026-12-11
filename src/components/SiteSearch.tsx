@@ -178,7 +178,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
         ref={dialog}
         aria-label={text.open}
         onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-[#111217] p-0 text-white backdrop:bg-black/70 sm:m-auto sm:mt-[12vh] sm:h-auto sm:max-h-[80vh] sm:w-[min(92vw,640px)] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-2xl"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-[#111217] p-0 text-white backdrop:bg-black/70 sm:m-auto sm:mt-[12vh] sm:h-fit sm:max-h-[80vh] sm:w-[min(92vw,640px)] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-white/10 p-3">
           <svg viewBox="0 0 24 24" className="ml-2 h-4 w-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -186,7 +186,8 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
           </svg>
           <input
             ref={input}
-            type="search"
+            type="text"
+            enterKeyHint="search"
             value={query}
             onChange={(event) => { setQuery(event.target.value); setActive(0); }}
             onKeyDown={onInputKey}
