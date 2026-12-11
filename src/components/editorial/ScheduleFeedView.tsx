@@ -8,6 +8,7 @@ import Link from "next/link";
 import { button, FilterForm, Heading, Message, PageFrame, Pagination } from "@/components/editorial/Shared";
 import { EventCard } from "@/components/editorial/Cards";
 import Calendar from "@/components/editorial/Calendar";
+import { SubscribeCalendar } from "@/components/editorial/CalendarActions";
 import { useLanguage } from "@/components/LanguageProvider";
 import { groupSchedule } from "@/lib/editorial/agenda-presentation";
 import CelebrationCard from "./CelebrationCard";
@@ -24,6 +25,7 @@ export default function ScheduleFeedView({ result, f, celebrations, now, today }
   const { locale } = useLanguage();
   const c = editorialCopy(locale);
   return <PageFrame><Heading section="schedule" locale={locale}/>
+    <SubscribeCalendar locale={locale}/>
     <nav aria-label={c.schedule} className="mb-6 flex flex-wrap gap-2">{views.map(view=><Link key={view} href={editorialHref("schedule",f,{view,page:1})} aria-current={view===f.view?"page":undefined} className={button+(view===f.view?" border-purple-500 bg-purple-600 text-white hover:text-white":"")}>{c[view]}</Link>)}</nav>
     {f.view==="upcoming"&&celebrations.length>0&&<section className="mb-7" aria-labelledby="upcoming-celebrations">
       <h2 id="upcoming-celebrations" className="mb-3 text-base font-black">{locale==="pt-BR"?"Próximas celebrações":"Upcoming celebrations"}</h2>
