@@ -8,6 +8,9 @@ import HomeCatalog, {
 } from "@/components/HomeCatalog";
 import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
+import HomeFresh from "@/components/HomeFresh";
+import { getAccount } from "@/lib/auth/session";
+import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
 import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
 
 import { createClient } from "@/lib/supabase/server";
@@ -101,6 +104,10 @@ async function HomeContent() {
         <HomeEditorialContent />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <HomeFreshContent />
+      </Suspense>
+
       <HomeCatalog
         collections={collections}
         collectionsError={collectionsError}
@@ -123,4 +130,15 @@ async function HomeEditorialContent() {
       now={now.toISOString()}
     />
   );
+}
+
+async function HomeFreshContent() {
+  const supabase = await createClient();
+  const account = await getAccount();
+  const [recent, continueWatching] = await Promise.all([
+    getRecentVideos(supabase, { limit: 8 }),
+    account ? getContinueWatching(supabase, account.claims.sub) : Promise.resolve([]),
+  ]);
+
+  return <HomeFresh recent={recent ?? []} continueWatching={continueWatching} />;
 }

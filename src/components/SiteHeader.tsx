@@ -277,6 +277,7 @@ export default function SiteHeader({
       children: [
         { label: dictionary.navigation.news, href: "/news" },
         { label: dictionary.navigation.events, href: "/schedule" },
+        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new" },
       ],
     },
     {
