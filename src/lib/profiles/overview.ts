@@ -1,5 +1,6 @@
 import "server-only";
 
+import { birthdayDay, scheduleCelebrations, type Celebration } from "@/lib/editorial/birthdays";
 import { getLibraryFavorites } from "@/lib/favorites/data";
 import { getLibraryLists } from "@/lib/lists/data";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +11,11 @@ export type AccountOverview = {
   continueWatching: ContinueVideo[];
   favorites: { id: string; title: string; href: string; youtube_video_id: string; thumbnail_url: string | null }[];
   lists: { id: string; title: string; is_public: boolean }[];
-  bias: { name: string; slug: string; highlights: MemberHighlights } | null;
+  bias: {
+    name: string; slug: string; highlights: MemberHighlights;
+    celebrations: Celebration[];
+    members: { id: string; slug: string; name: string; image_url: string | null }[];
+  } | null;
   summary: FanSummary | null;
 };
 
@@ -67,7 +72,17 @@ export async function getAccountOverview(userId: string, biasMemberId: string | 
     getFanSummary(db, userId).catch(() => null),
   ]);
   const biasRow = member.data as { id: string; name: string; slug: string } | null;
-  const highlights = biasRow ? await getMemberHighlights(db, biasRow.id, today).catch(() => null) : null;
+  const [highlights, catalog] = biasRow
+    ? await Promise.all([
+      getMemberHighlights(db, biasRow.id, today).catch(() => null),
+      db.from("members").select("id,slug,name,image_url").eq("is_active", true).order("display_order"),
+    ])
+    : [null, null];
+  // Same birthdays and group anniversary the schedule shows, limited to the bias and the whole group.
+  const celebrations = biasRow
+    ? scheduleCelebrations({ q: "", category: "", era: "", member: "", status: "", view: "upcoming", month: today.slice(0, 7), page: 1 }, birthdayDay(new Date()))
+      .filter((item) => item.kind === "debut" || item.slug === biasRow.slug)
+    : [];
 
   return {
     continueWatching,
@@ -79,7 +94,10 @@ export async function getAccountOverview(userId: string, biasMemberId: string | 
       thumbnail_url: card.thumbnail_url,
     })),
     lists: (lists?.cards ?? []).slice(0, 6).map((list) => ({ id: list.id, title: list.title, is_public: list.is_public })),
-    bias: biasRow && highlights ? { name: biasRow.name, slug: biasRow.slug, highlights } : null,
+    bias: biasRow && highlights ? {
+      name: biasRow.name, slug: biasRow.slug, highlights, celebrations,
+      members: (catalog?.data ?? []) as { id: string; slug: string; name: string; image_url: string | null }[],
+    } : null,
     summary,
   };
 }
