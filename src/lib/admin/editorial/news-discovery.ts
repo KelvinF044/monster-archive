@@ -60,6 +60,11 @@ async function readXAppearances(token: string): Promise<Discovery[]> {
   });
 }
 
+/** Public RSS feeds used when a publisher's search API refuses the request. */
+const PRESS_FALLBACK_FEEDS: Partial<Record<PressProvider, string>> = {
+  "billboard-br": "https://billboard.com.br/feed/",
+};
+
 async function searchPressArchive(provider: PressProvider, page: number) {
   const url = pressArchiveUrl(provider, page);
   const isHerald = provider === "korea-herald";
@@ -92,7 +97,8 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
         items = await searchPressArchive(provider, page);
         scope = "archive";
       } catch (error) {
-        const feed = NEWS_PRESETS[provider].feed_url;
+        console.warn(`Press archive search failed for ${provider}:`, error instanceof Error ? error.message : error);
+        const feed = NEWS_PRESETS[provider].feed_url ?? PRESS_FALLBACK_FEEDS[provider];
         if (page !== 1 || !feed) throw error;
         items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
         scope = "feed";
@@ -108,6 +114,7 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
       if (error.status === 402) return { error: "x_credits", status: 422 } as const;
       if (error.status === 429) return { error: "x_rate_limit", status: 429 } as const;
     }
+    console.warn(`News source ${provider} could not be read:`, error instanceof Error ? error.message : error);
     return { error: provider === "x" ? "x_error" : "publisher_error", status: 422 } as const;
   }
 
