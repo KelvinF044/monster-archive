@@ -52,7 +52,7 @@ async function HomeContent() {
 
   const now = new Date();
   const count = (result: { count: number | null; error: unknown }) => (result.error ? null : result.count);
-  const [heroResult, collectionsResult, videosCount, erasCount, eventsCount, nextEvents, latest] = await Promise.all([
+  const [heroResult, collectionsResult, videosCount, eventsCount, nextEvents, latest] = await Promise.all([
     supabase
       .from("site_assets")
       .select("image_url")
@@ -76,13 +76,12 @@ async function HomeContent() {
       .order("display_order", { ascending: true }),
 
     supabase.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
-    supabase.from("watch_eras").select("id", { count: "exact", head: true }).eq("is_active", true),
     supabase.from("agenda_events").select("id", { count: "exact", head: true }).eq("status", "published").lte("published_at", now.toISOString()),
     homeEvents(now).catch(() => []),
     getRecentVideos(supabase, { limit: 1 }),
   ]);
 
-  const stats = { videos: count(videosCount), eras: count(erasCount), events: count(eventsCount) };
+  const stats = { videos: count(videosCount), events: count(eventsCount) };
 
   if (heroResult.error) {
     console.error(

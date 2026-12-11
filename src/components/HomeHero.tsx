@@ -12,7 +12,7 @@ import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
 
 type HomeHeroProps = {
   heroImage: string | null;
-  stats: { videos: number | null; eras: number | null; events: number | null };
+  stats: { videos: number | null; events: number | null };
   nextEvent: HomeEventItem | null;
   latest: RecentVideo | null;
   now: string;
@@ -28,7 +28,6 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
   const statItems = [
     { value: "07", label: home.membersStat },
     stats.videos !== null && { value: number.format(stats.videos), label: pt ? "VÍDEOS" : "VIDEOS" },
-    stats.eras !== null && { value: number.format(stats.eras), label: "ERAS" },
     stats.events !== null && { value: number.format(stats.events), label: pt ? "EVENTOS" : "EVENTS" },
   ].filter(Boolean) as { value: string; label: string }[];
   const days = nextEvent ? daysUntilEvent(nextEvent, new Date(now)) : null;
@@ -151,7 +150,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
 
         {/* ARCHIVE STATS (real numbers from the archive) */}
 
-        <dl className="mt-8 grid w-full max-w-3xl grid-cols-4 gap-2 border-t border-white/10 pt-6 sm:gap-6 md:mt-12 md:pt-7">
+        <dl className="mt-8 grid w-full max-w-2xl grid-cols-3 gap-2 border-t border-white/10 pt-6 sm:gap-6 md:mt-12 md:pt-7">
           {statItems.map((item) => (
             <div key={item.label} className="flex min-w-0 flex-col-reverse">
               <dt className="mt-2 break-words text-[9px] font-bold tracking-widest text-zinc-400 sm:text-xs">{item.label}</dt>

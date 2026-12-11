@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { WatchEra } from "@/components/WatchVideoGrid";
 import { eraAccent } from "@/lib/design/colors";
 
@@ -30,12 +30,17 @@ function groupSlug(group: FilterGroup) {
   return group.label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || group.campaigns[0].slug;
 }
 
-function filterStyle(active: boolean) {
-  return active
-    ? "bg-purple-500 text-white"
-    : "border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10";
+function chipClass(active: boolean) {
+  return "inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " +
+    (active ? "border-(--accent) bg-(--accent)/20 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
 }
 
+const dot = (color: string) => <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />;
+
+/**
+ * Era filter: one row of chips (swipe on phones). Tapping an album/release shows the whole
+ * release and opens a second row with its individual eras.
+ */
 export function CampaignFilters({
   eras,
   filter,
@@ -49,105 +54,73 @@ export function CampaignFilters({
   allLabel: string;
   campaignsLabel: string;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const id = useId();
-  const buttonClass = "rounded-full px-5 py-3 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-400";
+  const groups = groupCampaigns(eras);
+  const activeGroup = groups.find((group) =>
+    (filter?.type === "release" && filter.id === group.id) ||
+    (filter?.type === "campaign" && group.campaigns[0].release && group.campaigns.some(({ id }) => id === filter.id)));
+  const [openId, setOpenId] = useState<string | null>(activeGroup?.id ?? null);
+  const open = groups.find((group) => group.id === openId && group.campaigns[0].release);
+  const row = "-mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0";
 
   return (
-    <div className="mb-9 flex flex-wrap items-start gap-2" role="group" aria-label={campaignsLabel}>
-      <button type="button" onClick={() => onChange(null)} aria-pressed={!filter} className={`${buttonClass} ${filterStyle(!filter)}`}>
-        {allLabel}
-      </button>
+    <div className="mb-8 space-y-2">
+      <div className={row} role="group" aria-label={campaignsLabel}>
+        <button type="button" onClick={() => { onChange(null); setOpenId(null); }} aria-pressed={!filter}
+          style={{ "--accent": "#a78bfa" } as CSSProperties} className={chipClass(!filter)}>
+          {allLabel}
+        </button>
 
-      {groupCampaigns(eras).map((group) => {
-        const linkedRelease = Boolean(group.campaigns[0].release);
-        const groupType = linkedRelease ? "release" : "campaign";
-        const selected = filter?.type === groupType && filter.id === group.id;
-        const selectedCampaign = linkedRelease && filter?.type === "campaign"
-          ? group.campaigns.find(({ id }) => filter.id === id)
-          : undefined;
-        const expanded = openId === group.id;
-        const panelId = `${id}-${group.id}`;
-
-        if (!linkedRelease) {
+        {groups.map((group) => {
+          const linkedRelease = Boolean(group.campaigns[0].release);
+          const color = eraAccent(groupSlug(group));
+          const selected = linkedRelease ? activeGroup?.id === group.id : filter?.type === "campaign" && filter.id === group.id;
           return (
-            <button key={group.id} type="button" onClick={() => onChange({ type: groupType, id: group.id })} aria-pressed={selected} className={`${buttonClass} ${filterStyle(selected)} inline-flex items-center gap-2`}>
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(groupSlug(group)) }} aria-hidden="true" />
+            <button
+              key={group.id}
+              type="button"
+              aria-pressed={selected}
+              aria-expanded={linkedRelease ? open?.id === group.id : undefined}
+              onClick={() => {
+                if (linkedRelease) {
+                  onChange({ type: "release", id: group.id });
+                  setOpenId(group.id);
+                } else {
+                  onChange({ type: "campaign", id: group.id });
+                  setOpenId(null);
+                }
+              }}
+              style={{ "--accent": color } as CSSProperties}
+              className={chipClass(selected)}
+            >
+              {dot(color)}
               {group.label}
+              {linkedRelease && <span aria-hidden="true" className={`text-[10px] opacity-70 transition ${open?.id === group.id ? "rotate-180" : ""}`}>▾</span>}
             </button>
           );
-        }
+        })}
+      </div>
 
-        return (
-          <div
-            key={group.id}
-            className="relative"
-            data-campaign-panel
-            onPointerEnter={(event) => {
-              if (event.pointerType === "mouse") setOpenId(group.id);
-            }}
-            onPointerLeave={(event) => {
-              if (event.pointerType === "mouse" && !event.currentTarget.contains(document.activeElement)) {
-                setOpenId((current) => current === group.id ? null : current);
-              }
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                setOpenId((current) => current === group.id ? null : current);
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && expanded) {
-                setOpenId(null);
-                event.currentTarget.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
-              }
-            }}
-          >
-            <div className={`inline-flex rounded-full ${filterStyle(selected || Boolean(selectedCampaign))}`}>
-              <button
-                type="button"
-                onClick={() => onChange({ type: "release", id: group.id })}
-                aria-pressed={selected}
-                className={`${buttonClass} min-h-11 rounded-r-none inline-flex items-center gap-2`}
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(groupSlug(group)) }} aria-hidden="true" />
-                {group.label}{selectedCampaign ? ` · ${selectedCampaign.name}` : ""}
+      {open && (
+        <div className={row + " rounded-2xl"} role="group" aria-label={`${campaignsLabel} · ${open.label}`}>
+          <button type="button" onClick={() => onChange({ type: "release", id: open.id })}
+            aria-pressed={filter?.type === "release" && filter.id === open.id}
+            style={{ "--accent": eraAccent(groupSlug(open)) } as CSSProperties}
+            className={chipClass(filter?.type === "release" && filter.id === open.id) + " h-8 text-[11px]"}>
+            {allLabel} · {open.label}
+          </button>
+          {open.campaigns.map((era) => {
+            const color = eraAccent(era.slug);
+            const selected = filter?.type === "campaign" && filter.id === era.id;
+            return (
+              <button key={era.id} type="button" aria-pressed={selected} onClick={() => onChange({ type: "campaign", id: era.id })}
+                style={{ "--accent": color } as CSSProperties} className={chipClass(selected) + " h-8 text-[11px]"}>
+                {dot(color)}
+                {era.name}
               </button>
-              <button
-                type="button"
-                aria-label={`${campaignsLabel} · ${group.label}`}
-                aria-expanded={expanded}
-                aria-controls={panelId}
-                onClick={() => setOpenId(expanded ? null : group.id)}
-                className="min-h-11 min-w-11 rounded-r-full border-l border-white/15 px-3 text-sm focus-visible:outline-2 focus-visible:outline-purple-400"
-              >
-                <span aria-hidden="true">▾</span>
-              </button>
-            </div>
-            <div id={panelId} hidden={!expanded} className="z-20 w-max max-w-[calc(100vw-3rem)] pt-2 md:absolute md:left-0 md:top-full">
-              <div className="rounded-xl border border-white/15 bg-[#171820] p-2 shadow-xl">
-                {group.campaigns.map((era) => (
-                  <button
-                    key={era.id}
-                    type="button"
-                    aria-pressed={selectedCampaign?.id === era.id}
-                    onClick={(event) => {
-                      onChange({ type: "campaign", id: era.id });
-                      const wrapper = event.currentTarget.closest("[data-campaign-panel]");
-                      wrapper?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
-                      setOpenId(null);
-                    }}
-                    className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-400 ${selectedCampaign?.id === era.id ? "bg-purple-500 text-white" : "text-zinc-200 hover:bg-white/10"} flex items-center gap-2`}
-                  >
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: eraAccent(era.slug) }} aria-hidden="true" />
-                    {era.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
