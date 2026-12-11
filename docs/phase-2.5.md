@@ -277,3 +277,31 @@ com o link aberto no mesmo navegador que fez a solicitação.
   Emails → Templates → Confirm sign up**. Conferir se **Site URL** aponta
   para esse ambiente. A alteração do modelo usa a configuração de cada
   projeto Supabase.
+
+### Avatares por integrante e Era
+
+- Em **Editar perfil**, os campos **Avatar** e **Era Avatar** têm a opção
+  **Selecione**. Sem integrante, a prévia mostra as iniciais. A lista de
+  Eras mostra as fotos disponíveis para a integrante selecionada. Ao mudar
+  a integrante, a Era é preservada quando houver foto para as duas. Se
+  faltar uma Era compatível, a prévia conserva a imagem anterior até
+  completar a seleção. Perfis com retrato legado podem mantê-lo.
+- Em **Estúdio Visual → Integrantes → Fotos por Era**, o administrador
+  escolhe a Era e envia um JPEG, PNG ou WebP original de até 5 MB. O link
+  direto continua disponível para imagens de fontes compatíveis. A fonte
+  e o crédito podem ser informados junto da foto.
+- **Importar avatares em lote** aceita vários arquivos ou uma pasta. O
+  nome `integrante-era.extensão`, como `chiquita-choom.jpg`, associa cada
+  foto pelos nomes oficiais da integrante e da Era. A prévia sinaliza
+  nomes inválidos, arquivos com a mesma combinação e fotos já cadastradas.
+  Para substituir fotos cadastradas, marque a opção de substituição
+  antes de importar.
+- As Eras já cadastradas mostram a imagem atual e permitem substituí-la.
+  A operação mantém a combinação de integrante e Era usada pelos perfis
+  e recusa a gravação se outro administrador tiver trocado a foto após
+  a abertura do formulário. **Usar como foto principal** é uma ação separada.
+- A atualização automática foi retirada do Estúdio Visual após a
+  avaliação de qualidade e cobertura do YG LIFE. As fotos do catálogo de
+  homologação podem ser revisadas e substituídas individualmente.
+- Em homologação no PR #19. Aplicar as migrações de avatares no
+  projeto oficial quando o responsável aprovar a publicação.

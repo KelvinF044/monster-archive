@@ -3,6 +3,7 @@
 import { useActionState, useState, type ReactNode } from "react";
 
 import CommunityProfileCard from "@/components/CommunityProfileCard";
+import AvatarPicker from "@/components/account/AvatarPicker";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { saveProfile } from "@/lib/profiles/actions";
@@ -15,19 +16,22 @@ import { themeStyles, type Profile, type Sharing, type Theme } from "@/lib/profi
 const fieldStyle = "mt-2 w-full min-w-0 rounded-lg border border-white/20 bg-[#121019] px-3 py-2.5 text-sm text-white focus-visible:border-purple-400 focus-visible:outline-1 focus-visible:outline-purple-400";
 const labelStyle = "block min-w-0 text-sm font-semibold text-zinc-100";
 
-function ProfileSelect({ label, name, value, options, empty, archived, change }: {
+function ProfileSelect({ label, name, value, options, empty, archived, change, disabled, required, id }: {
   label: string;
-  name: string;
+  name?: string;
+  id?: string;
   value: string;
   options: { id: string; name: string }[];
   empty: string;
   archived: string;
   change: (value: string) => void;
+  disabled?: boolean;
+  required?: boolean;
 }) {
   return (
     <label className={labelStyle}>
       {label}
-      <select name={name} value={value} onChange={(event) => change(event.currentTarget.value)} className={fieldStyle}>
+      <select id={id} name={name} value={value} onChange={(event) => change(event.currentTarget.value)} disabled={disabled} required={required} className={`${fieldStyle} disabled:opacity-60`}>
         <option value="">{empty}</option>
         {value && !options.some((option) => option.id === value) && <option value={value}>{archived}</option>}
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
@@ -48,11 +52,18 @@ export default function CommunityProfileForm({
   const { locale } = useLanguage();
   const copy = profileMessages(locale);
   const [state, submit, pending] = useActionState(saveProfile, {});
+  const savedAvatarEra = catalog.avatars.some((photo) =>
+    photo.member_id === profile?.avatar_member_id && photo.era_id === profile?.avatar_era_id)
+    ? profile?.avatar_era_id
+    : null;
   const [values, setValues] = useState({
     displayName: profile?.display_name ?? fallbackName,
     handle: profile?.handle ?? "",
     bio: profile?.bio ?? "",
     avatar: profile?.avatar_member_id ?? "",
+    avatarEra: savedAvatarEra ?? "",
+    keepsLegacyAvatar: Boolean(profile?.avatar_member_id && !savedAvatarEra),
+    previewAvatar: { member: profile?.avatar_member_id ?? null, era: savedAvatarEra ?? null },
     bias: profile?.bias_member_id ?? "",
     era: profile?.favorite_era_id ?? "",
     theme: profile?.theme ?? "violet",
@@ -65,11 +76,41 @@ export default function CommunityProfileForm({
     setValues((previous) => ({ ...previous, [key]: value }));
   }
 
+  function changeAvatar(member: string) {
+    setValues((previous) => {
+      const photos = catalog.avatars.filter((photo) => photo.member_id === member);
+      const ordered = catalog.eras.filter((entry) => photos.some((photo) => photo.era_id === entry.id));
+      // Keep the chosen era when this member has it, otherwise start with the newest era photo.
+      const era = ordered.some((entry) => entry.id === previous.avatarEra)
+        ? previous.avatarEra
+        : ordered.at(-1)?.id ?? "";
+      return {
+        ...previous,
+        avatar: member,
+        avatarEra: member ? era : "",
+        keepsLegacyAvatar: false,
+        previewAvatar: member && era ? { member, era } : member ? previous.previewAvatar : { member: null, era: null },
+      };
+    });
+  }
+
+  function changeAvatarEra(era: string) {
+    setValues((previous) => ({
+      ...previous,
+      avatarEra: era,
+      keepsLegacyAvatar: false,
+      previewAvatar: era
+        ? { member: previous.avatar, era }
+        : previous.previewAvatar,
+    }));
+  }
+
   const draft: Profile = {
     handle: values.handle.trim().toLowerCase(),
     display_name: values.displayName.trim(),
     bio: values.bio.trim(),
-    avatar_member_id: values.avatar || null,
+    avatar_member_id: values.previewAvatar.member,
+    avatar_era_id: values.previewAvatar.era,
     bias_member_id: values.bias || null,
     favorite_era_id: values.era || null,
     theme: values.theme,
@@ -106,11 +147,17 @@ export default function CommunityProfileForm({
             {copy.bio}
             <textarea name="bio" value={values.bio} onChange={(event) => update("bio", event.currentTarget.value)} rows={3} maxLength={280} className={fieldStyle} />
           </label>
-          <div className="grid gap-5 sm:grid-cols-3">
-            <ProfileSelect name="avatarMember" label={copy.avatar} value={values.avatar} options={catalog.members.filter((member) => member.image_url)} empty={copy.initials} archived={copy.archived} change={(value) => update("avatar", value)} />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <AvatarPicker catalog={catalog} member={values.avatar} era={values.avatarEra} onMember={changeAvatar} onEra={changeAvatarEra}
+                copy={{ avatar: copy.avatar, avatarEra: copy.avatarEra, initials: copy.avatarInitials, noAvatarEras: copy.noAvatarEras, chooseMemberFirst: copy.chooseMemberFirst }} />
+            </div>
+            <input type="hidden" name="avatarMember" value={values.avatar} />
+            <input type="hidden" name="avatarEra" value={values.avatarEra || (values.keepsLegacyAvatar ? "default" : "")} />
             <ProfileSelect name="bias" label={copy.bias} value={values.bias} options={catalog.members} empty={copy.none} archived={copy.archived} change={(value) => update("bias", value)} />
             <ProfileSelect name="era" label={copy.era} value={values.era} options={catalog.eras} empty={copy.none} archived={copy.archived} change={(value) => update("era", value)} />
           </div>
+          <div className="lg:hidden">{preview}</div>
           <fieldset>
             <legend className={labelStyle}>{copy.theme}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -122,7 +169,6 @@ export default function CommunityProfileForm({
               ))}
             </div>
           </fieldset>
-          <div className="lg:hidden">{preview}</div>
           <fieldset className="space-y-3 border-t border-white/10 pt-5">
             <legend className="sr-only">{copy.privacy}</legend>
             <h3 className="font-bold">{copy.privacy}</h3>

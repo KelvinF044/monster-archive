@@ -4,21 +4,36 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { FavoriteCard } from "@/lib/favorites/data";
 import type { Profile, Sharing } from "./model";
+import { avatarImageFields, avatarImageUrl, type AvatarImage } from "./avatar-images";
 
 export type OwnedProfile = Profile & { moderation_hidden: boolean };
 
 type ProfileDb = Awaited<ReturnType<typeof createClient>>;
 
-const fields = "handle,display_name,bio,avatar_member_id,bias_member_id,favorite_era_id,theme,is_public";
+const fields = "handle,display_name,bio,avatar_member_id,avatar_era_id,bias_member_id,favorite_era_id,theme,is_public";
 
-async function getCatalog(db: ProfileDb) {
-  const [members, eras] = await Promise.all([
-    db.from("members").select("id,name,image_url").eq("is_active", true).order("display_order"),
-    db.from("watch_eras").select("id,name").eq("is_active", true).order("display_order").order("name"),
+type AvatarPhoto = AvatarImage & { member_id: string; era_id: string };
+
+async function getAvatarPhotos(db: ProfileDb, profile?: Profile) {
+  const photos = db.from("community_era_avatars").select(`member_id,era_id,${avatarImageFields}`).eq("is_active", true);
+  if (!profile) return photos.returns<AvatarPhoto[]>();
+  if (!profile.avatar_member_id || !profile.avatar_era_id) return { data: [], error: null };
+  return photos.eq("member_id", profile.avatar_member_id).eq("era_id", profile.avatar_era_id).returns<AvatarPhoto[]>();
+}
+
+async function getCatalog(db: ProfileDb, profile?: Profile) {
+  const [members, eras, photos] = await Promise.all([
+    db.from("members").select("id,name,slug,image_url").eq("is_active", true).order("display_order"),
+    db.from("watch_eras").select("id,name,slug").eq("is_active", true).order("display_order").order("name"),
+    getAvatarPhotos(db, profile),
   ]);
 
-  if (members.error || eras.error) return null;
-  return { members: members.data, eras: eras.data };
+  if (members.error || eras.error || (!profile && photos.error)) return null;
+  const avatars = (photos.data ?? []).flatMap((photo) => {
+    const image_url = avatarImageUrl(db, photo);
+    return image_url ? [{ member_id: photo.member_id, era_id: photo.era_id, image_url }] : [];
+  });
+  return { members: members.data, eras: eras.data, avatars };
 }
 
 export type ProfileCatalog = NonNullable<Awaited<ReturnType<typeof getCatalog>>>;
@@ -53,7 +68,7 @@ export async function getPublicProfile(handle: string) {
   if (!profile) return null;
 
   const [catalog, favorites, history] = await Promise.all([
-    getCatalog(db),
+    getCatalog(db, profile),
     db.rpc("get_shared_community_favorites", { profile_handle: profile.handle }),
     db.rpc("get_shared_community_watch_history", { profile_handle: profile.handle }),
   ]);
