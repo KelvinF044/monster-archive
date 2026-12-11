@@ -89,3 +89,10 @@ export function getWinStats(history: ArchiveWin[], today: string) {
     average: history.length ? attempts / history.length : null,
   };
 }
+
+/** Joins this browser's wins with the ones saved on the account (account wins first), newest first. */
+export function mergeWins(local: ArchiveWin[], account: ArchiveWin[] | null) {
+  const byDay = new Map(local.map((win) => [win.day, win]));
+  for (const win of account ?? []) byDay.set(win.day, win);
+  return [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day));
+}

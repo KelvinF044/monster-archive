@@ -10,9 +10,10 @@ import "./game.css";
 import { getArchiveCopy } from "./copy";
 import { getArchiveClock, getPreviousDay } from "./clock";
 import DailyArchiveGame from "./game";
+import { getAccountWins } from "./history";
 import { getRankedSlugs, rankingConfigured } from "./ranking";
 import {
-  getPreviousVideo, getRoundProgress, getScheduledRounds,
+  getEraOrder, getPastDays, getPreviousVideo, getRoundProgress, getScheduledRounds, isPlayableDay,
   getVideoOptions, progressCookie, readSavedSlugs,
 } from "./round";
 
@@ -26,31 +27,43 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function DailyArchivePage() {
+export default async function DailyArchivePage({ searchParams }: { searchParams: Promise<{ dia?: string | string[] }> }) {
   await connection();
 
-  const { day, rolloverAt } = getArchiveClock();
-  const previousDay = getPreviousDay(day);
+  const { day: today, rolloverAt } = getArchiveClock();
+  const { dia } = await searchParams;
+  const practiceDay = isPlayableDay(dia, today) ? dia : null;
+  const day = practiceDay ?? today;
+  const previousDay = getPreviousDay(today);
   const rankingEnabled = rankingConfigured();
-  const [schedule, cookieStore, claims] = await Promise.all([
-    getScheduledRounds([day, previousDay]),
+  const [schedule, cookieStore, claims, eraOrder, pastDays] = await Promise.all([
+    getScheduledRounds(practiceDay ? [practiceDay] : [today, previousDay]),
     cookies(),
     rankingEnabled ? getSessionClaims() : null,
+    getEraOrder(),
+    getPastDays(today),
   ]);
   const round = schedule.find(({ play_date }) => play_date === day);
-  const previous = schedule.find(({ play_date }) => play_date === previousDay);
-  const ranked = round && claims ? await getRankedSlugs(day).catch(() => null) : null;
-  const slugs = ranked ?? readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
+  const previous = practiceDay ? undefined : schedule.find(({ play_date }) => play_date === previousDay);
+  const [ranked, accountWins] = await Promise.all([
+    round && claims && !practiceDay ? getRankedSlugs(day).catch(() => null) : null,
+    claims ? getAccountWins() : null,
+  ]);
+  const slugs = practiceDay ? [] : ranked ?? readSavedSlugs(cookieStore.get(progressCookie)?.value, day);
 
   return (
     <DailyArchiveGame
       key={day}
       day={day}
+      today={today}
+      practice={Boolean(practiceDay)}
+      pastDays={pastDays}
+      accountWins={accountWins}
       rolloverAt={rolloverAt}
       available={Boolean(round)}
       videos={getVideoOptions()}
       previousVideo={getPreviousVideo(previous)}
-      initialProgress={getRoundProgress(round, slugs)}
+      initialProgress={getRoundProgress(round, slugs, eraOrder)}
       rankingEnabled={rankingEnabled}
       signedIn={Boolean(claims)}
     />
