@@ -30,6 +30,7 @@ export const adminNavigation: AdminNavSection[] = [
       { href: "/admin", label: "Dashboard", icon: "D", description: "What needs attention today", keywords: "home inicio painel", match: (p) => p === "/admin" },
       { href: reviewHref, label: "Review", icon: "R", description: "Everything waiting for your decision", keywords: "inbox revisão caixa pendentes alertas", match: startsWith(reviewHref) },
       { href: gapsHref, label: "Gaps and links", icon: "G", description: "Missing members, eras and links in published content", keywords: "lacunas ligações vínculos integrantes eras concluídos", match: startsWith(gapsHref) },
+      { href: "/admin/activity", label: "Activity", icon: "H", description: "Everything that changed and who changed it", keywords: "histórico atividades log mudanças registro", match: startsWith("/admin/activity") },
     ],
   },
   {
