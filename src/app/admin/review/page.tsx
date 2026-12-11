@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Review", robots: { index: false, follow: false } };
 
-type SearchParams = { tab?: string | string[]; page?: string | string[] };
+type SearchParams = { tab?: string | string[] };
 type Props = { searchParams: Promise<SearchParams> };
 
 const one = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
@@ -25,9 +25,8 @@ async function ReviewWorkspace({ searchParams }: Props) {
   const params = await searchParams;
   const requested = one(params.tab);
   const tab: ReviewTab = isReviewTab(requested) ? requested : "videos";
-  const page = Math.min(500, Math.max(1, Number.parseInt(one(params.page) ?? "", 10) || 1));
 
-  const loaded = await loadReviewWorkspace(await createClient(), page).catch(() => null);
+  const loaded = await loadReviewWorkspace(await createClient()).catch(() => null);
   if (!loaded) {
     return (
       <p role="alert" className="mt-8 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-300">

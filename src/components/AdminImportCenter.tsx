@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { parseChannelUrl, parseTitleFilter } from "@/lib/admin/import/source-filter";
+import { titleHint } from "@/lib/admin/import/title-hints";
 import Link from "next/link";
 
 import AdminImportVideoReview from "@/components/AdminImportVideoReview";
@@ -50,6 +52,8 @@ type ImportSource = {
   is_active: boolean;
   last_scanned_at: string | null;
   created_at: string;
+  source_type: "playlist" | "channel";
+  title_filter: string | null;
 };
 
 type Candidate = {
@@ -141,6 +145,7 @@ export default function AdminImportCenter({
   const [sources, setSources] = useState(initialSources);
   const [sourceName, setSourceName] = useState("");
   const [playlistUrl, setPlaylistUrl] = useState("");
+  const [titleFilter, setTitleFilter] = useState("");
   const [newCollectionId, setNewCollectionId] = useState(
     collections[0]?.id ?? ""
   );
@@ -217,15 +222,36 @@ export default function AdminImportCenter({
 
     const cleanName = sourceName.trim();
     const cleanUrl = playlistUrl.trim();
-    const playlistId = parsePlaylistId(cleanUrl);
+    let playlistId = parsePlaylistId(cleanUrl);
+    let sourceUrl = cleanUrl;
+    let sourceType: ImportSource["source_type"] = "playlist";
+    const filter = parseTitleFilter(titleFilter);
 
     if (!cleanName) {
       setError(t("Enter a name to identify this playlist."));
       return;
     }
 
+    if (filter === undefined) {
+      setError(t("The title filter can have up to 300 characters."));
+      return;
+    }
+
+    if (!playlistId && parseChannelUrl(cleanUrl)) {
+      // A whole channel: watch its uploads playlist.
+      const response = await fetch(`/api/admin/import/channel?url=${encodeURIComponent(cleanUrl)}`, { cache: "no-store" }).catch(() => null);
+      const channel = response?.ok ? await response.json() as { uploadsPlaylistId: string; url: string } : null;
+      if (!channel) {
+        setError(t("This YouTube channel could not be found. Check the address."));
+        return;
+      }
+      playlistId = channel.uploadsPlaylistId;
+      sourceUrl = channel.url;
+      sourceType = "channel";
+    }
+
     if (!playlistId) {
-      setError(t("Enter a valid public YouTube playlist URL."));
+      setError(t("Enter a valid public YouTube playlist or channel URL."));
       return;
     }
 
@@ -241,20 +267,22 @@ export default function AdminImportCenter({
       .insert({
         name: cleanName,
         playlist_id: playlistId,
-        playlist_url: cleanUrl,
+        playlist_url: sourceUrl,
         default_collection_id: newCollectionId,
         default_era_id: newEraId || null,
         is_active: true,
+        source_type: sourceType,
+        title_filter: filter,
       })
       .select(
-        "id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active, last_scanned_at, created_at"
+        "id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active, last_scanned_at, created_at, source_type, title_filter"
       )
       .single();
 
     if (insertError || !data) {
       setError(
         insertError?.code === "23505"
-          ? t("This playlist is already registered.")
+          ? t("This playlist or channel is already registered.")
           : insertError?.message ?? t("Unable to register the playlist.")
       );
       setSavingSource(false);
@@ -264,6 +292,7 @@ export default function AdminImportCenter({
     setSources((current) => [data as ImportSource, ...current]);
     setSourceName("");
     setPlaylistUrl("");
+    setTitleFilter("");
     setNewEraId("");
     setActiveSourceId(data.id);
     setBatchCollectionId(data.default_collection_id);
@@ -400,9 +429,19 @@ export default function AdminImportCenter({
           .slice(0, IMPORT_BATCH_LIMIT);
         setSelectedIds(ready);
         setArchiveFilter("unregistered");
+        // Pre-fill what the titles make clear (collection, era, members).
+        const hinted: Record<string, ImportReviewOverride> = {};
+        for (const candidate of loaded) {
+          if (!ready.includes(candidate.videoId)) continue;
+          const hint = titleHint(candidate.title, { collections, eras, members });
+          if (hint.found) hinted[candidate.videoId] = hint.override;
+        }
+        setOverrides(hinted);
         const notFound = missing().length;
+        const hintedCount = Object.keys(hinted).length;
         setSuccess(
           `${ready.length} ${t("videos from the review inbox are selected. Confirm collection, era and members below, then import.")}` +
+          (hintedCount ? ` ${hintedCount} ${t("were pre-classified from their titles. Check them before importing.")}` : "") +
           (notFound ? ` ${notFound} ${t("could not be found in the playlist anymore.")}` : "")
         );
       } else {
@@ -667,16 +706,34 @@ export default function AdminImportCenter({
 
           <div>
             <label htmlFor="playlist-url" className="mb-2 block text-xs font-bold tracking-widest text-zinc-400">
-              {t("YOUTUBE PLAYLIST URL *")}
+              {t("YOUTUBE PLAYLIST OR CHANNEL URL *")}
             </label>
             <input
               id="playlist-url"
               required
               value={playlistUrl}
               onChange={(event) => setPlaylistUrl(event.target.value)}
-              placeholder="https://www.youtube.com/playlist?list=..."
+              placeholder="https://www.youtube.com/playlist?list=...  ·  https://www.youtube.com/@..."
               className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
             />
+          </div>
+
+          <div className="md:col-span-2">
+            <label htmlFor="source-title-filter" className="mb-2 block text-xs font-bold tracking-widest text-zinc-400">
+              {t("TITLE FILTER (OPTIONAL)")}
+            </label>
+            <input
+              id="source-title-filter"
+              maxLength={300}
+              value={titleFilter}
+              onChange={(event) => setTitleFilter(event.target.value)}
+              placeholder="BABYMONSTER | 베이비몬스터 | ベビモン"
+              aria-describedby="source-title-filter-help"
+              className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
+            />
+            <p id="source-title-filter-help" className="mt-2 text-xs leading-5 text-zinc-500">
+              {t("For channels that also post other artists (YG, music shows), only videos whose title contains one of these words are considered. Separate words with |. Channels are checked by their newest 100 uploads.")}
+            </p>
           </div>
 
           <div>
@@ -771,7 +828,12 @@ export default function AdminImportCenter({
                           {source.is_active ? t("ACTIVE SOURCE") : t("INACTIVE SOURCE")}
                         </span>
                       </div>
-                      <p className="mt-2 break-all text-xs text-zinc-500">{t("Playlist ID:")} {source.playlist_id}</p>
+                      <p className="mt-2 break-all text-xs text-zinc-500">
+                        {source.source_type === "channel" ? t("Whole channel (newest uploads)") : `${t("Playlist ID:")} ${source.playlist_id}`}
+                      </p>
+                      {source.title_filter && (
+                        <p className="mt-1 break-words text-xs text-zinc-500">{t("Title filter:")} {source.title_filter}</p>
+                      )}
                       <p className="mt-2 text-xs text-zinc-500">
                         {t("Default:")} {sourceCollection?.title ?? t("Collection not found")}
                         {sourceEra ? ` · ${sourceEra.name}` : ""}
