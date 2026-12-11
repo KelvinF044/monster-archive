@@ -13,7 +13,7 @@ const highlightCopy = {
   "pt-BR": {
     today: (name: string, age: number) => `Hoje é o aniversário da ${name}! ${age} anos 🎉`,
     countdown: (days: number) => days === 1 ? "Falta 1 dia para o aniversário" : `Faltam ${days} dias para o aniversário`,
-    turns: (age: number) => `(faz ${age})`,
+    turns: (age: number) => `(completa ${age} anos)`,
     eyebrow: "AGORA",
     title: "Mais recentes",
     latest: "Vídeos mais recentes",
