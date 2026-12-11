@@ -1,4 +1,5 @@
 
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -9,6 +10,8 @@ import MemberProfile from "@/components/MemberProfile";
 import { getMemberArchiveVideos, getMemberHighlights } from "@/lib/watch/member-archive";
 import { birthdayDay } from "@/lib/editorial/birthdays";
 import { memberArchiveCategoryKeys } from "@/lib/watch/member-archive-categories";
+import JsonLd from "@/components/JsonLd";
+import { SITE_URL, babymonster, describe, pageMetadata } from "@/lib/seo";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -18,6 +21,23 @@ export function generateStaticParams() {
   return members.map((member) => ({
     slug: member.slug,
   }));
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const member = members.find((item) => item.slug === slug);
+  if (!member) return { title: "Member not found" };
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("members").select("image_url, image_alt").eq("slug", slug).eq("is_active", true).maybeSingle();
+  return pageMetadata({
+    title: `${member.name} — BABYMONSTER member profile`,
+    description: describe(member.bio.en.intro),
+    path: `/members/${member.slug}`,
+    image: data?.image_url,
+    imageAlt: data?.image_alt || `${member.name} — BABYMONSTER`,
+    type: "profile",
+  });
 }
 
 function MemberProfileLoading() {
@@ -112,5 +132,18 @@ async function MemberProfileContent({ params }: PageProps) {
       })
     : null;
 
-  return <MemberProfile member={member} imageUrl={imageUrl} imageAlt={imageAlt} covers={covers} highlights={highlights} today={today} />;
+  const personData = {
+    "@type": "Person",
+    name: member.name,
+    alternateName: member.birthName,
+    birthDate: member.birthday,
+    birthPlace: member.hometown.en,
+    nationality: member.nationality.en,
+    description: describe(member.bio.en.intro, 300),
+    url: `${SITE_URL}/members/${member.slug}`,
+    ...(imageUrl ? { image: imageUrl } : {}),
+    memberOf: babymonster,
+  };
+
+  return <><JsonLd data={personData} /><MemberProfile member={member} imageUrl={imageUrl} imageAlt={imageAlt} covers={covers} highlights={highlights} today={today} /></>;
 }

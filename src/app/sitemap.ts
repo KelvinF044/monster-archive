@@ -49,7 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: `${SITE_URL}/schedule`, changeFrequency: "weekly", priority: 0.8 },
       ]
     : [];
-  const fallbackSitemap = [...basePages, ...editorialPages, ...memberPages];
+  const editorialItems = isEditorialIndexable ? await editorialEntries() : [];
+  const fallbackSitemap = [...basePages, ...editorialPages, ...memberPages, ...editorialItems];
 
   try {
     const supabase = await createClient();
@@ -184,5 +185,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Mantém as páginas estáticas disponíveis mesmo
     // quando o Supabase estiver temporariamente indisponível.
     return fallbackSitemap;
+  }
+}
+
+// Each published news article and event, only where editorial pages are indexable.
+async function editorialEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const supabase = await createClient();
+    const now = new Date().toISOString();
+    const [news, events] = await Promise.all([
+      supabase.from("public_news_feed").select("slug, display_date").order("display_date", { ascending: false }).limit(1000),
+      supabase.from("agenda_events").select("slug, updated_at").eq("status", "published").lte("published_at", now).limit(1000),
+    ]);
+    if (news.error) console.error("Sitemap: error loading news:", news.error.message);
+    if (events.error) console.error("Sitemap: error loading events:", events.error.message);
+    return [
+      ...(news.data ?? []).map((article) => ({
+        url: `${SITE_URL}/news/${encodeURIComponent(article.slug)}`,
+        ...(article.display_date ? { lastModified: article.display_date } : {}),
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      })),
+      ...(events.data ?? []).map((event) => ({
+        url: `${SITE_URL}/schedule/${encodeURIComponent(event.slug)}`,
+        ...(event.updated_at ? { lastModified: event.updated_at } : {}),
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      })),
+    ];
+  } catch (error) {
+    console.error("Sitemap: unexpected editorial error:", error);
+    return [];
   }
 }

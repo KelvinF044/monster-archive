@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import LocaleShell from "@/components/LocaleShell";
 import ScrollToTopOnReload from "@/components/ScrollToTopOnReload";
+import JsonLd from "@/components/JsonLd";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -85,6 +86,7 @@ export default function RootLayout({
       className={`${geistSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />
         <ScrollToTopOnReload />
         <Suspense fallback={<LayoutFallback />}>
           <LocaleShell>{children}</LocaleShell>

@@ -10,6 +10,9 @@ import { getVideoContext } from "@/lib/watch/video-context";
 import { watchVideos } from "@/data/watch";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { SITE_URL, babymonster, describe, pageMetadata, youtubeThumbnail } from "@/lib/seo";
 
 type PageProps = {
   searchParams: Promise<{ resume?: string }>;
@@ -35,6 +38,24 @@ export function generateStaticParams({
   return videos.length > 0
     ? videos
     : [{ videoSlug: "__no-video-yet__" }];
+}
+
+export async function generateMetadata({ params }: Pick<PageProps, "params">): Promise<Metadata> {
+  await connection();
+  const { slug, videoSlug } = await params;
+  const supabase = await createClient();
+  const [{ data: collection }, { data: video }] = await Promise.all([
+    supabase.from("watch_collections").select("title").eq("slug", slug).eq("is_active", true).maybeSingle(),
+    supabase.from("watch_videos").select("title, description, youtube_video_id").eq("slug", videoSlug).eq("status", "published").maybeSingle(),
+  ]);
+  if (!collection || !video) return { title: "Video not found" };
+  return pageMetadata({
+    title: video.title,
+    description: describe(video.description) || `Watch "${video.title}" in the ${collection.title} collection of the BABYMONSTER fan archive.`,
+    path: `/watch/${slug}/${videoSlug}`,
+    image: video.youtube_video_id ? youtubeThumbnail(video.youtube_video_id) : null,
+    type: "video.other",
+  });
 }
 
 export default async function VideoPage({ params, searchParams }: PageProps) {
@@ -108,7 +129,21 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
     ? `${requestHeaders.get("x-forwarded-proto") === "http" ? "http" : "https"}://${host}`
     : undefined;
 
+  const videoData = video.youtube_video_id && video.published_at ? {
+    "@type": "VideoObject",
+    name: video.title,
+    description: describe(video.description, 300) || `${video.title} — BABYMONSTER`,
+    thumbnailUrl: [youtubeThumbnail(video.youtube_video_id)],
+    uploadDate: video.published_at,
+    embedUrl: `https://www.youtube.com/embed/${video.youtube_video_id}`,
+    url: `${SITE_URL}${watchPath}`,
+    isPartOf: { "@type": "CreativeWorkSeries", name: collection.title, url: `${SITE_URL}/watch/${slug}` },
+    about: babymonster,
+  } : null;
+
   return (
+    <>
+    {videoData && <JsonLd data={videoData} />}
     <WatchVideoPage
       video={video}
       context={context}
@@ -122,5 +157,6 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
       listChoices={listChoices}
       canSeeStaffDetails={canSeeStaffDetails}
     />
+    </>
   );
 }
