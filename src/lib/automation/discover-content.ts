@@ -42,9 +42,19 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
       : Promise.resolve<Outcome<PlaylistScanSummary>>({ ok: false, error: "YOUTUBE_API_KEY is not configured." }),
     attempt(async () => {
       const sources = await listSources(editorialDb);
-      const result = await searchAllNews(sources, false, async ({ provider, sourceId }) => {
-        const outcome = await discoverNews(editorialDb, provider, sourceId ?? null);
-        if ("error" in outcome) throw new Error(String(outcome.error));
+      const result = await searchAllNews(sources, false, async ({ provider, sourceId, name }) => {
+        // Publishers sometimes refuse one request (rate limits, firewalls):
+        // retry once before reporting the source as unavailable.
+        let outcome = await discoverNews(editorialDb, provider, sourceId ?? null);
+        if ("error" in outcome) {
+          console.warn(`News discovery: ${name} failed with ${outcome.error}; retrying once.`);
+          await new Promise(resolve => setTimeout(resolve, 3_000));
+          outcome = await discoverNews(editorialDb, provider, sourceId ?? null);
+        }
+        if ("error" in outcome) {
+          console.error(`News discovery: ${name} unavailable (${outcome.error}).`);
+          throw new Error(String(outcome.error));
+        }
         return outcome;
       });
       return { added: result.added, duplicates: result.duplicates, failedSources: result.failedSources };
