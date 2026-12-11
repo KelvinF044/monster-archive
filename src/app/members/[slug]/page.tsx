@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { members } from "@/data/members";
 import { createClient } from "@/lib/supabase/server";
 import MemberProfile from "@/components/MemberProfile";
-import { getMemberArchiveVideos } from "@/lib/watch/member-archive";
+import { getMemberArchiveVideos, getMemberHighlights } from "@/lib/watch/member-archive";
+import { birthdayDay } from "@/lib/editorial/birthdays";
 import { memberArchiveCategoryKeys } from "@/lib/watch/member-archive-categories";
 
 type PageProps = {
@@ -103,5 +104,13 @@ async function MemberProfileContent({ params }: PageProps) {
     })
   );
 
-  return <MemberProfile member={member} imageUrl={imageUrl} imageAlt={imageAlt} covers={covers} />;
+  const today = birthdayDay(new Date());
+  const highlights = memberData
+    ? await getMemberHighlights(supabase, memberData.id, today).catch((highlightError) => {
+        console.error("Error loading member highlights:", highlightError.message);
+        return null;
+      })
+    : null;
+
+  return <MemberProfile member={member} imageUrl={imageUrl} imageAlt={imageAlt} covers={covers} highlights={highlights} today={today} />;
 }

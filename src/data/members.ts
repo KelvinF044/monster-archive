@@ -24,6 +24,12 @@ export type Member = {
   number: string;
   birthday: string;
   nationality: Record<LocaleKey, string>;
+  /** Birth name as commonly reported, with native script when known. */
+  birthName: string;
+  /** Hometown, localized. */
+  hometown: Record<LocaleKey, string>;
+  /** Short, stable fun facts shown in the "Curiosidades" card. */
+  trivia: Record<LocaleKey, string[]>;
   gradient: string;
   bio: Record<LocaleKey, LocalizedBio>;
 };
@@ -358,6 +364,24 @@ export const members = [
       "pt-BR": "Japonesa",
     },
 
+    birthName: "Kawai Ruka (河井瑠花)",
+
+    hometown: {
+      en: "Yamaguchi, Japan",
+      "pt-BR": "Yamaguchi, Japão",
+    },
+
+    trivia: {
+      en: [
+        "Was a member of the Japanese group Shibu3 Project before joining YG.",
+        "Speaks Japanese, Korean and English.",
+      ],
+      "pt-BR": [
+        "Fez parte do grupo japonês Shibu3 Project antes de entrar na YG.",
+        "Fala japonês, coreano e inglês.",
+      ],
+    },
+
     gradient: "from-purple-950 via-violet-900 to-black",
 
     bio: {
@@ -430,6 +454,28 @@ export const members = [
     nationality: {
       en: "Thai",
       "pt-BR": "Tailandesa",
+    },
+
+    birthName: "Pharita Boonpakdeethaveeyod",
+
+    hometown: {
+      en: "Bangkok, Thailand",
+      "pt-BR": "Bangkok, Tailândia",
+    },
+
+    trivia: {
+      en: [
+        "Used the name Pharita Chaikong when entering competitions in Thailand.",
+        "Appeared on Idol Paradise under the name Pear.",
+        "Speaks fluent Thai and English, as well as Korean.",
+        "Is a big anime fan.",
+      ],
+      "pt-BR": [
+        "Usava o nome Pharita Chaikong quando participava de concursos na Tailândia.",
+        "Participou do programa Idol Paradise com o nome Pear.",
+        "Fala tailandês e inglês com fluência, além de coreano.",
+        "É uma grande fã de anime.",
+      ],
     },
 
     gradient: "from-pink-950 via-rose-900 to-black",
@@ -506,6 +552,26 @@ export const members = [
       "pt-BR": "Japonesa",
     },
 
+    birthName: "Enami Asa (榎並杏紗)",
+
+    hometown: {
+      en: "Tokyo, Japan",
+      "pt-BR": "Tóquio, Japão",
+    },
+
+    trivia: {
+      en: [
+        "Her Korean name is Kim Asa (김아사).",
+        "Has dreamed of being a singer since she was 7.",
+        "Is closest to RUKA, her partner on 'Woke Up In Tokyo'.",
+      ],
+      "pt-BR": [
+        "Seu nome coreano é Kim Asa (김아사).",
+        "Sonha em ser cantora desde os 7 anos.",
+        "É a integrante mais próxima de RUKA, com quem divide 'Woke Up In Tokyo'.",
+      ],
+    },
+
     gradient: "from-blue-950 via-indigo-900 to-black",
 
     bio: {
@@ -578,6 +644,26 @@ export const members = [
     nationality: {
       en: "South Korean",
       "pt-BR": "Sul-coreana",
+    },
+
+    birthName: "Jung Ahyeon (정아현)",
+
+    hometown: {
+      en: "Chuncheon, South Korea",
+      "pt-BR": "Chuncheon, Coreia do Sul",
+    },
+
+    trivia: {
+      en: [
+        "Has a Chinese name: Zheng Yaxian (郑雅贤).",
+        "Is fluent in Korean, English and Chinese. She began English at 5 and Chinese at 7.",
+        "Shares a room with CHIQUITA, the member she is closest to.",
+      ],
+      "pt-BR": [
+        "Tem um nome chinês: Zheng Yaxian (郑雅贤).",
+        "É fluente em coreano, inglês e chinês. Começou o inglês aos 5 anos e o chinês aos 7.",
+        "Divide o quarto com CHIQUITA, a integrante de quem é mais próxima.",
+      ],
     },
 
     gradient: "from-red-950 via-red-900 to-black",
@@ -654,6 +740,26 @@ export const members = [
       "pt-BR": "Sul-coreana",
     },
 
+    birthName: "Shin Haram (신하람)",
+
+    hometown: {
+      en: "Seoul, South Korea",
+      "pt-BR": "Seul, Coreia do Sul",
+    },
+
+    trivia: {
+      en: [
+        "Studied Applied Music at Hanlim Arts High School in Seoul.",
+        "Speaks Korean and English.",
+        "Her favorite color is sky blue.",
+      ],
+      "pt-BR": [
+        "Estudou Música Aplicada na Hanlim Arts High School, em Seul.",
+        "Fala coreano e inglês.",
+        "Sua cor favorita é o azul-céu.",
+      ],
+    },
+
     gradient: "from-emerald-950 via-teal-900 to-black",
 
     bio: {
@@ -728,6 +834,26 @@ export const members = [
       "pt-BR": "Sul-coreana",
     },
 
+    birthName: "Lee Dain (이다인)",
+
+    hometown: {
+      en: "Gangneung, South Korea",
+      "pt-BR": "Gangneung, Coreia do Sul",
+    },
+
+    trivia: {
+      en: [
+        "The name RORA comes from 'aurora' and was chosen by Yang Hyun Suk.",
+        "Is a Harry Potter fan and says she would be a Gryffindor.",
+        "Speaks Korean and English, plus a little Chinese.",
+      ],
+      "pt-BR": [
+        "O nome RORA vem de 'aurora' e foi escolhido por Yang Hyun Suk.",
+        "É fã de Harry Potter e diz que seria da Grifinória.",
+        "Fala coreano e inglês, e um pouco de chinês.",
+      ],
+    },
+
     gradient: "from-amber-950 via-orange-900 to-black",
 
     bio: {
@@ -800,6 +926,26 @@ export const members = [
     nationality: {
       en: "Thai",
       "pt-BR": "Tailandesa",
+    },
+
+    birthName: "Riracha Phondechaphiphat",
+
+    hometown: {
+      en: "Nakhon Ratchasima, Thailand",
+      "pt-BR": "Nakhon Ratchasima, Tailândia",
+    },
+
+    trivia: {
+      en: [
+        "Likes to be called Canny, one of her nicknames.",
+        "Practiced taekwondo starting in 2014.",
+        "Her favorite food is ramen.",
+      ],
+      "pt-BR": [
+        "Gosta de ser chamada de Canny, um de seus apelidos.",
+        "Praticou taekwondo a partir de 2014.",
+        "Sua comida favorita é ramen.",
+      ],
     },
 
     gradient: "from-fuchsia-950 via-purple-900 to-black",
