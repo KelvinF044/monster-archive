@@ -1,0 +1,244 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
+import { useLanguage } from "@/components/LanguageProvider";
+import { watchCollections } from "@/data/watch";
+import type { PublicSearchResult } from "@/app/api/search/route";
+
+type Kind = "member" | "collection" | PublicSearchResult["kind"];
+type Entry = { key: string; kind: Kind; href: string; title: string; detail: string; thumbnail: string | null };
+
+const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+
+// Names fans also search for, mapped to the member slug.
+const memberAliases: Record<string, string[]> = { rami: ["haram"] };
+
+const copy = {
+  "pt-BR": {
+    open: "Buscar no arquivo",
+    placeholder: "Busque vídeos, integrantes, Eras, notícias ou eventos...",
+    hint: "Digite pelo menos 2 letras.",
+    searching: "Buscando...",
+    empty: "Nada encontrado.",
+    failed: "A busca está indisponível. Tente de novo.",
+    keys: "↑ ↓ para escolher · Enter para abrir · Esc para fechar",
+    close: "Fechar busca",
+    results: "Resultados",
+    groups: { member: "Integrantes", collection: "Coleções", video: "Vídeos", news: "Notícias", event: "Agenda" } as Record<Kind, string>,
+  },
+  en: {
+    open: "Search the archive",
+    placeholder: "Search videos, members, eras, news or events...",
+    hint: "Type at least 2 letters.",
+    searching: "Searching...",
+    empty: "Nothing found.",
+    failed: "Search is unavailable. Try again.",
+    keys: "↑ ↓ to choose · Enter to open · Esc to close",
+    close: "Close search",
+    results: "Results",
+    groups: { member: "Members", collection: "Collections", video: "Videos", news: "News", event: "Schedule" } as Record<Kind, string>,
+  },
+};
+
+const categoryFilterKeys = {
+  MV: "musicVideos",
+  "Pre-debut": "preDebut",
+  Stages: "stages",
+  Variety: "variety",
+  Behind: "behind",
+  Events: "events",
+  Awards: "awards",
+} as const;
+
+function isTyping(target: EventTarget | null) {
+  const element = target as HTMLElement | null;
+  return Boolean(element && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)));
+}
+
+/** Header search: members and collections match instantly, videos/news/events come from /api/search. */
+export default function SiteSearch({ memberLinks }: { memberLinks: { slug: string; name: string }[] }) {
+  const router = useRouter();
+  const { locale, dictionary } = useLanguage();
+  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<PublicSearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      const shortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+      if (shortcut || (event.key === "/" && !isTyping(event.target))) {
+        if (window.location.pathname.startsWith("/admin")) return;
+        event.preventDefault();
+        openSearch();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setFailed(false);
+      fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error();
+          setResults(((await response.json()).results ?? []) as PublicSearchResult[]);
+        })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 250);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [query]);
+
+  const entries = useMemo<Entry[]>(() => {
+    const term = normalize(query.trim());
+    if (term.length < 2) return [];
+    const dateFormat = new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const formatDate = (value: string | null) => {
+      if (!value) return "";
+      const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
+      return Number.isNaN(date.getTime()) ? "" : dateFormat.format(date);
+    };
+
+    const members: Entry[] = memberLinks
+      .filter((member) => [member.name, member.slug, ...(memberAliases[member.slug] ?? [])].some((name) => normalize(name).includes(term)))
+      .map((member) => ({ key: `member:${member.slug}`, kind: "member", href: `/members/${member.slug}`, title: member.name, detail: text.groups.member, thumbnail: null }));
+
+    const collections: Entry[] = watchCollections
+      .map((collection) => ({ collection, label: dictionary.watch.filters[categoryFilterKeys[collection.category]] }))
+      .filter(({ collection, label }) => normalize(`${label} ${collection.category} ${collection.slug}`).includes(term))
+      .map(({ collection, label }) => ({ key: `collection:${collection.slug}`, kind: "collection", href: `/watch/${collection.slug}`, title: label, detail: text.groups.collection, thumbnail: null }));
+
+    const records: Entry[] = results.map((item) => ({
+      key: `${item.kind}:${item.id}`,
+      kind: item.kind,
+      href: item.href,
+      title: (locale !== "pt-BR" && item.title_en) || item.title,
+      detail: [text.groups[item.kind], formatDate(item.date)].filter(Boolean).join(" · "),
+      thumbnail: item.thumbnail,
+    }));
+
+    return [...members, ...collections, ...records];
+  }, [query, results, memberLinks, locale, dictionary, text]);
+
+  function openSearch() {
+    setQuery("");
+    setResults([]);
+    setFailed(false);
+    setActive(0);
+    dialog.current?.showModal();
+    window.setTimeout(() => input.current?.focus(), 0);
+  }
+
+  function go(entry: Entry | undefined) {
+    if (!entry) return;
+    dialog.current?.close();
+    router.push(entry.href);
+  }
+
+  function onInputKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") { event.preventDefault(); setActive((i) => Math.min(entries.length - 1, i + 1)); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+    else if (event.key === "Enter") { event.preventDefault(); go(entries[active]); }
+  }
+
+  const term = query.trim();
+  let status: string | null = null;
+  if (term.length < 2) status = text.hint;
+  else if (!entries.length && !loading) status = failed ? text.failed : text.empty;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={openSearch}
+        aria-label={text.open}
+        aria-keyshortcuts="/ Control+K"
+        className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-2.5 text-zinc-300 transition hover:border-purple-400/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+      >
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <kbd className="hidden rounded border border-white/15 px-1.5 text-[10px] font-semibold text-zinc-500 xl:inline">/</kbd>
+      </button>
+
+      <dialog
+        ref={dialog}
+        aria-label={text.open}
+        onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-[#111217] p-0 text-white backdrop:bg-black/70 sm:m-auto sm:mt-[12vh] sm:h-auto sm:max-h-[80vh] sm:w-[min(92vw,640px)] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-2xl"
+      >
+        <div className="flex items-center gap-2 border-b border-white/10 p-3">
+          <svg viewBox="0 0 24 24" className="ml-2 h-4 w-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            ref={input}
+            type="search"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setActive(0); }}
+            onKeyDown={onInputKey}
+            maxLength={100}
+            role="combobox"
+            aria-expanded={entries.length > 0}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={entries[active] ? `${listId}-${active}` : undefined}
+            aria-label={text.open}
+            placeholder={text.placeholder}
+            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => dialog.current?.close()}
+            aria-label={text.close}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl text-zinc-400 hover:bg-white/10 hover:text-white"
+          >
+            ×
+          </button>
+        </div>
+        <ul id={listId} role="listbox" aria-label={text.results} className="max-h-[calc(100dvh-8rem)] overflow-y-auto p-2 sm:max-h-[55vh]">
+          {entries.map((entry, index) => (
+            <li
+              key={entry.key}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === active}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => go(entry)}
+              className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${index === active ? "bg-purple-500/20 text-white" : "text-zinc-300"}`}
+            >
+              {entry.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={entry.thumbnail} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded object-cover" />
+              ) : (
+                <span aria-hidden="true" className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white/[0.05] text-[10px] font-bold uppercase tracking-wider text-purple-300">
+                  {text.groups[entry.kind].slice(0, 3)}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{entry.title}</span>
+                <span className="block truncate text-[11px] text-zinc-500">{entry.detail}</span>
+              </span>
+            </li>
+          ))}
+          {status && <li className="px-3 py-6 text-center text-sm text-zinc-500">{status}</li>}
+          {loading && term.length >= 2 && <li className="px-3 py-2 text-xs text-zinc-500" aria-live="polite">{text.searching}</li>}
+        </ul>
+        <p className="hidden border-t border-white/10 px-4 py-2 text-[11px] text-zinc-500 sm:block">{text.keys}</p>
+      </dialog>
+    </>
+  );
+}
