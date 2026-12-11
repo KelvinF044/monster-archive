@@ -3,7 +3,6 @@
 import { useActionState, useState, type ReactNode } from "react";
 
 import CommunityProfileCard from "@/components/CommunityProfileCard";
-import AvatarPicker from "@/components/account/AvatarPicker";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { saveProfile } from "@/lib/profiles/actions";
@@ -75,6 +74,9 @@ export default function CommunityProfileForm({
   function update<K extends keyof typeof values>(key: K, value: (typeof values)[K]) {
     setValues((previous) => ({ ...previous, [key]: value }));
   }
+
+  const avatarEras = catalog.eras.filter((era) => catalog.avatars.some((photo) =>
+    photo.member_id === values.avatar && photo.era_id === era.id));
 
   function changeAvatar(member: string) {
     setValues((previous) => {
@@ -148,11 +150,9 @@ export default function CommunityProfileForm({
             <textarea name="bio" value={values.bio} onChange={(event) => update("bio", event.currentTarget.value)} rows={3} maxLength={280} className={fieldStyle} />
           </label>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <AvatarPicker catalog={catalog} member={values.avatar} era={values.avatarEra} onMember={changeAvatar} onEra={changeAvatarEra}
-                copy={{ avatar: copy.avatar, avatarEra: copy.avatarEra, initials: copy.avatarInitials, noAvatarEras: copy.noAvatarEras, chooseMemberFirst: copy.chooseMemberFirst }} />
-            </div>
-            <input type="hidden" name="avatarMember" value={values.avatar} />
+            <ProfileSelect name="avatarMember" label={copy.avatar} value={values.avatar} options={catalog.members} empty={copy.avatarInitials} archived={copy.archived} change={changeAvatar} />
+            <ProfileSelect id="avatar-era" label={copy.avatarEra} value={values.avatarEra} options={avatarEras} empty={values.avatar ? copy.selectAvatar : copy.chooseMemberFirst} archived={copy.archived} disabled={!values.avatar || !avatarEras.length} change={changeAvatarEra} />
+            {values.avatar && !avatarEras.length && <p className="text-xs text-zinc-400 sm:col-span-2">{copy.noAvatarEras}</p>}
             <input type="hidden" name="avatarEra" value={values.avatarEra || (values.keepsLegacyAvatar ? "default" : "")} />
             <ProfileSelect name="bias" label={copy.bias} value={values.bias} options={catalog.members} empty={copy.none} archived={copy.archived} change={(value) => update("bias", value)} />
             <ProfileSelect name="era" label={copy.era} value={values.era} options={catalog.eras} empty={copy.none} archived={copy.archived} change={(value) => update("era", value)} />

@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import AdminEraAvatarBatch from "@/components/AdminEraAvatarBatch";
 import AdminEraAvatars, { type AvatarEra, type EraAvatarOption } from "@/components/AdminEraAvatars";
 import { useAdminText } from "@/components/useAdminText";
 
@@ -487,11 +486,6 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
             <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
             <Link href="/admin/visual/era-photos" className="rounded-full bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500">{t("Era photos from Fandom →")}</Link>
           </div>
-          <AdminEraAvatarBatch
-            members={visibleTargets.flatMap(({ id, slug, title }) => id ? [{ id, slug, name: title }] : [])}
-            eras={eraCatalog.eras}
-            photos={eraCatalog.photos}
-          />
         </>
         : <p role="status" className="text-xs text-zinc-400">{t("The era photo catalog is temporarily unavailable.")}</p>)}
 

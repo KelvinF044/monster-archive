@@ -1,9 +1,10 @@
 // TEMPORARY diagnostic (remove before merge): checks whether the server can reach the Fandom API.
+import { connection } from "next/server";
 import { readPublicBytes } from "@/lib/admin/editorial/read-feed";
 
-export const dynamic = "force-dynamic";
 
 export async function GET() {
+  await connection();
   if (process.env.VERCEL_ENV === "production") return new Response("Not found", { status: 404 });
   const urls = [
     "https://kpop.fandom.com/api.php?action=parse&page=Asa%2FGallery&prop=sections&format=json&formatversion=2",
