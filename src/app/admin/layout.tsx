@@ -6,7 +6,9 @@ import { getAccount } from "@/lib/auth/session";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const account = await getAccount();
-  if (account?.role !== "admin") return children;
+  // Pages below /admin render translated text (loading states, redirects and
+  // the login screen) even before the visitor is confirmed as an admin.
+  if (account?.role !== "admin") return <AdminLocaleProvider>{children}</AdminLocaleProvider>;
 
   return (
     <AdminLocaleProvider>

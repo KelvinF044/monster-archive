@@ -6,6 +6,8 @@ import AdminLogoutButton from "@/components/AdminLogoutButton";
 import { connection } from "next/server";
 import AdminText from "@/components/AdminText";
 import AdminPlaybackAlerts from "@/components/AdminPlaybackAlerts";
+import AdminAutomationPanel from "@/components/AdminAutomationPanel";
+import { loadAutomationPanel } from "@/lib/automation/panel";
 import { getAccount } from "@/lib/auth/session";
 import { profilesHref } from "@/lib/admin/community-profiles/model";
 import { moderationHref } from "@/lib/moderation/model";
@@ -45,11 +47,14 @@ export default async function AdminDashboard() {
   const membersCount = membersResult.count ?? 0;
 
   // 4. Load latest registered videos.
-  const { data: recentVideos, error: recentError } = await supabase
-    .from("watch_videos")
-    .select("id, title, status, published_at")
-    .order("created_at", { ascending: false })
-    .limit(5);
+  const [{ data: recentVideos, error: recentError }, automation] = await Promise.all([
+    supabase
+      .from("watch_videos")
+      .select("id, title, status, published_at")
+      .order("created_at", { ascending: false })
+      .limit(5),
+    loadAutomationPanel(supabase).catch(() => null),
+  ]);
 
   return (
     <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
@@ -133,6 +138,8 @@ export default async function AdminDashboard() {
           )}
 
         </section>
+
+        <AdminAutomationPanel data={automation} />
 
         <section className="mt-12">
 
