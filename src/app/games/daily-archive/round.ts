@@ -29,7 +29,7 @@ export type Guess = {
   watchUrl: string | null;
 };
 
-export type PreviousVideo = { title: string; watchUrl: string };
+export type PreviousVideo = { title: string; watchUrl: string; youtubeId: string };
 
 type ScheduledRound = {
   play_date: string;
@@ -59,7 +59,7 @@ function getWatchUrl(video: ArchiveVideo) {
 
 export function getPreviousVideo(round: ScheduledRound | undefined): PreviousVideo | null {
   const video = videos.find(({ slug }) => slug === round?.video_slug);
-  return video ? { title: video.title, watchUrl: getWatchUrl(video) } : null;
+  return video ? { title: video.title, watchUrl: getWatchUrl(video), youtubeId: video.youtubeId } : null;
 }
 
 export async function getScheduledRounds(dates: string[]): Promise<ScheduledRound[]> {

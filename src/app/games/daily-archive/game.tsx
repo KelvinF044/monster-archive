@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -13,7 +13,10 @@ import { getArchiveCopy } from "./copy";
 import DailyArchiveRanking from "./ranking-panel";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 import ShareResult from "./share";
-import { recordWin } from "./stats";
+import { getServerWinsSnapshot, getWinsSnapshot, getWinStats, recordWin, subscribeToWins } from "./stats";
+import type { ArchiveWin } from "./stats";
+import { Countdown, KnownSummary, eraStyle } from "./known";
+import { HornDot } from "@/components/BrandMark";
 import DailyArchiveStats from "./stats-panel";
 
 const indicators = {
@@ -31,6 +34,11 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 function normalizeTitle(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function useStreak(day: string) {
+  const snapshot = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
+  return getWinStats(JSON.parse(snapshot) as ArchiveWin[], day).current;
 }
 
 function VideoThumbnail({ video, compact = false }: { video: VideoOption; compact?: boolean }) {
@@ -193,25 +201,47 @@ export default function DailyArchiveGame({
     });
   }
 
+  const misses = guesses.filter((guess) => !guess.watchUrl).length;
+  const dateLabel = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(day));
+  const streak = useStreak(day);
+
   return (
-    <main className="daily-archive-stage">
+    <main className="daily-archive-stage" data-playing={available && !solved}>
       <header className="daily-archive-masthead">
         <div className="daily-archive-masthead-inner">
-          <p className="daily-archive-wordmark">{copy.name}</p>
+          <p className="daily-archive-wordmark">
+            <HornDot className="daily-archive-horn" />
+            {copy.name}
+          </p>
           <h1>{copy.headingStart}{" "}<span>{copy.headingEnd}</span></h1>
           <p className="daily-archive-intro">{copy.intro}</p>
+          <div className="daily-archive-meta">
+            <span className="chip chip-violet">{copy.today} · {dateLabel}</span>
+            <Countdown target={rolloverAt} label={copy.nextVideo} />
+          </div>
         </div>
       </header>
 
       <div className="daily-archive-board">
         <DailyArchiveStats day={day} revealPending={solved && !showVictory} />
+
         {showVictory && watchUrl ? (
           <section className="daily-archive-victory" aria-labelledby="archive-victory">
             <div className="daily-archive-victory-copy">
-              <span className="daily-archive-victory-mark" aria-hidden="true">✓</span>
+              <p className="daily-archive-victory-kicker">
+                <HornDot className="daily-archive-horn" />
+                {copy.victoryKicker}
+              </p>
               <h2 id="archive-victory" tabIndex={-1} ref={victoryHeading}>{copy.victory}</h2>
               <p className="daily-archive-winning-title">{latest.video.title}</p>
-              <p className="daily-archive-win-count">{countLabel}</p>
+              <div className="daily-archive-victory-chips">
+                <span className="chip chip-accent" style={eraStyle(latest.video.era)}>{latest.video.era}</span>
+                <span className="chip">{copy[latest.video.format]} · {latest.video.year}</span>
+              </div>
+              <dl className="daily-archive-victory-stats">
+                <div><dt>{copy.playedIn}</dt><dd>{countLabel}</dd></div>
+                <div><dt>{copy.streakLabel}</dt><dd>{copy.days(Math.max(streak, 1))}</dd></div>
+              </dl>
               <div className="daily-archive-victory-actions">
                 <a className="daily-archive-watch-link" href={watchUrl}>
                   {copy.watch} <span aria-hidden="true">→</span>
@@ -229,101 +259,117 @@ export default function DailyArchiveGame({
             </div>
           </section>
         ) : !available ? (
-          <p className="daily-archive-console">{copy.unavailable}</p>
+          <p className="daily-archive-unavailable">{copy.unavailable}</p>
         ) : (
-          <form
-            onSubmit={handleGuess}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) closeSuggestions();
-            }}
-            aria-busy={isPending}
-            className="daily-archive-console"
-          >
-            <label className="daily-archive-search-label" htmlFor="archive-video-search">{copy.searchLabel}</label>
+          <>
+            <KnownSummary guesses={guesses} />
 
-            <div className="daily-archive-search-row">
-              <div className="daily-archive-search-field">
-                <input
-                  ref={input}
-                  id="archive-video-search"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? listId : undefined}
-                  aria-activedescendant={activeOption ? listId + "-" + highlighted : undefined}
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setShowSuggestions(true);
-                    setHighlighted(-1);
-                    setError(false);
-                  }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onKeyDown={handleSearchKeys}
-                  autoComplete="off"
-                  placeholder={copy.placeholder}
-                  readOnly={isPending || solved}
-                  className="daily-archive-search-input"
-                />
-                {expanded && (
-                  <div id={listId} role="listbox" aria-label={copy.searchLabel} className="daily-archive-options">
-                    {options.map((video, index) => (
-                      <button
-                        key={video.slug}
-                        id={listId + "-" + index}
-                        type="button"
-                        role="option"
-                        tabIndex={-1}
-                        aria-selected={highlighted === index}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => submitVideo(video)}
-                        className="daily-archive-option"
-                      >
-                        <VideoThumbnail video={video} compact />
-                        <span>
-                          <span className="daily-archive-option-title">{video.title}</span>
-                          <span className="daily-archive-option-format">{copy[video.format]}</span>
+            <section className="daily-archive-hints" aria-labelledby="archive-hints">
+              <h2 id="archive-hints">{copy.hintsTitle}</h2>
+              <ol>
+                {[0, 1, 2].map((index) => {
+                  const hint = hints[index];
+                  return (
+                    <li key={index} data-locked={!hint}>
+                      <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
+                      {hint ? <span>{hint[locale]}</span> : (
+                        <span className="daily-archive-hint-locked">
+                          <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
                         </span>
-                        <span className="daily-archive-option-arrow" aria-hidden="true">→</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+
+            <form
+              onSubmit={handleGuess}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) closeSuggestions();
+              }}
+              aria-busy={isPending}
+              className="daily-archive-console"
+            >
+              {showSuggestions && hasQuery && !options.length && <p className="daily-archive-feedback" role="status">{copy.noResults}</p>}
+              {error && <p className="daily-archive-error" role="alert">{copy.error}</p>}
+              <label className="daily-archive-search-label" htmlFor="archive-video-search">
+                <span>{copy.searchLabel}</span>
+                <span role="status" className="daily-archive-count">{guesses.length ? countLabel : copy.unlimited}</span>
+              </label>
+
+              <div className="daily-archive-search-row">
+                <div className="daily-archive-search-field">
+                  <svg className="daily-archive-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <path d="m14 14 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    ref={input}
+                    id="archive-video-search"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? listId : undefined}
+                    aria-activedescendant={activeOption ? listId + "-" + highlighted : undefined}
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setShowSuggestions(true);
+                      setHighlighted(-1);
+                      setError(false);
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    onKeyDown={handleSearchKeys}
+                    autoComplete="off"
+                    enterKeyHint="send"
+                    placeholder={copy.placeholder}
+                    readOnly={isPending || solved}
+                    className="daily-archive-search-input"
+                  />
+                  {expanded && (
+                    <div id={listId} role="listbox" aria-label={copy.searchLabel} className="daily-archive-options">
+                      {options.map((video, index) => (
+                        <button
+                          key={video.slug}
+                          id={listId + "-" + index}
+                          type="button"
+                          role="option"
+                          tabIndex={-1}
+                          aria-selected={highlighted === index}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => submitVideo(video)}
+                          className="daily-archive-option"
+                        >
+                          <VideoThumbnail video={video} compact />
+                          <span className="min-w-0">
+                            <span className="daily-archive-option-title">{video.title}</span>
+                            <span className="daily-archive-option-format">{copy[video.format]}</span>
+                          </span>
+                          <span className="daily-archive-option-arrow" aria-hidden="true">→</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <button className="daily-archive-send" type="submit" disabled={!hasQuery || !options.length || isPending || solved} aria-label={copy.submit}>
+                  <span>{isPending ? copy.checking : copy.submit}</span>
+                  <span className="daily-archive-send-icon" aria-hidden="true">{isPending ? "…" : "→"}</span>
+                </button>
               </div>
+            </form>
 
-              <button className="daily-archive-send" type="submit" disabled={!hasQuery || !options.length || isPending || solved} aria-label={copy.submit}>
-                <span>{isPending ? copy.checking : copy.submit}</span>
-                <span className="daily-archive-send-icon" aria-hidden="true">{isPending ? "…" : "→"}</span>
-              </button>
-            </div>
-
-            {showSuggestions && hasQuery && !options.length && <p className="daily-archive-feedback" role="status">{copy.noResults}</p>}
-            {error && <p className="daily-archive-error" role="alert">{copy.error}</p>}
-            <div className="daily-archive-console-footer">
-              <span>{copy.unlimited}</span>
-              <span role="status" className="daily-archive-count">{countLabel}</span>
-            </div>
             {rankingEnabled && !signedIn && !guesses.length && (
               <a className="daily-archive-ranking-signin" href="/login?next=daily-archive">{copy.rankSignIn}</a>
             )}
             {rankingEnabled && signedIn && !solved && (
               <p className="daily-archive-ranking-notice">{copy.rankAutoNotice}</p>
             )}
-          </form>
+          </>
         )}
 
-        {!solved && hints.length > 0 && (
-          <section className="daily-archive-hints">
-            <h2>{copy.hintsTitle}</h2>
-            <ul>
-              {hints.map((hint, index) => (
-                <li key={index}>{hint[locale]}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {guesses.length > 0 && (
+        {(guesses.length > 0 || (available && !solved)) && (
           <section className="daily-archive-history" aria-labelledby="archive-guesses">
             <div className="daily-archive-history-header">
               <h2 id="archive-guesses">{copy.history}</h2>
@@ -339,12 +385,16 @@ export default function DailyArchiveGame({
               </details>
             </div>
 
-            <ul className="daily-archive-guesses">
-              {guesses.map((guess) => (
+            {!guesses.length && <p className="daily-archive-history-empty">{copy.emptyHistory}</p>}
+            <ol className="daily-archive-guesses">
+              {guesses.map((guess, index) => (
                 <li key={guess.video.slug} className="daily-archive-guess" data-winner={Boolean(guess.watchUrl)}>
                   <div className="daily-archive-guess-identity">
                     <VideoThumbnail video={guess.video} />
-                    <h3>{guess.video.title}</h3>
+                    <div className="min-w-0">
+                      <p className="daily-archive-guess-number">{copy.guessNumber(guesses.length - index)}</p>
+                      <h3>{guess.video.title}</h3>
+                    </div>
                   </div>
                   <dl className="daily-archive-clues">
                     {([
@@ -356,12 +406,17 @@ export default function DailyArchiveGame({
                       const comparison = guess[field];
 
                       return (
-                        <div key={field} className="daily-archive-clue" data-tone={comparison}>
+                        <div
+                          key={field}
+                          className="daily-archive-clue"
+                          data-tone={comparison}
+                          style={field === "era" ? eraStyle(guess.video.era) : undefined}
+                        >
                           <dt>{copy[field]}</dt>
                           <dd className="daily-archive-clue-value">{value}</dd>
                           <dd className="daily-archive-clue-status">
-                            <span aria-hidden="true">{indicators[comparison]}</span>
-                            {comparison !== "unknown" && copy[comparison]}
+                            <span className="daily-archive-clue-icon" aria-hidden="true">{indicators[comparison]}</span>
+                            <span className="daily-archive-clue-text">{comparison !== "unknown" ? copy[comparison] : copy.unknown}</span>
                           </dd>
                         </div>
                       );
@@ -369,17 +424,23 @@ export default function DailyArchiveGame({
                   </dl>
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
         )}
 
         {rankingEnabled && showVictory && watchUrl && <DailyArchiveRanking day={day} />}
 
         {previousVideo && (
-          <p className="daily-archive-previous">
-            <span>{copy.previousVideo}</span>
-            <a href={previousVideo.watchUrl}>{previousVideo.title}</a>
-          </p>
+          <a className="daily-archive-previous" href={previousVideo.watchUrl}>
+            <div className="daily-archive-compact-thumb" aria-hidden="true">
+              <YouTubeThumbnail videoId={previousVideo.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
+            </div>
+            <span className="min-w-0">
+              <span className="daily-archive-previous-label">{copy.previousVideo}</span>
+              <span className="daily-archive-previous-title">{previousVideo.title}</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
         )}
       </div>
     </main>
