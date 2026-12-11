@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -9,6 +10,7 @@ import WatchCollectionPage from "@/components/WatchCollectionPage";
 import WatchPageError from "@/components/WatchPageError";
 
 import { getVideoEras } from "@/lib/watch/eras";
+import { describe, pageMetadata } from "@/lib/seo";
 
 import type { WatchVideo } from "@/components/WatchVideoGrid";
 
@@ -47,6 +49,19 @@ function CollectionLoading() {
       </div>
     </main>
   );
+}
+
+export async function generateMetadata({ params }: Pick<PageProps, "params">): Promise<Metadata> {
+  await connection();
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data: collection } = await supabase.from("watch_collections").select("title, description").eq("slug", slug).eq("is_active", true).maybeSingle();
+  if (!collection) return { title: "Collection not found" };
+  return pageMetadata({
+    title: `${collection.title} — BABYMONSTER videos`,
+    description: describe(collection.description) || `Every BABYMONSTER video in the ${collection.title} collection, organized by era.`,
+    path: `/watch/${slug}`,
+  });
 }
 
 export function generateStaticParams() {
