@@ -14,6 +14,7 @@ import type { WatchVideo } from "@/components/WatchVideoGrid";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ era?: string | string[] }>;
 };
 
 function CollectionLoading() {
@@ -54,18 +55,20 @@ export function generateStaticParams() {
   }));
 }
 
-export default function CollectionPage({ params }: PageProps) {
+export default function CollectionPage({ params, searchParams }: PageProps) {
   return (
     <Suspense fallback={<CollectionLoading />}>
-      <CollectionContent params={params} />
+      <CollectionContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function CollectionContent({ params }: PageProps) {
+async function CollectionContent({ params, searchParams }: PageProps) {
   await connection();
 
   const { slug } = await params;
+  const { era: eraParam } = await searchParams;
+  const initialEraSlug = typeof eraParam === "string" ? eraParam : undefined;
 
   const supabase = await createClient();
 
@@ -136,5 +139,5 @@ async function CollectionContent({ params }: PageProps) {
     getFavoriteVideoIds(videos.map((video) => video.id)),
   ]);
 
-  return <WatchCollectionPage slug={slug} collection={collection} videos={videos} eras={eras} savedIds={savedIds} />;
+  return <WatchCollectionPage slug={slug} collection={collection} videos={videos} eras={eras} savedIds={savedIds} initialEraSlug={initialEraSlug} />;
 }
