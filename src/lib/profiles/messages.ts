@@ -42,6 +42,12 @@ const en = {
   unavailable: "Profile settings are temporarily unavailable. Please try again.",
   email: "Account email",
   unnamed: "Your display name",
+  statFavorites: "Favorites",
+  statLists: "Lists",
+  statWatched: "Watched",
+  share: "Share",
+  closeEdit: "Close editing",
+  privateHint: "Your profile is private. Make it public in Edit profile to share it.",
 };
 
 const pt: typeof en = {
@@ -86,6 +92,12 @@ const pt: typeof en = {
   unavailable: "As configurações do perfil estão temporariamente indisponíveis. Tente novamente.",
   email: "E-mail da conta",
   unnamed: "Seu nome de exibição",
+  statFavorites: "Favoritos",
+  statLists: "Listas",
+  statWatched: "Assistidos",
+  share: "Compartilhar",
+  closeEdit: "Fechar edição",
+  privateHint: "Seu perfil está privado. Deixe público em Editar perfil para compartilhar.",
 };
 
 export function profileMessages(locale: Locale) {

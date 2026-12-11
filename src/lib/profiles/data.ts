@@ -80,3 +80,16 @@ export async function getPublicProfile(handle: string) {
   };
 
 }
+
+/** Counters shown on the account header. Each one is null when it could not be read. */
+export async function getAccountStats(userId: string) {
+  const db = await createClient();
+  const count = (table: string) => db.from(table).select("user_id", { count: "exact", head: true }).eq("user_id", userId)
+    .then(({ count: total, error }) => (error ? null : total ?? 0));
+  const [favorites, lists, watched] = await Promise.all([
+    count("community_favorites"),
+    count("community_video_lists"),
+    count("community_watch_history"),
+  ]);
+  return { favorites, lists, watched };
+}
