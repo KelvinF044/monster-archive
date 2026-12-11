@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { titleMatchesFilter } from "@/lib/admin/import/source-filter";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
 
 
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
 
   const { data: source, error: sourceError } = await admin.supabase
     .from("watch_import_sources")
-    .select("id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active")
+    .select("id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active, title_filter")
     .eq("id", sourceId)
     .eq("is_active", true)
     .maybeSingle();
@@ -118,9 +119,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const rawItems = Array.isArray(youtubeData?.items)
+  // Channel sources with a title filter only list the videos about the group.
+  const rawItems = (Array.isArray(youtubeData?.items)
     ? (youtubeData.items as YouTubePlaylistItem[])
-    : [];
+    : []).filter((item) => titleMatchesFilter(item.snippet?.title ?? "", source.title_filter));
 
   const videoIds = rawItems
     .map((item) => item.snippet?.resourceId?.videoId)

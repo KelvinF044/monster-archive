@@ -12,13 +12,12 @@ import { adminButton, adminPanel } from "@/components/admin-ui";
 import type { Candidate } from "@/lib/admin/editorial/model";
 import { publicUrl } from "@/lib/admin/news/model";
 import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCounts, ReviewTab } from "@/lib/admin/review/data";
-import { NEWS_REVIEW_PAGE_SIZE } from "@/lib/admin/review/constants";
+import { likelyRepeats, titleIsAboutGroup } from "@/lib/admin/review/news-signals";
 import type { PlaybackAlert } from "@/lib/watch/playback-checks";
 
 export type NewsReview = {
   pending: Candidate[];
   total: number;
-  page: number;
   accepted: Candidate[];
   sourceNames: Record<string, string>;
 };
@@ -64,7 +63,6 @@ function useFormatters() {
 
 export default function AdminReviewInbox({ initialTab, data }: { initialTab: ReviewTab; data: ReviewData }) {
   const { t } = useAdminLocale();
-  const { dateTime } = useFormatters();
   const { counts, run } = data;
   // Every tab is already loaded: switching only changes what is shown and
   // keeps the address in sync so the tab survives a refresh or a shared link.
@@ -87,15 +85,7 @@ export default function AdminReviewInbox({ initialTab, data }: { initialTab: Rev
 
   return (
     <div className="mt-8">
-      <p className="text-xs text-zinc-400">
-        {run?.finishedAt ? `${t("Last automatic search:")} ${dateTime(run.finishedAt)}` : t("The automatic search has not run yet.")}
-        {" · "}{t("It runs every day at 7 AM (Brasília).")}
-      </p>
-      {run && run.problems.length > 0 && (
-        <p role="status" className="mt-3 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-xs text-yellow-200">
-          {t("Some sources could not be read in the last search:")} {run.problems.join(", ")}
-        </p>
-      )}
+      <AutomationStatus run={run} />
 
       <nav aria-label={t("Review sections")} className="mt-6 flex gap-2 overflow-x-auto border-b border-white/10 pb-px">
         {tabs.map((tab) => {
@@ -144,6 +134,88 @@ function Feedback({ message }: { message: { ok: boolean; text: string } | null }
     <p role={message.ok ? "status" : "alert"} className={`rounded-lg p-3 text-sm ${message.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
       {message.text}
     </p>
+  );
+}
+
+/* ------------------------------------------------------ Automatic search */
+
+function AutomationStatus({ run }: { run: AutomationRun | null }) {
+  const { t } = useAdminLocale();
+  const { dateTime } = useFormatters();
+  const router = useRouter();
+  const [running, setRunning] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function runNow() {
+    setRunning(true);
+    setMessage(null);
+    const response = await fetch("/api/admin/automation/run", { method: "POST" }).catch(() => null);
+    const body = await response?.json().catch(() => null) as { error?: string; retryInMinutes?: number } | null;
+    setRunning(false);
+    if (response?.ok) {
+      setMessage({ ok: true, text: t("Search finished. The lists below were updated.") });
+      router.refresh();
+    } else if (body?.error === "cooldown") {
+      setMessage({ ok: false, text: `${t("The search ran a few minutes ago. Try again in")} ${body.retryInMinutes ?? 10} min.` });
+    } else if (body?.error === "not_configured") {
+      setMessage({ ok: false, text: t("The search cannot run in this environment (service key missing). It works on the official site.") });
+    } else {
+      setMessage({ ok: false, text: t("Could not run the search now. Try again later.") });
+    }
+  }
+
+  return (
+    <div className={`${adminPanel} space-y-3 p-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs leading-5 text-zinc-400">
+          {run?.finishedAt ? `${t("Last automatic search:")} ${dateTime(run.finishedAt)}` : t("The automatic search has not run yet.")}
+          {" · "}{t("It runs every day at 7 AM (Brasília).")}
+        </p>
+        <button type="button" onClick={runNow} disabled={running} className={adminButton.secondary} aria-describedby="run-now-help">
+          {running ? t("Searching... (up to 1 minute)") : t("Run search now")}
+        </button>
+      </div>
+      <p id="run-now-help" className="sr-only">{t("Looks for new videos, news and agenda items now. Nothing is published.")}</p>
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={`text-xs ${message.ok ? "text-emerald-300" : "text-red-300"}`}>{message.text}</p>
+      )}
+      {run && run.problems.length > 0 && (
+        <p role="status" className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-xs text-yellow-200">
+          {t("Some sources could not be read in the last search:")} {run.problems.join(", ")}
+        </p>
+      )}
+      {run && run.history.length > 0 && (
+        <details className="text-xs text-zinc-400">
+          <summary className="cursor-pointer font-bold text-zinc-300">{t("Search history")}</summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left">
+              <thead className="text-[10px] tracking-widest text-zinc-500">
+                <tr>
+                  <th scope="col" className="py-1 pr-3 font-bold">{t("WHEN")}</th>
+                  <th scope="col" className="py-1 pr-3 font-bold">{t("HOW")}</th>
+                  <th scope="col" className="py-1 pr-3 font-bold">{t("VIDEOS")}</th>
+                  <th scope="col" className="py-1 pr-3 font-bold">{t("NEWS")}</th>
+                  <th scope="col" className="py-1 pr-3 font-bold">{t("AGENDA")}</th>
+                  <th scope="col" className="py-1 font-bold">{t("PROBLEMS")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {run.history.map((entry, index) => (
+                  <tr key={`${entry.finishedAt}-${index}`}>
+                    <td className="py-1.5 pr-3">{entry.finishedAt ? dateTime(entry.finishedAt) : "—"}</td>
+                    <td className="py-1.5 pr-3">{t(entry.trigger === "manual" ? "Manual" : "Daily")}</td>
+                    <td className="py-1.5 pr-3">{entry.newVideos}</td>
+                    <td className="py-1.5 pr-3">{entry.newNews}</td>
+                    <td className="py-1.5 pr-3">{entry.agendaSuggestions}</td>
+                    <td className={`py-1.5 ${entry.problems.length ? "text-yellow-200" : ""}`}>{entry.problems.join(", ") || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -297,8 +369,12 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const pages = Math.max(1, Math.ceil(news.total / NEWS_REVIEW_PAGE_SIZE));
-  const allChosen = news.pending.length > 0 && news.pending.every((item) => selected.has(item.id));
+
+  const repeats = useMemo(() => likelyRepeats(news.pending), [news.pending]);
+  const byId = useMemo(() => new Map(news.pending.map((item) => [item.id, item])), [news.pending]);
+  const about = news.pending.filter((item) => titleIsAboutGroup(item.original_title));
+  const passing = news.pending.filter((item) => !titleIsAboutGroup(item.original_title));
+  const chosen = [...selected];
 
   async function curate(ids: string[], status: "accepted" | "rejected") {
     if (!ids.length) return;
@@ -328,7 +404,63 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
     });
   }
 
-  const chosen = [...selected];
+  function toggleAll(list: Candidate[]) {
+    const all = list.every((item) => selected.has(item.id));
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const item of list) { if (all) next.delete(item.id); else next.add(item.id); }
+      return next;
+    });
+  }
+
+  function row(candidate: Candidate) {
+    const checked = selected.has(candidate.id);
+    const url = publicUrl(candidate.source_url);
+    const repeatOf = repeats[candidate.id] ? byId.get(repeats[candidate.id]) : undefined;
+    return (
+      <li key={candidate.id} className={`${adminPanel} p-4 ${checked ? "border-purple-400/50" : ""}`}>
+        <div className="flex flex-wrap items-start gap-3">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => toggle(candidate.id)}
+            aria-label={`${t("Select")}: ${candidate.original_title}`}
+            className="mt-1 size-4 shrink-0 accent-purple-500"
+          />
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="text-xs text-zinc-400">
+              {news.sourceNames[candidate.source_id] ?? t("Source")}
+              {candidate.source_published_at && ` · ${day(candidate.source_published_at)}`}
+              {candidate.original_language && ` · ${candidate.original_language}`}
+              {candidate.status !== "pending" && ` · ${t(statusLabels[candidate.status] ?? candidate.status)}`}
+            </p>
+            <p className="mt-1 break-words font-semibold">{candidate.original_title}</p>
+            {repeatOf && (
+              <p className="mt-2 rounded-md bg-sky-500/10 px-2 py-1 text-xs text-sky-200">
+                {t("Possibly the same story as:")} “{repeatOf.original_title}” ({news.sourceNames[repeatOf.source_id] ?? t("Source")})
+              </p>
+            )}
+            {candidate.original_excerpt && (
+              <p className="mt-2 line-clamp-3 text-sm leading-6 text-zinc-400">{candidate.original_excerpt}</p>
+            )}
+            {url && (
+              <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-purple-300 hover:underline">
+                {t("Open original source")} ↗
+              </a>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} className={adminButton.danger} onClick={() => curate([candidate.id], "rejected")}>
+              {t("Discard")}
+            </button>
+            <button type="button" disabled={busy} className={adminButton.primary} onClick={() => curate([candidate.id], "accepted")}>
+              {t("Accept")}
+            </button>
+          </div>
+        </div>
+      </li>
+    );
+  }
 
   return (
     <div className="space-y-10">
@@ -376,11 +508,11 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
               <label className="flex items-center gap-2 text-sm text-zinc-300">
                 <input
                   type="checkbox"
-                  checked={allChosen}
-                  onChange={() => setSelected(allChosen ? new Set() : new Set(news.pending.map((item) => item.id)))}
+                  checked={news.pending.every((item) => selected.has(item.id))}
+                  onChange={() => toggleAll(news.pending)}
                   className="size-4 accent-purple-500"
                 />
-                {t("Select all on this page")}
+                {t("Select all")}
               </label>
               <span className="text-xs text-zinc-400">{chosen.length} {t("selected")}</span>
               <span className="flex-1" />
@@ -392,57 +524,39 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
               </button>
             </div>
 
-            <ul className="space-y-3">
-              {news.pending.map((candidate) => {
-                const checked = selected.has(candidate.id);
-                const url = publicUrl(candidate.source_url);
-                return (
-                  <li key={candidate.id} className={`${adminPanel} p-4 ${checked ? "border-purple-400/50" : ""}`}>
-                    <div className="flex flex-wrap items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggle(candidate.id)}
-                        aria-label={`${t("Select")}: ${candidate.original_title}`}
-                        className="mt-1 size-4 shrink-0 accent-purple-500"
-                      />
-                      <div className="min-w-0 flex-1 basis-60">
-                        <p className="text-xs text-zinc-400">
-                          {news.sourceNames[candidate.source_id] ?? t("Source")}
-                          {candidate.source_published_at && ` · ${day(candidate.source_published_at)}`}
-                          {candidate.original_language && ` · ${candidate.original_language}`}
-                          {candidate.status !== "pending" && ` · ${t(statusLabels[candidate.status] ?? candidate.status)}`}
-                        </p>
-                        <p className="mt-1 break-words font-semibold">{candidate.original_title}</p>
-                        {candidate.original_excerpt && (
-                          <p className="mt-2 line-clamp-3 text-sm leading-6 text-zinc-400">{candidate.original_excerpt}</p>
-                        )}
-                        {url && (
-                          <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-purple-300 hover:underline">
-                            {t("Open original source")} ↗
-                          </a>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        <button type="button" disabled={busy} className={adminButton.danger} onClick={() => curate([candidate.id], "rejected")}>
-                          {t("Discard")}
-                        </button>
-                        <button type="button" disabled={busy} className={adminButton.primary} onClick={() => curate([candidate.id], "accepted")}>
-                          {t("Accept")}
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            {about.length > 0 && (
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold tracking-widest text-emerald-300">
+                  {t("ABOUT BABYMONSTER")} <span className="font-normal text-zinc-400">({about.length})</span>
+                </h4>
+                <ul className="space-y-3">{about.map(row)}</ul>
+              </div>
+            )}
 
-            {pages > 1 && (
-              <nav aria-label={t("Pages")} className="flex items-center justify-end gap-3 text-sm text-zinc-400">
-                {news.page > 1 && <Link className={adminButton.secondary} href={`/admin/review?tab=news&page=${news.page - 1}`}>{t("← PREVIOUS")}</Link>}
-                <span>{news.page} / {pages}</span>
-                {news.page < pages && <Link className={adminButton.secondary} href={`/admin/review?tab=news&page=${news.page + 1}`}>{t("NEXT →")}</Link>}
-              </nav>
+            {passing.length > 0 && (
+              <div className="space-y-3">
+                <div className={`${adminPanel} flex flex-wrap items-center justify-between gap-3 border-yellow-500/20 p-4`}>
+                  <div className="min-w-0 flex-1 basis-72">
+                    <h4 className="text-xs font-bold tracking-widest text-yellow-200">
+                      {t("ONLY MENTION THE GROUP")} <span className="font-normal text-zinc-400">({passing.length})</span>
+                    </h4>
+                    <p className="mt-1 text-xs leading-5 text-zinc-400">
+                      {t("The title does not name BABYMONSTER or a member: usually lists or articles about other artists. Open the ones you are unsure about.")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={adminButton.secondary} onClick={() => toggleAll(passing)}>{t("Select these")}</button>
+                    <button type="button" disabled={busy} className={adminButton.danger} onClick={() => curate(passing.map((item) => item.id), "rejected")}>
+                      {t("Discard all of these")} ({passing.length})
+                    </button>
+                  </div>
+                </div>
+                <ul className="space-y-3">{passing.map(row)}</ul>
+              </div>
+            )}
+
+            {news.total > news.pending.length && (
+              <p className="text-xs text-zinc-400">{t("Showing the 200 most recent. Older ones appear as you review these.")}</p>
             )}
           </>
         )}

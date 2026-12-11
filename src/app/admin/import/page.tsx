@@ -46,7 +46,7 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
     await Promise.all([
       supabase
         .from("watch_import_sources")
-        .select("id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active, last_scanned_at, created_at")
+        .select("id, name, playlist_id, playlist_url, default_collection_id, default_era_id, is_active, last_scanned_at, created_at, source_type, title_filter")
         .order("created_at", { ascending: false }),
 
       supabase

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { CHANNEL_PAGE_LIMIT, titleMatchesFilter } from "@/lib/admin/import/source-filter";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
 const PAGE_LIMIT = 10; // up to 500 playlist items per source (1 quota unit per page)
@@ -13,7 +14,10 @@ type PlaylistItem = {
   };
 };
 
-type Source = { id: string; name: string; playlist_id: string; discovery_baseline_at: string | null };
+type Source = {
+  id: string; name: string; playlist_id: string; discovery_baseline_at: string | null;
+  source_type: "playlist" | "channel"; title_filter: string | null;
+};
 
 export type PlaylistScanSummary = {
   sources: number;
@@ -24,11 +28,11 @@ export type PlaylistScanSummary = {
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-async function readPlaylist(playlistId: string, apiKey: string, deadline: number) {
+async function readPlaylist(playlistId: string, apiKey: string, deadline: number, pageLimit = PAGE_LIMIT) {
   const items: { videoId: string; title: string; thumbnailUrl: string | null; addedAt: string | null }[] = [];
   let pageToken: string | undefined;
 
-  for (let page = 0; page < PAGE_LIMIT; page++) {
+  for (let page = 0; page < pageLimit; page++) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new Error("timeout");
     const params = new URLSearchParams({ part: "snippet", playlistId, maxResults: "50" });
@@ -70,13 +74,17 @@ async function readPlaylist(playlistId: string, apiKey: string, deadline: number
 export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, deadline: number): Promise<PlaylistScanSummary> {
   const summary: PlaylistScanSummary = { sources: 0, failedSources: [], newVideos: 0, baselineSources: [] };
   const { data: sources, error } = await db.from("watch_import_sources")
-    .select("id, name, playlist_id, discovery_baseline_at").eq("is_active", true).order("name");
+    .select("id, name, playlist_id, discovery_baseline_at, source_type, title_filter").eq("is_active", true).order("name");
   if (error) throw new Error(error.message);
 
   for (const source of (sources ?? []) as Source[]) {
     summary.sources += 1;
     try {
-      const items = await readPlaylist(source.playlist_id, apiKey, deadline);
+      // A channel source only checks its newest uploads; a title filter keeps
+      // just the videos about the group (for example on YG or TV channels).
+      const items = (await readPlaylist(
+        source.playlist_id, apiKey, deadline, source.source_type === "channel" ? CHANNEL_PAGE_LIMIT : PAGE_LIMIT,
+      )).filter(item => titleMatchesFilter(item.title, source.title_filter));
       const ids = [...new Set(items.map(item => item.videoId))];
 
       const archived = ids.length
