@@ -16,6 +16,7 @@ export type AdminNavSection = { id: string; label: string; items: AdminNavItem[]
 const startsWith = (base: string) => (pathname: string) => pathname === base || pathname.startsWith(base + "/");
 
 export const reviewHref = "/admin/review";
+export const gapsHref = "/admin/gaps";
 
 /**
  * Single source of truth for the admin navigation, the dashboard shortcuts
@@ -28,6 +29,7 @@ export const adminNavigation: AdminNavSection[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: "D", description: "What needs attention today", keywords: "home inicio painel", match: (p) => p === "/admin" },
       { href: reviewHref, label: "Review", icon: "R", description: "Everything waiting for your decision", keywords: "inbox revisão caixa pendentes alertas", match: startsWith(reviewHref) },
+      { href: gapsHref, label: "Gaps and links", icon: "G", description: "Missing members, eras and links in published content", keywords: "lacunas ligações vínculos integrantes eras concluídos", match: startsWith(gapsHref) },
     ],
   },
   {

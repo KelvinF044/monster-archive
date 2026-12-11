@@ -8,6 +8,7 @@ import { AdminPage, AdminPageHeader, AdminSectionTitle, adminButton, adminPanel 
 import { getAccount } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { loadReviewSummary } from "@/lib/admin/review/data";
+import { gapCounts, loadGaps } from "@/lib/admin/gaps/data";
 import { moderationHref } from "@/lib/moderation/model";
 
 const quickActions = [
@@ -28,7 +29,7 @@ export default async function AdminDashboard() {
   // getAccount already confirmed an active admin; RLS still protects every query.
   const db = await createClient();
 
-  const [published, collections, links, newsPublished, eventsPublished, recent, tasks] = await Promise.all([
+  const [published, collections, links, newsPublished, eventsPublished, recent, tasks, gaps] = await Promise.all([
     db.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_collections").select("id, title").eq("is_active", true).order("display_order"),
     db.from("watch_video_collections").select("collection_id"),
@@ -36,6 +37,7 @@ export default async function AdminDashboard() {
     db.from("agenda_events").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_videos").select("id, title, status, published_at").order("created_at", { ascending: false }).limit(5),
     loadReviewSummary(db).catch(() => null),
+    loadGaps(db).then(gapCounts).catch(() => null),
   ]);
 
   const statsError = published.error || collections.error || links.error || newsPublished.error || eventsPublished.error;
@@ -64,6 +66,25 @@ export default async function AdminDashboard() {
       />
 
       <AdminDashboardTasks data={tasks} />
+
+      {gaps && gaps.total > 0 && (
+        <section className="mt-12" aria-labelledby="content-gaps">
+          <AdminSectionTitle id="content-gaps">GAPS IN PUBLISHED CONTENT</AdminSectionTitle>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: "Links to review", value: gaps.links, tab: "links" },
+              { label: "Without members", value: gaps.members, tab: "members" },
+              { label: "Without era", value: gaps.eras, tab: "eras" },
+              { label: "Past events to close", value: gaps.pastConfirmed, tab: "status" },
+            ].map((item) => (
+              <Link key={item.tab} href={`/admin/gaps?tab=${item.tab}`} className={`${adminPanel} block p-4 transition hover:border-purple-400/40`}>
+                <span className="block text-xs font-bold text-zinc-400"><AdminText>{item.label}</AdminText></span>
+                <span className={`mt-2 block text-2xl font-black ${item.value ? "text-white" : "text-zinc-500"}`}>{item.value}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-12" aria-labelledby="quick-actions">
         <AdminSectionTitle id="quick-actions">QUICK ACTIONS</AdminSectionTitle>
