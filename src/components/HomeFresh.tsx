@@ -12,19 +12,19 @@ const copy = {
     continueTitle: "Continuar assistindo",
     continueAt: "Continuar em",
     history: "Ver histórico",
-    recentTitle: "Adicionados recentemente",
-    recentNote: "Os vídeos que entraram por último no acervo.",
+    recentTitle: "Lançamentos recentes",
+    recentNote: "Os vídeos mais novos do acervo, pela data oficial de publicação.",
     allNew: "Ver todas as novidades",
-    added: "Adicionado em",
+    added: "Publicado em",
   },
   en: {
     continueTitle: "Continue watching",
     continueAt: "Resume at",
     history: "View history",
-    recentTitle: "Recently added",
-    recentNote: "The latest videos to join the archive.",
+    recentTitle: "Latest releases",
+    recentNote: "The newest videos in the archive, by official release date.",
     allNew: "See everything new",
-    added: "Added",
+    added: "Released",
   },
 };
 
@@ -45,7 +45,7 @@ export function RecentVideoCard({ video, label }: { video: RecentVideo; label: s
     <Link href={video.href} className={card}>
       <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
       <div className="p-4">
-        <p className="text-[10px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.added_at, locale)}</p>
+        <p className="text-[10px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.published_at, locale)}</p>
         <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
       </div>
     </Link>

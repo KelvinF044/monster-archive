@@ -8,7 +8,7 @@ import { getRecentVideos } from "@/lib/watch/recent";
 
 export const metadata: Metadata = {
   title: "What's new",
-  description: "The latest videos, news and events added to MONSTER ARCHIVE.",
+  description: "The latest BABYMONSTER videos, news and schedule updates in MONSTER ARCHIVE.",
   alternates: { canonical: "/whats-new" },
 };
 
@@ -29,7 +29,8 @@ async function WhatsNewContent() {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
 
   const [videos, news, events] = await Promise.all([
-    getRecentVideos(db, { limit: 60, sinceDays: WINDOW_DAYS }),
+    // Videos: the newest by official date, whatever their import date.
+    getRecentVideos(db, { limit: 24 }),
     db.from("public_news_feed")
       .select("slug, title_pt, title_en, display_date, cover_image_url")
       .gte("display_date", since.toISOString().slice(0, 10))
@@ -40,7 +41,9 @@ async function WhatsNewContent() {
       .eq("status", "published")
       .gte("published_at", since.toISOString())
       .lte("published_at", now.toISOString())
-      .order("published_at", { ascending: false })
+      // Skip past events imported now: only upcoming or very recent ones count as news.
+      .gte("starts_on", since.toISOString().slice(0, 10))
+      .order("starts_on", { ascending: true })
       .limit(12),
   ]);
 
