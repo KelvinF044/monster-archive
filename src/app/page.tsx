@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 
 function HomeFallback() {
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
       <section className="min-h-[650px] overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] px-6 py-28 md:min-h-[760px] md:py-36">
         <div className="mx-auto max-w-7xl animate-pulse">
           <div className="mb-8 h-3 w-64 rounded bg-white/10" />
@@ -97,7 +97,7 @@ async function HomeContent() {
   const collectionsError = Boolean(collectionsResult.error);
 
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
       <HomeHero heroImage={heroImage} />
 
       <Suspense fallback={null}>

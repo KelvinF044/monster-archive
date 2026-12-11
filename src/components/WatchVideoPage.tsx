@@ -93,7 +93,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   ];
 
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <section className="mx-auto max-w-6xl px-6 py-14">
 

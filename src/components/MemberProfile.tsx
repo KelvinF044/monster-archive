@@ -134,7 +134,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
         };
 
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       {/* MEMBER HERO */}
 

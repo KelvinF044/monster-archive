@@ -50,7 +50,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
       : "No videos found for this era.";
 
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <section className="mx-auto max-w-7xl px-6 py-20">
 

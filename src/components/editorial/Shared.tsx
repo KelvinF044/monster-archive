@@ -10,7 +10,7 @@ import type { Catalogs, Relations } from "@/lib/editorial/data";
 export const panel = "rounded-xl border border-white/10 bg-white/[0.03]";
 export const button = "inline-flex items-center justify-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold transition hover:border-purple-400 hover:text-purple-300 focus-visible:outline-2 focus-visible:outline-purple-400";
 const control = "mt-2 min-w-0 w-full rounded-lg border border-white/15 bg-[#111217] px-3 text-sm text-white focus:border-purple-400 focus:outline-none";
-export function PageFrame({ children }: { children: ReactNode }) { return <main className="min-h-screen bg-[#07060b] px-5 py-12 text-white md:px-10 md:py-20"><div className="mx-auto max-w-7xl">{children}</div></main>; }
+export function PageFrame({ children }: { children: ReactNode }) { return <main className="min-h-screen bg-transparent px-5 py-12 text-white md:px-10 md:py-20"><div className="mx-auto max-w-7xl">{children}</div></main>; }
 export function Heading({ section, locale }: { section:"news"|"schedule"; locale:Locale }) {
   const c = editorialCopy(locale);
   return <header className="mb-10"><p className="mb-4 text-xs font-bold tracking-[0.26em] text-purple-400">MONSTER ARCHIVE / {c[section].toUpperCase()}</p><h1 className="text-5xl font-black tracking-tight md:text-7xl">{c[section]}<span className="text-purple-400">.</span></h1><p className="mt-5 max-w-2xl leading-7 text-zinc-400">{section === "news" ? c.newsIntro : c.scheduleIntro}</p></header>;

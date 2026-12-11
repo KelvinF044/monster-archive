@@ -13,11 +13,11 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
   const home = dictionary.home;
 
   return (
-    <section className="relative min-h-[650px] overflow-hidden border-b border-white/10 md:min-h-[760px]">
+    <section className="relative min-h-[650px] overflow-hidden border-b border-white/10 md:min-h-[clamp(760px,92svh,1000px)]">
 
       {/* RESPONSIVE BACKGROUND IMAGE */}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:inset-0 md:aspect-auto">
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(760px,92svh,1000px)]">
 
         {heroImage ? (
           <Image
@@ -25,7 +25,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
             alt={home.heroImageAlt}
             fill
             sizes="100vw"
-            quality={65}
+            quality={90}
             fetchPriority="high"
             className="archive-hero-image object-cover object-center"
           />

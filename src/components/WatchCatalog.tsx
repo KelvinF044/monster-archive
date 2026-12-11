@@ -159,15 +159,15 @@ export default function WatchCatalog({
   }, [collections, category, search, dictionary, locale]);
 
   return (
-    <main className="min-h-screen bg-[#07060b] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       {/* HERO */}
 
-      <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-[#07060b] md:min-h-[650px]">
+      <section className="relative isolate min-h-[560px] overflow-hidden border-b border-white/10 bg-transparent md:min-h-[clamp(650px,80svh,900px)]">
 
         {/* RESPONSIVE BACKGROUND IMAGE */}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:inset-0 md:aspect-auto">
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(650px,80svh,900px)]">
 
           {heroImageUrl ? (
             <Image
@@ -175,7 +175,7 @@ export default function WatchCatalog({
               alt={dictionary.home.heroImageAlt}
               fill
               priority
-              quality={80}
+              quality={90}
               sizes="100vw"
               className="archive-hero-image object-contain object-top md:object-cover md:object-[center_20%]"
             />

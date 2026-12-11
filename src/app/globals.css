@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* The public site is dark-only: keep the night background whatever the
+     device's light/dark preference is. */
+  --background: #07060b;
+  --foreground: #ededed;
+  background-color: #07060b;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -31,7 +35,9 @@
 }
 
 body {
-  background: var(--background);
+  /* Transparent so the fixed ambient backdrop (body::before) shows; the root
+     element carries the solid night color. */
+  background: transparent;
   color: var(--foreground);
   font-family: var(--font-geist-sans), var(--font-korean), ui-sans-serif, system-ui, sans-serif;
 }
@@ -158,4 +164,29 @@ body {
 .admin-scope :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid rgb(192 132 252);
   outline-offset: 2px;
+}
+
+/* Ambient "night show" backdrop for public pages: soft violet and pink stage
+   lights plus a faint film grain, so plain sections are not flat black.
+   Fixed to the viewport, so it never moves or rescales with page content. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70rem 42rem at 88% -12%, rgb(139 92 246 / 26%), transparent 62%),
+    radial-gradient(48rem 34rem at -8% 38%, rgb(255 46 136 / 12%), transparent 64%),
+    radial-gradient(64rem 38rem at 55% 112%, rgb(109 40 217 / 16%), transparent 62%),
+    #07060b;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
