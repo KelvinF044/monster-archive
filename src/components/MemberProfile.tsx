@@ -101,6 +101,9 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
           ygJourney: "Trajetória na YG",
           offStage: "Personalidade e interesses",
           highlights: "Momentos importantes",
+          trivia: "Curiosidades",
+          triviaTitle: "Para conhecer melhor",
+          triviaSource: "Fonte: perfis públicos de fãs (Kprofiles) e informações da curadoria do Monster Archive.",
           sources: "Fontes e entrevistas",
           sourceDescription:
             "Referências públicas utilizadas para construir esta biografia.",
@@ -121,6 +124,9 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
           ygJourney: "Journey at YG",
           offStage: "Personality and interests",
           highlights: "Career highlights",
+          trivia: "Fun facts",
+          triviaTitle: "Little things to know",
+          triviaSource: "Source: public fan profiles (Kprofiles) and Monster Archive curation.",
           sources: "Sources and interviews",
           sourceDescription:
             "Public references used to build this biography.",
@@ -478,6 +484,29 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
             </article>
 
           </div>
+
+          {member.trivia[locale].length > 0 && (
+            <article className="mt-4 rounded-xl border border-purple-400/20 bg-purple-500/[0.04] p-6 md:p-8">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-purple-400">
+                05 / {labels.trivia.toUpperCase()}
+              </p>
+              <h3 className="mt-5 text-xl font-black">
+                {labels.triviaTitle}
+              </h3>
+              <ul className="mt-5 grid gap-3 md:grid-cols-2">
+                {member.trivia[locale].map((fact, index) => (
+                  <li
+                    key={`${member.slug}-trivia-${index}`}
+                    className="flex gap-3 text-sm leading-7 text-zinc-300"
+                  >
+                    <span className="mt-1 shrink-0 text-purple-400">✦</span>
+                    <span>{fact}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-xs text-zinc-500">{labels.triviaSource}</p>
+            </article>
+          )}
 
           {/* SOURCES */}
 
