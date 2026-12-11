@@ -89,6 +89,8 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       ? {
           nationality: "Nacionalidade",
           birthday: "Nascimento",
+          birthName: "Nome de nascimento",
+          hometown: "Cidade natal",
           archiveEyebrow: "ARQUIVO DA INTEGRANTE",
           archiveTitle: "Explore os vídeos.",
           archiveDescription:
@@ -107,6 +109,8 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       : {
           nationality: "Nationality",
           birthday: "Date of birth",
+          birthName: "Birth name",
+          hometown: "Hometown",
           archiveEyebrow: "MEMBER ARCHIVE",
           archiveTitle: "Explore the videos.",
           archiveDescription:
@@ -172,6 +176,26 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 </p>
                 <p className={`mt-1 text-xs font-semibold ${countdown.days === 0 ? "text-pink-300" : "text-purple-300"}`}>
                   {countdown.days === 0 ? extra.today(member.name, countdown.age) : `${extra.countdown(countdown.days)} ${extra.turns(countdown.age)}`}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+                  {labels.birthName.toUpperCase()}
+                </p>
+
+                <p className="mt-3 text-base font-black leading-snug">
+                  {member.birthName}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+                  {labels.hometown.toUpperCase()}
+                </p>
+
+                <p className="mt-3 text-base font-black leading-snug">
+                  {member.hometown[locale]}
                 </p>
               </div>
 

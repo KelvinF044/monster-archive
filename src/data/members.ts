@@ -24,6 +24,10 @@ export type Member = {
   number: string;
   birthday: string;
   nationality: Record<LocaleKey, string>;
+  /** Birth name as commonly reported, with native script when known. */
+  birthName: string;
+  /** Hometown, localized. */
+  hometown: Record<LocaleKey, string>;
   gradient: string;
   bio: Record<LocaleKey, LocalizedBio>;
 };
@@ -358,6 +362,13 @@ export const members = [
       "pt-BR": "Japonesa",
     },
 
+    birthName: "Kawai Ruka (河井瑠花)",
+
+    hometown: {
+      en: "Yamaguchi, Japan",
+      "pt-BR": "Yamaguchi, Japão",
+    },
+
     gradient: "from-purple-950 via-violet-900 to-black",
 
     bio: {
@@ -430,6 +441,13 @@ export const members = [
     nationality: {
       en: "Thai",
       "pt-BR": "Tailandesa",
+    },
+
+    birthName: "Pharita Boonpakdeethaveeyod",
+
+    hometown: {
+      en: "Bangkok, Thailand",
+      "pt-BR": "Bangkok, Tailândia",
     },
 
     gradient: "from-pink-950 via-rose-900 to-black",
@@ -506,6 +524,13 @@ export const members = [
       "pt-BR": "Japonesa",
     },
 
+    birthName: "Enami Asa (榎並杏紗)",
+
+    hometown: {
+      en: "Tokyo, Japan",
+      "pt-BR": "Tóquio, Japão",
+    },
+
     gradient: "from-blue-950 via-indigo-900 to-black",
 
     bio: {
@@ -578,6 +603,13 @@ export const members = [
     nationality: {
       en: "South Korean",
       "pt-BR": "Sul-coreana",
+    },
+
+    birthName: "Jung Ahyeon (정아현)",
+
+    hometown: {
+      en: "Chuncheon, South Korea",
+      "pt-BR": "Chuncheon, Coreia do Sul",
     },
 
     gradient: "from-red-950 via-red-900 to-black",
@@ -654,6 +686,13 @@ export const members = [
       "pt-BR": "Sul-coreana",
     },
 
+    birthName: "Shin Haram (신하람)",
+
+    hometown: {
+      en: "Seoul, South Korea",
+      "pt-BR": "Seul, Coreia do Sul",
+    },
+
     gradient: "from-emerald-950 via-teal-900 to-black",
 
     bio: {
@@ -728,6 +767,13 @@ export const members = [
       "pt-BR": "Sul-coreana",
     },
 
+    birthName: "Lee Dain (이다인)",
+
+    hometown: {
+      en: "Gangneung, South Korea",
+      "pt-BR": "Gangneung, Coreia do Sul",
+    },
+
     gradient: "from-amber-950 via-orange-900 to-black",
 
     bio: {
@@ -800,6 +846,13 @@ export const members = [
     nationality: {
       en: "Thai",
       "pt-BR": "Tailandesa",
+    },
+
+    birthName: "Riracha Phondechaphiphat",
+
+    hometown: {
+      en: "Nakhon Ratchasima, Thailand",
+      "pt-BR": "Nakhon Ratchasima, Tailândia",
     },
 
     gradient: "from-fuchsia-950 via-purple-900 to-black",
