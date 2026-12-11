@@ -77,7 +77,7 @@ export default function ScheduleFeedView({ result, f, celebrations, now, today }
         </div> : !hero && <Message text={c.emptyEvents} hint={c.emptyHint}/>}
         {f.view !== "calendar" && <Pagination section="schedule" f={f} total={result[1].total} locale={locale}/>}
       </div>
-      <p className="mt-8 text-xs leading-5 text-zinc-500">{c.calendarNote}</p>
+      <p className="mt-8 text-xs leading-5 text-zinc-400">{c.calendarNote}</p>
     </>}
     <div className="mt-6"><SubscribeCalendar locale={locale}/></div>
   </PageFrame>;

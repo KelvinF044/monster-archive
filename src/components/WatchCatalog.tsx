@@ -260,7 +260,7 @@ export default function WatchCatalog({
               {copy.catalogTitle}
             </h2>
 
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               {copy.catalogDescription}
             </p>
           </div>
@@ -272,7 +272,7 @@ export default function WatchCatalog({
               aria-label={copy.searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-600 focus:border-purple-400"
+              className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
             />
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function WatchCatalog({
               type="button"
               onClick={() => setCategory(item.value)}
               aria-pressed={category === item.value}
-              className={`shrink-0 snap-start rounded-full px-5 py-3 text-xs font-bold transition ${
+              className={`tap-target shrink-0 snap-start rounded-full px-5 py-3 text-xs font-bold transition ${
                 category === item.value
                   ? "bg-purple-500 text-white"
                   : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
@@ -305,7 +305,7 @@ export default function WatchCatalog({
               copy.collectionHeaders.All}
           </span>
 
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-400">
             {String(filteredCollections.length).padStart(2, "0")}{" "}
             {copy.collectionPlural}
           </span>
@@ -357,12 +357,12 @@ export default function WatchCatalog({
                       {localizedTitle}
                     </h3>
 
-                    <p className="mt-3 hidden min-h-12 text-sm leading-6 text-zinc-500 sm:block">
+                    <p className="mt-3 hidden min-h-12 text-sm leading-6 text-zinc-400 sm:block">
                       {localizedDescription}
                     </p>
 
                     <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
-                      <span className="text-[10px] font-bold tracking-widest text-zinc-500">
+                      <span className="text-[10px] font-bold tracking-widest text-zinc-400">
                         {copy.collectionSingular}
                       </span>
 
@@ -383,7 +383,7 @@ export default function WatchCatalog({
               {copy.noCollectionsTitle}
             </p>
 
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               {copy.noCollectionsDescription}
             </p>
 
@@ -413,7 +413,7 @@ export default function WatchCatalog({
             {copy.informationTitle}
           </h2>
 
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-500">
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-400">
             {copy.informationDescription}
           </p>
         </div>
@@ -421,7 +421,7 @@ export default function WatchCatalog({
 
       {/* FOOTER */}
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
         {copy.footerDisclaimer}
       </footer>
 

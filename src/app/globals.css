@@ -212,3 +212,54 @@ body::after {
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- Stage 6 polish ---------- */
+
+/* Loading placeholders: a soft light sweep instead of blinking. */
+@keyframes ma-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.animate-pulse,
+.animate-pulse :where([class*="bg-white/"], [class*="bg-purple-"]) {
+  animation: ma-shimmer 1.6s linear infinite;
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 7%) 50%, transparent 80%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Pages fade in on arrival (public pages only). */
+@keyframes ma-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+main {
+  animation: ma-page-in 0.3s ease-out both;
+}
+.admin-scope main { animation: none; }
+
+/* Bigger invisible tap area on touch screens for small pills and icons. */
+@media (pointer: coarse) {
+  .tap-target { position: relative; }
+  .tap-target::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+/* Visible keyboard focus everywhere on the public site. */
+:where(a, button, summary, select, input):focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+/* Fans who ask the phone for less motion get still pages. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

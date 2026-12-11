@@ -73,7 +73,7 @@ function LanguageSwitcher({
         aria-label={`Selected language: ${currentLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-10 w-10 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
+        className="tap-target flex h-10 w-10 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
       >
         <span className="sm:hidden">{locale === "pt-BR" ? "PT" : "EN"}</span>
         <span className="hidden sm:inline">{currentLabel}</span>
@@ -358,7 +358,7 @@ export default function SiteHeader({
             prefetch={false}
             onClick={closeMobileNavigation}
             aria-label={signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/15 text-xs font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px] sm:border-0 sm:bg-gradient-to-r sm:from-violet-600 sm:to-fuchsia-600 sm:shadow-lg sm:shadow-violet-900/40"
+            className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/15 text-xs font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px] sm:border-0 sm:bg-gradient-to-r sm:from-violet-600 sm:to-fuchsia-600 sm:shadow-lg sm:shadow-violet-900/40"
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
@@ -376,7 +376,7 @@ export default function SiteHeader({
               : (menuOpen ? "Close navigation menu" : "Open navigation menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-site-navigation"
-            className={`h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden ${showTabBar ? "hidden" : "flex"}`}
+            className={`tap-target h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden ${showTabBar ? "hidden" : "flex"}`}
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}
@@ -426,7 +426,7 @@ export default function SiteHeader({
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         aria-label={locale === "pt-BR" ? `${expanded ? "Recolher" : "Expandir"} ${item.label}` : `${expanded ? "Collapse" : "Expand"} ${item.label}`}
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
+                        className={`tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
                           expanded
                             ? "border-violet-400/40 bg-violet-500/15 text-white"
                             : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-purple-400/50 hover:text-white"
@@ -462,7 +462,7 @@ export default function SiteHeader({
                 </div>
               );
             })}
-            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-600">
+            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
               {dictionary.navigation.globalArchive}
             </div>
           </div>

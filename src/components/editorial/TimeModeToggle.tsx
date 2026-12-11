@@ -12,7 +12,7 @@ export default function TimeModeToggle({ locale }: { locale: Locale }) {
       type="button"
       onClick={() => setMode(value)}
       aria-pressed={mode === value}
-      className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+      className={`tap-target rounded-full px-3 py-2 text-[11px] font-bold transition ${
         mode === value ? "bg-white text-black" : "text-zinc-300 hover:text-white"
       }`}
     >

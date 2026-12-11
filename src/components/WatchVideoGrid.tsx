@@ -236,7 +236,7 @@ export default function WatchVideoGrid({
         </div>
       )}
 
-      <p className="mt-6 text-xs text-zinc-600">
+      <p className="mt-6 text-xs text-zinc-500">
         {String(filteredVideos.length).padStart(2, "0")}{" "}
         {filteredVideos.length === 1 ? videoSingular : videoPlural}
       </p>

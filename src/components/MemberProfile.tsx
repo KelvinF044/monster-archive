@@ -166,7 +166,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
             <div className="mt-7 grid max-w-xl grid-cols-2 gap-2 sm:mt-9 sm:gap-3">
 
               <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
-                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-400 sm:text-[10px]">
                   {labels.nationality.toUpperCase()}
                 </p>
 
@@ -176,7 +176,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
               </div>
 
               <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
-                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-400 sm:text-[10px]">
                   {labels.birthday.toUpperCase()}
                 </p>
 
@@ -189,7 +189,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
               </div>
 
               <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
-                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-400 sm:text-[10px]">
                   {labels.birthName.toUpperCase()}
                 </p>
 
@@ -199,7 +199,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
               </div>
 
               <div className="rounded-2xl border border-white/10 border-t-(--accent)/60 bg-white/[0.04] px-3.5 py-3 sm:p-5">
-                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-400 sm:text-[10px]">
                   {labels.hometown.toUpperCase()}
                 </p>
 
@@ -309,7 +309,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                               <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{shortDate(item.date, locale)}</span>
+                              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{shortDate(item.date, locale)}</span>
                               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{localTitle(item)}</span>
                             </span>
                             <span aria-hidden="true" className="text-(--accent)">→</span>
@@ -507,7 +507,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-xs text-zinc-500">{labels.triviaSource}</p>
+              <p className="mt-5 text-xs text-zinc-400">{labels.triviaSource}</p>
             </article>
           )}
 
@@ -519,7 +519,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
               {labels.sources.toUpperCase()}
             </p>
 
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               {labels.sourceDescription}
             </p>
 
@@ -556,7 +556,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
       {/* FOOTER */}
 
       <footer className="border-t border-white/10 px-6 py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 text-xs text-zinc-600">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 text-xs text-zinc-500">
 
           <span className="font-black tracking-widest">
             MONSTER ARCHIVE

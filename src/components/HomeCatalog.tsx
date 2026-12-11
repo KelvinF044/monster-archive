@@ -103,7 +103,7 @@ export default function HomeCatalog({
             {home.catalogTitle}
           </h2>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.catalogDescription}
           </p>
         </div>
@@ -114,7 +114,7 @@ export default function HomeCatalog({
             placeholder={home.searchPlaceholder}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-600 focus:border-purple-400"
+            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
           />
         </div>
       </div>
@@ -128,7 +128,7 @@ export default function HomeCatalog({
             type="button"
             aria-pressed={category === item.value}
             onClick={() => setCategory(item.value)}
-            className={`shrink-0 snap-start rounded-full px-5 py-2.5 text-xs font-bold transition ${
+            className={`tap-target shrink-0 snap-start rounded-full px-5 py-2.5 text-xs font-bold transition ${
               category === item.value
                 ? "bg-purple-500 text-white"
                 : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
@@ -147,7 +147,7 @@ export default function HomeCatalog({
           {home.collectionPlural}
         </span>
 
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-zinc-400">
           {String(filteredCollections.length).padStart(2, "0")}{" "}
           {home.collectionPlural}
         </span>
@@ -161,7 +161,7 @@ export default function HomeCatalog({
             {home.errorTitle}
           </p>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.errorDescription}
           </p>
         </div>
@@ -235,12 +235,12 @@ export default function HomeCatalog({
                     {title}
                   </h3>
 
-                  <p className="mt-2 hidden min-h-12 text-sm leading-6 text-zinc-500 sm:block">
+                  <p className="mt-2 hidden min-h-12 text-sm leading-6 text-zinc-400 sm:block">
                     {description}
                   </p>
 
                   <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
-                    <span className="text-[10px] font-bold tracking-widest text-zinc-500">
+                    <span className="text-[10px] font-bold tracking-widest text-zinc-400">
                       {home.collectionSingular}
                     </span>
 
@@ -262,7 +262,7 @@ export default function HomeCatalog({
             {home.noContentTitle}
           </p>
 
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {home.noContentDescription}
           </p>
 

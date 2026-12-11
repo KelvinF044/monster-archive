@@ -48,7 +48,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
             {copy.allMembers}
           </h2>
 
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-400">
             07 {copy.memberCount}
           </span>
         </div>
@@ -120,7 +120,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
       {/* FOOTER */}
 
       <footer className="border-t border-white/10 px-6 py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 text-xs text-zinc-600">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 text-xs text-zinc-500">
 
           <span className="font-black tracking-widest">
             MONSTER ARCHIVE

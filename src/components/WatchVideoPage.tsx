@@ -75,7 +75,7 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
       <div className="min-w-0 self-center">
         {label && <p className="text-[10px] font-bold tracking-widest text-purple-400">{label}</p>}
         <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{item.title}</p>
-        <p className="mt-1 text-[11px] text-zinc-500">{formatLocalizedDate(item.published_at, locale)}</p>
+        <p className="mt-1 text-[11px] text-zinc-400">{formatLocalizedDate(item.published_at, locale)}</p>
       </div>
     </Link>
   );
@@ -194,14 +194,14 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
           <aside className="h-fit rounded-xl border border-white/10 bg-white/[0.03] p-6">
 
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
+            <p className="text-xs font-bold tracking-widest text-zinc-400">
               {copy.videoInformation}
             </p>
 
             <div className="mt-6 space-y-5">
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-600">
+                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
                   {copy.publicationDate}
                 </p>
 
@@ -211,7 +211,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               </div>
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-600">
+                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
                   {copy.originalSource}
                 </p>
 
@@ -222,7 +222,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
               {canSeeStaffDetails && (
                 <div>
-                  <p className="text-[10px] font-bold tracking-widest text-zinc-600">{copy.archiveStatus}</p>
+                  <p className="text-[10px] font-bold tracking-widest text-zinc-500">{copy.archiveStatus}</p>
                   <p className="mt-2 text-sm font-semibold text-green-400">{copy.published}</p>
                 </div>
               )}
@@ -260,7 +260,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
                 <li key={item.href}>
                   <Link href={item.href} className="flex items-center justify-between gap-4 px-5 py-4 text-sm hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="min-w-0">
-                      <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, locale)}</span>
+                      <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, locale)}</span>
                       <span className="mt-1 block truncate font-semibold text-zinc-100">{localTitle(item)}</span>
                     </span>
                     <span aria-hidden="true" className="text-purple-300">→</span>
@@ -299,7 +299,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-600">
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
         {copy.footerDisclaimer}
       </footer>
 

@@ -29,7 +29,7 @@ export default function MobileCalendar({ month, events, celebrations, members, l
 
   return <div>
     <div className="grid grid-cols-7 px-2 pb-1">
-      {c.days.map(day => <div key={day} className="py-1 text-center text-[10px] font-bold uppercase tracking-wider text-zinc-500">{day.slice(0, 3)}</div>)}
+      {c.days.map(day => <div key={day} className="py-1 text-center text-[10px] font-bold uppercase tracking-wider text-zinc-400">{day.slice(0, 3)}</div>)}
     </div>
     <div className="grid grid-cols-7 gap-1 px-2 pb-3">
       {days.map((day, index) => {
@@ -46,7 +46,7 @@ export default function MobileCalendar({ month, events, celebrations, members, l
           aria-pressed={isSelected}
           aria-current={isToday ? "date" : undefined}
           aria-label={`${displayDate(day, locale)}${count ? ` · ${count} ${pt ? (count > 1 ? "itens" : "item") : (count > 1 ? "items" : "item")}` : ""}`}
-          className={`flex aspect-square min-h-11 flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold transition ${isSelected ? "bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40" : isToday ? "bg-violet-500/15 text-violet-100 ring-1 ring-inset ring-violet-300/50" : count ? "bg-white/[0.05] text-white" : "text-zinc-500"}`}
+          className={`flex aspect-square min-h-11 flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold transition ${isSelected ? "bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40" : isToday ? "bg-violet-500/15 text-violet-100 ring-1 ring-inset ring-violet-300/50" : count ? "bg-white/[0.05] text-white" : "text-zinc-400"}`}
         >
           <span className="leading-none tabular-nums">{Number(day.slice(-2))}</span>
           <span className="flex h-1.5 items-center gap-0.5">
@@ -62,8 +62,8 @@ export default function MobileCalendar({ month, events, celebrations, members, l
         {dayEvents.length + dayCelebrations.length ? <div className="space-y-2">
           {dayCelebrations.map(item => <CelebrationCard key={item.slug} item={item} members={members} locale={locale} calendar />)}
           {dayEvents.map(event => <EventRow key={event.id} event={event} locale={locale} />)}
-        </div> : <p className="px-1 py-3 text-sm text-zinc-500">{pt ? "Nada marcado neste dia." : "Nothing scheduled on this day."}</p>}
-      </> : <p className="px-1 py-3 text-sm text-zinc-500">{pt ? "Toque em um dia para ver os eventos." : "Tap a day to see its events."}</p>}
+        </div> : <p className="px-1 py-3 text-sm text-zinc-400">{pt ? "Nada marcado neste dia." : "Nothing scheduled on this day."}</p>}
+      </> : <p className="px-1 py-3 text-sm text-zinc-400">{pt ? "Toque em um dia para ver os eventos." : "Tap a day to see its events."}</p>}
     </div>
   </div>;
 }

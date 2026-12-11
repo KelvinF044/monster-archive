@@ -31,7 +31,7 @@ function groupSlug(group: FilterGroup) {
 }
 
 function chipClass(active: boolean) {
-  return "inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " +
+  return "tap-target inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " +
     (active ? "border-(--accent) bg-(--accent)/20 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
 }
 

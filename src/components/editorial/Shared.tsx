@@ -30,7 +30,7 @@ export function FilterForm({ section, f, catalog, locale }: { section:"news"|"sc
     section === "schedule" && f.status && { key:"status", text:label(f.status,locale) },
   ].filter(Boolean) as { key:"q"|"era"|"member"|"status"; text:string }[];
   const panelFilters = [f.era, f.member, section === "schedule" ? f.status : ""].filter(Boolean).length;
-  const chip = (on:boolean) => "inline-flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " + (on ? "border-violet-400 bg-violet-500/25 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
+  const chip = (on:boolean) => "tap-target inline-flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " + (on ? "border-violet-400 bg-violet-500/25 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
   return <form key={editorialHref(section,f,{page:1})} action={"/"+section} method="get" className="mb-6 space-y-3">
     {section === "schedule" && <input type="hidden" name="view" value={f.view}/>}
     {section === "schedule" && f.view === "calendar" && <input type="hidden" name="month" value={f.month}/>}
@@ -39,7 +39,7 @@ export function FilterForm({ section, f, catalog, locale }: { section:"news"|"sc
       <label className="relative min-w-0 flex-1">
         <span className="sr-only">{c.search}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" className="h-11 w-full rounded-full border border-white/12 bg-white/[0.04] pl-10 pr-4 text-sm text-white placeholder:text-zinc-500 focus:border-purple-400 focus:outline-none" name="q" defaultValue={f.q} maxLength={100} placeholder={c.searchPlaceholder}/>
+        <input type="search" className="h-11 w-full rounded-full border border-white/12 bg-white/[0.04] pl-10 pr-4 text-sm text-white placeholder:text-zinc-400 focus:border-purple-400 focus:outline-none" name="q" defaultValue={f.q} maxLength={100} placeholder={c.searchPlaceholder}/>
       </label>
       <details className="group relative shrink-0">
         <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-sm font-bold text-zinc-200 transition hover:border-white/30 focus-visible:outline-2 focus-visible:outline-purple-300 group-open:border-violet-400 [&::-webkit-details-marker]:hidden">
@@ -60,7 +60,7 @@ export function FilterForm({ section, f, catalog, locale }: { section:"news"|"sc
       </details>
     </div>
     {active.length > 0 && <div className="flex flex-wrap gap-2">
-      {active.map(item => <Link key={item.key} href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={(pt ? "Remover filtro " : "Remove filter ")+item.text} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
+      {active.map(item => <Link key={item.key} href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={(pt ? "Remover filtro " : "Remove filter ")+item.text} className="tap-target inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
         {item.text}<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[11px]">✕</span>
       </Link>)}
     </div>}
@@ -76,9 +76,9 @@ export function Pagination({ section, f, total, locale }: { section:"news"|"sche
   const c = editorialCopy(locale), pages = Math.max(1,Math.ceil(total/PUBLIC_PAGE_SIZE));
   if (pages===1 && f.page===1) return null;
   return <nav aria-label={locale === "pt-BR" ? "Paginação" : "Pagination"} className="mt-8 flex items-center justify-center gap-4">
-    {f.page>1 ? <Link className={button} href={editorialHref(section,f,{page:Math.min(pages,f.page-1)})}>{c.previous}</Link> : <span className="text-sm text-zinc-600">{c.previous}</span>}
+    {f.page>1 ? <Link className={button} href={editorialHref(section,f,{page:Math.min(pages,f.page-1)})}>{c.previous}</Link> : <span className="text-sm text-zinc-500">{c.previous}</span>}
     <span className="text-sm tabular-nums text-zinc-400">{f.page} / {pages}</span>
-    {f.page<pages ? <Link className={button} href={editorialHref(section,f,{page:f.page+1})}>{c.next}</Link> : <span className="text-sm text-zinc-600">{c.next}</span>}
+    {f.page<pages ? <Link className={button} href={editorialHref(section,f,{page:f.page+1})}>{c.next}</Link> : <span className="text-sm text-zinc-500">{c.next}</span>}
   </nav>;
 }
 export function ExternalLink({ url, children }: { url:string|null;children:ReactNode }) {
