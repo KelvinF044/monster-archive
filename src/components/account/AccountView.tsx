@@ -6,6 +6,8 @@ import { AccountLogout } from "@/components/AccountForm";
 import CommunityProfileCard from "@/components/CommunityProfileCard";
 import CommunityProfileForm from "@/components/CommunityProfileForm";
 import AccountTabs from "@/components/account/AccountTabs";
+import AccountOverview from "@/components/account/AccountOverview";
+import type { AccountOverview as Overview } from "@/lib/profiles/overview";
 import { authMessages } from "@/lib/auth/messages";
 import { historyHref } from "@/lib/history/model";
 import { listsHref } from "@/lib/lists/model";
@@ -43,9 +45,10 @@ function ShareProfile({ handle, name }: { handle: string; name: string }) {
   );
 }
 
-export default function AccountView({ data, stats, status, fallbackName, email, canManage }: {
+export default function AccountView({ data, stats, overview, status, fallbackName, email, canManage }: {
   data: Awaited<ReturnType<typeof getOwnProfile>>;
   stats: Awaited<ReturnType<typeof getAccountStats>>;
+  overview: Overview;
   status?: string;
   fallbackName: string; email?: string; canManage: boolean;
 }) {
@@ -109,6 +112,7 @@ export default function AccountView({ data, stats, status, fallbackName, email, 
                 </CommunityProfileForm>
               </div>
             )}
+            {!editing && <AccountOverview data={overview} hasBias={Boolean(profile?.bias_member_id)} />}
           </>
         ) : (
           <p role="alert" className="rounded-lg border border-red-400/25 bg-red-500/10 p-4 text-sm text-red-200">{profileCopy.unavailable}</p>

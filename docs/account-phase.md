@@ -6,8 +6,8 @@ Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação d
 | --- | --- | --- |
 | 1. Avatar por Era | PR #19 trazido para a main atual. Seletor visual: fotos das integrantes + grade de Eras com foto. Sugestões da Fandom no admin. Seleção em listas (sem grade de fotos) e sem importação em lote, a pedido do Kelvin | Aprovada |
 | 2. Novo perfil | Cabeçalho tipo app (avatar redondo com a Era, bias e Era favorita com cor, contadores, Editar/Compartilhar). Formulário abre em "Editar perfil". O perfil público usa o mesmo cartão | Aprovada |
-| 3. Tudo num lugar | Abas fixas Perfil / Favoritos / Histórico / Listas (com contadores) na Account e na Biblioteca; mini cabeçalho do fã na Biblioteca | Em homologação |
-| 4. Visão geral pessoal | Continuar assistindo, favoritos, listas, maratona, agenda e vídeos da bias | Pendente |
+| 3. Tudo num lugar | Abas fixas Perfil / Favoritos / Histórico / Listas (com contadores) na Account e na Biblioteca; mini cabeçalho do fã na Biblioteca | Aprovada |
+| 4. Visão geral pessoal | Na aba Seu perfil: Continuar assistindo, "Da sua bias" (vídeos recentes + próximos eventos), favoritos e listas. Maratona fica para Configurações (é uma opção liga/desliga) | Em homologação |
 | 5. Configurações e resumo de fã | Idioma, horário, privacidade, senha; estatísticas pessoais | Pendente |
 
 ## Etapa 1 — Fotos por Era
