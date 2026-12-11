@@ -1,5 +1,5 @@
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { Anton, Geist, Noto_Sans_KR } from "next/font/google";
@@ -75,6 +75,13 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: [socialImage],
   },
+};
+
+// Draw under the phone's home indicator (the bottom bar pads itself with the safe area)
+// and tint the browser chrome with the site's night color.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#07060b",
 };
 
 function LayoutFallback() {

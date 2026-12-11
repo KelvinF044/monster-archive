@@ -4,6 +4,7 @@
 import SiteSearch from "@/components/SiteSearch";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
+import MobileTabBar from "@/components/MobileTabBar";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -317,7 +318,10 @@ export default function SiteHeader({
     setMobileGroup(null);
   }
 
+  const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
+
   return (
+    <>
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
         <NavigationLink
@@ -372,7 +376,7 @@ export default function SiteHeader({
               : (menuOpen ? "Close navigation menu" : "Open navigation menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-site-navigation"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden"
+            className={`h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden ${showTabBar ? "hidden" : "flex"}`}
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h10" />}
@@ -465,5 +469,20 @@ export default function SiteHeader({
         </nav>
       )}
     </header>
+    {showTabBar && (
+      <MobileTabBar
+        pathname={pathname}
+        locale={locale}
+        labels={{ home: dictionary.navigation.home, watch: dictionary.navigation.watch, members: dictionary.navigation.members }}
+        menuOpen={menuOpen}
+        onMore={() => {
+          setMenuOpen((previous) => !previous);
+          setMobileGroup(null);
+          window.scrollTo({ top: 0 });
+        }}
+        onNavigate={closeMobileNavigation}
+      />
+    )}
+    </>
   );
 }
