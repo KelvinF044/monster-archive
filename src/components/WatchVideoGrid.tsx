@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { eraAccent } from "@/lib/design/colors";
+import MarathonToggle from "@/components/MarathonToggle";
 import { useMemo, useState } from "react";
 import { CampaignFilters, type CampaignFilter } from "@/components/CampaignFilters";
 import Link from "next/link";
@@ -144,8 +145,8 @@ export default function WatchVideoGrid({
     <div className="mt-6 sm:mt-10">
       {/* SORT ORDER */}
 
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">{sortLabel}</span>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <MarathonToggle />
         <div role="group" aria-label={sortLabel} className="inline-flex shrink-0 rounded-full border border-white/10 bg-white/[0.04] p-1">
           {(["newest", "oldest"] as SortOrder[]).map((order) => (
             <button

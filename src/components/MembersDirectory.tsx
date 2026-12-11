@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { memberAccent } from "@/lib/design/colors";
+import { useBias } from "@/lib/design/bias";
 
 type MemberCard = {
   slug: string;
@@ -17,8 +18,9 @@ type MemberCard = {
 };
 
 export default function MembersDirectory({ members }: { members: MemberCard[] }) {
-  const { dictionary } = useLanguage();
+  const { dictionary, locale } = useLanguage();
   const copy = dictionary.members;
+  const [bias] = useBias();
 
   return (
     <main className="min-h-screen bg-transparent text-white">
@@ -82,6 +84,10 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
                     sizes="(max-width: 1023px) calc((100vw - 3.75rem)/2), (max-width: 1279px) calc((100vw - 5.5rem)/3), 18.5rem"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
+                )}
+
+                {bias === member.slug && (
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">💜 {locale === "pt-BR" ? "Sua favorita" : "Your favorite"}</span>
                 )}
 
                 {/* IMAGE OVERLAY */}

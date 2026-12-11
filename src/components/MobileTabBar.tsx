@@ -66,7 +66,7 @@ export default function MobileTabBar({
     }`;
   const pill = (active: boolean) =>
     `relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-200 ${
-      active ? "bg-gradient-to-r from-violet-500/35 to-fuchsia-500/25 text-white shadow-[0_0_18px_rgba(139,92,246,0.35)]" : "group-active:bg-white/10"
+      active ? "bias-pill bg-gradient-to-r from-violet-500/35 to-fuchsia-500/25 text-white shadow-[0_0_18px_rgba(139,92,246,0.35)]" : "group-active:bg-white/10"
     }`;
 
   return (

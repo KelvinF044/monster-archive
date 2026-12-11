@@ -7,6 +7,8 @@ import { Suspense } from "react";
 
 import "./globals.css";
 import LocaleShell from "@/components/LocaleShell";
+import BiasTheme from "@/components/BiasTheme";
+import { biasBootScript } from "@/lib/design/biasBoot";
 import ScrollToTopOnReload from "@/components/ScrollToTopOnReload";
 import JsonLd from "@/components/JsonLd";
 
@@ -103,11 +105,13 @@ export default function RootLayout({
   children: ReactNode;
 }) {
   return (
-    <html
+    <html suppressHydrationWarning
       lang="en"
       className={`${geistSans.variable} ${display.variable} ${korean.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <script dangerouslySetInnerHTML={{ __html: biasBootScript() }} />
+        <BiasTheme />
         <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />
         <ScrollToTopOnReload />
         <Suspense fallback={<LayoutFallback />}>

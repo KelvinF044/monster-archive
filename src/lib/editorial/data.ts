@@ -177,3 +177,21 @@ async function relatedEditorial(db: ReturnType<typeof publicDb>, section: "news"
   check(content);
   return ((content.data ?? []) as RelatedContent[]).map(item => ({ ...item, href: `/${destination}/${item.slug}` }));
 }
+
+export type TourStop = Pick<Event, "id" | "slug" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "event_status">;
+
+/** Every published stop of the most recent world tour (past and upcoming), in date order. */
+export async function latestTour(): Promise<{ name: string; stops: TourStop[] } | null> {
+  const result = await publicDb().from("agenda_events")
+    .select("id,slug,title_pt,title_en,location,venue_name,starts_on,event_status")
+    .eq("status", "published").lte("published_at", new Date().toISOString())
+    .eq("category", "concert").ilike("title_en", "%WORLD TOUR [%")
+    .neq("event_status", "cancelled")
+    .order("starts_on").limit(200);
+  check(result);
+  const rows = (result.data ?? []) as TourStop[];
+  const name = (row: TourStop) => row.title_en?.match(/^(.+?\bWORLD TOUR\s*\[[^\]]+\])/i)?.[1] ?? null;
+  const latest = [...rows].reverse().map(name).find(Boolean);
+  if (!latest) return null;
+  return { name: latest, stops: rows.filter((row) => name(row) === latest) };
+}

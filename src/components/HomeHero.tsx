@@ -9,6 +9,7 @@ import type { HomeEventItem } from "@/lib/editorial/data";
 import type { RecentVideo } from "@/lib/watch/recent";
 import { localText } from "@/lib/editorial/model";
 import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
+import LiveCountdown from "@/components/editorial/LiveCountdown";
 
 type HomeHeroProps = {
   heroImage: string | null;
@@ -131,6 +132,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
                 <span className="min-w-0">
                   <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200">{pt ? "A seguir" : "Next up"}</span>
                   <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{localText(nextEvent.title_pt, nextEvent.title_en, locale)}</span>
+                  {nextEvent.time_kind === "timed" && <LiveCountdown target={nextEvent.starts_at} locale={locale} className="mt-1 text-xs text-hot-soft" />}
                 </span>
               </Link>
             )}

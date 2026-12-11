@@ -269,3 +269,42 @@ main {
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
+
+/* ---------- Favorite member ("bias") theme ---------- */
+html[data-bias] body::before {
+  background:
+    radial-gradient(75vw 65vh at 90% -8%, color-mix(in oklab, var(--bias) 38%, transparent), transparent 68%),
+    radial-gradient(55vw 55vh at -6% 42%, rgb(255 46 136 / 14%), transparent 70%),
+    radial-gradient(80vw 55vh at 50% 110%, color-mix(in oklab, var(--bias) 22%, transparent), transparent 66%),
+    #07060b;
+}
+html[data-bias] .nav-link.is-active::after {
+  background: linear-gradient(90deg, var(--bias), #ff2e88);
+}
+html[data-bias] .bias-pill {
+  background: color-mix(in oklab, var(--bias) 32%, transparent) !important;
+  box-shadow: 0 0 18px color-mix(in oklab, var(--bias) 45%, transparent) !important;
+}
+html[data-bias] ::selection {
+  background: color-mix(in oklab, var(--bias) 45%, transparent);
+}
+
+/* ---------- Logo horns: a little wiggle on hover, sparkles on a member's birthday ---------- */
+@keyframes ma-horn-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg) scale(1.08); }
+  50% { transform: rotate(10deg) scale(1.12); }
+  75% { transform: rotate(-6deg) scale(1.05); }
+}
+@keyframes ma-horn-sparkle {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 6px #ff7ab8) drop-shadow(0 0 12px #a78bfa); }
+}
+.brand-mark .horn-dot { transform-origin: 50% 70%; transition: transform 0.2s; }
+.brand-mark:hover .horn-dot { animation: ma-horn-wiggle 0.7s ease-in-out; }
+[data-member-celebration] .brand-mark .horn-dot { animation: ma-horn-sparkle 1.8s ease-in-out infinite; }
+
+@keyframes ma-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}

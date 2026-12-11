@@ -10,6 +10,8 @@ import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
 import { useDisplayZone } from "@/lib/editorial/useTimeMode";
 import { EventCategory } from "./EventVisual";
 import { dateParts } from "./EventRow";
+import LiveCountdown from "./LiveCountdown";
+import StoryButton from "@/components/StoryButton";
 
 /** The next event, large: K-pop style D-day count, title, time in the chosen clock and quick actions. */
 export default function NextEventHero({ event, locale, now }: { event: Event; locale: Locale; now: Date }) {
@@ -38,9 +40,11 @@ export default function NextEventHero({ event, locale, now }: { event: Event; lo
           <p className="text-xs"><EventCategory category={event.category} locale={locale} /></p>
           <h2 className="mt-1 font-sans text-xl font-bold leading-snug sm:text-2xl">{localText(event.title_pt, event.title_en, locale)}</h2>
           <p className="mt-2 text-sm text-zinc-200"><span className="capitalize">{date}</span> · {time}</p>
+          {event.time_kind === "timed" && <LiveCountdown target={event.starts_at} locale={locale} className="mt-2 rounded-full bg-black/30 px-3 py-1 text-sm text-white" />}
           {place && <p className="mt-1 truncate text-xs text-zinc-400"><span aria-hidden="true">📍</span> {place}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={`/schedule/${event.slug}`} className={`${action} bg-white text-black hover:bg-violet-100`}>{c.details}</Link>
+            <StoryButton src={`/schedule/${event.slug}/story`} fileName={`${event.slug}-story`} />
             {event.starts_on && event.event_status !== "cancelled" && (
               <a href={googleCalendarUrl(event, pt ? "pt" : "en")} target="_blank" rel="noopener noreferrer" className={`${action} border border-white/20 text-white hover:bg-white/10`}>
                 {pt ? "+ Google Agenda" : "+ Google Calendar"}

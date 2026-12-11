@@ -13,6 +13,10 @@ type YouTubePlayerProps = {
   startSeconds?: number;
   autoPlayMuted?: boolean;
   history?: { videoId: string; version: number };
+  /** Called once when the video plays to the end. */
+  onEnded?: () => void;
+  /** Start playing as soon as the player is ready (used by marathon mode after a user tap). */
+  autoStart?: boolean;
 };
 
 type Player = { getCurrentTime: () => number; getPlayerState: () => number };
@@ -56,8 +60,10 @@ function loadYouTubeApi() {
 }
 
 export default function YouTubePlayer({
-  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history,
+  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history, onEnded, autoStart = false,
 }: YouTubePlayerProps) {
+  const onEndedRef = useRef(onEnded);
+  useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectionRef = useRef<{ iframe: HTMLIFrameElement; readyPlayer?: Player }>(null);
   const onPlayerStateRef = useRef<((player: Player, state: number) => void) | null>(null);
@@ -169,6 +175,38 @@ export default function YouTubePlayer({
       document.removeEventListener("visibilitychange", flushWhenHidden);
     };
   }, [expectedPath, pathname, trackedVideo, version]);
+
+  // Passive listener for the embed's own state messages: works with or without the history binding.
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    let ended = false;
+    const send = (message: object) => iframe.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE_ORIGIN);
+    const listen = () => {
+      send({ event: "listening", id: "monster-archive" });
+      if (autoStart) send({ event: "command", func: "playVideo", args: [] });
+    };
+    function onMessage(event: MessageEvent) {
+      if (event.source !== iframe?.contentWindow) return;
+      let data: { event?: string; info?: unknown } | null = null;
+      try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
+      const info = data?.info as { playerState?: number } | number | undefined;
+      const state = data?.event === "onStateChange" ? info : data?.event === "infoDelivery" && typeof info === "object" ? info?.playerState : undefined;
+      if (state === 1) ended = false;
+      if (state === 0 && !ended) {
+        ended = true;
+        onEndedRef.current?.();
+      }
+    }
+    window.addEventListener("message", onMessage);
+    iframe.addEventListener("load", listen);
+    const timers = [400, 1500, 3000].map((delay) => window.setTimeout(listen, delay));
+    return () => {
+      window.removeEventListener("message", onMessage);
+      iframe.removeEventListener("load", listen);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [autoStart, videoId]);
 
   useEffect(() => {
     const iframe = iframeRef.current;

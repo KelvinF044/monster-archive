@@ -1,6 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import MarathonToggle from "@/components/MarathonToggle";
+import MarathonNext, { AUTOSTART_KEY } from "@/components/MarathonNext";
+import { useMarathon } from "@/lib/design/bias";
 import { eraAccent } from "@/lib/design/colors";
 import Link from "next/link";
 
@@ -87,6 +90,16 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   const favoriteCopy = favoritesMessages(locale);
   const formattedDate = formatLocalizedDate(video.published_at, locale);
   const extra = contextCopy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const [marathon] = useMarathon();
+  const [showNext, setShowNext] = useState(false);
+  // Arrived here from marathon mode: start playing on its own (a one-time flag for this page).
+  const [autoStart] = useState(() => {
+    try { return typeof window !== "undefined" && window.sessionStorage.getItem(AUTOSTART_KEY) === watchPath; } catch { return false; }
+  });
+  const marathonNext = context.next ?? context.related[0] ?? null;
+  useEffect(() => {
+    try { if (window.sessionStorage.getItem(AUTOSTART_KEY) === watchPath) window.sessionStorage.removeItem(AUTOSTART_KEY); } catch { /* ignore */ }
+  }, [watchPath]);
   const localTitle = (item: { title_pt: string | null; title_en: string | null }) =>
     (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
   const linked = [
@@ -117,6 +130,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
             )}
             {account && <AddToListPicker videoId={video.id} choices={listChoices} />}
             <ShareButton path={watchPath} title={video.title} />
+            <MarathonToggle />
           </div>
         </div>
 
@@ -130,7 +144,13 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
           expectedPath={watchPath}
           startSeconds={history?.startSeconds}
           history={history && !history.paused ? { videoId: video.id, version: history.version } : undefined}
+          onEnded={() => { if (marathon === "on" && marathonNext) setShowNext(true); }}
+          autoStart={autoStart}
         />
+
+        {showNext && marathonNext && marathon === "on" && (
+          <MarathonNext next={marathonNext} onCancel={() => setShowNext(false)} />
+        )}
 
         {history && canSeeStaffDetails && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-400">

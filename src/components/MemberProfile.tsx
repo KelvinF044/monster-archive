@@ -9,6 +9,8 @@ import { getMemberArchiveCategory, type MemberArchiveCategory } from "@/lib/watc
 import type { Member } from "@/data/members";
 import type { CSSProperties } from "react";
 import { memberAccent } from "@/lib/design/colors";
+import BiasButton from "@/components/BiasButton";
+import StoryButton from "@/components/StoryButton";
 import type { MemberHighlights } from "@/lib/watch/member-archive";
 
 const highlightCopy = {
@@ -225,6 +227,9 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
               >
                 {copy.allMembers}
               </Link>
+
+              <BiasButton slug={member.slug} name={member.name} />
+              <StoryButton src={`/members/${member.slug}/story`} fileName={`${member.slug}-birthday-story`} className="py-3" />
 
             </div>
           </div>

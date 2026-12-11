@@ -5,10 +5,10 @@
  */
 export function HornDot({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 20 20" aria-hidden="true" className={`horn-dot ${className}`}>
       <defs>
         <linearGradient id="horn-dot-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#c4b5fd" />
+          <stop offset="0" style={{ stopColor: "var(--bias, #c4b5fd)" }} />
           <stop offset="1" stopColor="#ff2e88" />
         </linearGradient>
       </defs>
@@ -21,7 +21,7 @@ export function HornDot({ className = "" }: { className?: string }) {
 
 export default function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-end gap-[0.12em] font-display uppercase leading-none tracking-[0.08em] ${className}`}>
+    <span className={`brand-mark inline-flex items-end gap-[0.12em] font-display uppercase leading-none tracking-[0.08em] ${className}`}>
       MONSTER
       <HornDot className="mb-[0.06em] h-[0.62em] w-[0.62em] shrink-0" />
     </span>

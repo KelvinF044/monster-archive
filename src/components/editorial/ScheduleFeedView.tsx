@@ -1,6 +1,7 @@
 "use client";
 
-import type { Catalogs, eventFeed } from "@/lib/editorial/data";
+import type { Catalogs, eventFeed, TourStop } from "@/lib/editorial/data";
+import TourMap from "./TourMap";
 import type { Celebration } from "@/lib/editorial/birthdays";
 import { editorialHref, CALENDAR_LIMIT, type Filters, type View } from "@/lib/editorial/model";
 import { editorialCopy } from "@/lib/editorial/copy";
@@ -17,8 +18,9 @@ import TimeModeToggle from "./TimeModeToggle";
 
 const views: View[] = ["upcoming", "calendar", "history"];
 
-export default function ScheduleFeedView({ result, f, celebrations, now, today }: {
+export default function ScheduleFeedView({ result, tour, f, celebrations, now, today }: {
   result: [Catalogs, Awaited<ReturnType<typeof eventFeed>>] | null;
+  tour?: { name: string; stops: TourStop[] } | null;
   f: Filters;
   celebrations: Celebration[];
   now: string;
@@ -52,6 +54,8 @@ export default function ScheduleFeedView({ result, f, celebrations, now, today }
         </li>)}
       </ul>
     </section>}
+
+    {f.view === "upcoming" && tour && <TourMap tour={tour} locale={locale} today={today}/>}
 
     {!result ? <>{f.view === "calendar" && <Calendar f={f} events={[]} celebrations={celebrations} members={[]} locale={locale} today={today}/>}<Message text={c.unavailable}/></> : <>
       <FilterForm section="schedule" f={f} catalog={result[0]} locale={locale}/>

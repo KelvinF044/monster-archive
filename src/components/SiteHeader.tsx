@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import SiteSearch from "@/components/SiteSearch";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
@@ -11,6 +12,7 @@ import { useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { watchCollections } from "@/data/watch";
 import { memberAccent } from "@/lib/design/colors";
+import { useMemberImages } from "@/lib/design/useMemberImages";
 
 import type { Locale } from "@/lib/i18n/config";
 
@@ -140,6 +142,7 @@ type NavigationEntry = {
   label: string;
   icon?: string;
   accent?: string;
+  image?: string;
 };
 
 type NavigationItem = NavigationEntry & {
@@ -244,8 +247,10 @@ function DesktopNavigationItem({
                   }`}
                 >
                   {entry.accent ? (
-                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black text-black transition group-hover/item:scale-110" style={{ background: entry.accent }}>
-                      {entry.label.slice(0, 1)}
+                    <span aria-hidden="true" className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-black text-black ring-2 transition group-hover/item:scale-110" style={{ background: entry.accent, ["--tw-ring-color" as string]: entry.accent }}>
+                      {entry.image ? (
+                        <Image src={entry.image} alt="" width={32} height={32} sizes="32px" className="h-full w-full object-cover object-top" />
+                      ) : entry.label.slice(0, 1)}
                     </span>
                   ) : entry.icon ? (
                     <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-sm transition group-hover/item:scale-110">
@@ -276,6 +281,7 @@ export default function SiteHeader({
   const [desktopGroup, setDesktopGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const { locale, setLocale, dictionary } = useLanguage();
+  const memberImages = useMemberImages();
 
   const collectionIcons: Record<string, string> = {
     MV: "🎬", "Pre-debut": "🌱", Stages: "🎤", Variety: "📺", Behind: "🎞️", Events: "🎪", Awards: "🏆",
@@ -310,6 +316,7 @@ export default function SiteHeader({
         label: member.name,
         href: `/members/${member.slug}`,
         accent: memberAccent(member.slug),
+        image: memberImages[member.slug],
       })),
     },
     {

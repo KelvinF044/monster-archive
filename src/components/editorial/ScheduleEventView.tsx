@@ -8,6 +8,7 @@ import { EventBadge } from "@/components/editorial/Cards";
 import EventTime from "@/components/editorial/EventTime";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AddToCalendar } from "@/components/editorial/CalendarActions";
+import StoryButton from "@/components/StoryButton";
 import { EventCountdown } from "@/components/editorial/EventVisual";
 
 export default function ScheduleEventView({ event, info }: { event?: Event; info: [Catalogs, Relations] | null }) {
@@ -25,7 +26,7 @@ export default function ScheduleEventView({ event, info }: { event?: Event; info
         <div className="min-w-0 space-y-6"><section className={panel+" grid gap-5 p-6 sm:grid-cols-2"}><EventTime event={event} locale={locale}/>
           {(event.venue_name||event.location)&&<div><h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.venue}</h2><p className="font-semibold text-zinc-200">{event.venue_name}</p><p className="text-sm text-zinc-400">{event.location}</p></div>}
           {event.official_event_url&&<div className="sm:col-span-2 text-sm"><ExternalLink url={event.official_event_url}>{c.officialLink}</ExternalLink></div>}
-          <div className="sm:col-span-2"><AddToCalendar event={event} locale={locale}/></div>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><AddToCalendar event={event} locale={locale}/><StoryButton src={`/schedule/${event.slug}/story`} fileName={`${event.slug}-story`}/></div>
           </section>
           <p className="whitespace-pre-wrap break-words text-lg leading-8 text-zinc-300">{localText(event.summary_pt,event.summary_en,locale)}</p>
         </div>

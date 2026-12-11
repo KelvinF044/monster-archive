@@ -1,6 +1,9 @@
 
 "use client";
 
+import EraTimeline from "@/components/EraTimeline";
+import type { TimelineEra } from "@/lib/watch/era-timeline";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -22,6 +25,7 @@ type Collection = {
 type Props = {
   collections: Collection[];
   heroImageUrl: string | null;
+  timeline?: TimelineEra[];
 };
 
 /* COLLECTION COVER */
@@ -99,6 +103,7 @@ function CollectionCover({
 export default function WatchCatalog({
   collections,
   heroImageUrl,
+  timeline = [],
 }: Props) {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -243,6 +248,10 @@ export default function WatchCatalog({
           </div>
         </div>
       </section>
+
+      {/* ERA TIMELINE */}
+
+      <EraTimeline eras={timeline} />
 
       {/* CATALOGUE */}
 
