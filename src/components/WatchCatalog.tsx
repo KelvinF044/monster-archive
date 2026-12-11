@@ -63,7 +63,7 @@ function CollectionCover({
             src={item.cover_image_url ?? ""}
             alt={item.cover_image_alt || localizedTitle}
             fill
-            sizes="(max-width: 639px) calc(100vw - 3rem), (max-width: 1023px) calc((100vw - 4.5rem) / 2), (max-width: 1279px) calc((100vw - 4rem) / 3), 394px"
+            sizes="(max-width: 639px) calc(50vw - 2rem), (max-width: 1023px) calc((100vw - 4.5rem) / 2), (max-width: 1279px) calc((100vw - 4rem) / 3), 394px"
             quality={85}
             onError={() => setImageFailed(true)}
             className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -89,7 +89,7 @@ function CollectionCover({
 
       {/* CATEGORY */}
 
-      <span className="absolute bottom-5 left-5 rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] font-bold tracking-widest text-white backdrop-blur-sm">
+      <span className="absolute bottom-5 left-5 hidden rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] sm:inline font-bold tracking-widest text-white backdrop-blur-sm">
         {categoryLabel.toUpperCase()}
       </span>
     </div>
@@ -250,7 +250,7 @@ export default function WatchCatalog({
         id="catalog"
         className="mx-auto max-w-7xl px-6 py-20"
       >
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
           <div>
             <p className="mb-3 text-xs font-bold tracking-[0.25em] text-purple-400">
               {copy.discoverEyebrow}
@@ -279,14 +279,14 @@ export default function WatchCatalog({
 
         {/* FILTERS */}
 
-        <div className="mb-10 flex flex-wrap gap-2">
+        <div className="-mx-6 mb-6 flex snap-x gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setCategory(item.value)}
               aria-pressed={category === item.value}
-              className={`rounded-full px-5 py-3 text-xs font-bold transition ${
+              className={`shrink-0 snap-start rounded-full px-5 py-3 text-xs font-bold transition ${
                 category === item.value
                   ? "bg-purple-500 text-white"
                   : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
@@ -314,7 +314,7 @@ export default function WatchCatalog({
         {/* DATABASE RESULTS */}
 
         {filteredCollections.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
 
             {filteredCollections.map((item) => {
               const translation =
@@ -348,20 +348,20 @@ export default function WatchCatalog({
 
                   {/* COLLECTION INFORMATION */}
 
-                  <div className="p-6">
-                    <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-purple-400">
+                  <div className="p-3 sm:p-6">
+                    <p className="mb-1 text-[9px] font-bold tracking-[0.2em] text-purple-400 sm:mb-3 sm:text-[10px]">
                       {localizedLabel}
                     </p>
 
-                    <h3 className="text-xl font-black tracking-wide">
+                    <h3 className="line-clamp-2 text-sm font-black leading-snug tracking-wide sm:text-xl">
                       {localizedTitle}
                     </h3>
 
-                    <p className="mt-3 min-h-12 text-sm leading-6 text-zinc-500">
+                    <p className="mt-3 hidden min-h-12 text-sm leading-6 text-zinc-500 sm:block">
                       {localizedDescription}
                     </p>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
+                    <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
                       <span className="text-[10px] font-bold tracking-widest text-zinc-500">
                         {copy.collectionSingular}
                       </span>

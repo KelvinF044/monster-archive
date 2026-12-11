@@ -139,10 +139,10 @@ export default function WatchVideoGrid({
   }, [erasById, filter, sortOrder, videos]);
 
   return (
-    <div className="mt-10">
+    <div className="mt-6 sm:mt-10">
       {/* SORT ORDER */}
 
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 sm:mb-8">
         <label
           htmlFor="watch-video-sort"
           className="flex flex-wrap items-center gap-3 text-xs font-bold tracking-widest text-zinc-400"
@@ -177,7 +177,7 @@ export default function WatchVideoGrid({
       {/* VIDEO RESULTS */}
 
       {filteredVideos.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
           {filteredVideos.map((video) => {
             const eraName =
               (video.era_id ? erasById.get(video.era_id)?.name : null) ??
@@ -196,24 +196,24 @@ export default function WatchVideoGrid({
                     fallbackGradient={collectionGradient}
                   />
 
-                  <div className="p-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[10px] font-bold tracking-widest text-purple-400">
+                  <div className="p-3 sm:p-5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <p className="text-[9px] font-bold tracking-widest text-purple-400 sm:text-[10px]">
                         {formatLocalizedDate(video.published_at, locale)}
                       </p>
 
                       {eraName && (
-                        <span className="rounded-full border border-purple-400/20 bg-purple-400/10 px-2 py-1 text-[9px] font-bold tracking-wider text-purple-300">
+                        <span className="chip chip-violet max-w-full truncate px-2 py-0.5 text-[9px] tracking-wider sm:text-[10px]">
                           {eraName}
                         </span>
                       )}
                     </div>
 
-                    <h2 className="mt-3 text-lg font-black leading-snug">
+                    <h2 className="mt-2 line-clamp-3 font-sans text-[13px] font-bold leading-snug sm:mt-3 sm:line-clamp-none sm:text-lg sm:font-black">
                       {video.title}
                     </h2>
 
-                    <div className="mt-5 border-t border-white/10 pt-4 text-xs font-bold text-purple-400">
+                    <div className="mt-5 hidden border-t border-white/10 pt-4 text-xs font-bold text-purple-400 sm:block">
                       {videoDetails}
                     </div>
                   </div>

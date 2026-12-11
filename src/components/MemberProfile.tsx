@@ -160,47 +160,47 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
             {/* MEMBER FACTS */}
 
-            <div className="mt-9 grid max-w-xl grid-cols-2 gap-3">
+            <div className="mt-7 grid max-w-xl grid-cols-2 gap-2 sm:mt-9 sm:gap-3">
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.nationality.toUpperCase()}
                 </p>
 
-                <p className="mt-3 text-lg font-black">
+                <p className="mt-1.5 text-[15px] font-black leading-snug sm:mt-3 sm:text-lg">
                   {member.nationality[locale]}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.birthday.toUpperCase()}
                 </p>
 
-                <p className="mt-3 text-lg font-black">
+                <p className="mt-1.5 text-[15px] font-black leading-snug sm:mt-3 sm:text-lg">
                   {formattedBirthday}
                 </p>
-                <p className={`mt-1 text-xs font-semibold ${countdown.days === 0 ? "text-pink-300" : "text-purple-300"}`}>
+                <p className={`mt-1 text-[11px] font-semibold leading-snug sm:text-xs ${countdown.days === 0 ? "text-pink-300" : "text-purple-300"}`}>
                   {countdown.days === 0 ? extra.today(member.name, countdown.age) : `${extra.countdown(countdown.days)} ${extra.turns(countdown.age)}`}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.birthName.toUpperCase()}
                 </p>
 
-                <p className="mt-3 text-base font-black leading-snug">
+                <p className="mt-1.5 text-sm font-black leading-snug sm:mt-3 sm:text-base">
                   {member.birthName}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-[10px] font-bold tracking-[0.2em] text-zinc-500">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 sm:p-5">
+                <p className="text-[9px] font-bold tracking-[0.18em] text-zinc-500 sm:text-[10px]">
                   {labels.hometown.toUpperCase()}
                 </p>
 
-                <p className="mt-3 text-base font-black leading-snug">
+                <p className="mt-1.5 text-sm font-black leading-snug sm:mt-3 sm:text-base">
                   {member.hometown[locale]}
                 </p>
               </div>

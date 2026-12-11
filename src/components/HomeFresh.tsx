@@ -39,14 +39,14 @@ export function formatShortDate(value: string | null, locale: string) {
     : new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-export function RecentVideoCard({ video, label }: { video: RecentVideo; label: string }) {
+export function RecentVideoCard({ video, label, className = "" }: { video: RecentVideo; label: string; className?: string }) {
   const { locale } = useLanguage();
   return (
-    <Link href={video.href} className={card}>
+    <Link href={video.href} className={`${card} ${className}`}>
       <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
-      <div className="p-4">
+      <div className="p-3 sm:p-4">
         <p className="text-[10px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.published_at, locale)}</p>
-        <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
       </div>
     </Link>
   );
@@ -60,16 +60,16 @@ export default function HomeFresh({ recent, continueWatching }: { recent: Recent
 
   return (
     <div className="border-t border-white/10">
-      <div className="mx-auto max-w-7xl space-y-12 px-6 py-14">
+      <div className="mx-auto max-w-7xl space-y-10 px-6 py-10 md:space-y-12 md:py-14">
         {continueWatching.length > 0 && (
           <section aria-labelledby="home-continue">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
               <h2 id="home-continue" className="text-2xl font-black md:text-3xl">{text.continueTitle}</h2>
               <Link className={sectionLink} href="/library?tab=history" prefetch={false}>{text.history} <span aria-hidden="true">→</span></Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {continueWatching.map((video) => (
-                <Link key={video.id} href={video.href} prefetch={false} className={card}>
+                <Link key={video.id} href={video.href} prefetch={false} className={card + " w-[72%] shrink-0 snap-start sm:w-auto"}>
                   <div className="relative">
                     <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
                     <span className="absolute right-2 bottom-2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold text-white">▶ {formatPlaybackPosition(video.position_seconds)}</span>
@@ -93,8 +93,8 @@ export default function HomeFresh({ recent, continueWatching }: { recent: Recent
               </div>
               <Link className={sectionLink} href="/whats-new">{text.allNew} <span aria-hidden="true">→</span></Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {recent.map((video) => <RecentVideoCard key={video.id} video={video} label={text.added.toUpperCase()} />)}
+            <div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+              {recent.map((video) => <RecentVideoCard key={video.id} video={video} label={text.added.toUpperCase()} className="w-[72%] shrink-0 snap-start sm:w-auto" />)}
             </div>
           </section>
         )}

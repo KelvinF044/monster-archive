@@ -44,17 +44,25 @@ body {
 
 /* Public site: page and section titles use the poster display face.
    Anton has a single weight, so browsers must not fake a bolder one. */
+@layer base {
 :where(h1, h2) {
   font-family: var(--font-anton), var(--font-korean), Impact, sans-serif;
   font-synthesis-weight: none;
   letter-spacing: 0.01em;
   line-height: 1.05;
 }
+/* Small label-style headings (eyebrows, panel captions) stay in the text face. */
+:where(h1, h2):where([class*="text-xs"], [class*="text-sm"], [class*="tracking-widest"], [class*="text-[1"]) {
+  font-family: var(--font-geist-sans), var(--font-korean), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
 .admin-scope :where(h1, h2) {
   font-family: inherit;
   font-synthesis-weight: auto;
   letter-spacing: inherit;
   line-height: inherit;
+}
 }
 
 /* Tap feedback for buttons and button-like links on touch screens. */
