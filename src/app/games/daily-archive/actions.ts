@@ -5,11 +5,12 @@ import { cookies } from "next/headers";
 import { getArchiveDay } from "./clock";
 import { getRankedSlugs, readRankingBoards, writeRankingPublication } from "./ranking";
 import {
-  archivePath, getEraOrder, getRoundProgress, getScheduledRounds,
+  archivePath, ensureCatalog, getEraOrder, getRoundProgress, getScheduledRounds,
   isPlayableDay, isVideoOption, progressCookie, readSavedSlugs,
 } from "./round";
 
 export async function submitGuess(day: string, slug: string) {
+  await ensureCatalog();
   if (typeof slug !== "string" || !isVideoOption(slug)) return null;
   if (day !== getArchiveDay()) return { status: "expired" } as const;
 
@@ -54,6 +55,7 @@ export async function setArchiveRankingPublication(day: string, publish: boolean
  */
 export async function evaluatePracticeGuesses(day: string, slugs: string[]) {
   if (!isPlayableDay(day, getArchiveDay()) || !Array.isArray(slugs)) return null;
+  await ensureCatalog();
   const clean = [...new Set(slugs.filter((slug) => typeof slug === "string" && isVideoOption(slug)))].slice(0, 100);
   const [round] = await getScheduledRounds([day]);
   if (!round) return null;

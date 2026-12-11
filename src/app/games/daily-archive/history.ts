@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 import { rankingConfigured } from "./ranking";
-import { getVideoTitle } from "./round";
+import { ensureCatalog, getVideoTitle } from "./round";
 import type { ArchiveWin } from "./stats";
 
 /**
@@ -13,7 +13,7 @@ import type { ArchiveWin } from "./stats";
 export async function getAccountWins(): Promise<ArchiveWin[] | null> {
   if (!rankingConfigured()) return null;
   try {
-    const db = await createClient();
+    const [db] = await Promise.all([createClient(), ensureCatalog()]);
     const { data, error } = await db.rpc("daily_archive_my_history");
     if (error) {
       if (error.code !== "42883") console.error("Daily Archive account history failed:", error.code);
