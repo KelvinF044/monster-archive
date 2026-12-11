@@ -1,8 +1,6 @@
-import { readPublicBytes } from "@/lib/admin/editorial/read-feed";
-
 /**
  * Reads the "Promotional" gallery of each member page on the K-pop Fandom wiki through the
- * MediaWiki API and turns it into era photo suggestions. The photos are official promotional
+ * MediaWiki API and turns it into era photo suggestions. Used from the admin page in the browser. The photos are official promotional
  * images by YG Entertainment; the wiki is only where we find them. Nothing is shown to fans
  * until an admin chooses a suggestion.
  */
@@ -58,10 +56,13 @@ export function parseGallery(wikitext: string): FandomPhoto[] {
   return photos;
 }
 
+// Runs in the admin's browser: the wiki API and its image CDN allow cross-origin reads, while
+// the image CDN blocks requests from cloud servers such as Vercel functions.
 async function api(params: Record<string, string>) {
-  const url = `${API}?${new URLSearchParams({ ...params, format: "json", formatversion: "2" })}`;
-  const bytes = await readPublicBytes(url, "application/json", 4 * 1024 * 1024);
-  return JSON.parse(bytes.toString("utf8"));
+  const url = `${API}?${new URLSearchParams({ ...params, format: "json", formatversion: "2", origin: "*" })}`;
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Fandom API ${response.status}`);
+  return response.json();
 }
 
 export async function readPromotionalGallery(page: string) {
@@ -95,6 +96,10 @@ export async function resolveFiles(files: string[]) {
   return found;
 }
 
-export function readFandomImage(url: string) {
-  return readPublicBytes(url, "image/png,image/jpeg,image/webp", 5 * 1024 * 1024);
+export async function readFandomImage(url: string) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Fandom image ${response.status}`);
+  const blob = await response.blob();
+  if (blob.size > 5 * 1024 * 1024) throw new Error("Image too large");
+  return new Uint8Array(await blob.arrayBuffer());
 }

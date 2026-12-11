@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { avatarStatusMessages } from "@/components/AdminEraAvatars";
 import { useAdminText } from "@/components/useAdminText";
-import {
-  chooseFandomSuggestion, dismissFandomSuggestion, fetchFandomSuggestions, type FandomFetchResult,
-} from "@/lib/admin/avatars/actions";
+import { chooseFandomSuggestion, dismissFandomSuggestion } from "@/lib/admin/avatars/actions";
+import { importFandomSuggestions, type FandomImportProgress, type FandomImportResult } from "@/lib/admin/avatars/fandom-import";
 import { eraAccent, memberAccent } from "@/lib/design/colors";
 
 type Entry = { id: string; slug: string; name: string };
@@ -28,7 +27,9 @@ export default function AdminEraPhotoSuggestions({ data }: { data: SuggestionDat
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
   const [busy, startTransition] = useTransition();
-  const [fetchResult, setFetchResult] = useState<FandomFetchResult | null>(null);
+  const [fetchResult, setFetchResult] = useState<FandomImportResult | "failed" | null>(null);
+  const [progress, setProgress] = useState<FandomImportProgress | null>(null);
+  const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const coverage = data.members.map((entry) => ({
@@ -47,13 +48,21 @@ export default function AdminEraPhotoSuggestions({ data }: { data: SuggestionDat
     return [{ era, current, suggestions }];
   });
 
-  function fetchNow() {
+  async function fetchNow() {
     setMessage(null);
-    startTransition(async () => {
-      const result = await fetchFandomSuggestions();
-      setFetchResult(result);
+    setFetchResult(null);
+    setImporting(true);
+    try {
+      const known = new Set(data.candidates.map((item) => item.sourceUrl));
+      setFetchResult(await importFandomSuggestions(data.members, data.eras, known, setProgress));
+    } catch (error) {
+      console.error("Fandom import failed", error);
+      setFetchResult("failed");
+    } finally {
+      setImporting(false);
+      setProgress(null);
       router.refresh();
-    });
+    }
   }
 
   function choose(id: string) {
@@ -75,17 +84,25 @@ export default function AdminEraPhotoSuggestions({ data }: { data: SuggestionDat
   return (
     <div className="mt-8 space-y-6">
       <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <button type="button" onClick={fetchNow} disabled={busy}
+        <button type="button" onClick={fetchNow} disabled={busy || importing}
           className="rounded-full bg-purple-600 px-5 py-2.5 text-sm font-bold hover:bg-purple-500 disabled:opacity-60">
-          {busy ? t("Working…") : t("Fetch suggestions from Fandom")}
+          {importing ? t("Working…") : t("Fetch suggestions from Fandom")}
         </button>
-        <p className="text-xs text-zinc-400">{t("Each click downloads up to 36 new photos. Click again while there are photos remaining.")}</p>
+        <p className="text-xs text-zinc-400">{t("Only new photos are downloaded. Keep this page open until it finishes.")}</p>
+        {progress && (
+          <div role="status" className="w-full space-y-1 text-xs text-zinc-300">
+            <p>{progress.phase === "reading" ? t("Reading the galleries") : t("Downloading photos")}{` ${progress.done}/${progress.total}`}</p>
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full bg-purple-500 transition-all" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+            </div>
+          </div>
+        )}
         {fetchResult && (
           <div role="status" className="w-full text-xs text-zinc-300">
-            {fetchResult.status === "unavailable"
+            {fetchResult === "failed"
               ? t("Could not read the Fandom galleries. Try again in a few minutes.")
               : <>
-                {`${t("New suggestions")}: ${fetchResult.added} · ${t("Remaining")}: ${fetchResult.remaining}`}
+                {`${t("New suggestions")}: ${fetchResult.added}`}
                 {fetchResult.failed ? ` · ${t("Failed")}: ${fetchResult.failed}` : ""}
                 {fetchResult.unmatched?.length ? <span className="mt-1 block text-zinc-500">{`${t("Gallery sections without a matching era (ignored)")}: ${fetchResult.unmatched.join(", ")}`}</span> : null}
               </>}

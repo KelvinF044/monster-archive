@@ -4,7 +4,7 @@ Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação d
 
 | Etapa | Escopo | Estado |
 | --- | --- | --- |
-| 1. Avatar por Era | PR #19 trazido para a main atual. Seletor visual: fotos das integrantes + grade de Eras com foto. Sugestões da Fandom no admin | Em homologação |
+| 1. Avatar por Era | PR #19 trazido para a main atual. Seletor visual: fotos das integrantes + grade de Eras com foto. Sugestões da Fandom no admin. Seleção em listas (sem grade de fotos) e sem importação em lote, a pedido do Kelvin | Em homologação |
 | 2. Novo perfil | Cabeçalho tipo app (avatar grande, bias com cor, Era favorita, contadores, Editar/Compartilhar) | Pendente |
 | 3. Tudo num lugar | Abas Visão geral / Biblioteca / Configurações dentro da Account | Pendente |
 | 4. Visão geral pessoal | Continuar assistindo, favoritos, listas, maratona, agenda e vídeos da bias | Pendente |
@@ -12,7 +12,7 @@ Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação d
 
 ## Etapa 1 — Fotos por Era
 
-- `/admin/visual/era-photos` lê a seção "Promotional" das galerias das integrantes na wiki
+- `/admin/visual/era-photos` lê, no navegador do admin (a CDN de imagens da Fandom bloqueia servidores como a Vercel), a seção "Promotional" das galerias das integrantes na wiki
   K-pop Fandom pela API MediaWiki (`kpop.fandom.com/api.php`), baixa uma versão de até 640 px
   de largura e guarda uma cópia no bucket `archive-images` (`avatars/catalog/<hash>`).
 - As fotos são promocionais oficiais da YG. Não usamos link direto da Fandom (hotlink).
