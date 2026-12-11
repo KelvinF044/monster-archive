@@ -27,7 +27,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
             sizes="100vw"
             quality={90}
             fetchPriority="high"
-            className="archive-hero-image object-cover object-center"
+            className="archive-hero-image object-cover object-center md:object-top"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
@@ -53,7 +53,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
 
       {/* HERO CONTENT */}
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-28 pb-12 md:py-36">
+      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-[52vw] pb-12 sm:pt-[44vw] md:py-36">
 
         <div className="mb-8 flex items-center gap-3">
           <span className="h-px w-10 bg-gradient-to-r from-violet-400 to-hot" />
@@ -63,7 +63,7 @@ export default function HomeHero({ heroImage }: HomeHeroProps) {
           </span>
         </div>
 
-        <h1 className="max-w-4xl text-[clamp(3rem,15vw,4.75rem)] uppercase leading-[0.95] sm:text-6xl md:text-8xl lg:text-[7.5rem]">
+        <h1 className="max-w-4xl text-[clamp(2.25rem,11vw,3.5rem)] uppercase leading-[0.95] sm:text-6xl md:text-8xl lg:text-[7.5rem]">
           {home.heroLine1}
           <br />
           {home.heroLine2}

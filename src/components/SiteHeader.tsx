@@ -385,23 +385,34 @@ export default function SiteHeader({
         <nav
           id="mobile-site-navigation"
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-6 py-5 lg:hidden"
+          className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-4">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2">
             {navigation.map((item) => {
               const expanded = mobileGroup === item.id;
               const active = matchesPath(pathname, item.href) ||
                 item.children?.some((entry) => matchesPath(pathname, entry.href));
               const groupId = `mobile-${item.id}-menu`;
               return (
-                <div key={item.id}>
-                  <div className="flex min-h-9 items-center justify-between gap-4">
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border transition-colors ${
+                    expanded ? "border-white/10 bg-white/[0.04]" : "border-transparent"
+                  }`}
+                >
+                  <div className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
                     <NavigationLink
                       href={item.href}
                       aria-current={pathname === item.href ? "page" : undefined}
                       onClick={closeMobileNavigation}
-                      className={`text-sm font-medium transition-colors ${active ? "text-purple-400" : "text-zinc-400 hover:text-white"}`}
+                      className={`flex flex-1 items-center gap-3 py-3 font-display text-2xl uppercase tracking-wide transition-colors ${
+                        active ? "text-white" : "text-zinc-400 hover:text-white"
+                      }`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`h-5 w-1 rounded-full ${active ? "bg-gradient-to-b from-violet-400 to-hot" : "bg-white/10"}`}
+                      />
                       {item.label}
                     </NavigationLink>
                     {!!item.children?.length && (
@@ -411,27 +422,31 @@ export default function SiteHeader({
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         aria-label={locale === "pt-BR" ? `${expanded ? "Recolher" : "Expandir"} ${item.label}` : `${expanded ? "Collapse" : "Expand"} ${item.label}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-purple-400/50 hover:text-white"
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
+                          expanded
+                            ? "border-violet-400/40 bg-violet-500/15 text-white"
+                            : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-purple-400/50 hover:text-white"
+                        }`}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"
-                          className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}>
+                          className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}>
                           <path d="m6 9 6 6 6-6" />
                         </svg>
                       </button>
                     )}
                   </div>
                   {item.children && (
-                    <ul id={groupId} hidden={!expanded} className="mt-2 w-fit max-w-full rounded-lg border border-white/10 py-1">
+                    <ul id={groupId} hidden={!expanded} className="grid grid-cols-2 gap-2 px-4 pb-4">
                       {item.children.map((entry) => (
-                        <li key={entry.href}>
+                        <li key={entry.href} className="min-w-0">
                           <NavigationLink
                             href={entry.href}
                             aria-current={pathname === entry.href ? "page" : undefined}
                             onClick={closeMobileNavigation}
-                            className={`block whitespace-nowrap px-5 py-2.5 text-center text-xs transition ${
+                            className={`flex min-h-11 items-center justify-center truncate rounded-full border px-3 text-center text-xs font-bold transition ${
                               matchesPath(pathname, entry.href)
-                                ? "bg-purple-500/25 font-bold text-white"
-                                : "text-white/80 hover:bg-white/5 hover:text-white"
+                                ? "border-violet-400/50 bg-violet-500/20 text-white"
+                                : "border-white/10 bg-white/[0.03] text-zinc-200 hover:border-purple-400/50 hover:text-white"
                             }`}
                           >
                             {entry.label}
@@ -443,7 +458,7 @@ export default function SiteHeader({
                 </div>
               );
             })}
-            <div className="border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-600">
+            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-600">
               {dictionary.navigation.globalArchive}
             </div>
           </div>

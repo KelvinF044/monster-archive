@@ -177,7 +177,7 @@ export default function WatchCatalog({
               priority
               quality={90}
               sizes="100vw"
-              className="archive-hero-image object-contain object-top md:object-cover md:object-[center_20%]"
+              className="archive-hero-image object-contain object-top md:object-cover md:object-top"
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
