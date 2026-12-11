@@ -2,12 +2,20 @@
 
 import NavigationLink from "@/components/NavigationLink";
 import { usePathname } from "next/navigation";
-import { Suspense, use, useState, type ReactNode } from "react";
+import { Suspense, use, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import AdminLogoutButton from "@/components/AdminLogoutButton";
 import AdminQuickSearch from "@/components/AdminQuickSearch";
 import { adminNavigation, reviewHref, type AdminNavItem } from "@/lib/admin/navigation";
 import { useAdminText } from "@/components/useAdminText";
+
+const mobileQuery = "(max-width: 767px)";
+function subscribeMobile(onChange: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const readMobile = () => window.matchMedia(mobileQuery).matches;
 
 export default function AdminShell({
   children,
@@ -18,10 +26,15 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const t = useAdminText();
-  const [collapsed, setCollapsed] = useState(false);
+  // On phones the menu starts closed so it never covers the page on arrival.
+  const isMobile = useSyncExternalStore(subscribeMobile, readMobile, () => false);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const collapsed = choice ?? isMobile;
+  const setCollapsed = (next: boolean | ((current: boolean) => boolean)) =>
+    setChoice(typeof next === "function" ? next(collapsed) : next);
 
   function closeOnMobile() {
-    if (window.matchMedia("(max-width: 767px)").matches) setCollapsed(true);
+    if (readMobile()) setCollapsed(true);
   }
 
   function linkItem(item: AdminNavItem) {
