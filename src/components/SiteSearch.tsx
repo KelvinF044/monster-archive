@@ -67,6 +67,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
   const listId = useId();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicSearchResult[]>([]);
+  const [memberImages, setMemberImages] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
@@ -94,7 +95,9 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
       fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error();
-          setResults(((await response.json()).results ?? []) as PublicSearchResult[]);
+          const body = await response.json();
+          setResults((body.results ?? []) as PublicSearchResult[]);
+          if (body.memberImages) setMemberImages(body.memberImages as Record<string, string>);
         })
         .catch(() => { if (!controller.signal.aborted) setFailed(true); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -114,7 +117,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
 
     const members: Entry[] = memberLinks
       .filter((member) => [member.name, member.slug, ...(memberAliases[member.slug] ?? [])].some((name) => normalize(name).includes(term)))
-      .map((member) => ({ key: `member:${member.slug}`, kind: "member", href: `/members/${member.slug}`, title: member.name, detail: text.groups.member, thumbnail: null }));
+      .map((member) => ({ key: `member:${member.slug}`, kind: "member", href: `/members/${member.slug}`, title: member.name, detail: text.groups.member, thumbnail: memberImages[member.slug] ?? null }));
 
     const collections: Entry[] = watchCollections
       .map((collection) => ({ collection, label: dictionary.watch.filters[categoryFilterKeys[collection.category]] }))
@@ -131,7 +134,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
     }));
 
     return [...members, ...collections, ...records];
-  }, [query, results, memberLinks, locale, dictionary, text]);
+  }, [query, results, memberImages, memberLinks, locale, dictionary, text]);
 
   function openSearch() {
     setQuery("");
@@ -223,7 +226,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
             >
               {entry.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={entry.thumbnail} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded object-cover" />
+                <img src={entry.thumbnail} alt="" loading="lazy" className={`h-10 w-16 shrink-0 rounded object-cover ${entry.kind === "member" ? "object-top" : ""}`} />
               ) : (
                 <span aria-hidden="true" className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white/[0.05] text-[10px] font-bold uppercase tracking-wider text-purple-300">
                   {text.groups[entry.kind].slice(0, 3)}

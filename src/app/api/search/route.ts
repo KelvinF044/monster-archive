@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   const eraIds = (eras.data ?? []).map((era) => era.id as string);
   const videoFilter = [`title.ilike.${pattern}`, ...(eraIds.length ? [`era_id.in.(${eraIds.join(",")})`] : [])].join(",");
 
-  const [videos, news, events] = await Promise.all([
+  const [videos, news, events, members] = await Promise.all([
     db.from("watch_videos")
       .select("id, slug, title, published_at, youtube_video_id, thumbnail_url")
       .eq("status", "published")
@@ -52,6 +52,8 @@ export async function GET(request: NextRequest) {
       .or(`title_pt.ilike.${pattern},title_en.ilike.${pattern}`)
       .order("starts_on", { ascending: false, nullsFirst: false })
       .limit(EDITORIAL_LIMIT),
+    // Member photos for the member results that the search box matches on its own.
+    db.from("members").select("slug, image_url").eq("is_active", true),
   ]);
 
   if (videos.error || news.error || events.error) {
@@ -107,7 +109,7 @@ export async function GET(request: NextRequest) {
   ];
 
   return NextResponse.json(
-    { results },
+    { results, memberImages: Object.fromEntries((members.data ?? []).filter((m) => m.image_url).map((m) => [m.slug, m.image_url])) },
     { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
   );
 }
