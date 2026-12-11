@@ -6,6 +6,7 @@ import { getListChoices } from "@/lib/lists/data";
 import { getFavoriteVideoIds } from "@/lib/favorites/data";
 import { getAccount } from "@/lib/auth/session";
 import { getWatchHistoryContext } from "@/lib/history/data";
+import { getVideoContext } from "@/lib/watch/video-context";
 import { watchVideos } from "@/data/watch";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -66,7 +67,8 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
       published_at,
       youtube_video_id,
       source_name,
-      source_url
+      source_url,
+      era_id
     `)
     .eq("slug", videoSlug)
     .eq("status", "published")
@@ -88,7 +90,12 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
 
   if (!relationship) notFound();
 
-  const [account, savedIds, { resume }] = await Promise.all([getAccount(), getFavoriteVideoIds([video.id]), searchParams]);
+  const [account, savedIds, { resume }, context] = await Promise.all([
+    getAccount(),
+    getFavoriteVideoIds([video.id]),
+    searchParams,
+    getVideoContext(supabase, video, collection),
+  ]);
   const [history, listChoices] = account ? await Promise.all([
     getWatchHistoryContext(account.claims.sub, video.id, resume === "1"),
     getListChoices(account.claims.sub),
@@ -104,6 +111,7 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
   return (
     <WatchVideoPage
       video={video}
+      context={context}
       slug={slug}
       watchPath={watchPath}
       origin={origin}

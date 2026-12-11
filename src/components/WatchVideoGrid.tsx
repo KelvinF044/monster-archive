@@ -48,6 +48,7 @@ type Props = {
   campaignsLabel: string;
   videoSingular: string;
   videoPlural: string;
+  initialEraSlug?: string;
 };
 
 type SortOrder = "newest" | "oldest";
@@ -92,8 +93,12 @@ export default function WatchVideoGrid({
   campaignsLabel,
   videoSingular,
   videoPlural,
+  initialEraSlug,
 }: Props) {
-  const [filter, setFilter] = useState<CampaignFilter>(null);
+  const [filter, setFilter] = useState<CampaignFilter>(() => {
+    const era = initialEraSlug ? eras.find((item) => item.slug === initialEraSlug) : undefined;
+    return era ? { type: "campaign", id: era.id } : null;
+  });
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
 
   const erasById = useMemo(
