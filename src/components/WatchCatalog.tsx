@@ -279,7 +279,7 @@ export default function WatchCatalog({
 
         {/* FILTERS */}
 
-        <div className="-mx-6 mb-6 flex snap-x gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="-mx-6 mb-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((item) => (
             <button
               key={item.value}

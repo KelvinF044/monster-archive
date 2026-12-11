@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import type { HomeEventItem } from "@/lib/editorial/data";
 import type { Locale } from "@/lib/i18n/config";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { localText } from "@/lib/editorial/model";
+import { useDisplayZone } from "@/lib/editorial/useTimeMode";
 import { EventCategory, EventCountdown, eventVisual } from "./EventVisual";
-
-const subscribe = () => () => {};
-const clientZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverZone = () => "";
 
 function validZone(zone: string | null) {
   if (!zone) return false;
@@ -18,7 +14,7 @@ function validZone(zone: string | null) {
 }
 
 /** Date parts shown in the date block: the fan's own day for timed events, the listed day otherwise. */
-function dateParts(event: HomeEventItem, zone: string, locale: Locale) {
+export function dateParts(event: HomeEventItem, zone: string, locale: Locale) {
   const lang = locale === "pt-BR" ? "pt-BR" : "en-US";
   const timed = event.time_kind === "timed" && event.starts_at && Number.isFinite(Date.parse(event.starts_at));
   const timeZone = timed ? (validZone(zone) ? zone : validZone(event.timezone) ? event.timezone! : "UTC") : "UTC";
@@ -40,17 +36,17 @@ function dateParts(event: HomeEventItem, zone: string, locale: Locale) {
 export default function EventRow({ event, locale, now, featured = false, nextLabel }: {
   event: HomeEventItem;
   locale: Locale;
-  now: Date;
+  now?: Date;
   featured?: boolean;
   nextLabel?: string;
 }) {
-  const zone = useSyncExternalStore(subscribe, clientZone, serverZone);
+  const { zone, mode } = useDisplayZone();
   const c = editorialCopy(locale);
   const visual = eventVisual(event.category);
   const parts = dateParts(event, zone, locale);
   const place = event.location || event.venue_name;
   const when = parts?.time
-    ? `${parts.time} ${locale === "pt-BR" ? "(seu horário)" : "(your time)"}`
+    ? `${parts.time} ${mode === "kst" ? "KST" : locale === "pt-BR" ? "(seu horário)" : "(your time)"}`
     : event.time_kind === "all_day" ? c.allDay : c.timeTba;
   const status = event.event_status !== "confirmed" ? label(event.event_status, locale) : "";
 
@@ -72,7 +68,7 @@ export default function EventRow({ event, locale, now, featured = false, nextLab
             {featured && nextLabel ? <span className="mr-2 font-bold uppercase tracking-widest text-zinc-300">{nextLabel}</span> : null}
             <EventCategory category={event.category} locale={locale} />
           </span>
-          <EventCountdown event={event} locale={locale} now={now} />
+          {now && <EventCountdown event={event} locale={locale} now={now} />}
         </div>
         <h3 className={`mt-1 line-clamp-2 font-bold leading-snug group-hover:underline ${featured ? "text-base sm:text-lg" : "text-sm"}`}>
           {localText(event.title_pt, event.title_en, locale)}

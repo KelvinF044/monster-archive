@@ -3,16 +3,16 @@ import type { Locale } from "@/lib/i18n/config";
 import { label } from "@/lib/editorial/copy";
 import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
 
-const eventStyles: Record<Event["category"], { icon: string; color: string; surface: string }> = {
-  concert: { icon: "🎤", color: "text-sky-300", surface: "border-sky-400/25 bg-sky-400/[0.08]" },
-  festival: { icon: "🎪", color: "text-fuchsia-300", surface: "border-fuchsia-400/25 bg-fuchsia-400/[0.08]" },
-  music_show: { icon: "🎵", color: "text-pink-300", surface: "border-pink-400/25 bg-pink-400/[0.08]" },
-  broadcast: { icon: "📻", color: "text-cyan-300", surface: "border-cyan-400/25 bg-cyan-400/[0.08]" },
-  interview: { icon: "🎙️", color: "text-emerald-300", surface: "border-emerald-400/25 bg-emerald-400/[0.08]" },
-  release: { icon: "💿", color: "text-violet-300", surface: "border-violet-400/25 bg-violet-400/[0.08]" },
-  awards: { icon: "🏆", color: "text-amber-300", surface: "border-amber-400/25 bg-amber-400/[0.08]" },
-  promotion: { icon: "✨", color: "text-lime-300", surface: "border-lime-400/25 bg-lime-400/[0.08]" },
-  other: { icon: "📅", color: "text-zinc-200", surface: "border-white/15 bg-white/[0.04]" },
+const eventStyles: Record<Event["category"], { icon: string; color: string; surface: string; dot: string }> = {
+  concert: { icon: "🎤", color: "text-sky-300", surface: "border-sky-400/25 bg-sky-400/[0.08]", dot: "bg-sky-400" },
+  festival: { icon: "🎪", color: "text-fuchsia-300", surface: "border-fuchsia-400/25 bg-fuchsia-400/[0.08]", dot: "bg-fuchsia-400" },
+  music_show: { icon: "🎵", color: "text-pink-300", surface: "border-pink-400/25 bg-pink-400/[0.08]", dot: "bg-pink-400" },
+  broadcast: { icon: "📻", color: "text-cyan-300", surface: "border-cyan-400/25 bg-cyan-400/[0.08]", dot: "bg-cyan-400" },
+  interview: { icon: "🎙️", color: "text-emerald-300", surface: "border-emerald-400/25 bg-emerald-400/[0.08]", dot: "bg-emerald-400" },
+  release: { icon: "💿", color: "text-violet-300", surface: "border-violet-400/25 bg-violet-400/[0.08]", dot: "bg-violet-400" },
+  awards: { icon: "🏆", color: "text-amber-300", surface: "border-amber-400/25 bg-amber-400/[0.08]", dot: "bg-amber-400" },
+  promotion: { icon: "✨", color: "text-lime-300", surface: "border-lime-400/25 bg-lime-400/[0.08]", dot: "bg-lime-400" },
+  other: { icon: "📅", color: "text-zinc-200", surface: "border-white/15 bg-white/[0.04]", dot: "bg-zinc-300" },
 };
 
 export function eventVisual(category: Event["category"]) {

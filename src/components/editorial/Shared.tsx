@@ -5,7 +5,8 @@ import { NEWS_CATEGORIES, publicUrl } from "@/lib/admin/news/model";
 import { EVENT_CATEGORIES, EVENT_STATUSES } from "@/lib/admin/schedule/model";
 import { editorialHref, localText, PUBLIC_PAGE_SIZE, type Filters } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
-import type { Catalogs, Relations } from "@/lib/editorial/data";
+import type { Catalogs, Event, Relations } from "@/lib/editorial/data";
+import { eventVisual } from "./EventVisual";
 
 export const panel = "rounded-xl border border-white/10 bg-white/[0.03]";
 export const button = "inline-flex items-center justify-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold transition hover:border-purple-400 hover:text-purple-300 focus-visible:outline-2 focus-visible:outline-purple-400";
@@ -19,22 +20,56 @@ export function Loading() { return <PageFrame><div className="h-16 w-56 animate-
 export function Message({ text, hint }: { text:string; hint?:string }) { return <div className={panel+" p-10 text-center"}><p className="font-bold">{text}</p>{hint && <p className="mt-3 text-sm text-zinc-400">{hint}</p>}</div>; }
 export function FilterForm({ section, f, catalog, locale }: { section:"news"|"schedule"; f:Filters; catalog:Catalogs; locale:Locale }) {
   const c = editorialCopy(locale);
+  const pt = locale === "pt-BR";
   const categories = section === "news" ? NEWS_CATEGORIES : EVENT_CATEGORIES;
-  const filterControl = control + (section === "schedule" ? " h-10 py-2" : " py-2.5");
-  const select = (name:string,title:string,value:string,options:{id:string;name:string}[]) => <label className="min-w-0 text-xs font-bold text-zinc-400">{title}<select className={filterControl} name={name} defaultValue={value}><option value="">{c.all}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>;
-  return <form key={editorialHref(section,f,{page:1})} action={"/"+section} method="get" className={panel+" mb-8 p-4 md:p-5"}>
+  const select = (name:string,title:string,value:string,options:{id:string;name:string}[]) => <label className="block min-w-0 text-xs font-bold text-zinc-400">{title}<select className={control+" h-10 py-2"} name={name} defaultValue={value}><option value="">{c.all}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>;
+  const active = [
+    f.q && { key:"q", text:`“${f.q}”` },
+    f.era && { key:"era", text:catalog.eras.find(e=>e.id===f.era)?.name ?? f.era },
+    f.member && { key:"member", text:catalog.members.find(m=>m.id===f.member)?.name ?? f.member },
+    section === "schedule" && f.status && { key:"status", text:label(f.status,locale) },
+  ].filter(Boolean) as { key:"q"|"era"|"member"|"status"; text:string }[];
+  const panelFilters = [f.era, f.member, section === "schedule" ? f.status : ""].filter(Boolean).length;
+  const chip = (on:boolean) => "inline-flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " + (on ? "border-violet-400 bg-violet-500/25 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
+  return <form key={editorialHref(section,f,{page:1})} action={"/"+section} method="get" className="mb-6 space-y-3">
     {section === "schedule" && <input type="hidden" name="view" value={f.view}/>}
     {section === "schedule" && f.view === "calendar" && <input type="hidden" name="month" value={f.month}/>}
-    <div className={section === "schedule"
-      ? "grid items-end gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]"
-      : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
-      <label className="min-w-0 text-xs font-bold text-zinc-400">{c.search}<input className={filterControl} name="q" defaultValue={f.q} maxLength={100} placeholder={c.searchPlaceholder}/></label>
-      {select("category",c.category,f.category,categories.map(id=>({id,name:label(id,locale)})))}
-      {select("era",c.era,f.era,catalog.eras)}
-      {select("member",c.member,f.member,catalog.members)}
-      {section === "schedule" && select("status",c.status,f.status,EVENT_STATUSES.map(id=>({id,name:label(id,locale)})))}
+    {f.category && <input type="hidden" name="category" value={f.category}/>}
+    <div className="flex items-center gap-2">
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">{c.search}</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" className="h-11 w-full rounded-full border border-white/12 bg-white/[0.04] pl-10 pr-4 text-sm text-white placeholder:text-zinc-500 focus:border-purple-400 focus:outline-none" name="q" defaultValue={f.q} maxLength={100} placeholder={c.searchPlaceholder}/>
+      </label>
+      <details className="group relative shrink-0">
+        <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-sm font-bold text-zinc-200 transition hover:border-white/30 focus-visible:outline-2 focus-visible:outline-purple-300 group-open:border-violet-400 [&::-webkit-details-marker]:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          <span className="hidden sm:inline">{pt ? "Filtros" : "Filters"}</span>
+          {panelFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-hot px-1 text-[11px] font-black text-white">{panelFilters}</span>}
+          <span className="sr-only sm:hidden">{pt ? "Filtros" : "Filters"}</span>
+        </summary>
+        <div className="absolute right-0 z-30 mt-2 w-[min(20rem,calc(100vw-2.5rem))] space-y-3 rounded-2xl border border-white/12 bg-night-800 p-4 shadow-2xl shadow-black/60">
+          {select("era",c.era,f.era,catalog.eras)}
+          {select("member",c.member,f.member,catalog.members)}
+          {section === "schedule" && select("status",c.status,f.status,EVENT_STATUSES.map(id=>({id,name:label(id,locale)})))}
+          <div className="flex items-center gap-2 pt-1">
+            <button className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 text-sm font-black text-white hover:brightness-110" type="submit">{c.apply}</button>
+            <Link className="inline-flex h-10 items-center justify-center rounded-full border border-white/15 px-4 text-sm font-bold text-zinc-300 hover:text-white" href={editorialHref(section,f,{q:"",category:"",era:"",member:"",status:"",page:1})}>{c.reset}</Link>
+          </div>
+        </div>
+      </details>
     </div>
-    <div className="mt-4 flex flex-wrap items-center gap-3"><button className="rounded-full bg-purple-600 px-5 py-2.5 text-sm font-black hover:bg-purple-500" type="submit">{c.apply}</button><Link className={button} href={section === "news" ? "/news" : editorialHref(section,f,{q:"",category:"",era:"",member:"",status:"",page:1})}>{c.reset}</Link></div>
+    {active.length > 0 && <div className="flex flex-wrap gap-2">
+      {active.map(item => <Link key={item.key} href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={(pt ? "Remover filtro " : "Remove filter ")+item.text} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
+        {item.text}<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[11px]">✕</span>
+      </Link>)}
+    </div>}
+    <nav aria-label={c.category} className="-mx-5 flex snap-x gap-2 overflow-x-auto scroll-px-5 px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+      <Link href={editorialHref(section,f,{category:"",page:1})} aria-current={!f.category ? "page" : undefined} className={chip(!f.category)}>{c.all}</Link>
+      {categories.map(id => <Link key={id} href={editorialHref(section,f,{category:id,page:1})} aria-current={f.category===id ? "page" : undefined} className={chip(f.category===id)}>
+        {section === "schedule" && <span aria-hidden="true">{eventVisual(id as Event["category"]).icon}</span>}{label(id,locale)}
+      </Link>)}
+    </nav>
   </form>;
 }
 export function Pagination({ section, f, total, locale }: { section:"news"|"schedule"; f:Filters;total:number;locale:Locale }) {
