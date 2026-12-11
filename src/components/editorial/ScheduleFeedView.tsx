@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayToday } from "@/lib/editorial/useTimeMode";
 import type { Catalogs, eventFeed, TourStop } from "@/lib/editorial/data";
 import TourMap from "./TourMap";
 import type { Celebration } from "@/lib/editorial/birthdays";
@@ -18,7 +19,7 @@ import TimeModeToggle from "./TimeModeToggle";
 
 const views: View[] = ["upcoming", "calendar", "history"];
 
-export default function ScheduleFeedView({ result, tour, f, celebrations, now, today }: {
+export default function ScheduleFeedView({ result, tour, f, celebrations, now, today: serverToday }: {
   result: [Catalogs, Awaited<ReturnType<typeof eventFeed>>] | null;
   tour?: { name: string; stops: TourStop[] } | null;
   f: Filters;
@@ -26,6 +27,8 @@ export default function ScheduleFeedView({ result, tour, f, celebrations, now, t
   now: string;
   today: string;
 }) {
+  // "Today" follows the chosen clock (your time or KST), not the server's Korean date.
+  const today = useDisplayToday(serverToday);
   const { locale } = useLanguage();
   const c = editorialCopy(locale);
   const pt = locale === "pt-BR";
