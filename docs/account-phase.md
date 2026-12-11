@@ -1,0 +1,30 @@
+# Fase Account — perfil do fã
+
+Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação do Kelvin).
+
+| Etapa | Escopo | Estado |
+| --- | --- | --- |
+| 1. Avatar por Era | PR #19 trazido para a main atual. Seletor visual: fotos das integrantes + grade de Eras com foto. Sugestões da Fandom no admin | Em homologação |
+| 2. Novo perfil | Cabeçalho tipo app (avatar grande, bias com cor, Era favorita, contadores, Editar/Compartilhar) | Pendente |
+| 3. Tudo num lugar | Abas Visão geral / Biblioteca / Configurações dentro da Account | Pendente |
+| 4. Visão geral pessoal | Continuar assistindo, favoritos, listas, maratona, agenda e vídeos da bias | Pendente |
+| 5. Configurações e resumo de fã | Idioma, horário, privacidade, senha; estatísticas pessoais | Pendente |
+
+## Etapa 1 — Fotos por Era
+
+- `/admin/visual/era-photos` lê a seção "Promotional" das galerias das integrantes na wiki
+  K-pop Fandom pela API MediaWiki (`kpop.fandom.com/api.php`), baixa uma versão de até 640 px
+  de largura e guarda uma cópia no bucket `archive-images` (`avatars/catalog/<hash>`).
+- As fotos são promocionais oficiais da YG. Não usamos link direto da Fandom (hotlink).
+  O crédito salvo é "© YG Entertainment · via Kpop Wiki (Fandom)" com o link da página do arquivo.
+- As sugestões ficam em `community_era_avatar_candidates` (só admins). Nada aparece para os fãs
+  até o admin tocar em **Usar**, que grava em `community_era_avatars` por `save_manual_era_avatar`.
+- A legenda da galeria é associada à Era pelo slug (ex.: "Drip" → `drip`; "BABYMONS7ER" → `sheesh`).
+  Seções sem Era correspondente (turnês, pacotes de aniversário, fotos de perfil) são ignoradas.
+
+### Migrações
+
+Aplicadas só no Supabase de teste. Na publicação, aplicar em produção, nesta ordem:
+`20261130191909_community_era_avatars`, `20261130215900_manage_community_era_avatars`,
+`20261130233500_reuse_archived_era_portraits`, `20261130235500_deduplicate_era_avatar_copies`,
+`20261130235900_edit_manual_era_avatar`, `20261212000000_era_avatar_candidates`.

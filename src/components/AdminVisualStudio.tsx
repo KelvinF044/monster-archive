@@ -1,6 +1,8 @@
 
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -481,7 +483,10 @@ export default function AdminVisualStudio({ targets, eraCatalog }: Props) {
 
       {activeCategory === "member" && (eraCatalog
         ? <>
-          <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-zinc-300">{t("Photos available in the avatar catalog")}{`: ${eraCatalog.photos.length}`}</p>
+            <Link href="/admin/visual/era-photos" className="rounded-full bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-500">{t("Era photos from Fandom →")}</Link>
+          </div>
           <AdminEraAvatarBatch
             members={visibleTargets.flatMap(({ id, slug, title }) => id ? [{ id, slug, name: title }] : [])}
             eras={eraCatalog.eras}
