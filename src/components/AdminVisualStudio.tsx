@@ -170,7 +170,7 @@ function AssetCard({
             className="block w-full cursor-pointer rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-zinc-400 file:mr-3 file:rounded file:border-0 file:bg-purple-500 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"
           />
 
-          <p className="mt-2 text-[10px] text-zinc-600">
+          <p className="mt-2 text-[10px] text-zinc-500">
             {t("JPEG, PNG or WebP. Maximum 5 MB.")}
           </p>
         </div>

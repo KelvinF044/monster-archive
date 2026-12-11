@@ -572,7 +572,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                               {releases.find(({ id }) => id === era.release_id)?.name}
                             </p>
                           )}
-                          <p className="mt-1 text-[10px] text-zinc-600 lg:hidden">
+                          <p className="mt-1 text-[10px] text-zinc-500 lg:hidden">
                             {era.slug}
                           </p>
                           <span
@@ -589,7 +589,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                     </div>
 
                     <div className="min-w-0">
-                      <p className="mb-1 text-[10px] font-bold tracking-widest text-zinc-600 lg:hidden">
+                      <p className="mb-1 text-[10px] font-bold tracking-widest text-zinc-500 lg:hidden">
                         {t("SLUG")}
                       </p>
                       <p className="truncate text-xs text-zinc-500">
@@ -600,7 +600,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                     <div>
                       <label
                         htmlFor={`edit-era-order-${era.id}`}
-                        className="mb-1 block text-[10px] font-bold tracking-widest text-zinc-600 lg:hidden"
+                        className="mb-1 block text-[10px] font-bold tracking-widest text-zinc-500 lg:hidden"
                       >
                         {t("ORDER")}
                       </label>
@@ -623,7 +623,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                     </div>
 
                     <div>
-                      <p className="mb-1 text-[10px] font-bold tracking-widest text-zinc-600 lg:hidden">
+                      <p className="mb-1 text-[10px] font-bold tracking-widest text-zinc-500 lg:hidden">
                         {t("LINKED VIDEOS")}
                       </p>
                       <span className="text-sm tabular-nums text-zinc-300">
@@ -695,7 +695,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
         </div>
       </section>
 
-      <p className="text-xs leading-6 text-zinc-600">
+      <p className="text-xs leading-6 text-zinc-500">
         {t("Deactivating an era hides it from future selection. Existing video relationships are kept; no era or video is permanently deleted.")}
       </p>
     </div>

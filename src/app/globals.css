@@ -77,3 +77,9 @@ body {
 [data-member-celebration="rami"] { --celebration-hue: 166; }
 [data-member-celebration="rora"] { --celebration-hue: 66; }
 [data-member-celebration="chiquita"] { --celebration-hue: 319; }
+
+/* Admin: one visible keyboard focus style for every interactive element. */
+.admin-scope :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgb(192 132 252);
+  outline-offset: 2px;
+}

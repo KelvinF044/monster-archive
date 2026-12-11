@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import AdminVisualStudio from "@/components/AdminVisualStudio";
 import AdminText from "@/components/AdminText";
+import { AdminPageHeader } from "@/components/admin-ui";
 
 export default function AdminVisualPage() {
   return (
@@ -184,43 +185,17 @@ async function AdminVisualContent() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
 
       <div className="mx-auto max-w-7xl">
 
         {/* HEADER */}
 
-        <header className="flex flex-wrap items-center justify-between gap-5 border-b border-white/10 pb-8">
-
-          <div>
-            <Link
-              href="/admin"
-              className="text-xs font-bold text-zinc-500 transition hover:text-white"
-            >
-              <AdminText>← BACK TO DASHBOARD</AdminText>
-            </Link>
-
-            <p className="mt-7 text-xs font-bold tracking-[0.3em] text-purple-400">
-              <AdminText>MONSTER ARCHIVE / DESIGN SYSTEM</AdminText>
-            </p>
-
-            <h1 className="mt-3 text-4xl font-black">
-              <AdminText>Visual Studio.</AdminText>
-            </h1>
-
-            <p className="mt-3 text-sm text-zinc-500">
-              <AdminText>Manage the visual identity of your global fan archive.</AdminText>
-            </p>
-          </div>
-
-          <Link
-            href="/"
-            className="rounded-lg border border-white/10 px-5 py-3 text-xs font-bold text-zinc-400 transition hover:text-white"
-          >
-            <AdminText>VIEW WEBSITE ↗</AdminText>
-          </Link>
-
-        </header>
+        <AdminPageHeader
+          eyebrow="MONSTER ARCHIVE / VISUAL STUDIO"
+          title="Visual Studio."
+          description="Manage the visual identity of your global fan archive."
+        />
 
         {/* OVERVIEW */}
 
@@ -276,7 +251,7 @@ async function AdminVisualContent() {
 
         </section>
 
-        <footer className="mt-16 border-t border-white/10 py-8 text-center text-xs text-zinc-600">
+        <footer className="mt-16 border-t border-white/10 py-8 text-center text-xs text-zinc-500">
           <AdminText>MONSTER ARCHIVE · VISUAL MANAGEMENT SYSTEM</AdminText>
         </footer>
 

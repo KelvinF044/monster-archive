@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { AdminConfirmationDialog, useAdminConfirmation } from "@/components/AdminConfirmation";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { searchAllNews } from "@/lib/admin/editorial/discovery-batch";
@@ -12,6 +11,7 @@ import Sources from "./Sources";
 import NewsDiscovery from "./NewsDiscovery";
 import DiscoveryForms from "./DiscoveryForms";
 import { Queue, type Filters } from "./Queue";
+import { AdminPageHeader } from "@/components/admin-ui";
 
 type Workspace = { sources: DiscoverySource[]; queue: QueueData };
 type Props = Workspace & { failed: boolean };
@@ -33,7 +33,7 @@ async function request<T>(params?: URLSearchParams, input?: Record<string, unkno
 }
 
 export default function AdminEditorialCenter({ sources, queue, failed }: Props) {
-  const { locale, t } = useAdminLocale();
+  const { locale } = useAdminLocale();
   const copy = editorialAdminCopy(locale), c = copy.text;
   const [selectedTab, setSelectedTab] = useState<"sources" | "queue">("queue");
   const [workspace, setWorkspace] = useState<Workspace>({ sources, queue });
@@ -120,13 +120,9 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
     return saved;
   }
 
-  return <main className="min-h-screen bg-[#08090d] px-5 py-10 text-white md:px-6 md:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
     <div className="mx-auto max-w-7xl">
-      <header className="border-b border-white/10 pb-7">
-        <Link href="/admin" className="text-xs font-bold text-zinc-400 hover:text-white">{t("← BACK TO DASHBOARD")}</Link>
-        <h1 className="mt-5 text-4xl font-black">{c.heading}<span className="text-purple-400">.</span></h1>
-        <p className="mt-3 text-sm leading-6 text-zinc-400">{c.intro}</p>
-      </header>
+      <AdminPageHeader eyebrow="MONSTER ARCHIVE / NEWS AND AGENDA" title={c.heading+"."} description={c.intro} />
       <div className="my-6 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={c.heading} className="flex flex-wrap gap-2">
           {(["queue", "sources"] as const).map(tab => <button type="button" key={tab}

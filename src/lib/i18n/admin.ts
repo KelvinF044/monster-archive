@@ -672,6 +672,12 @@ const ptBR: Record<string, string> = {
   "Whole channel (newest uploads)": "Canal inteiro (envios mais recentes)",
   "YOUTUBE PLAYLIST OR CHANNEL URL *": "LINK DA PLAYLIST OU DO CANAL NO YOUTUBE *",
   "were pre-classified from their titles. Check them before importing.": "foram pré-classificados pelo título. Confira antes de importar.",
+  "MONSTER ARCHIVE / ARCHIVE": "MONSTER ARCHIVE / ACERVO",
+  "MONSTER ARCHIVE / VISUAL STUDIO": "MONSTER ARCHIVE / ESTÚDIO VISUAL",
+  "MONSTER ARCHIVE / NEWS": "MONSTER ARCHIVE / NOTÍCIAS",
+  "MONSTER ARCHIVE / AGENDA": "MONSTER ARCHIVE / AGENDA",
+  "MONSTER ARCHIVE / NEWS AND AGENDA": "MONSTER ARCHIVE / NOTÍCIAS E AGENDA",
+  "MONSTER ARCHIVE / COMMUNITY": "MONSTER ARCHIVE / COMUNIDADE",
 };
 
 export function translateAdminText(locale: Locale, source: string): string {

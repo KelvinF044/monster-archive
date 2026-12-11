@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import AdminText from "@/components/AdminText";
 import { isImportAiEnabled } from "@/lib/admin/import/gateway";
 import { IMPORT_BATCH_LIMIT, uuidPattern, youtubeVideoIdPattern } from "@/lib/admin/import/review";
+import { AdminPageHeader } from "@/components/admin-ui";
 
 type SearchParams = { source?: string | string[]; videos?: string | string[] };
 
@@ -76,7 +77,7 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
 
   if (loadError) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+      <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
         <div className="mx-auto max-w-4xl rounded-xl border border-red-500/20 bg-red-500/5 p-7">
           <h1 className="text-2xl font-black text-red-400">
             <AdminText>Unable to load Content Import Center.</AdminText>
@@ -94,26 +95,13 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
   }
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl">
-        <header className="border-b border-white/10 pb-8">
-          <Link
-            href="/admin"
-            className="text-xs font-bold text-zinc-500 transition hover:text-white"
-          >
-            <AdminText>← BACK TO DASHBOARD</AdminText>
-          </Link>
-
-          <p className="mt-8 text-xs font-bold tracking-[0.3em] text-purple-400">
-            <AdminText>MONSTER ARCHIVE / CONTENT / IMPORT</AdminText>
-          </p>
-
-          <h1 className="mt-3 text-4xl font-black"><AdminText>Content Import Center.</AdminText></h1>
-
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-zinc-500">
-            <AdminText>Discover videos from public YouTube playlists, avoid duplicates and register reviewed batches as drafts in the archive.</AdminText>
-          </p>
-        </header>
+        <AdminPageHeader
+          eyebrow="MONSTER ARCHIVE / ARCHIVE"
+          title="Content Import Center."
+          description="Discover videos from public YouTube playlists, avoid duplicates and register reviewed batches as drafts in the archive."
+        />
 
         <div className="mt-10">
           <AdminImportCenter
