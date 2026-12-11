@@ -7,6 +7,49 @@ import { useLanguage } from "@/components/LanguageProvider";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { getMemberArchiveCategory, type MemberArchiveCategory } from "@/lib/watch/member-archive-categories";
 import type { Member } from "@/data/members";
+import type { MemberHighlights } from "@/lib/watch/member-archive";
+
+const highlightCopy = {
+  "pt-BR": {
+    today: (name: string, age: number) => `Hoje é o aniversário da ${name}! ${age} anos 🎉`,
+    countdown: (days: number) => days === 1 ? "Falta 1 dia para o aniversário" : `Faltam ${days} dias para o aniversário`,
+    turns: (age: number) => `(faz ${age})`,
+    eyebrow: "AGORA",
+    title: "Mais recentes",
+    latest: "Vídeos mais recentes",
+    events: "Próximos eventos",
+    news: "Notícias",
+    allSchedule: "Ver agenda",
+    allNews: "Ver notícias",
+  },
+  en: {
+    today: (name: string, age: number) => `It's ${name}'s birthday today! Turning ${age} 🎉`,
+    countdown: (days: number) => days === 1 ? "1 day until her birthday" : `${days} days until her birthday`,
+    turns: (age: number) => `(turning ${age})`,
+    eyebrow: "NOW",
+    title: "Latest",
+    latest: "Latest videos",
+    events: "Upcoming events",
+    news: "News",
+    allSchedule: "View schedule",
+    allNews: "View news",
+  },
+};
+
+/** Days until the next birthday and the age then, from today's date in Seoul. */
+function birthdayCountdown(birthday: string, today: string) {
+  const year = Number(today.slice(0, 4));
+  let next = `${year}-${birthday.slice(5)}`;
+  if (next < today) next = `${year + 1}-${birthday.slice(5)}`;
+  const days = Math.round((Date.parse(next) - Date.parse(today)) / 86_400_000);
+  return { days, age: Number(next.slice(0, 4)) - Number(birthday.slice(0, 4)) };
+}
+
+function shortDate(value: string | null, locale: string) {
+  if (!value) return "";
+  const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
 
 type Props = {
   member: Member;
@@ -16,13 +59,20 @@ type Props = {
     category: MemberArchiveCategory;
     cover?: { youtube_video_id: string; thumbnail_url: string | null };
   }[];
+  highlights: MemberHighlights | null;
+  today: string;
 };
 
-export default function MemberProfile({ member, imageUrl, imageAlt, covers }: Props) {
+export default function MemberProfile({ member, imageUrl, imageAlt, covers, highlights, today }: Props) {
   const { locale, dictionary } = useLanguage();
   const copy = dictionary.memberProfile;
   const bio = member.bio[locale];
   const { slug } = member;
+  const extra = highlightCopy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const countdown = birthdayCountdown(member.birthday, today);
+  const localTitle = (item: { title_pt: string | null; title_en: string | null }) =>
+    (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
+  const hasHighlights = Boolean(highlights && (highlights.latest.length || highlights.events.length || highlights.news.length));
 
   const formattedBirthday = new Intl.DateTimeFormat(
     locale === "pt-BR" ? "pt-BR" : "en-US",
@@ -120,6 +170,9 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers }: Pr
                 <p className="mt-3 text-lg font-black">
                   {formattedBirthday}
                 </p>
+                <p className={`mt-1 text-xs font-semibold ${countdown.days === 0 ? "text-pink-300" : "text-purple-300"}`}>
+                  {countdown.days === 0 ? extra.today(member.name, countdown.age) : `${extra.countdown(countdown.days)} ${extra.turns(countdown.age)}`}
+                </p>
               </div>
 
             </div>
@@ -177,6 +230,67 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers }: Pr
 
         </div>
       </section>
+
+      {/* LATEST FOR THIS MEMBER */}
+
+      {hasHighlights && highlights && (
+        <section aria-labelledby="member-latest" className="border-t border-white/10">
+          <div className="mx-auto max-w-7xl px-6 py-16">
+            <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">{extra.eyebrow} · {member.name}</p>
+            <h2 id="member-latest" className="text-3xl font-black md:text-4xl">{extra.title}</h2>
+
+            {highlights.latest.length > 0 && (
+              <div className="mt-8">
+                <h3 className="mb-4 text-xs font-bold tracking-[0.25em] text-zinc-400">{extra.latest.toUpperCase()}</h3>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {highlights.latest.map((video) => (
+                    <Link key={video.id} href={video.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400">
+                      <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient={member.gradient} />
+                      <div className="p-4">
+                        <p className="text-[10px] font-bold tracking-widest text-purple-400">{shortDate(video.published_at, locale)}</p>
+                        <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(highlights.events.length > 0 || highlights.news.length > 0) && (
+              <div className="mt-10 grid gap-8 lg:grid-cols-2">
+                {[
+                  { key: "events", label: extra.events, items: highlights.events.map((item) => ({ ...item, image: null })), more: extra.allSchedule, moreHref: "/schedule" },
+                  { key: "news", label: extra.news, items: highlights.news, more: extra.allNews, moreHref: "/news" },
+                ].filter((group) => group.items.length > 0).map((group) => (
+                  <div key={group.key}>
+                    <div className="mb-4 flex items-baseline justify-between gap-3">
+                      <h3 className="text-xs font-bold tracking-[0.25em] text-zinc-400">{group.label.toUpperCase()}</h3>
+                      <Link href={group.moreHref} className="text-xs font-bold text-purple-300 hover:text-purple-200">{group.more} →</Link>
+                    </div>
+                    <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03]">
+                      {group.items.map((item) => (
+                        <li key={item.href}>
+                          <Link href={item.href} className="flex items-center gap-4 px-4 py-3 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
+                            {item.image && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[10px] font-bold tracking-widest text-zinc-500">{shortDate(item.date, locale)}</span>
+                              <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{localTitle(item)}</span>
+                            </span>
+                            <span aria-hidden="true" className="text-purple-300">→</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* MEMBER VIDEO ARCHIVE */}
 
