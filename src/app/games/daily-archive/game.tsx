@@ -373,7 +373,7 @@ export default function DailyArchiveGame({
           <section className="daily-archive-history" aria-labelledby="archive-guesses">
             <div className="daily-archive-history-header">
               <h2 id="archive-guesses">{copy.history}</h2>
-              <details className="daily-archive-legend">
+              {guesses.length > 0 && <details className="daily-archive-legend">
                 <summary>{copy.legend}</summary>
                 <ul>
                   {(Object.keys(indicators) as (keyof typeof indicators)[]).map((kind) => (
@@ -382,7 +382,7 @@ export default function DailyArchiveGame({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </details>}
             </div>
 
             {!guesses.length && <p className="daily-archive-history-empty">{copy.emptyHistory}</p>}
