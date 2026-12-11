@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import MarathonToggle from "@/components/MarathonToggle";
+import VideoReactions from "@/components/VideoReactions";
 import MarathonNext, { AUTOSTART_KEY } from "@/components/MarathonNext";
 import { useMarathon } from "@/lib/design/bias";
 import { eraAccent } from "@/lib/design/colors";
@@ -132,6 +133,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
             <ShareButton path={watchPath} title={video.title} />
             <MarathonToggle />
           </div>
+          <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
         </div>
 
         {/* YOUTUBE PLAYER */}
