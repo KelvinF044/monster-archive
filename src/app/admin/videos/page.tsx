@@ -13,6 +13,8 @@ type SearchParams = {
   status?: string | string[];
   era?: string | string[];
   collection?: string | string[];
+  members?: string | string[];
+  size?: string | string[];
   page?: string | string[];
 };
 
@@ -20,7 +22,7 @@ type PageProps = {
   searchParams: Promise<SearchParams>;
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [20, 50, 100] as const;
 
 function getParam(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
@@ -33,6 +35,8 @@ function buildPageUrl(
     status: string;
     era: string;
     collection: string;
+    members: string;
+    size: number;
   }
 ) {
   const params = new URLSearchParams();
@@ -43,6 +47,8 @@ function buildPageUrl(
   if (filters.collection) {
     params.set("collection", filters.collection);
   }
+  if (filters.members) params.set("members", filters.members);
+  if (filters.size !== PAGE_SIZES[0]) params.set("size", String(filters.size));
 
   params.set("page", String(page));
 
@@ -132,6 +138,10 @@ async function AdminVideosContent({
 
   const requestedCollection = getParam(params.collection);
 
+  const requestedSize = Number.parseInt(getParam(params.size), 10);
+  const PAGE_SIZE: number = PAGE_SIZES.find((size) => size === requestedSize) ?? PAGE_SIZES[0];
+  const requestedMembers = getParam(params.members).trim();
+
   const requestedPage = Math.max(
     1,
     Number.parseInt(getParam(params.page) || "1", 10) || 1
@@ -153,6 +163,7 @@ async function AdminVideosContent({
     totalResult,
     publishedResult,
     draftsResult,
+    membersResult,
   ] = await Promise.all([
     supabase
       .from("watch_collections")
@@ -188,7 +199,18 @@ async function AdminVideosContent({
         head: true,
       })
       .eq("status", "draft"),
+
+    supabase
+      .from("members")
+      .select("id, name")
+      .eq("is_active", true)
+      .order("display_order"),
   ]);
+  const members = membersResult.data ?? [];
+  const memberFilter =
+    requestedMembers === "none" || members.some((member) => member.id === requestedMembers)
+      ? requestedMembers
+      : "";
 
   const collections = collectionsResult.data ?? [];
 
@@ -236,6 +258,23 @@ async function AdminVideosContent({
     }
   }
 
+  // Member filter: one member, or videos that have no member yet.
+  let memberVideoIds: string[] | null = null;
+  let excludedVideoIds: string[] | null = null;
+
+  if (memberFilter && !relationErrorMessage) {
+    let memberQuery = supabase.from("watch_video_members").select("video_id").limit(20000);
+    if (memberFilter !== "none") memberQuery = memberQuery.eq("member_id", memberFilter);
+    const { data: memberRows, error: memberError } = await memberQuery;
+    if (memberError) {
+      relationErrorMessage = memberError.message;
+    } else {
+      const ids = Array.from(new Set((memberRows ?? []).map((item) => item.video_id as string)));
+      if (memberFilter === "none") excludedVideoIds = ids;
+      else memberVideoIds = ids;
+    }
+  }
+
   // --------------------------------------------------
   // VIDEO QUERY
   // --------------------------------------------------
@@ -261,12 +300,14 @@ async function AdminVideosContent({
     status: statusFilter,
     era: eraFilterId,
     collection: collectionFilter,
+    members: memberFilter,
+    size: PAGE_SIZE,
   };
 
   if (!listError) {
     if (
-      collectionVideoIds === null ||
-      collectionVideoIds.length > 0
+      (collectionVideoIds === null || collectionVideoIds.length > 0) &&
+      (memberVideoIds === null || memberVideoIds.length > 0)
     ) {
       let videoQuery = supabase
         .from("watch_videos")
@@ -310,6 +351,14 @@ async function AdminVideosContent({
         videoQuery = videoQuery.in("id", collectionVideoIds);
       }
 
+      if (memberVideoIds !== null) {
+        videoQuery = videoQuery.in("id", memberVideoIds);
+      }
+
+      if (excludedVideoIds !== null && excludedVideoIds.length > 0) {
+        videoQuery = videoQuery.not("id", "in", `(${excludedVideoIds.join(",")})`);
+      }
+
       const { data, error, count } = await videoQuery
         .range(
           (requestedPage - 1) * PAGE_SIZE,
@@ -324,6 +373,21 @@ async function AdminVideosContent({
       }
     }
   }
+
+  // Collections and members of the videos on this page, shown in the list
+  // and used by the bulk actions.
+  const pageIds = videos.map((video) => video.id);
+  const [pageCollections, pageMembers] = pageIds.length
+    ? await Promise.all([
+        supabase.from("watch_video_collections").select("video_id, collection_id").in("video_id", pageIds),
+        supabase.from("watch_video_members").select("video_id, member_id").in("video_id", pageIds),
+      ])
+    : [{ data: [] as { video_id: string; collection_id: string }[] }, { data: [] as { video_id: string; member_id: string }[] }];
+  const listVideos = videos.map((video) => ({
+    ...video,
+    collectionIds: (pageCollections.data ?? []).filter((row) => row.video_id === video.id).map((row) => row.collection_id as string),
+    memberIds: (pageMembers.data ?? []).filter((row) => row.video_id === video.id).map((row) => row.member_id as string),
+  }));
 
   const totalPages = Math.max(
     1,
@@ -398,9 +462,9 @@ async function AdminVideosContent({
           <form
             method="get"
             action="/admin/videos"
-            className="grid gap-4 lg:grid-cols-12"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
           >
-            <div className="lg:col-span-12">
+            <div className="sm:col-span-2 lg:col-span-12">
               <label
                 htmlFor="video-search"
                 className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
@@ -418,7 +482,7 @@ async function AdminVideosContent({
               />
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="sm:col-span-1 lg:col-span-3">
               <label
                 htmlFor="collection-filter"
                 className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
@@ -445,7 +509,7 @@ async function AdminVideosContent({
               </select>
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="sm:col-span-1 lg:col-span-3">
               <label
                 htmlFor="era-filter"
                 className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
@@ -469,7 +533,7 @@ async function AdminVideosContent({
               </select>
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="sm:col-span-1 lg:col-span-3">
               <label
                 htmlFor="status-filter"
                 className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
@@ -489,7 +553,29 @@ async function AdminVideosContent({
               </select>
             </div>
 
-            <div className="flex flex-wrap gap-3 lg:col-span-12">
+            <div className="sm:col-span-1 lg:col-span-3">
+              <label
+                htmlFor="member-filter"
+                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
+              >
+                <AdminText>MEMBERS</AdminText>
+              </label>
+
+              <select
+                id="member-filter"
+                name="members"
+                defaultValue={memberFilter}
+                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
+              >
+                <option value=""><AdminText>All members</AdminText></option>
+                <option value="none"><AdminText>Without members</AdminText></option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>{member.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-12">
               <button
                 type="submit"
                 className="rounded-lg bg-white px-6 py-3 text-xs font-black text-black transition hover:bg-purple-200"
@@ -503,6 +589,17 @@ async function AdminVideosContent({
               >
                 <AdminText>CLEAR FILTERS</AdminText>
               </Link>
+
+              <label className="ml-auto flex items-center gap-2 text-xs font-bold text-zinc-400">
+                <AdminText>PER PAGE</AdminText>
+                <select
+                  name="size"
+                  defaultValue={String(PAGE_SIZE)}
+                  className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-purple-400"
+                >
+                  {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                </select>
+              </label>
             </div>
           </form>
         </section>
@@ -539,7 +636,10 @@ async function AdminVideosContent({
           ) : videos.length > 0 ? (
             <AdminVideoBulkList
               key={videos.map((video) => video.id).join(":")}
-              videos={videos}
+              videos={listVideos}
+              eras={eras.filter((era) => era.is_active).map((era) => ({ id: era.id, name: era.name }))}
+              collections={collections.map((collection) => ({ id: collection.id, name: collection.title }))}
+              members={members}
             />
           ) : (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-6 py-20 text-center">

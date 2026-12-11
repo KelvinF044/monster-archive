@@ -326,7 +326,11 @@ function MembersTab(props: TabProps) {
         )}
       </Section>
 
-      <Section title="Videos without members" hint="Videos are edited in the video form, where you also choose whether they appear on each member's profile.">
+      <Section
+        title="Videos without members"
+        hint="Open the video list filtered by videos without members to fix several at once, or edit one by one."
+        actions={<Link href="/admin/videos?members=none&size=100" className={adminButton.secondary}>{t("Edit in bulk")}</Link>}
+      >
         {data.videosWithoutMembers.length === 0 ? <Empty>Every published video has members.</Empty> : (
           <ul className="grid gap-2 md:grid-cols-2">
             {data.videosWithoutMembers.map((video) => (
