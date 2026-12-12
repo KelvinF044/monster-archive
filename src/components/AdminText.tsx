@@ -7,3 +7,9 @@ export default function AdminText({ children }: { children: string }) {
   const t = useAdminText();
   return <>{t(children)}</>;
 }
+
+/** Translated page title without the trailing period older keys carry. */
+export function AdminTitleText({ children }: { children: string }) {
+  const t = useAdminText();
+  return <>{t(children).replace(/\.$/, "")}</>;
+}

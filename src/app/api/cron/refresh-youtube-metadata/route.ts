@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { scanPlaybackAvailability } from "@/lib/watch/playback-checks";
+import { updateViewMilestones } from "@/lib/automation/view-milestones";
 
 export const maxDuration = 60;
 
@@ -79,6 +80,12 @@ export async function GET(request: NextRequest) {
   const playbackCheck = scanPlaybackAvailability(supabase, apiKey).catch((error) => {
     console.error("Scheduled YouTube playback check failed:", error);
     return { complete: false };
+  });
+
+  // View counts and milestones (100M, 500M...) for published videos.
+  const viewMilestones = updateViewMilestones(supabase, apiKey, Date.now() + 45_000).catch((error) => {
+    console.error("Scheduled view milestone check failed:", error);
+    return { checked: 0, reached: 0 };
   });
 
   const now = new Date();
@@ -207,6 +214,7 @@ export async function GET(request: NextRequest) {
     unavailable: unavailableCount,
     apiErrors,
     playbackCheck: await playbackCheck,
+    viewMilestones: await viewMilestones,
     checkedAt: now.toISOString(),
   });
 }

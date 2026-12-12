@@ -7,6 +7,7 @@ import AdminText from "@/components/AdminText";
 import AdminLocalizedInput from "@/components/AdminLocalizedInput";
 import AdminVideoBulkList from "@/components/AdminVideoBulkList";
 import { AdminPageHeader, adminButton } from "@/components/admin-ui";
+import AutoSubmitForm from "@/components/admin-ui/AutoSubmitForm";
 
 type SearchParams = {
   q?: string | string[];
@@ -57,7 +58,7 @@ function buildPageUrl(
 
 function AdminVideosLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl animate-pulse">
         <div className="h-4 w-48 rounded bg-purple-400/20" />
         <div className="mt-5 h-12 w-72 rounded bg-white/10" />
@@ -409,213 +410,86 @@ async function AdminVideosContent({
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
 
         <AdminPageHeader
           eyebrow="MONSTER ARCHIVE / ARCHIVE"
-          title="Watch Videos."
+          title="Videos"
           description="Manage your audiovisual archive."
           actions={(
             <Link href="/admin/videos/new" className={adminButton.primary}>
-              <AdminText>+ ADD NEW VIDEO</AdminText>
+              <AdminText>+ Add new video</AdminText>
             </Link>
           )}
         />
 
-        {/* STATISTICS */}
-
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          {[
-            { label: "TOTAL VIDEOS", value: total },
-            { label: "PUBLISHED", value: published },
-            { label: "DRAFTS", value: drafts },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-xl border border-white/10 bg-white/[0.03] p-6"
-            >
-              <p className="text-xs font-bold tracking-widest text-zinc-500">
-                <AdminText>{item.label}</AdminText>
-              </p>
-
-              <p className="mt-4 text-4xl font-black">
-                {item.value}
-              </p>
-            </div>
-          ))}
-        </section>
+        <p className="-mt-2 text-xs text-zinc-500">
+          {total} <AdminText>videos</AdminText> · {published} <AdminText>published</AdminText> · {drafts} <AdminText>drafts</AdminText>
+        </p>
 
         {/* SEARCH AND FILTERS */}
 
-        <section className="mt-12 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-sm font-bold tracking-widest text-zinc-300">
-              <AdminText>SEARCH AND FILTERS</AdminText>
-            </h2>
+        <AutoSubmitForm
+          method="get"
+          action="/admin/videos"
+          className="mt-5 flex flex-wrap items-center gap-2"
+        >
+          <AdminLocalizedInput
+            id="video-search"
+            name="q"
+            type="search"
+            defaultValue={searchText}
+            placeholder="Search by title, era or source..."
+            className="min-w-56 flex-1 rounded-lg border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
+          />
 
-            <p className="mt-2 text-xs leading-6 text-zinc-500">
-              <AdminText>Search by video title, era or original source.</AdminText>
-            </p>
-          </div>
+          <select aria-label="Collection" name="collection" defaultValue={collectionFilter} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-purple-400">
+            <option value=""><AdminText>All collections</AdminText></option>
+            {collections.map((collection) => (
+              <option key={collection.id} value={collection.id}>{collection.title}</option>
+            ))}
+          </select>
 
-          <form
-            method="get"
-            action="/admin/videos"
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
-          >
-            <div className="sm:col-span-2 lg:col-span-12">
-              <label
-                htmlFor="video-search"
-                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
-              >
-                <AdminText>SEARCH VIDEOS</AdminText>
-              </label>
+          <select aria-label="Era" name="era" defaultValue={eraFilterId} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-purple-400">
+            <option value=""><AdminText>All eras</AdminText></option>
+            {eras.map((era) => (
+              <option key={era.id} value={era.id}>
+                {era.name}{!era.is_active && <AdminText> (inactive)</AdminText>}
+              </option>
+            ))}
+          </select>
 
-              <AdminLocalizedInput
-                id="video-search"
-                name="q"
-                type="search"
-                defaultValue={searchText}
-                placeholder="Search by title, era or source..."
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
-              />
-            </div>
+          <select aria-label="Status" name="status" defaultValue={statusFilter} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-purple-400">
+            <option value=""><AdminText>All statuses</AdminText></option>
+            <option value="published"><AdminText>Published</AdminText></option>
+            <option value="draft"><AdminText>Draft</AdminText></option>
+          </select>
 
-            <div className="sm:col-span-1 lg:col-span-3">
-              <label
-                htmlFor="collection-filter"
-                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
-              >
-                <AdminText>COLLECTION</AdminText>
-              </label>
+          <select aria-label="Members" name="members" defaultValue={memberFilter} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-purple-400">
+            <option value=""><AdminText>All members</AdminText></option>
+            <option value="none"><AdminText>Without members</AdminText></option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>{member.name}</option>
+            ))}
+          </select>
 
-              <select
-                id="collection-filter"
-                name="collection"
-                defaultValue={collectionFilter}
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
-              >
-                <option value=""><AdminText>All collections</AdminText></option>
+          <select aria-label="Per page" name="size" defaultValue={String(PAGE_SIZE)} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-purple-400">
+            {PAGE_SIZES.map((size) => <option key={size} value={size}>{size} <AdminText>per page</AdminText></option>)}
+          </select>
 
-                {collections.map((collection) => (
-                  <option
-                    key={collection.id}
-                    value={collection.id}
-                  >
-                    {collection.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <button type="submit" className="sr-only"><AdminText>Search</AdminText></button>
 
-            <div className="sm:col-span-1 lg:col-span-3">
-              <label
-                htmlFor="era-filter"
-                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
-              >
-                <AdminText>ERA</AdminText>
-              </label>
-
-              <select
-                id="era-filter"
-                name="era"
-                defaultValue={eraFilterId}
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
-              >
-                <option value=""><AdminText>All eras</AdminText></option>
-
-                {eras.map((era) => (
-                  <option key={era.id} value={era.id}>
-                    {era.name}{!era.is_active && <AdminText> (inactive)</AdminText>}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-1 lg:col-span-3">
-              <label
-                htmlFor="status-filter"
-                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
-              >
-                <AdminText>STATUS</AdminText>
-              </label>
-
-              <select
-                id="status-filter"
-                name="status"
-                defaultValue={statusFilter}
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
-              >
-                <option value=""><AdminText>All statuses</AdminText></option>
-                <option value="published"><AdminText>Published</AdminText></option>
-                <option value="draft"><AdminText>Draft</AdminText></option>
-              </select>
-            </div>
-
-            <div className="sm:col-span-1 lg:col-span-3">
-              <label
-                htmlFor="member-filter"
-                className="mb-2 block text-xs font-bold tracking-widest text-zinc-500"
-              >
-                <AdminText>MEMBERS</AdminText>
-              </label>
-
-              <select
-                id="member-filter"
-                name="members"
-                defaultValue={memberFilter}
-                className="w-full rounded-lg border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-purple-400"
-              >
-                <option value=""><AdminText>All members</AdminText></option>
-                <option value="none"><AdminText>Without members</AdminText></option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>{member.name}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-12">
-              <button
-                type="submit"
-                className="rounded-lg bg-white px-6 py-3 text-xs font-black text-black transition hover:bg-purple-200"
-              >
-                <AdminText>APPLY FILTERS →</AdminText>
-              </button>
-
-              <Link
-                href="/admin/videos"
-                className="rounded-lg border border-white/10 px-6 py-3 text-xs font-bold text-zinc-400 transition hover:text-white"
-              >
-                <AdminText>CLEAR FILTERS</AdminText>
-              </Link>
-
-              <label className="ml-auto flex items-center gap-2 text-xs font-bold text-zinc-400">
-                <AdminText>PER PAGE</AdminText>
-                <select
-                  name="size"
-                  defaultValue={String(PAGE_SIZE)}
-                  className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-purple-400"
-                >
-                  {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
-                </select>
-              </label>
-            </div>
-          </form>
-        </section>
+          {(searchText || collectionFilter || eraFilterId || statusFilter || memberFilter) && (
+            <Link href="/admin/videos" className="px-2 text-xs font-bold text-zinc-400 transition hover:text-white">
+              <AdminText>Clear filters</AdminText>
+            </Link>
+          )}
+        </AutoSubmitForm>
 
         {/* VIDEO LIST */}
 
-        <section className="mt-12">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold tracking-widest text-zinc-400">
-              <AdminText>REGISTERED CONTENT</AdminText>
-            </h2>
-
-            <span className="text-xs text-zinc-500">
-              {filteredCount.toLocaleString("en-US")} <AdminText>MATCHING RECORDS</AdminText>
-            </span>
-          </div>
+        <section className="mt-6">
 
           {collectionsResult.error || erasResult.error ? (
             <div className="mb-5 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-5 text-sm text-yellow-300">
@@ -667,11 +541,11 @@ async function AdminVideosContent({
                     href={buildPageUrl(currentPage - 1, filters)}
                     className="rounded-lg border border-white/10 px-4 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white"
                   >
-                    <AdminText>← PREVIOUS</AdminText>
+                    <AdminText>← Previous</AdminText>
                   </Link>
                 ) : (
                   <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-500">
-                    <AdminText>← PREVIOUS</AdminText>
+                    <AdminText>← Previous</AdminText>
                   </span>
                 )}
 
@@ -684,11 +558,11 @@ async function AdminVideosContent({
                     href={buildPageUrl(currentPage + 1, filters)}
                     className="rounded-lg border border-white/10 px-4 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white"
                   >
-                    <AdminText>NEXT →</AdminText>
+                    <AdminText>Next →</AdminText>
                   </Link>
                 ) : (
                   <span className="rounded-lg border border-white/5 px-4 py-2 text-xs font-bold text-zinc-500">
-                    <AdminText>NEXT →</AdminText>
+                    <AdminText>Next →</AdminText>
                   </span>
                 )}
               </div>

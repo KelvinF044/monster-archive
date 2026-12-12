@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { adminButton, adminPanel } from "@/components/admin-ui";
-import { titleHint } from "@/lib/admin/import/title-hints";
+import { newEraName, titleHint } from "@/lib/admin/import/title-hints";
 import type { DiscoveredVideo, ReviewCatalog } from "@/lib/admin/review/data";
 
 /** The import endpoint takes up to 20 videos of one source per request. */
@@ -277,6 +277,17 @@ export default function VideoInbox({
                         >
                           {t("Watch on YouTube")} ↗
                         </a>
+                        {(() => {
+                          const era = newEraName(video.title, catalog);
+                          return era ? (
+                            <a
+                              href={`/admin/eras?new=${encodeURIComponent(era)}`}
+                              className="mt-1.5 flex w-fit items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:border-amber-300/60"
+                            >
+                              {t("New era?")} “{era}” · {t("Create era →")}
+                            </a>
+                          ) : null;
+                        })()}
                       </div>
                     </div>
 

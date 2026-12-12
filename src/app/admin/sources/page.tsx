@@ -1,3 +1,4 @@
+import SourcesTabs from "@/components/admin-ui/SourcesTabs";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -33,9 +34,10 @@ export default function Page() {
     <AdminPage>
       <AdminPageHeader
         eyebrow="MONSTER ARCHIVE / SOURCES"
-        title="Source health."
+        title="Sources."
         description="Every source the automatic search reads, from the searches of the last 7 days. A source that keeps failing for 3 days is also flagged on the dashboard and in the daily e-mail."
       />
+      <SourcesTabs />
       <Suspense fallback={<p className="mt-8 text-sm text-zinc-400"><AdminText>Loading...</AdminText></p>}>
         <HealthWorkspace />
       </Suspense>

@@ -21,6 +21,8 @@ type Release = { id: string; name: string };
 type Props = {
   initialEras: Era[];
   initialReleases: Release[];
+  /** Name suggested by the review inbox (a new music video title). */
+  suggestedName?: string;
 };
 
 type EraFilter = "all" | "active" | "inactive";
@@ -54,7 +56,7 @@ function getNextOrder(eras: Era[]) {
   ) + 10;
 }
 
-export default function AdminEraManager({ initialEras, initialReleases }: Props) {
+export default function AdminEraManager({ initialEras, initialReleases, suggestedName }: Props) {
   const router = useRouter();
   const t = useAdminText();
   const supabase = createClient();
@@ -64,7 +66,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
   const [releaseName, setReleaseName] = useState("");
   const [newReleaseId, setNewReleaseId] = useState("");
   const [editingReleaseId, setEditingReleaseId] = useState("");
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState(suggestedName ?? "");
   const [newOrder, setNewOrder] = useState(() =>
     String(getNextOrder(initialEras))
   );
@@ -370,24 +372,10 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
   }
 
   return (
-    <div className="space-y-10">
-      <section className="grid gap-4 sm:grid-cols-3">
-        {[
-          { label: t("TOTAL ERAS"), value: eras.length },
-          { label: t("ACTIVE"), value: activeCount },
-          { label: t("INACTIVE"), value: inactiveCount },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-white/10 bg-white/[0.03] p-5"
-          >
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
-              {item.label}
-            </p>
-            <p className="mt-3 text-3xl font-black">{item.value}</p>
-          </div>
-        ))}
-      </section>
+    <div className="space-y-8">
+      <p className="-mt-4 text-xs text-zinc-500">
+        {eras.length} {t("eras")} · {activeCount} {t("in use")} · {inactiveCount} {t("inactive")}
+      </p>
 
       {error && (
         <div
@@ -409,13 +397,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
 
       <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
         <div className="border-b border-white/10 pb-5">
-          <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
-            {t("NEW ARCHIVE ERA")}
-          </p>
-          <h2 className="mt-3 text-2xl font-black">{t("Add an era.")}</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-500">
-            {t("Create a central entry that can be linked to videos throughout the archive.")}
-          </p>
+          <h2 className="text-lg font-black">{t("Add an era.")}</h2>
         </div>
 
         <details className="mt-5 rounded-lg border border-white/10 p-4">
@@ -432,7 +414,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
               />
             </label>
             <button type="submit" disabled={saving || pendingId !== null} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-bold">
-              {t("ADD RELEASE +")}
+              {t("Add release +")}
             </button>
           </form>
         </details>
@@ -486,7 +468,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
             disabled={saving}
             className="rounded-lg bg-white px-6 py-3 text-xs font-black text-black transition hover:bg-purple-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? t("SAVING...") : t("ADD ERA +")}
+            {saving ? t("Saving...") : t("Add era +")}
           </button>
         </form>
       </section>
@@ -494,13 +476,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
-              {t("CENTRAL CATALOG")}
-            </p>
-            <h2 className="mt-2 text-2xl font-black">{t("Manage eras.")}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              {t("Edit names and ordering, or deactivate eras that should no longer be available for new content.")}
-            </p>
+            <h2 className="text-lg font-black">{t("Manage eras.")}</h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -640,7 +616,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                             disabled={isPending}
                             className="rounded-lg bg-white px-3 py-2 text-[10px] font-black text-black transition hover:bg-purple-200 disabled:opacity-50"
                           >
-                            {isPending ? t("SAVING") : t("SAVE")}
+                            {isPending ? t("Saving") : t("Save")}
                           </button>
                           <button
                             type="button"
@@ -648,7 +624,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                             disabled={isPending}
                             className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-400 transition hover:bg-white/5"
                           >
-                            {t("CANCEL")}
+                            {t("Cancel")}
                           </button>
                         </>
                       ) : (
@@ -659,7 +635,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                             disabled={Boolean(pendingId) || saving}
                             className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white disabled:opacity-50"
                           >
-                            {t("EDIT")}
+                            {t("Edit")}
                           </button>
                           <button
                             type="button"
@@ -674,8 +650,8 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
                             {isPending
                               ? "..."
                               : era.is_active
-                                ? t("DEACTIVATE")
-                                : t("ACTIVATE")}
+                                ? t("Deactivate")
+                                : t("Activate")}
                           </button>
                         </>
                       )}

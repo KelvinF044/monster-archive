@@ -1,3 +1,4 @@
+import SourcesTabs from "@/components/admin-ui/SourcesTabs";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -77,7 +78,7 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
 
   if (loadError) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+      <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
         <div className="mx-auto max-w-4xl rounded-xl border border-red-500/20 bg-red-500/5 p-7">
           <h1 className="text-2xl font-black text-red-400">
             <AdminText>Unable to load Content Import Center.</AdminText>
@@ -87,7 +88,7 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
             <AdminText>Confirm that migration 202611230005_content_import_center.sql has been applied in Supabase.</AdminText>
           </p>
           <Link href="/admin" className="mt-6 inline-block text-xs font-bold text-purple-300">
-            <AdminText>← BACK TO DASHBOARD</AdminText>
+            <AdminText>← Back to dashboard</AdminText>
           </Link>
         </div>
       </main>
@@ -95,15 +96,16 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
   }
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
         <AdminPageHeader
           eyebrow="MONSTER ARCHIVE / ARCHIVE"
-          title="Content Import Center."
+          title="Sources."
           description="Discover videos from public YouTube playlists, avoid duplicates and register reviewed batches as drafts in the archive."
         />
+        <SourcesTabs />
 
-        <div className="mt-10">
+        <div>
           <AdminImportCenter
             initialSources={sourcesResult.data ?? []}
             collections={collectionsResult.data ?? []}

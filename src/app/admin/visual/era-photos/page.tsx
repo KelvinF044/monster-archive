@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminTabs, VISUAL_TABS } from "@/components/admin-ui/SourcesTabs";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import AdminEraPhotoSuggestions, { type SuggestionData } from "@/components/AdminEraPhotoSuggestions";
@@ -43,14 +43,14 @@ export default async function EraPhotosPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
         <AdminPageHeader
           eyebrow="MONSTER ARCHIVE / VISUAL STUDIO"
-          title="Era photos for avatars"
+          title="Visual"
           description="Suggestions come from the member galleries on the K-pop Fandom wiki (official YG promotional photos). Nothing is shown to fans until you choose a photo."
-          actions={<Link href="/admin/visual" className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold hover:bg-white/10"><AdminText>← Visual Studio</AdminText></Link>}
         />
+        <AdminTabs tabs={VISUAL_TABS} label="Visual" />
         {data
           ? <AdminEraPhotoSuggestions data={data} />
           : <p role="alert" className="mt-8 text-sm text-red-300"><AdminText>The era photo catalog is temporarily unavailable.</AdminText></p>}

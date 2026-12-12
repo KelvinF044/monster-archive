@@ -45,6 +45,7 @@ export const adminNavigation: AdminNavSection[] = [
       { href: "/admin/videos/new", label: "Add New Video", icon: "plus", description: "Register a new video", keywords: "novo adicionar", hidden: true, match: (p) => p === "/admin/videos/new" },
       { href: "/admin/news", label: "News", icon: "news", description: "Write and publish news", keywords: "noticias", match: startsWith("/admin/news") },
       { href: "/admin/schedule", label: "Agenda", icon: "calendar", description: "Manage the official schedule", keywords: "agenda eventos", match: startsWith("/admin/schedule") },
+      { href: "/admin/milestones", label: "View milestones", icon: "trophy", description: "Videos that passed 10M, 50M, 100M views", keywords: "marcos visualizações views milhões recordes", match: startsWith("/admin/milestones") },
       { href: "/admin/eras", label: "Eras", icon: "layers", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
     ],
   },
@@ -52,9 +53,11 @@ export const adminNavigation: AdminNavSection[] = [
     id: "automation",
     label: "AUTOMATION",
     items: [
-      { href: "/admin/import", label: "Import from YouTube", icon: "download", description: "Playlists and channels the search reads", keywords: "importar playlist youtube canais central", match: startsWith("/admin/import") },
-      { href: "/admin/editorial", label: "News sources", icon: "rss", description: "Manage sources and editorial review", keywords: "fontes editorial fila", match: startsWith("/admin/editorial") },
-      { href: sourceHealthHref, label: "Source health", icon: "pulse", description: "Which automatic sources are working and which are failing", keywords: "saúde fontes falhas erros monitor status", match: startsWith(sourceHealthHref) },
+      {
+        href: sourceHealthHref, label: "Sources", icon: "rss", description: "YouTube playlists and channels, news and agenda sites, and whether each one is working",
+        keywords: "fontes importar playlist youtube canais central editorial notícias saúde falhas status import",
+        match: (p) => ["/admin/import", "/admin/editorial", sourceHealthHref].some((base) => startsWith(base)(p)),
+      },
     ],
   },
   {
@@ -70,9 +73,12 @@ export const adminNavigation: AdminNavSection[] = [
     label: "SITE AND COMMUNITY",
     items: [
       { href: "/admin/games/daily-archive", label: "Daily Archive", icon: "puzzle", description: "Schedule the video and clues of each day", keywords: "jogo game arquivo diário adivinhar agenda", match: startsWith("/admin/games") },
-      { href: "/admin/visual", label: "Visual Studio", icon: "image", description: "Manage website images and visual assets", keywords: "imagens fotos", match: startsWith("/admin/visual") },
-      { href: moderationHref, label: "Moderation", icon: "shield", description: "Review community reports", keywords: "denuncias moderacao", match: (p) => p === moderationHref },
-      { href: profilesHref, label: "Community profiles", icon: "users", description: "Manage community profiles", keywords: "perfis usuarios contas", match: (p) => p === profilesHref },
+      { href: "/admin/visual", label: "Visual", icon: "image", description: "Website images and era photos for avatars", keywords: "imagens fotos visual studio eras avatares", match: startsWith("/admin/visual") },
+      {
+        href: profilesHref, label: "Community", icon: "users", description: "Fan profiles and community reports",
+        keywords: "comunidade perfis usuarios contas denuncias moderacao",
+        match: (p) => p === profilesHref || p === moderationHref,
+      },
     ],
   },
 ];

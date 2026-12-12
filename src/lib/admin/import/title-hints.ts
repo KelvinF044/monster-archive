@@ -62,3 +62,22 @@ export function titleHint(title: string, catalog: Catalog): TitleHint {
 
   return { override, found: Object.keys(override).length > 0 };
 }
+
+const MV_WORDS = /\bM\/V\b|\[MV\]|\bMV\b|official music video|뮤직비디오/i;
+const QUOTED = /['‘’"“”「『]([^'‘’"“”」』]{2,40})['‘’"“”」』]/;
+const normalizeName = (value: string) => value.normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "").toLocaleLowerCase();
+
+/**
+ * Song name of a music video (or its teaser) that is not an era yet, for
+ * example "BABYMONSTER - 'NEW SONG' M/V TEASER" -> "NEW SONG". The editor
+ * decides whether it becomes a new era.
+ */
+export function newEraName(title: string, catalog: Pick<Catalog, "eras">) {
+  if (!MV_WORDS.test(title)) return null;
+  const name = QUOTED.exec(title)?.[1]?.trim();
+  if (!name) return null;
+  const key = normalizeName(name);
+  if (!key) return null;
+  const known = catalog.eras.some((era) => [era.name, ...(ERA_ALIASES[era.name.toUpperCase()] ?? [])].some((alias) => normalizeName(alias) === key));
+  return known ? null : name;
+}

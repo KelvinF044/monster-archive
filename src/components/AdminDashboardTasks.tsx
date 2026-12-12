@@ -15,13 +15,14 @@ type Props = {
   data: { run: AutomationRun | null; counts: ReviewCounts } | null;
   gaps: GapCounts | null;
   backlog: number;
+  milestones: number;
   health: SourceHealth[] | null;
 };
 
 const SEARCH_EVERY_HOURS = 3;
 
 /** Dashboard body: the automation status line and only the work that is waiting. */
-export default function AdminDashboardTasks({ data, gaps, backlog, health }: Props) {
+export default function AdminDashboardTasks({ data, gaps, backlog, milestones, health }: Props) {
   const { t, locale } = useAdminLocale();
   const tag = locale === "en" ? "en-US" : "pt-BR";
   const time = (value: string) => new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value));
@@ -57,6 +58,7 @@ export default function AdminDashboardTasks({ data, gaps, backlog, health }: Pro
     },
     { icon: "calendar", tone: "decide", label: "Events found but not saved", detail: "Save as draft in one click", value: counts.agenda, href: "/admin/review?tab=agenda", action: "Start review" },
     { icon: "inbox", tone: "fix", label: "Videos unavailable on YouTube", detail: "Removed, private or region-blocked", value: counts.alerts, href: "/admin/review?tab=alerts", action: "Check" },
+    { icon: "trophy", tone: "publish", label: "New view milestones", detail: "Ready text for a news item", value: milestones, href: "/admin/milestones", action: "See" },
     { icon: "pulse", tone: "publish", label: "Drafts waiting to be published", detail: draftParts, value: drafts, href: counts.draftVideos ? "/admin/videos?status=draft" : counts.draftNews ? "/admin/news" : "/admin/schedule", action: "Open" },
     { icon: "link", tone: "fix", label: "Gaps in published content", detail: gapParts, value: gaps?.total ?? 0, href: "/admin/gaps", action: "Fix" },
     { icon: "download", tone: "publish", label: "Older videos never imported", detail: "From your sources, before the automatic search", value: backlog, href: "/admin/review?tab=videos", action: "See" },

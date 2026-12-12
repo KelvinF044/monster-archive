@@ -6,6 +6,7 @@ import { listSources } from "@/lib/admin/editorial/repository";
 import type { AdminDatabase } from "@/lib/admin/news/queries";
 import { discoverEvents } from "@/lib/admin/schedule/discover-events";
 import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
+import { autoLinkEventVideos } from "@/lib/automation/auto-links";
 import { upkeepAgenda } from "@/lib/automation/agenda-upkeep";
 import { scanPlaylistSources, type PlaylistScanSummary } from "@/lib/automation/playlist-discovery";
 import type { ServiceDatabase } from "@/lib/supabase/service";
@@ -106,7 +107,9 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
     }),
   ]);
 
-  const summary = { trigger, playlists, news, agenda };
+  // Event <-> video links of the same program and day (published content only).
+  const links = await attempt(() => autoLinkEventVideos(db));
+  const summary = { trigger, playlists, news, agenda, links };
   const { error } = await db.from("automation_runs").insert({
     job: "discover_content",
     started_at: startedAt.toISOString(),
