@@ -2,96 +2,121 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
-import type { ChartAlbum, ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data";
+import type { ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data";
+import type { ChartMv, YouTubeCharts } from "@/lib/charts/youtube";
 
 const copy = {
   "pt-BR": {
     label: "MONSTER ARCHIVE / STATUS",
     title: "Charts",
     intro: "Os números do BABYMONSTER no Spotify e no YouTube, atualizados todo dia.",
-    source: (date: string) => `Spotify: dados de ${date} · fonte kworb.net (site de fãs, não oficial)`,
-    spotify: "Spotify",
-    youtube: "YouTube",
+    dataFrom: (date: string) => `Dados de ${date}`,
+    liveHourly: "Atualizado a cada hora",
     listeners: "Ouvintes mensais",
     totalStreams: "Streams totais",
     dailyStreams: "Streams no dia",
     tracks: "Faixas",
+    subscribers: "Inscritos",
+    channelViews: "Views do canal",
+    mvViews: "Views dos MVs",
+    videos: "Vídeos no canal",
     rank: (rank: number) => `#${rank} no mundo em ouvintes`,
-    youtubeSoon: "Em breve",
-    youtubeSoonText: "Estamos guardando uma foto diária das views dos MVs e dos inscritos do canal. Os números aparecem aqui na próxima etapa.",
+    platform: "Plataforma",
     periods: { day: "Dia", week: "Semana", month: "Mês", year: "Ano" } as Record<Period, string>,
     periodLabel: "Período",
     gainOf: { day: "no dia", week: "na semana", month: "no mês", year: "no ano" } as Record<Period, string>,
-    collecting: (days: number, since: string) => `Ainda juntando histórico: o ganho deste período aparece quando tivermos ${days} dias de dados (coletando desde ${since}).`,
+    collecting: (since: string | null) => `Ainda juntando histórico para este período${since ? ` (coletando desde ${since})` : ""}. Enquanto isso, aparece "—".`,
     songs: "Músicas",
+    mvs: "MVs",
     albums: "Álbuns",
     sortBy: "Ordenar por",
     sortTotal: "Total",
     sortGain: "Ganho",
-    all: "Todas",
+    all: "Todos",
     others: "Singles e outras",
+    noEra: "Sem Era",
     total: "Total",
-    daily: "No dia",
     change: "Variação",
-    showTracks: (count: number) => `Ver ${count} faixas`,
-    hideTracks: "Esconder faixas",
+    showTracks: (count: number, kind: string) => `Ver ${count} ${kind}`,
+    hide: "Esconder",
     noTracks: "As faixas deste álbum ainda estão sendo conferidas.",
     vsYesterday: "vs. dia anterior",
-    empty: "Os números do Spotify ainda não foram carregados. Volte mais tarde.",
+    emptySpotify: "Os números do Spotify ainda não foram carregados. Volte mais tarde.",
+    emptyYouTube: "Os números do YouTube não puderam ser carregados agora. Volte mais tarde.",
     trophies: "Sala de Troféus",
     trophiesSoon: "em breve",
     last30: "Streams por dia, últimos 30 dias",
-    showAll: (count: number) => `Mostrar todas as ${count} músicas`,
+    showAll: (count: number) => `Mostrar todos (${count})`,
+    sources: "Fontes",
+    spotifySource: (date: string) => `Spotify: dados de ${date}, do kworb.net (site de fãs, não oficial). O Spotify não divulga streams pela sua API.`,
+    youtubeSource: "YouTube: API oficial do YouTube, atualizada a cada hora. Os ganhos são calculados por nós a partir de uma foto diária das views. O YouTube arredonda o número de inscritos.",
+    tracksWord: "faixas",
+    mvsWord: "MVs",
+    watch: "Assistir",
   },
   en: {
     label: "MONSTER ARCHIVE / STATUS",
     title: "Charts",
     intro: "BABYMONSTER's numbers on Spotify and YouTube, updated every day.",
-    source: (date: string) => `Spotify: data from ${date} · source kworb.net (unofficial fan site)`,
-    spotify: "Spotify",
-    youtube: "YouTube",
+    dataFrom: (date: string) => `Data from ${date}`,
+    liveHourly: "Updated every hour",
     listeners: "Monthly listeners",
     totalStreams: "Total streams",
     dailyStreams: "Daily streams",
     tracks: "Tracks",
+    subscribers: "Subscribers",
+    channelViews: "Channel views",
+    mvViews: "M/V views",
+    videos: "Channel videos",
     rank: (rank: number) => `#${rank} worldwide by listeners`,
-    youtubeSoon: "Coming soon",
-    youtubeSoonText: "We are saving a daily snapshot of M/V views and channel subscribers. The numbers show up here in the next stage.",
+    platform: "Platform",
     periods: { day: "Day", week: "Week", month: "Month", year: "Year" } as Record<Period, string>,
     periodLabel: "Period",
     gainOf: { day: "today", week: "this week", month: "this month", year: "this year" } as Record<Period, string>,
-    collecting: (days: number, since: string) => `Still building history: gains for this period show up once we have ${days} days of data (collecting since ${since}).`,
+    collecting: (since: string | null) => `Still building history for this period${since ? ` (collecting since ${since})` : ""}. Meanwhile it shows "—".`,
     songs: "Songs",
+    mvs: "M/Vs",
     albums: "Albums",
     sortBy: "Sort by",
     sortTotal: "Total",
     sortGain: "Gain",
     all: "All",
     others: "Singles and others",
+    noEra: "No era",
     total: "Total",
-    daily: "Daily",
     change: "Change",
-    showTracks: (count: number) => `Show ${count} tracks`,
-    hideTracks: "Hide tracks",
+    showTracks: (count: number, kind: string) => `Show ${count} ${kind}`,
+    hide: "Hide",
     noTracks: "The tracks of this album are still being checked.",
     vsYesterday: "vs. previous day",
-    empty: "Spotify numbers have not been loaded yet. Please come back later.",
+    emptySpotify: "Spotify numbers have not been loaded yet. Please come back later.",
+    emptyYouTube: "YouTube numbers could not be loaded right now. Please come back later.",
     trophies: "Trophy Room",
     trophiesSoon: "coming soon",
     last30: "Daily streams, last 30 days",
-    showAll: (count: number) => `Show all ${count} songs`,
+    showAll: (count: number) => `Show all (${count})`,
+    sources: "Sources",
+    spotifySource: (date: string) => `Spotify: data from ${date}, from kworb.net (unofficial fan site). Spotify does not share stream counts through its API.`,
+    youtubeSource: "YouTube: official YouTube API, refreshed every hour. Gains are calculated by us from a daily snapshot of the views. YouTube rounds subscriber counts.",
+    tracksWord: "tracks",
+    mvsWord: "M/Vs",
+    watch: "Watch",
   },
 };
 
+type Text = (typeof copy)["en"];
+type Platform = "spotify" | "youtube";
+type Row = { id: string; group: string; title: string; subtitle: string; color: string; total: number | null; gains: Gains; dailyChange?: number | null; thumb?: string; href?: string };
+type Group = { id: string; title: string; color: string; total: number | null; gains: Gains; dailyChange: number | null; rows: Row[] };
+
 const LIST_LIMIT = 20;
 const PERIODS: Period[] = ["day", "week", "month", "year"];
-const PERIOD_NEED: Record<Period, number> = { day: 1, week: 7, month: 30, year: 365 };
 
 function formatDate(date: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  return new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 }
 
 function useNumbers(locale: string) {
@@ -99,12 +124,16 @@ function useNumbers(locale: string) {
     const tag = locale === "pt-BR" ? "pt-BR" : "en-US";
     const full = new Intl.NumberFormat(tag);
     const compact = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 2 });
-    const signed = (value: number | null) => value === null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${full.format(Math.abs(value))}`;
+    const signed = (value: number | null | undefined) => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${full.format(Math.abs(value))}`;
     return { full: (value: number | null) => value === null ? "—" : full.format(value), compact: (value: number | null) => value === null ? "—" : compact.format(value), signed };
   }, [locale]);
 }
 
-const changeClass = (value: number | null) => value === null || value === 0 ? "text-zinc-400" : value > 0 ? "text-emerald-300" : "text-rose-300";
+const changeClass = (value: number | null | undefined) => value == null || value === 0 ? "text-zinc-400" : value > 0 ? "text-emerald-300" : "text-rose-300";
+const sumGains = (rows: { gains: Gains }[]): Gains => {
+  const sum = (key: Period) => rows.length && rows.every((row) => row.gains[key] !== null) ? rows.reduce((total, row) => total + (row.gains[key] ?? 0), 0) : null;
+  return { day: sum("day"), week: sum("week"), month: sum("month"), year: sum("year") };
+};
 
 function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
   const points = values.filter((value) => value > 0);
@@ -129,93 +158,146 @@ function Stat({ label, value, sub, subClass }: { label: string; value: string; s
   );
 }
 
-export default function ChartsView({ spotify }: { spotify: SpotifyCharts | null }) {
+function Card({ title, dot, note, children }: { title: string; dot: string; note?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="w-[85%] shrink-0 snap-start rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:w-auto">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className={`h-3 w-3 ${dot}`} />
+        <h2 className="text-lg font-black">{title}</h2>
+        {note ? <span className="ml-auto text-[11px] text-zinc-500">{note}</span> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default function ChartsView({ spotify, youtube }: { spotify: SpotifyCharts | null; youtube: YouTubeCharts | null }) {
   const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const text: Text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
   const n = useNumbers(locale);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
 
+  const platform: Platform = params.get("plataforma") === "youtube" ? "youtube" : "spotify";
   const period = (PERIODS.includes(params.get("periodo") as Period) ? params.get("periodo") : "day") as Period;
-  const tab = params.get("aba") === "albuns" ? "albums" : "songs";
+  const tab = params.get("aba") === "albuns" ? "albums" : "list";
   const sort = params.get("ordem") === "ganho" ? "gain" : "total";
-  const albumFilter = params.get("album") ?? "all";
+  const groupFilter = params.get("album") ?? "all";
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
 
-  const setParam = (key: string, value: string | null) => {
+  const setParams = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
-    if (value === null) next.delete(key); else next.set(key, value);
+    for (const [key, value] of Object.entries(changes)) { if (value === null) next.delete(key); else next.set(key, value); }
     const query = next.toString();
+    setShowAll(false);
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
 
-  const daysOfHistory = spotify ? Math.round((Date.parse(spotify.dataDate) - Date.parse(spotify.firstDate)) / 86_400_000) : 0;
-  const periodReady = period === "day" || daysOfHistory >= PERIOD_NEED[period];
-  const gain = (gains: Gains) => gains[period];
+  // Rows and groups (albums / eras) of the selected platform.
+  const { rows, groups } = useMemo(() => {
+    if (platform === "spotify") {
+      const albums = spotify?.albums ?? [];
+      const albumTitle = new Map(albums.map((album) => [album.id, album.title]));
+      const all: Row[] = (spotify?.tracks ?? []).map((track: ChartTrack) => ({
+        id: track.id, group: track.albumId ?? "others", title: track.title, subtitle: track.albumId ? albumTitle.get(track.albumId) ?? "" : text.others,
+        color: track.color, total: track.total, gains: track.gains, dailyChange: track.dailyChange,
+      }));
+      const groupList: Group[] = albums.map((album) => ({
+        id: album.id, title: album.title, color: album.color, total: album.total, gains: album.gains, dailyChange: album.dailyChange,
+        rows: all.filter((row) => row.group === album.id),
+      }));
+      return { rows: all, groups: groupList };
+    }
+    const all: Row[] = (youtube?.mvs ?? []).map((mv: ChartMv) => ({
+      id: mv.id, group: mv.eraId ?? "none", title: mv.title, subtitle: mv.eraName ?? text.noEra, color: mv.color, total: mv.views, gains: mv.gains,
+      thumb: `https://i.ytimg.com/vi/${mv.youtubeId}/mqdefault.jpg`, href: `https://www.youtube.com/watch?v=${mv.youtubeId}`,
+    }));
+    const byEra = new Map<string, Row[]>();
+    for (const row of all) byEra.set(row.group, [...(byEra.get(row.group) ?? []), row]);
+    const groupList: Group[] = [...byEra.entries()].map(([id, list]) => ({
+      id, title: list[0].subtitle, color: list[0].color, dailyChange: null, rows: list,
+      total: list.every((row) => row.total !== null) ? list.reduce((sum, row) => sum + (row.total ?? 0), 0) : null,
+      gains: sumGains(list),
+    })).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
+    return { rows: all, groups: groupList };
+  }, [platform, spotify, youtube, text]);
 
-  const albumById = useMemo(() => new Map((spotify?.albums ?? []).map((album) => [album.id, album])), [spotify]);
-  const trackById = useMemo(() => new Map((spotify?.tracks ?? []).map((track) => [track.id, track])), [spotify]);
+  const filtered = useMemo(() => {
+    const list = groupFilter === "all" ? rows : rows.filter((row) => row.group === groupFilter);
+    return [...list].sort((a, b) => sort === "gain" ? (b.gains[period] ?? -1) - (a.gains[period] ?? -1) : (b.total ?? -1) - (a.total ?? -1));
+  }, [rows, groupFilter, sort, period]);
 
-  const tracks = useMemo(() => {
-    let list = spotify?.tracks ?? [];
-    if (albumFilter === "others") list = list.filter((track) => !track.albumId);
-    else if (albumFilter !== "all") list = list.filter((track) => track.albumId === albumFilter);
-    return [...list].sort((a, b) => sort === "gain" ? (gain(b.gains) ?? -1) - (gain(a.gains) ?? -1) : b.total - a.total);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spotify, albumFilter, sort, period]);
-
+  const periodHasData = rows.some((row) => row.gains[period] !== null);
+  const historySince = platform === "spotify" ? spotify?.firstDate ?? null : youtube?.historySince ?? null;
   const chip = (active: boolean) => `chip tap-target cursor-pointer transition ${active ? "chip-violet" : "text-zinc-300 hover:bg-white/10"}`;
+  const filterChips = [
+    ...groups.map((group) => ({ id: group.id, title: group.title, color: group.color })),
+    ...(platform === "spotify" && rows.some((row) => row.group === "others") ? [{ id: "others", title: text.others, color: "" }] : []),
+  ];
 
-  const trackRow = (track: ChartTrack, index: number, compact = false) => (
-    <li key={track.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
-      <span className="w-6 shrink-0 text-right font-display text-lg text-zinc-500 tabular-nums">{index + 1}</span>
-      <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: track.color }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-white">{track.title}</span>
-        {!compact && (
-          <span className="block truncate text-[11px] text-zinc-400">{track.albumId ? albumById.get(track.albumId)?.title : text.others}</span>
-        )}
-      </span>
-      <span className="shrink-0 text-right">
-        <span className="block text-sm font-bold tabular-nums text-zinc-100">{n.full(track.total)}</span>
-        <span className="block text-[11px] tabular-nums">
-          <span className="text-emerald-300">{n.signed(periodReady ? gain(track.gains) : track.daily)}</span>
-          {(period === "day" || !periodReady) && track.dailyChange !== null ? <span className={`ml-2 ${changeClass(track.dailyChange)}`}>({n.signed(track.dailyChange)})</span> : null}
+  const rowView = (row: Row, index: number, compact = false) => {
+    const content = (
+      <>
+        <span className="w-6 shrink-0 text-right font-display text-lg text-zinc-500 tabular-nums">{index + 1}</span>
+        {row.thumb ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={row.thumb} alt="" loading="lazy" className="h-10 w-[71px] shrink-0 rounded-md object-cover" style={{ boxShadow: `0 0 0 1px ${row.color}` }} />
+        ) : <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: row.color }} />}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-white">{row.title}</span>
+          {!compact && <span className="block truncate text-[11px] text-zinc-400">{row.subtitle}</span>}
         </span>
-      </span>
-    </li>
-  );
-
-  const albumCard = (album: ChartAlbum) => {
-    const expanded = open.has(album.id);
-    const albumTracks = album.trackIds.map((id) => trackById.get(id)).filter((track): track is ChartTrack => Boolean(track)).sort((a, b) => b.total - a.total);
+        <span className="shrink-0 text-right">
+          <span className="block text-sm font-bold tabular-nums text-zinc-100">{n.full(row.total)}</span>
+          <span className="block text-[11px] tabular-nums">
+            <span className="text-emerald-300">{n.signed(row.gains[period])}</span>
+            {period === "day" && row.dailyChange != null ? <span className={`ml-2 ${changeClass(row.dailyChange)}`}>({n.signed(row.dailyChange)})</span> : null}
+          </span>
+        </span>
+      </>
+    );
     return (
-      <li key={album.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]" style={{ "--accent": album.color } as CSSProperties}>
-        <div className="h-1 w-full" style={{ background: album.color }} />
-        <div className="p-4 sm:p-5">
-          <p className="line-clamp-2 font-display text-2xl leading-tight tracking-wide text-white">{album.title}</p>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <Stat label={text.total} value={n.compact(album.total)} sub={n.full(album.total)} />
-            <Stat label={periodReady ? text.gainOf[period] : text.daily} value={n.compact(periodReady ? gain(album.gains) : album.daily)} />
-            <Stat label={text.change} value={n.signed(album.dailyChange)} subClass={changeClass(album.dailyChange)} sub={text.vsYesterday} />
-          </div>
-          {albumTracks.length === 0 ? <p className="mt-4 text-xs text-zinc-500">{text.noTracks}</p> : <button
-            type="button"
-            onClick={() => setOpen((current) => { const next = new Set(current); if (next.has(album.id)) next.delete(album.id); else next.add(album.id); return next; })}
-            aria-expanded={expanded}
-            className="tap-target mt-4 text-sm font-bold text-purple-300 hover:text-purple-200"
-          >
-            {expanded ? text.hideTracks : text.showTracks(albumTracks.length)} <span aria-hidden="true">{expanded ? "↑" : "↓"}</span>
-          </button>}
-        </div>
-        {expanded && albumTracks.length > 0 && (
-          <ol className="divide-y divide-white/5 border-t border-white/10">{albumTracks.map((track, index) => trackRow(track, index, true))}</ol>
-        )}
+      <li key={row.id}>
+        {row.href
+          ? <a href={row.href} target="_blank" rel="noreferrer" aria-label={`${text.watch}: ${row.title}`} className="flex items-center gap-3 px-3 py-3 hover:bg-white/[0.04] sm:px-4">{content}</a>
+          : <div className="flex items-center gap-3 px-3 py-3 sm:px-4">{content}</div>}
       </li>
     );
   };
+
+  const groupCard = (group: Group) => {
+    const expanded = open.has(group.id);
+    const groupRows = [...group.rows].sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
+    return (
+      <li key={group.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]" style={{ "--accent": group.color } as CSSProperties}>
+        <div className="h-1 w-full" style={{ background: group.color }} />
+        <div className="p-4 sm:p-5">
+          <p className="line-clamp-2 font-display text-2xl leading-tight tracking-wide text-white">{group.title}</p>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <Stat label={text.total} value={n.compact(group.total)} sub={n.full(group.total)} />
+            <Stat label={text.gainOf[period]} value={n.compact(group.gains[period])} />
+            {platform === "spotify"
+              ? <Stat label={text.change} value={n.signed(group.dailyChange)} subClass={changeClass(group.dailyChange)} sub={text.vsYesterday} />
+              : <Stat label={text.mvs} value={String(group.rows.length)} />}
+          </div>
+          {groupRows.length === 0 ? <p className="mt-4 text-xs text-zinc-500">{text.noTracks}</p> : (
+            <button type="button" aria-expanded={expanded}
+              onClick={() => setOpen((current) => { const next = new Set(current); if (next.has(group.id)) next.delete(group.id); else next.add(group.id); return next; })}
+              className="tap-target mt-4 text-sm font-bold text-purple-300 hover:text-purple-200">
+              {expanded ? text.hide : text.showTracks(groupRows.length, platform === "spotify" ? text.tracksWord : text.mvsWord)} <span aria-hidden="true">{expanded ? "↑" : "↓"}</span>
+            </button>
+          )}
+        </div>
+        {expanded && groupRows.length > 0 && <ol className="divide-y divide-white/5 border-t border-white/10">{groupRows.map((row, index) => rowView(row, index, true))}</ol>}
+      </li>
+    );
+  };
+
+  const channel = youtube?.channel ?? null;
+  const gainSub = (gains: Gains | undefined) => gains && gains[period] !== null ? `${n.signed(gains[period])} ${text.gainOf[period]}` : undefined;
+  const empty = platform === "spotify" ? !spotify : !youtube?.mvs.length;
 
   return (
     <main className="min-h-screen bg-transparent text-white">
@@ -227,84 +309,105 @@ export default function ChartsView({ spotify }: { spotify: SpotifyCharts | null 
         </div>
         <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
 
-        {!spotify ? (
-          <p className="mt-10 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">{text.empty}</p>
-        ) : (
-          <>
-            <p className="mt-2 text-xs text-zinc-500">{text.source(formatDate(spotify.dataDate, locale))}</p>
-
-            <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
-              <section aria-label={text.spotify} className="w-[85%] shrink-0 snap-start rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:w-auto">
-                <h2 className="flex items-center gap-2 text-lg font-black"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-[#1ed760]" />{text.spotify}</h2>
+        {/* Overview of both platforms. */}
+        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
+          <Card title="Spotify" dot="rounded-full bg-[#1ed760]" note={spotify ? text.dataFrom(formatDate(spotify.dataDate, locale)) : undefined}>
+            {spotify ? (
+              <>
                 <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
-                  <Stat label={text.listeners} value={n.compact(spotify.listeners?.value ?? null)} sub={spotify.listeners ? n.signed(spotify.listeners.dailyChange) : undefined} subClass={changeClass(spotify.listeners?.dailyChange ?? null)} />
-                  <Stat label={text.totalStreams} value={n.compact(spotify.artist.total)} sub={periodReady && period !== "day" ? `${n.signed(gain(spotify.artist.gains))} ${text.gainOf[period]}` : undefined} subClass="text-emerald-300" />
+                  <Stat label={text.listeners} value={n.compact(spotify.listeners?.value ?? null)} sub={spotify.listeners ? n.signed(spotify.listeners.dailyChange) : undefined} subClass={changeClass(spotify.listeners?.dailyChange)} />
+                  <Stat label={text.totalStreams} value={n.compact(spotify.artist.total)} sub={period !== "day" ? gainSub(spotify.artist.gains) : undefined} subClass="text-emerald-300" />
                   <Stat label={text.dailyStreams} value={n.compact(spotify.artist.daily)} sub={spotify.artist.dailyChange !== null ? `${n.signed(spotify.artist.dailyChange)} ${text.vsYesterday}` : undefined} subClass={changeClass(spotify.artist.dailyChange)} />
                   <Stat label={text.tracks} value={String(spotify.artist.tracks)} />
                 </div>
                 {spotify.listeners?.rank ? <p className="mt-4 text-[11px] text-zinc-500">{text.rank(spotify.listeners.rank)}</p> : null}
                 <div className="mt-3"><Sparkline values={spotify.artist.history} color="#1ed760" label={text.last30} /></div>
-              </section>
-              <section aria-label={text.youtube} className="w-[85%] shrink-0 snap-start rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:w-auto">
-                <h2 className="flex items-center gap-2 text-lg font-black"><span aria-hidden="true" className="h-3 w-3 rounded-sm bg-[#ff0033]" />{text.youtube}<span className="chip chip-violet ml-auto">{text.youtubeSoon}</span></h2>
-                <p className="mt-4 text-sm text-zinc-400">{text.youtubeSoonText}</p>
-              </section>
-            </div>
+              </>
+            ) : <p className="mt-4 text-sm text-zinc-400">{text.emptySpotify}</p>}
+          </Card>
+          <Card title="YouTube" dot="rounded-sm bg-[#ff0033]" note={channel ? text.liveHourly : undefined}>
+            {channel || youtube?.mvViews ? (
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
+                <Stat label={text.subscribers} value={n.compact(channel?.subscribers ?? null)} sub={gainSub(channel?.gains.subscribers)} subClass="text-emerald-300" />
+                <Stat label={text.channelViews} value={n.compact(channel?.views ?? null)} sub={gainSub(channel?.gains.views)} subClass="text-emerald-300" />
+                <Stat label={text.mvViews} value={n.compact(youtube?.mvViews ?? null)} sub={gainSub(youtube?.mvGains)} subClass="text-emerald-300" />
+                <Stat label={text.videos} value={channel?.videos != null ? String(channel.videos) : "—"} />
+              </div>
+            ) : <p className="mt-4 text-sm text-zinc-400">{text.emptyYouTube}</p>}
+          </Card>
+        </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-2" role="group" aria-label={text.periodLabel}>
-              {PERIODS.map((value) => (
-                <button key={value} type="button" aria-pressed={period === value} className={chip(period === value)} onClick={() => setParam("periodo", value === "day" ? null : value)}>{text.periods[value]}</button>
-              ))}
-            </div>
-            {!periodReady && <p className="mt-3 text-xs text-zinc-400">{text.collecting(PERIOD_NEED[period], formatDate(spotify.firstDate, locale))}</p>}
+        {/* Platform, then period, then the list or the albums. */}
+        <div role="group" aria-label={text.platform} className="mt-10 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+          {(["spotify", "youtube"] as const).map((value) => (
+            <button key={value} type="button" aria-pressed={platform === value}
+              onClick={() => setParams({ plataforma: value === "youtube" ? "youtube" : null, album: null })}
+              className={`tap-target flex items-center gap-2 rounded-full px-5 py-1.5 text-sm font-bold transition ${platform === value ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"}`}>
+              <span aria-hidden="true" className={`h-2.5 w-2.5 ${value === "spotify" ? "rounded-full bg-[#1ed760]" : "rounded-sm bg-[#ff0033]"}`} />
+              {value === "spotify" ? "Spotify" : "YouTube"}
+            </button>
+          ))}
+        </div>
 
-            <div role="tablist" aria-label={text.title} className="mt-6 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
-              {(["songs", "albums"] as const).map((value) => (
-                <button key={value} role="tab" type="button" aria-selected={tab === value}
-                  onClick={() => setParam("aba", value === "albums" ? "albuns" : null)}
-                  className={`tap-target rounded-full px-5 py-1.5 text-sm font-bold transition ${tab === value ? "bg-purple-500/30 text-white" : "text-zinc-400 hover:text-white"}`}>
-                  {value === "songs" ? text.songs : text.albums}
+        <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={text.periodLabel}>
+          {PERIODS.map((value) => (
+            <button key={value} type="button" aria-pressed={period === value} className={chip(period === value)} onClick={() => setParams({ periodo: value === "day" ? null : value })}>{text.periods[value]}</button>
+          ))}
+        </div>
+        {!empty && !periodHasData && <p className="mt-3 text-xs text-zinc-400">{text.collecting(historySince ? formatDate(historySince, locale) : null)}</p>}
+
+        <div role="tablist" aria-label={text.title} className="mt-6 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+          {(["list", "albums"] as const).map((value) => (
+            <button key={value} role="tab" type="button" aria-selected={tab === value}
+              onClick={() => setParams({ aba: value === "albums" ? "albuns" : null })}
+              className={`tap-target rounded-full px-5 py-1.5 text-sm font-bold transition ${tab === value ? "bg-purple-500/30 text-white" : "text-zinc-400 hover:text-white"}`}>
+              {value === "albums" ? text.albums : platform === "spotify" ? text.songs : text.mvs}
+            </button>
+          ))}
+        </div>
+
+        {empty ? (
+          <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">{platform === "spotify" ? text.emptySpotify : text.emptyYouTube}</p>
+        ) : tab === "list" ? (
+          <section className="mt-5">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 scroll-px-4 md:mx-0 md:flex-wrap md:px-0">
+              <button type="button" className={chip(groupFilter === "all")} onClick={() => setParams({ album: null })}>{text.all}</button>
+              {filterChips.map((item) => (
+                <button key={item.id} type="button" className={`${chip(groupFilter === item.id)} max-w-[14rem]`} onClick={() => setParams({ album: item.id })}>
+                  {item.color ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} /> : null}
+                  <span className="truncate">{item.title}</span>
                 </button>
               ))}
             </div>
-
-            {tab === "songs" ? (
-              <section className="mt-5">
-                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 scroll-px-4 md:mx-0 md:flex-wrap md:px-0">
-                  <button type="button" className={chip(albumFilter === "all")} onClick={() => setParam("album", null)}>{text.all}</button>
-                  {spotify.albums.map((album) => (
-                    <button key={album.id} type="button" className={`${chip(albumFilter === album.id)} max-w-[14rem]`} onClick={() => setParam("album", album.id)}>
-                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: album.color }} />
-                      <span className="truncate">{album.title}</span>
-                    </button>
-                  ))}
-                  {spotify.tracks.some((track) => !track.albumId) && <button type="button" className={chip(albumFilter === "others")} onClick={() => setParam("album", "others")}>{text.others}</button>}
-                </div>
-                <div className="mt-3 flex items-center justify-end gap-2 text-xs text-zinc-400">
-                  <span>{text.sortBy}</span>
-                  <div className="inline-flex rounded-full border border-white/10 p-0.5">
-                    {(["total", "gain"] as const).map((value) => (
-                      <button key={value} type="button" aria-pressed={sort === value} onClick={() => setParam("ordem", value === "gain" ? "ganho" : null)}
-                        className={`rounded-full px-3 py-1 font-bold ${sort === value ? "bg-white/15 text-white" : "hover:text-white"}`}>
-                        {value === "total" ? text.sortTotal : `${text.sortGain} ${text.gainOf[period]}`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <ol className="mt-3 divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
-                  {(showAll ? tracks : tracks.slice(0, LIST_LIMIT)).map((track, index) => trackRow(track, index))}
-                </ol>
-                {!showAll && tracks.length > LIST_LIMIT && (
-                  <button type="button" onClick={() => setShowAll(true)} className="tap-target mt-3 w-full rounded-full border border-white/10 py-2 text-sm font-bold text-purple-300 hover:bg-white/5">
-                    {text.showAll(tracks.length)}
+            <div className="mt-3 flex items-center justify-end gap-2 text-xs text-zinc-400">
+              <span>{text.sortBy}</span>
+              <div className="inline-flex rounded-full border border-white/10 p-0.5">
+                {(["total", "gain"] as const).map((value) => (
+                  <button key={value} type="button" aria-pressed={sort === value} onClick={() => setParams({ ordem: value === "gain" ? "ganho" : null })}
+                    className={`rounded-full px-3 py-1 font-bold ${sort === value ? "bg-white/15 text-white" : "hover:text-white"}`}>
+                    {value === "total" ? text.sortTotal : `${text.sortGain} ${text.gainOf[period]}`}
                   </button>
-                )}
-              </section>
-            ) : (
-              <ul className="mt-5 grid gap-4 md:grid-cols-2">{spotify.albums.map(albumCard)}</ul>
+                ))}
+              </div>
+            </div>
+            <ol className="mt-3 divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+              {(showAll ? filtered : filtered.slice(0, LIST_LIMIT)).map((row, index) => rowView(row, index))}
+            </ol>
+            {!showAll && filtered.length > LIST_LIMIT && (
+              <button type="button" onClick={() => setShowAll(true)} className="tap-target mt-3 w-full rounded-full border border-white/10 py-2 text-sm font-bold text-purple-300 hover:bg-white/5">
+                {text.showAll(filtered.length)}
+              </button>
             )}
-          </>
+          </section>
+        ) : (
+          <ul className="mt-5 grid gap-4 md:grid-cols-2">{groups.map(groupCard)}</ul>
         )}
+
+        <footer className="mt-14 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-500">
+          <p className="font-bold uppercase tracking-[0.18em] text-zinc-400">{text.sources}</p>
+          {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, locale))}</p> : null}
+          <p className="mt-1">{text.youtubeSource}</p>
+        </footer>
       </div>
     </main>
   );

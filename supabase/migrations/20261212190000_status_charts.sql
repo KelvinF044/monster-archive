@@ -50,7 +50,7 @@ CREATE TABLE public.spotify_listener_snapshots (
   fetched_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 4. YouTube history (not public yet). Kept for 30 days unless the YouTube
+-- 4. YouTube history. Kept for 30 days unless the YouTube
 -- "Analytics & Reporting" amendment is accepted (then up to 36 months).
 CREATE TABLE public.youtube_channel_daily (
   channel_id text NOT NULL,
@@ -87,7 +87,8 @@ GRANT SELECT ON public.spotify_albums, public.spotify_tracks, public.spotify_dai
   public.spotify_listener_snapshots TO anon, authenticated;
 GRANT INSERT, UPDATE ON public.spotify_albums, public.spotify_tracks, public.spotify_daily_streams,
   public.spotify_listener_snapshots TO authenticated;
-GRANT SELECT ON public.youtube_channel_daily, public.watch_video_daily_views TO authenticated;
+-- Public statistics (shown on Status > Charts).
+GRANT SELECT ON public.youtube_channel_daily, public.watch_video_daily_views TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.spotify_albums, public.spotify_tracks, public.spotify_daily_streams,
   public.spotify_listener_snapshots, public.youtube_channel_daily, public.watch_video_daily_views TO service_role;
 
@@ -104,8 +105,8 @@ CREATE POLICY "Administrators add Spotify streams" ON public.spotify_daily_strea
 CREATE POLICY "Administrators fix Spotify streams" ON public.spotify_daily_streams FOR UPDATE TO authenticated USING (public.editorial_is_active_admin()) WITH CHECK (public.editorial_is_active_admin());
 CREATE POLICY "Administrators add Spotify listeners" ON public.spotify_listener_snapshots FOR INSERT TO authenticated WITH CHECK (public.editorial_is_active_admin());
 CREATE POLICY "Administrators fix Spotify listeners" ON public.spotify_listener_snapshots FOR UPDATE TO authenticated USING (public.editorial_is_active_admin()) WITH CHECK (public.editorial_is_active_admin());
-CREATE POLICY "Administrators read YouTube channel history" ON public.youtube_channel_daily FOR SELECT TO authenticated USING (public.editorial_is_active_admin());
-CREATE POLICY "Administrators read YouTube video history" ON public.watch_video_daily_views FOR SELECT TO authenticated USING (public.editorial_is_active_admin());
+CREATE POLICY "Anyone can read YouTube channel history" ON public.youtube_channel_daily FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Anyone can read YouTube video history" ON public.watch_video_daily_views FOR SELECT TO anon, authenticated USING (true);
 
 -- 6. Run history for the source health panel.
 ALTER TABLE public.automation_runs DROP CONSTRAINT IF EXISTS automation_runs_job_check;

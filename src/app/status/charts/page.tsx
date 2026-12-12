@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import ChartsView from "@/components/charts/ChartsView";
 import { loadSpotifyCharts } from "@/lib/charts/data";
+import { loadYouTubeCharts } from "@/lib/charts/youtube";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,9 +24,15 @@ export default function ChartsPage() {
 async function ChartsContent() {
   await connection();
   const db = await createClient();
-  const spotify = await loadSpotifyCharts(db).catch((error) => {
-    console.error("Could not load Spotify charts:", error);
-    return null;
-  });
-  return <ChartsView spotify={spotify} />;
+  const [spotify, youtube] = await Promise.all([
+    loadSpotifyCharts(db).catch((error) => {
+      console.error("Could not load Spotify charts:", error);
+      return null;
+    }),
+    loadYouTubeCharts(db).catch((error) => {
+      console.error("Could not load YouTube charts:", error);
+      return null;
+    }),
+  ]);
+  return <ChartsView spotify={spotify} youtube={youtube} />;
 }
