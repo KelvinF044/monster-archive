@@ -486,6 +486,11 @@ function AgendaTab({ run, events }: { run: AutomationRun | null; events: DraftEv
         <h3 id="agenda-found" className="text-sm font-bold tracking-widest text-zinc-300">
           {t("NEW AGENDA ITEMS FOUND")} <span className="font-normal text-zinc-400">({run?.agendaSuggestions ?? 0})</span>
         </h3>
+        {run && (run.agendaAuto.saved + run.agendaAuto.timesConfirmed + run.agendaAuto.completed) > 0 && (
+          <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-200">
+            {t("In the last automatic search:")} {run.agendaAuto.saved} {t("new events saved as drafts")} · {run.agendaAuto.timesConfirmed} {t("times confirmed by the official source")} · {run.agendaAuto.completed} {t("past events marked as completed")}
+          </p>
+        )}
         {run?.agendaItems.length ? <AgendaFoundList items={run.agendaItems} /> : examples.length ? (
           <>
             <ul className={`${adminPanel} divide-y divide-white/10`}>

@@ -27,6 +27,8 @@ export type AutomationRun = {
   agendaExamples: { title: string; startsOn: string | null }[];
   /** Full details of the agenda items found, ready to be saved as drafts. */
   agendaItems: AgendaFound[];
+  /** What the latest search did on its own: drafts saved, times filled, events completed. */
+  agendaAuto: { saved: number; timesConfirmed: number; completed: number };
   history: RunEntry[];
 };
 
@@ -123,6 +125,11 @@ export async function loadAutomationRun(db: AdminDatabase): Promise<AutomationRu
     // Runs recorded before the details were stored only have a count.
     agendaSuggestions: Array.isArray(agenda.items) ? agendaItems.length : history[0].agendaSuggestions,
     agendaItems,
+    agendaAuto: {
+      saved: numberOf(agenda.saved),
+      timesConfirmed: numberOf(agenda.timesConfirmed),
+      completed: numberOf(agenda.completed),
+    },
     agendaExamples: examples
       .filter((item) => typeof item.title === "string" && item.title)
       .map((item) => ({ title: item.title as string, startsOn: typeof item.startsOn === "string" ? item.startsOn : null })),
