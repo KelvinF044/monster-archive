@@ -16,3 +16,20 @@
 Definidos em `next.config.ts`: CSP sem regras de script (frame-ancestors,
 base-uri, object-src, form-action), X-Frame-Options, X-Content-Type-Options,
 Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
+
+## Etapa 2
+
+### Backup semanal do banco oficial
+- Workflow `.github/workflows/database-backup.yml`: toda segunda às 03:00
+  (Brasília) e também sob demanda (Actions > Database backup > Run workflow).
+- O arquivo é criptografado (AES-256) com `BACKUP_PASSPHRASE` antes do upload e
+  fica 90 dias nos artifacts da execução. Fotos do Storage não entram (só o banco).
+- Para restaurar (num banco novo ou no de teste):
+  1. Baixe o artifact e descompacte o `.zip`.
+  2. `gpg --decrypt monster-archive-AAAA-MM-DD.dump.gpg > monster-archive.dump`
+     (pede a senha).
+  3. `pg_restore --no-owner --no-privileges --dbname "<connection string>" monster-archive.dump`
+     (use PostgreSQL 17).
+
+### Limite de pedidos (firewall da Vercel)
+- Regras criadas no firewall do projeto (painel da Vercel > Firewall).
