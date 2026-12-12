@@ -26,6 +26,7 @@ const icons = {
   home: <svg {...iconProps}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h5v-6h4v6h5V9.5" /></svg>,
   watch: <svg {...iconProps}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m10 9.5 5 2.5-5 2.5Z" fill="currentColor" /></svg>,
   schedule: <svg {...iconProps}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none" /></svg>,
+  status: <svg {...iconProps}><path d="M4 20h16" /><path d="M7 16v-5" /><path d="M12 16V7" /><path d="M17 16v-8" /></svg>,
   members: <svg {...iconProps}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 5.2a3.3 3.3 0 0 1 0 6.6M18 14.8c1.9.6 3.1 2.3 3.5 5.2" /></svg>,
   more: <svg {...iconProps}><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" /></svg>,
 };
@@ -57,7 +58,7 @@ export default function MobileTabBar({
       match: (path) => path === "/" || startsWith(path, "/news") || startsWith(path, "/whats-new") },
     { id: "watch", href: "/watch", label: labels.watch, icon: icons.watch, match: (path) => startsWith(path, "/watch") },
     { id: "schedule", href: "/schedule", label: pt ? "Agenda" : "Schedule", icon: icons.schedule, match: (path) => startsWith(path, "/schedule") },
-    { id: "members", href: "/members", label: labels.members, icon: icons.members, match: (path) => startsWith(path, "/members") },
+    { id: "status", href: "/status/charts", label: "Status", icon: icons.status, match: (path) => startsWith(path, "/status") },
   ];
 
   const item = (active: boolean) =>

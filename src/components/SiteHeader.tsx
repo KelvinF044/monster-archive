@@ -330,6 +330,15 @@ export default function SiteHeader({
       })),
     },
     {
+      id: "status",
+      label: "Status",
+      href: "/status/charts",
+      children: [
+        { label: "Charts", href: "/status/charts", icon: "📊" },
+        { label: locale === "pt-BR" ? "Sala de Troféus" : "Trophy Room", href: "/status/trophies", icon: "🏆" },
+      ],
+    },
+    {
       id: "games",
       label: dictionary.navigation.games,
       href: "/games/daily-archive",
@@ -351,7 +360,7 @@ export default function SiteHeader({
   return (
     <>
     <header data-site-header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px_minmax(0,1fr)]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
         <NavigationLink
           href="/"
           onClick={closeMobileNavigation}
@@ -363,7 +372,7 @@ export default function SiteHeader({
 
         <nav
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="hidden h-full w-full grid-cols-5 items-center lg:grid lg:justify-self-center"
+          className="hidden h-full items-center gap-6 lg:flex lg:justify-self-center xl:gap-8"
         >
           {navigation.map((item) => (
             <DesktopNavigationItem

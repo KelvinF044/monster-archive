@@ -21,6 +21,7 @@ const paths: Record<string, string> = {
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   collapse: "m15 6-6 6 6 6",
   trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4M12 13v4m-4 3h8m-6-3h4",
+  chart: "M4 20h16M7 16v-5m5 5V7m5 9v-8",
 };
 
 export default function AdminIcon({ name, className = "h-[18px] w-[18px]" }: { name: string; className?: string }) {

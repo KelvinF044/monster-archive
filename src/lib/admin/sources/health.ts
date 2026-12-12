@@ -7,7 +7,7 @@
 export const ALERT_AFTER_DAYS = 3;
 const WINDOW_DAYS = 7;
 
-export type HealthArea = "videos" | "news" | "agenda";
+export type HealthArea = "videos" | "news" | "agenda" | "charts";
 export type HealthStatus = "ok" | "failing" | "alert" | "pending";
 
 export type SourceHealth = {
@@ -117,6 +117,31 @@ export function sourceHealth(runs: HealthRun[], videoSources: { name: string; cr
   return result.sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.area.localeCompare(b.area) || a.name.localeCompare(b.name));
 }
 
+/**
+ * kworb (Spotify numbers for Status > Charts). "Waiting" runs are normal
+ * (kworb had no new day yet); it fails when kworb cannot be read, and raises
+ * an alert when no new day was saved for 3 days.
+ */
+export function chartsHealth(runs: HealthRun[], now = Date.now()): SourceHealth {
+  type Summary = { status?: string; error?: string | null };
+  const items = runs.map((run) => ({ at: run.finished_at ?? run.started_at ?? null, summary: record(run.summary) as Summary })).filter((run) => run.at);
+  const lastChecked = items[0]?.at ?? null;
+  const lastOk = items.find((run) => run.summary.status === "updated")?.at ?? null;
+  const failures: typeof items = [];
+  for (const run of items) { if (run.summary.status === "failed") failures.push(run); else break; }
+  let status: HealthStatus = "pending";
+  if (lastChecked) {
+    const stale = !lastOk || now - Date.parse(lastOk) >= ALERT_AFTER_DAYS * 86_400_000;
+    status = stale ? "alert" : failures.length ? "failing" : "ok";
+  }
+  return {
+    area: "charts", name: "kworb.net (Spotify)", status,
+    failingSince: failures.length ? failures[failures.length - 1].at : null,
+    lastOk, lastChecked, failedChecks: failures.length,
+    reason: failures[0]?.summary.error ?? null,
+  };
+}
+
 /** Plain-language reason, as an English key translated by the admin dictionary. */
 export function reasonKey(reason: string | null) {
   if (!reason) return null;
@@ -148,16 +173,24 @@ type Queryable = {
 export async function loadSourceHealth(db: unknown, now = new Date()) {
   const client = db as Queryable;
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000).toISOString();
-  const [runs, sources] = await Promise.all([
+  const [runs, sources, chartRuns] = await Promise.all([
     client.from("automation_runs").select("started_at, finished_at, summary").eq("job", "discover_content")
       .gte("started_at", since).order("started_at", { ascending: false }).limit(100),
     client.from("watch_import_sources").select("name, created_at").eq("is_active", true)
       .gte("created_at", "1970-01-01T00:00:00Z").order("name", { ascending: true }).limit(500),
+    client.from("automation_runs").select("started_at, finished_at, summary").eq("job", "spotify_charts")
+      .gte("started_at", since).order("started_at", { ascending: false }).limit(200),
   ]);
   if (runs.error || sources.error) throw new Error("database_error");
   const videoSources = (sources.data ?? []).flatMap((row) => {
     const { name, created_at: createdAt } = row as { name?: unknown; created_at?: unknown };
     return typeof name === "string" ? [{ name, createdAt: typeof createdAt === "string" ? createdAt : undefined }] : [];
   });
-  return sourceHealth((runs.data ?? []) as HealthRun[], videoSources, now.getTime());
+  const health = sourceHealth((runs.data ?? []) as HealthRun[], videoSources, now.getTime());
+  // Spotify numbers start with Status > Charts; no runs yet means nothing to report.
+  if (!chartRuns.error && chartRuns.data?.length) {
+    health.push(chartsHealth(chartRuns.data as HealthRun[], now.getTime()));
+    health.sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.area.localeCompare(b.area) || a.name.localeCompare(b.name));
+  }
+  return health;
 }

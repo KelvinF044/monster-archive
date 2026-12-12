@@ -1,0 +1,40 @@
+# Spotify numbers for Status > Charts (read from kworb.net). Runs every 30
+# minutes from 9h to 23h30 (Brasília). The site stops fetching for the day as
+# soon as a new kworb day is saved, so most runs return "skipped" at once.
+#
+# Uses the same repository secret as the content discovery workflow:
+#   DISCOVERY_TRIGGER_SECRET
+name: Spotify charts
+
+on:
+  schedule:
+    - cron: "*/30 0-2,12-23 * * *" # UTC; 12:00 UTC = 9h in Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spotify-charts
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Update Spotify numbers on the official site
+        env:
+          SECRET: ${{ secrets.DISCOVERY_TRIGGER_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "DISCOVERY_TRIGGER_SECRET is not set; skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/result.json -w "%{http_code}" --max-time 90 \
+            -H "Authorization: Bearer $SECRET" \
+            https://www.themonsterarchive.com/api/cron/spotify-charts)
+          echo "HTTP $status"
+          jq -c '{status, dataDate, storedDate, newTracks, error}' /tmp/result.json || true
+          # "waiting" (kworb has no new day yet) is not a failure: the next run tries again.
+          test "$status" = "200"
