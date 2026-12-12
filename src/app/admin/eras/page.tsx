@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import AdminText from "@/components/AdminText";
 import { AdminPageHeader, adminButton } from "@/components/admin-ui";
 
-export default async function AdminErasPage() {
+export default async function AdminErasPage({ searchParams }: { searchParams: Promise<{ new?: string | string[] }> }) {
   await connection();
 
   const supabase = await createClient();
@@ -69,6 +69,9 @@ export default async function AdminErasPage() {
     );
   }
 
+  const requested = (await searchParams).new;
+  const suggested = (Array.isArray(requested) ? requested[0] : requested)?.trim().slice(0, 60) || undefined;
+
   const eras = await Promise.all(
     (eraResult.data ?? []).map(async (era) => {
       const { count, error } = await supabase
@@ -98,7 +101,7 @@ export default async function AdminErasPage() {
         />
 
         <div className="mt-10">
-          <AdminEraManager initialEras={eras} initialReleases={releaseResult.data ?? []} />
+          <AdminEraManager initialEras={eras} initialReleases={releaseResult.data ?? []} suggestedName={suggested} />
         </div>
 
         <footer className="mt-16 border-t border-white/10 pt-7 text-xs text-zinc-500">

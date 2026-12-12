@@ -109,6 +109,8 @@ export async function sendReviewDigest(db: ServiceDatabase, now = new Date()): P
       () => db.from("editorial_candidates").select("id", head).eq("kind", "news").in("status", ["pending", "in_review"]) as never, "created_at", since, old),
     line("Notícias em rascunho, não publicadas", "/admin/news",
       () => db.from("news_articles").select("id", head).in("status", ["draft", "in_review", "approved"]) as never, "created_at", since, old),
+    line("Novos marcos de visualizações", "/admin/milestones",
+      () => db.from("watch_video_milestones").select("video_id", head).eq("status", "new") as never, "reached_at", since, old),
     line("Eventos em rascunho, não publicados", "/admin/review?tab=agenda",
       () => db.from("agenda_events").select("id", head).in("status", ["draft", "in_review", "approved"]) as never, "created_at", since, old),
   ]);

@@ -21,6 +21,8 @@ type Release = { id: string; name: string };
 type Props = {
   initialEras: Era[];
   initialReleases: Release[];
+  /** Name suggested by the review inbox (a new music video title). */
+  suggestedName?: string;
 };
 
 type EraFilter = "all" | "active" | "inactive";
@@ -54,7 +56,7 @@ function getNextOrder(eras: Era[]) {
   ) + 10;
 }
 
-export default function AdminEraManager({ initialEras, initialReleases }: Props) {
+export default function AdminEraManager({ initialEras, initialReleases, suggestedName }: Props) {
   const router = useRouter();
   const t = useAdminText();
   const supabase = createClient();
@@ -64,7 +66,7 @@ export default function AdminEraManager({ initialEras, initialReleases }: Props)
   const [releaseName, setReleaseName] = useState("");
   const [newReleaseId, setNewReleaseId] = useState("");
   const [editingReleaseId, setEditingReleaseId] = useState("");
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState(suggestedName ?? "");
   const [newOrder, setNewOrder] = useState(() =>
     String(getNextOrder(initialEras))
   );

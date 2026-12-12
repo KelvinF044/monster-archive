@@ -45,6 +45,7 @@ export const adminNavigation: AdminNavSection[] = [
       { href: "/admin/videos/new", label: "Add New Video", icon: "plus", description: "Register a new video", keywords: "novo adicionar", hidden: true, match: (p) => p === "/admin/videos/new" },
       { href: "/admin/news", label: "News", icon: "news", description: "Write and publish news", keywords: "noticias", match: startsWith("/admin/news") },
       { href: "/admin/schedule", label: "Agenda", icon: "calendar", description: "Manage the official schedule", keywords: "agenda eventos", match: startsWith("/admin/schedule") },
+      { href: "/admin/milestones", label: "View milestones", icon: "trophy", description: "Videos that passed 10M, 50M, 100M views", keywords: "marcos visualizações views milhões recordes", match: startsWith("/admin/milestones") },
       { href: "/admin/eras", label: "Eras", icon: "layers", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
     ],
   },

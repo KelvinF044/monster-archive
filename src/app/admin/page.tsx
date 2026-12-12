@@ -28,7 +28,7 @@ export default async function AdminDashboard() {
   // getAccount already confirmed an active admin; RLS still protects every query.
   const db = await createClient();
 
-  const [published, collections, links, newsPublished, eventsPublished, backlog, tasks, gaps, health] = await Promise.all([
+  const [published, collections, links, newsPublished, eventsPublished, backlog, tasks, gaps, health, milestones] = await Promise.all([
     db.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_collections").select("id, title").eq("is_active", true).order("display_order"),
     db.from("watch_video_collections").select("collection_id"),
@@ -38,6 +38,7 @@ export default async function AdminDashboard() {
     loadReviewSummary(db).catch(() => null),
     loadGaps(db).then(gapCounts).catch(() => null),
     loadSourceHealth(db).catch(() => null),
+    db.from("watch_video_milestones").select("video_id", { count: "exact", head: true }).eq("status", "new"),
   ]);
 
   const statsError = published.error || collections.error || links.error || newsPublished.error || eventsPublished.error;
@@ -75,7 +76,7 @@ export default async function AdminDashboard() {
         )}
       />
 
-      <AdminDashboardTasks data={tasks} gaps={gaps} backlog={backlog.count ?? 0} health={health} />
+      <AdminDashboardTasks data={tasks} gaps={gaps} backlog={backlog.count ?? 0} milestones={milestones.count ?? 0} health={health} />
 
       <section className="mt-12" aria-labelledby="archive-overview">
         <AdminSectionTitle id="archive-overview">ARCHIVE OVERVIEW</AdminSectionTitle>
