@@ -15,7 +15,7 @@ CREATE TABLE public.trophies (
   work text CHECK (work IS NULL OR char_length(work) BETWEEN 1 AND 200),
   year integer NOT NULL CHECK (year BETWEEN 2023 AND 2100),
   award_date date,
-  source_url text NOT NULL CHECK (source_url ~ '^https://[^\s]{4,600}$'),
+  source_url text NOT NULL CHECK (char_length(source_url) <= 608 AND source_url ~ '^https://[^\s]{4,}$'),
   notes_pt text CHECK (notes_pt IS NULL OR char_length(notes_pt) <= 600),
   notes_en text CHECK (notes_en IS NULL OR char_length(notes_en) <= 600),
   is_published boolean NOT NULL DEFAULT false,
