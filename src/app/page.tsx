@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -14,6 +15,28 @@ import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
 import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
 
 import { createClient } from "@/lib/supabase/server";
+import { getLocale } from "@/lib/i18n/server";
+import { DEFAULT_SOCIAL_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
+
+/** Home title and description in the visitor's language (links shared with ?lang=pt preview in Portuguese). */
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const pt = (await getLocale()) === "pt-BR";
+  const title = pt ? "MONSTER ARCHIVE | Arquivo de fãs do BABYMONSTER" : "MONSTER ARCHIVE | BABYMONSTER Fan Archive";
+  const description = pt
+    ? "Arquivo independente feito por fãs do BABYMONSTER. Perfis das integrantes, apresentações, MVs, agenda e momentos marcantes de cada era."
+    : "An independent, fan-made archive dedicated to BABYMONSTER. Explore member profiles, performances, music videos, and memorable moments from every era.";
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: SITE_URL },
+    openGraph: {
+      type: "website", url: SITE_URL, siteName: SITE_NAME, title, description, images: [DEFAULT_SOCIAL_IMAGE],
+      locale: pt ? "pt_BR" : "en_US", alternateLocale: [pt ? "en_US" : "pt_BR"],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_SOCIAL_IMAGE.url] },
+  };
+}
 
 function HomeFallback() {
   return (

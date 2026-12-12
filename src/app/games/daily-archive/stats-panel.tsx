@@ -3,14 +3,18 @@ import { memo, useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { getArchiveCopy } from "./copy";
-import { getServerWinsSnapshot, getWinsSnapshot, getWinStats, subscribeToWins } from "./stats";
+import { getServerWinsSnapshot, getWinsSnapshot, getWinStats, mergeWins, subscribeToWins } from "./stats";
 import type { ArchiveWin } from "./stats";
 
-export default memo(function DailyArchiveStats({ day, revealPending }: { day: string; revealPending: boolean }) {
+export default memo(function DailyArchiveStats({ day, revealPending, accountWins }: {
+  day: string;
+  revealPending: boolean;
+  accountWins: ArchiveWin[] | null;
+}) {
   const { locale } = useLanguage();
   const copy = getArchiveCopy(locale);
   const snapshot = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
-  const history = (JSON.parse(snapshot) as ArchiveWin[]).filter(
+  const history = mergeWins(JSON.parse(snapshot) as ArchiveWin[], accountWins).filter(
     (win) => win.day < day || (win.day === day && !revealPending),
   );
   const stats = getWinStats(history, day);
@@ -47,7 +51,7 @@ export default memo(function DailyArchiveStats({ day, revealPending }: { day: st
             ))}
           </ol>
         ) : <p className="daily-archive-stats-note">{copy.statsEmpty}</p>}
-        <p className="daily-archive-stats-note">{copy.statsLocal}</p>
+        <p className="daily-archive-stats-note">{accountWins ? copy.statsAccount : copy.statsLocal}</p>
       </div>
     </details>
   );

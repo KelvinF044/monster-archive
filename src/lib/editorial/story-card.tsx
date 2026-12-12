@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 
 let anton: Promise<ArrayBuffer | null> | null = null;
 
+export { loadAnton };
+
 /** Anton (display face of the site) from Google Fonts, cached per server instance; null if unreachable. */
 function loadAnton() {
   anton ??= fetch("https://fonts.googleapis.com/css2?family=Anton", { headers: { "User-Agent": "Mozilla/5.0" } })

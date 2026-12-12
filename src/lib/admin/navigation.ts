@@ -44,6 +44,7 @@ export const adminNavigation: AdminNavSection[] = [
       { href: "/admin/videos/new", label: "Add New Video", icon: "+", description: "Register a new video", keywords: "novo adicionar", match: (p) => p === "/admin/videos/new" },
       { href: "/admin/import", label: "Content Import Center", icon: "I", description: "Discover and review YouTube playlist videos", keywords: "importar playlist youtube", match: startsWith("/admin/import") },
       { href: "/admin/eras", label: "Era Management", icon: "E", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
+      { href: "/admin/games/daily-archive", label: "Daily Archive", icon: "DA", description: "Schedule the video and clues of each day", keywords: "jogo game arquivo diário adivinhar agenda", match: startsWith("/admin/games") },
       { href: "/admin/visual", label: "Visual Studio", icon: "V", description: "Manage website images and visual assets", keywords: "imagens fotos", match: startsWith("/admin/visual") },
     ],
   },

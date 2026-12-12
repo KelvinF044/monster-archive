@@ -6,6 +6,8 @@ import { getLibraryLists } from "@/lib/lists/data";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberHighlights, type MemberHighlights } from "@/lib/watch/member-archive";
 import { getContinueWatching, type ContinueVideo } from "@/lib/watch/recent";
+import { getArchiveDay } from "@/app/games/daily-archive/clock";
+import { getWinStats } from "@/app/games/daily-archive/stats";
 
 export type AccountOverview = {
   continueWatching: ContinueVideo[];
@@ -17,7 +19,22 @@ export type AccountOverview = {
     members: { id: string; slug: string; name: string; image_url: string | null }[];
   } | null;
   summary: FanSummary | null;
+  game: GameSummary | null;
 };
+
+/** Daily Archive results saved on the account (rounds played while signed in). */
+export type GameSummary = { wins: number; streak: number; longest: number };
+
+async function getGameSummary(db: Awaited<ReturnType<typeof createClient>>): Promise<GameSummary | null> {
+  const { data, error } = await db.rpc("daily_archive_my_history");
+  if (error || !data) return null;
+  const wins = (data as { play_date: string; attempts: number; solved: boolean }[])
+    .filter((row) => row.solved)
+    .map((row) => ({ day: row.play_date, title: "", attempts: row.attempts }));
+  if (!wins.length) return null;
+  const stats = getWinStats(wins, getArchiveDay());
+  return { wins: stats.total, streak: stats.current, longest: stats.longest };
+}
 
 export type FanSummary = {
   watched: number;
@@ -62,7 +79,7 @@ async function getFanSummary(db: Awaited<ReturnType<typeof createClient>>, userI
 export async function getAccountOverview(userId: string, biasMemberId: string | null): Promise<AccountOverview> {
   const db = await createClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [continueWatching, favorites, lists, member, summary] = await Promise.all([
+  const [continueWatching, favorites, lists, member, summary, game] = await Promise.all([
     getContinueWatching(db, userId, 8).catch(() => []),
     getLibraryFavorites(userId, 1).catch(() => null),
     getLibraryLists(userId, 1, 6).catch(() => null),
@@ -70,6 +87,7 @@ export async function getAccountOverview(userId: string, biasMemberId: string | 
       ? db.from("members").select("id,name,slug").eq("id", biasMemberId).eq("is_active", true).maybeSingle()
       : Promise.resolve({ data: null }),
     getFanSummary(db, userId).catch(() => null),
+    getGameSummary(db).catch(() => null),
   ]);
   const biasRow = member.data as { id: string; name: string; slug: string } | null;
   const [highlights, catalog] = biasRow
@@ -99,5 +117,6 @@ export async function getAccountOverview(userId: string, biasMemberId: string | 
       members: (catalog?.data ?? []) as { id: string; slug: string; name: string; image_url: string | null }[],
     } : null,
     summary,
+    game,
   };
 }

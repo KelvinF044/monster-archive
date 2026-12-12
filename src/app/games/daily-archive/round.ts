@@ -14,11 +14,18 @@ export type VideoOption = {
   youtubeId: string;
 };
 
-type ArchiveVideo = VideoOption & {
+export type ArchiveVideo = VideoOption & {
   era: string;
   release: string | null;
   year: number;
+  /** Official publication date (YYYY-MM-DD), when the archive has it. */
+  published?: string | null;
+  /** Position of the era in the archive's era order (Admin > Eras), when known. */
+  eraRank?: number | null;
 };
+
+/** Era name (upper case) -> display order, as curated in the archive. */
+export type EraOrder = Map<string, number>;
 
 export type Guess = {
   video: ArchiveVideo;
@@ -29,7 +36,7 @@ export type Guess = {
   watchUrl: string | null;
 };
 
-export type PreviousVideo = { title: string; watchUrl: string };
+export type PreviousVideo = { title: string; watchUrl: string; youtubeId: string };
 
 type ScheduledRound = {
   play_date: string;
@@ -40,11 +47,80 @@ type ScheduledRound = {
 
 export type RoundProgress = { guesses: Guess[]; hints: { "pt-BR": string; en: string }[] };
 
-// The game uses a curated sample of the published catalog.
-const videos: ArchiveVideo[] = previewVideos.map((video) => ({
+// Starting sample, kept so rounds scheduled with it keep working. The live
+// catalog (published MVs and stages/performances with an Era) is added on top.
+const sample: ArchiveVideo[] = previewVideos.map((video) => ({
   ...video,
   format: video.format === "mv" ? "mv" : "performance",
 }));
+let videos: ArchiveVideo[] = sample;
+let catalogLoadedAt = 0;
+let catalogLoading: Promise<void> | null = null;
+
+type CatalogRow = {
+  slug: string;
+  title: string;
+  youtube_video_id: string | null;
+  published_at: string | null;
+  era: { name: string; release: { name: string } | null } | null;
+  collections: { collection: { slug: string } | null }[] | null;
+};
+
+async function loadCatalog() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return;
+  const db = createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const { data, error } = await db
+    .from("watch_videos")
+    .select("slug, title, youtube_video_id, published_at, era:watch_eras(name, release:watch_releases(name)), collections:watch_video_collections(collection:watch_collections(slug))")
+    .eq("status", "published")
+    .not("era_id", "is", null)
+    .not("published_at", "is", null)
+    .limit(2000);
+  if (error) {
+    console.error("Daily Archive catalog could not be read:", error.code);
+    return;
+  }
+
+  const live = new Map<string, ArchiveVideo>();
+  for (const row of (data ?? []) as unknown as CatalogRow[]) {
+    const slugs = new Set((row.collections ?? []).map((item) => item.collection?.slug));
+    // Only the official MV collection counts as MV; stages and performances are the other format.
+    const format: VideoFormat | null = slugs.has("music-videos") ? "mv" : slugs.has("music-show-stages") ? "performance" : null;
+    if (!format || !row.youtube_video_id || !row.era?.name || !row.published_at) continue;
+    live.set(row.slug, {
+      slug: row.slug,
+      title: row.title,
+      format,
+      youtubeId: row.youtube_video_id,
+      era: row.era.name,
+      release: row.era.release?.name ?? null,
+      year: Number(row.published_at.slice(0, 4)),
+      published: row.published_at.slice(0, 10),
+    });
+  }
+
+  const merged = new Map(sample.map((video) => [video.slug, video]));
+  for (const [slug, video] of live) merged.set(slug, video);
+  videos = [...merged.values()].sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** Loads the live catalog once per hour per server instance. Falls back to the sample. */
+export async function ensureCatalog(): Promise<ArchiveVideo[]> {
+  if (Date.now() - catalogLoadedAt > 3_600_000) {
+    catalogLoading ??= loadCatalog()
+      .catch(() => undefined)
+      .finally(() => {
+        catalogLoadedAt = Date.now();
+        catalogLoading = null;
+      });
+    await catalogLoading;
+  }
+  return videos;
+}
 export const progressCookie = "monster-daily-archive";
 export const archivePath = "/games/daily-archive";
 
@@ -54,24 +130,58 @@ export function getVideoOptions(): VideoOption[] {
 
 function getWatchUrl(video: ArchiveVideo) {
   const collection = video.format === "mv" ? "music-videos" : "music-show-stages";
-  return `https://www.themonsterarchive.com/watch/${collection}/${video.slug}`;
+  return `/watch/${collection}/${video.slug}`;
 }
 
 export function getPreviousVideo(round: ScheduledRound | undefined): PreviousVideo | null {
   const video = videos.find(({ slug }) => slug === round?.video_slug);
-  return video ? { title: video.title, watchUrl: getWatchUrl(video) } : null;
+  return video ? { title: video.title, watchUrl: getWatchUrl(video), youtubeId: video.youtubeId } : null;
 }
 
-export async function getScheduledRounds(dates: string[]): Promise<ScheduledRound[]> {
+function scheduleClient() {
   const url = process.env.DAILY_ARCHIVE_SUPABASE_URL;
   const key = process.env.DAILY_ARCHIVE_SUPABASE_PUBLISHABLE_KEY;
   const readKey = process.env.DAILY_ARCHIVE_READ_KEY;
-  if (!url || !key || !readKey) return [];
+  if (!url || !key || !readKey) return null;
 
-  const supabase = createClient(url, key, {
+  return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     global: { headers: { "x-daily-archive-key": readKey } },
   });
+}
+
+/** Days before `day` that had a round, newest first (the database only shows past and current rounds). */
+export async function getPastDays(day: string, limit = 21): Promise<string[]> {
+  await ensureCatalog();
+  const supabase = scheduleClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("daily_archive_rounds")
+    .select("play_date, video_slug")
+    .lt("play_date", day)
+    .order("play_date", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("Daily Archive past days could not be read:", error.code);
+    return [];
+  }
+  return (data ?? []).filter(({ video_slug }) => isVideoOption(video_slug)).map(({ play_date }) => play_date);
+}
+
+export function getVideoTitle(slug: string | null | undefined) {
+  return videos.find((video) => video.slug === slug)?.title ?? null;
+}
+
+export function isPlayableDay(value: unknown, today: string): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value >= today) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export async function getScheduledRounds(dates: string[]): Promise<ScheduledRound[]> {
+  await ensureCatalog();
+  const supabase = scheduleClient();
+  if (!supabase) return [];
 
   const { data, error } = await supabase
     .from("daily_archive_rounds")
@@ -105,6 +215,51 @@ export function readSavedSlugs(value: string | undefined, day: string): string[]
   }
 }
 
+let eraOrderCache: { at: number; value: Promise<EraOrder> } | null = null;
+
+/** Reads the archive's era order. Unknown eras simply get no direction arrow. */
+export function getEraOrder(): Promise<EraOrder> {
+  if (eraOrderCache && Date.now() - eraOrderCache.at < 3_600_000) return eraOrderCache.value;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return Promise.resolve(new Map());
+
+  const value = Promise.resolve(createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+    .from("watch_eras")
+    .select("name, display_order")
+    .eq("is_active", true))
+    .then(({ data, error }) => {
+      if (error) {
+        console.error("Daily Archive era order could not be read:", error.code);
+        eraOrderCache = null;
+        return new Map<string, number>();
+      }
+      return new Map((data ?? []).map(({ name, display_order }) => [String(name).toUpperCase(), Number(display_order)]));
+    })
+    .catch(() => {
+      eraOrderCache = null;
+      return new Map<string, number>();
+    });
+
+  eraOrderCache = { at: Date.now(), value };
+  return value;
+}
+
+function compareEra(value: ArchiveVideo, answer: ArchiveVideo, order: EraOrder): Comparison {
+  if (value.era === answer.era) return "match";
+  const mine = order.get(value.era.toUpperCase());
+  const target = order.get(answer.era.toUpperCase());
+  if (mine === undefined || target === undefined || mine === target) return "different";
+  return target < mine ? "earlier" : "later";
+}
+
+export function getAnswerVideo(round: ScheduledRound | undefined) {
+  return videos.find(({ slug }) => slug === round?.video_slug) ?? null;
+}
+
 function compare(value: string, answer: string): Comparison {
   return value === answer ? "match" : "different";
 }
@@ -114,14 +269,15 @@ function compareYear(value: number, answer: number): Comparison {
   return answer < value ? "earlier" : "later";
 }
 
-function evaluateGuess(slug: string, answer: ArchiveVideo): Guess | null {
-  const video = videos.find((video) => video.slug === slug);
+function evaluateGuess(slug: string, answer: ArchiveVideo, order: EraOrder): Guess | null {
+  const found = videos.find((video) => video.slug === slug);
 
-  if (!video) return null;
+  if (!found) return null;
+  const video = { ...found, eraRank: order.get(found.era.toUpperCase()) ?? null };
   return {
     video,
     format: compare(video.format, answer.format),
-    era: compare(video.era, answer.era),
+    era: compareEra(video, answer, order),
     release: video.release && answer.release
       ? compare(video.release, answer.release)
       : "unknown",
@@ -130,13 +286,17 @@ function evaluateGuess(slug: string, answer: ArchiveVideo): Guess | null {
   };
 }
 
-export function getRoundProgress(round: ScheduledRound | undefined, slugs: string[]): RoundProgress {
+export function getRoundProgress(
+  round: ScheduledRound | undefined,
+  slugs: string[],
+  order: EraOrder = new Map(),
+): RoundProgress {
   const answer = videos.find(({ slug }) => slug === round?.video_slug);
   if (!round || !answer) return { guesses: [], hints: [] };
 
   const guesses: Guess[] = [];
   for (const slug of slugs) {
-    const guess = evaluateGuess(slug, answer);
+    const guess = evaluateGuess(slug, answer, order);
     if (!guess) continue;
     guesses.push(guess);
     if (guess.watchUrl) break;

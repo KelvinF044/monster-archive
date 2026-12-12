@@ -7,18 +7,22 @@ import { editorialRobots } from "@/lib/editorial/metadata";
 import { eventBySlug, catalogs, relations } from "@/lib/editorial/data";
 import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
-import { SITE_URL, babymonster, describe, pageMetadata } from "@/lib/seo";
+import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n/server";
 
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   await connection();
   const {slug}=await params;
   const event=await eventBySlug(slug,new Date()).catch(()=>null);
   if(!event)return {title:"Event details",robots:editorialRobots};
-  const title=event.title_en||event.title_pt||"Event details";
+  const locale=await getLocale();
+  const pt=locale==="pt-BR";
+  const title=(pt?event.title_pt||event.title_en:event.title_en||event.title_pt)||(pt?"Evento":"Event details");
   const where=[event.venue_name,event.location].filter(Boolean).join(", ");
   const when=event.starts_on??"";
-  const fallback=`BABYMONSTER event${when?` on ${when}`:""}${where?` at ${where}`:""}.`;
-  return pageMetadata({title,description:describe(event.summary_en||event.summary_pt)||fallback,path:`/schedule/${event.slug}`,robots:editorialRobots});
+  const fallback=pt?`Evento do BABYMONSTER${when?` em ${when}`:""}${where?` · ${where}`:""}.`:`BABYMONSTER event${when?` on ${when}`:""}${where?` at ${where}`:""}.`;
+  const summary=pt?event.summary_pt||event.summary_en:event.summary_en||event.summary_pt;
+  return pageMetadata({title,description:describe(summary)||fallback,path:`/schedule/${event.slug}`,image:localizedImage(`/schedule/${event.slug}/og`,locale),robots:editorialRobots,locale});
 }
 const statusMap:Record<string,string>={cancelled:"EventCancelled",postponed:"EventPostponed",rescheduled:"EventRescheduled"};
 type Props={params:Promise<{slug:string}>};

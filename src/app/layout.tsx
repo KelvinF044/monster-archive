@@ -37,7 +37,7 @@ const siteName = "MONSTER ARCHIVE";
 const siteDescription =
   "An independent, fan-made archive dedicated to BABYMONSTER. Explore member profiles, performances, music videos, and memorable moments from every era.";
 
-const socialImage = "/og-image.jpg";
+const socialImage = "/og.jpg";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.themonsterarchive.com"),
@@ -54,6 +54,13 @@ export const metadata: Metadata = {
   publisher: siteName,
   category: "Entertainment",
 
+  // Name and status bar of the app when added to an iPhone home screen.
+  appleWebApp: {
+    capable: true,
+    title: "M. Archive", // short so the iPhone does not cut it
+    statusBarStyle: "black",
+  },
+
   openGraph: {
     type: "website",
     url: "https://www.themonsterarchive.com",
@@ -61,6 +68,7 @@ export const metadata: Metadata = {
     title: "MONSTER ARCHIVE | BABYMONSTER Fan Archive",
     description: siteDescription,
     locale: "en_US",
+    alternateLocale: ["pt_BR"],
     images: [
       {
         url: socialImage,
