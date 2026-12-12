@@ -72,10 +72,10 @@ function ico(images) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Browser tab: the monster alone, as large as possible, readable on light and dark tab bars.
   const tab = iconSvg({ background: "none", scale: 4.9 });
-  // Phone home screen: monster on a violet tile.
-  const app = iconSvg({ rounded: true, background: "violet" });
-  const square = iconSvg({ background: "violet" });
-  const maskable = iconSvg({ scale: 2.9, background: "violet" });
+  // Phone home screen: monster on the night tile.
+  const app = iconSvg({ rounded: true });
+  const square = iconSvg();
+  const maskable = iconSvg({ scale: 2.9 });
 
   await mkdir("public/icons", { recursive: true });
   await writeFile("src/app/icon.svg", tab);
