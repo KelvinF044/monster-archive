@@ -1,6 +1,6 @@
 // Generates the site icons (favicon, Apple touch icon, PWA icons) from the SVG drawing below.
 // Run: node scripts/brand-assets.mjs   (uses sharp, already a dependency)
-// The horned "little monster" is our own drawing, not an official BABYMONSTER/YG logo.
+// The horned "little monster" with the M is our own drawing, not an official BABYMONSTER/YG logo.
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -12,23 +12,35 @@ const HORNS =
 const ANTON_M = "M78 0V1760H614L762 687L909 1760H1450V0H1128V1268L926 0H610L396 1268V0Z";
 const ANTON_M_WIDTH = 1528;
 
-/** Icon drawing in a 100x100 box: the horned monster with an M on its body.
+/** Shades of the dark "window" inside the monster's body, darkest behind the M and fading to the edges. */
+const WINDOWS = {
+  center: '<stop offset="0" stop-color="#0b0716"/><stop offset=".55" stop-color="#0b0716" stop-opacity=".9"/><stop offset="1" stop-color="#0b0716" stop-opacity="0"/>',
+  open: '<stop offset="0" stop-color="#0b0716" stop-opacity=".95"/><stop offset=".35" stop-color="#0b0716" stop-opacity=".8"/><stop offset="1" stop-color="#0b0716" stop-opacity="0"/>',
+  violet: '<stop offset="0" stop-color="#1a0d33" stop-opacity=".9"/><stop offset=".45" stop-color="#1a0d33" stop-opacity=".65"/><stop offset="1" stop-color="#1a0d33" stop-opacity="0"/>',
+};
+const WINDOW = "center";
+
+/** Icon drawing in a 100x100 box: the horned monster with a gradient M inside a shaded window on its body.
  *  `scale` shrinks it so it fits the maskable safe zone. */
-export function iconSvg({ rounded = false, scale = 4.2 } = {}) {
+export function iconSvg({ rounded = false, scale = 3.6 } = {}) {
   const size = 20 * scale;
   const offset = (100 - size) / 2;
   const bodyY = offset - 1 + 12.5 * scale; // center of the monster's round body
-  const fontSize = 8.8 * scale;
+  const fontSize = 7.5 * scale;
   const k = fontSize / 2048;
-  const letter = `<path d="${ANTON_M}" fill="#fff" stroke="#0b0716" stroke-opacity=".25" stroke-width="${0.4 / k}" transform="translate(${50 - (ANTON_M_WIDTH / 2) * k} ${bodyY + fontSize * 0.36}) scale(${k} ${-k})"/>`;
+  const glow = WINDOW === "violet" ? "#3a1f6e" : "#2a1650";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
   <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ff2e88"/></linearGradient>
-  <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2a1650"/><stop offset="1" stop-color="#07060b"/></radialGradient>
+  <!-- The M outline is drawn upside down (font units) and flipped, so its gradient runs bottom-left to top-right. -->
+  <linearGradient id="mt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ff2e88"/></linearGradient>
+  <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="${glow}"/><stop offset="1" stop-color="#07060b"/></radialGradient>
+  <radialGradient id="w" cx=".5" cy=".5" r=".5">${WINDOWS[WINDOW]}</radialGradient>
 </defs>
 <rect width="100" height="100" ${rounded ? 'rx="22"' : ""} fill="url(#bg)"/>
 <g fill="url(#m)" transform="translate(${offset} ${offset - 1}) scale(${scale})">${HORNS}</g>
-${letter}
+<circle cx="50" cy="${bodyY}" r="${6 * scale}" fill="url(#w)"/>
+<path d="${ANTON_M}" fill="url(#mt)" transform="translate(${50 - (ANTON_M_WIDTH / 2) * k} ${bodyY + fontSize * 0.36}) scale(${k} ${-k})"/>
 </svg>`;
 }
 
@@ -51,7 +63,7 @@ function ico(images) {
 
 const tab = iconSvg({ rounded: true });
 const square = iconSvg();
-const maskable = iconSvg({ scale: 3.1 });
+const maskable = iconSvg({ scale: 2.9 });
 
 await mkdir("public/icons", { recursive: true });
 await writeFile("src/app/icon.svg", tab);
