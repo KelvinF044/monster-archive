@@ -1,0 +1,75 @@
+# Weekly backup of the OFFICIAL Supabase database (Free plan has no
+# downloadable backups). The dump is encrypted before it leaves the runner,
+# because artifacts of a public repository can be downloaded by anyone.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL     Session pooler connection string of the production project
+#   BACKUP_PASSPHRASE   Long random passphrase used to encrypt the file
+#
+# Restore: see docs/security.md.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC (03:00 in Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Configure SUPABASE_DB_URL and BACKUP_PASSPHRASE in the repository secrets."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE must have at least 20 characters."
+            exit 1
+          fi
+
+      - name: Dump database (PostgreSQL 17)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p backup
+          docker run --rm -e SUPABASE_DB_URL -v "$PWD/backup:/backup" postgres:17 \
+            sh -c 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+              --schema=public --schema=community_private --schema=auth --schema=storage \
+              --schema=supabase_migrations --file=/backup/monster-archive.dump'
+          ls -lh backup
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y-%m-%d)"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "monster-archive-${stamp}.dump.gpg" backup/monster-archive.dump <<< "$BACKUP_PASSPHRASE"
+          shred -u backup/monster-archive.dump
+          echo "STAMP=${stamp}" >> "$GITHUB_ENV"
+          ls -lh monster-archive-*.dump.gpg
+
+      - name: Keep the encrypted file for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: monster-archive-db-${{ env.STAMP }}
+          path: monster-archive-*.dump.gpg
+          retention-days: 90
+          if-no-files-found: error

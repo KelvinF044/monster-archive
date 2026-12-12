@@ -2,6 +2,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+export const ADMIN_MFA_PATH = "/admin/verify";
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -45,7 +47,30 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Refresh and validate the current session.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // The Admin requires two-step verification. An admin signed in with only the
+  // password is sent to the verification screen. The database enforces the
+  // same rule, so this redirect is about guidance, not the only protection.
+  const path = request.nextUrl.pathname;
+  const claims = data?.claims;
+  if (
+    claims?.sub &&
+    claims.aal !== "aal2" &&
+    (path === "/admin" || path.startsWith("/admin/")) &&
+    !path.startsWith(ADMIN_MFA_PATH)
+  ) {
+    const { data: pending } = await supabase.rpc("admin_mfa_pending");
+    if (pending === true) {
+      const target = request.nextUrl.clone();
+      target.pathname = ADMIN_MFA_PATH;
+      target.search = "";
+      target.searchParams.set("next", `${path}${request.nextUrl.search}`);
+      const redirect = NextResponse.redirect(target);
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      return redirect;
+    }
+  }
 
   return supabaseResponse;
 }

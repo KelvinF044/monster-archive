@@ -951,6 +951,19 @@ const ptBR: Record<string, string> = {
   "Could not fill the empty days. Try again.": "Não foi possível preencher os dias vazios. Tente novamente.",
   "Empty days filled.": "Dias vazios preenchidos.",
   "No empty days in the next 30 days.": "Nenhum dia vazio nos próximos 30 dias.",
+  "Admin security": "Segurança do Admin",
+  "Two-step verification": "Verificação em duas etapas",
+  "Could not start the verification. Reload the page and try again.": "Não foi possível iniciar a verificação. Recarregue a página e tente novamente.",
+  "The Admin now asks for a code from an authenticator app (for example Google Authenticator or Microsoft Authenticator), in addition to your password.": "O Admin agora pede um código de um app autenticador (por exemplo Google Authenticator ou Microsoft Authenticator), além da sua senha.",
+  "Open the authenticator app on your phone and add a new account.": "Abra o app autenticador no celular e adicione uma nova conta.",
+  "Scan the QR code below.": "Escaneie o QR code abaixo.",
+  "Type the 6-digit code that the app shows.": "Digite o código de 6 dígitos que o app mostrar.",
+  "QR code for the authenticator app": "QR code para o app autenticador",
+  "Can't scan? Type this key in the app": "Não consegue escanear? Digite esta chave no app",
+  "Open your authenticator app and type the 6-digit code for Monster Archive.": "Abra o app autenticador e digite o código de 6 dígitos do Monster Archive.",
+  "Code from the app": "Código do app",
+  "Enter the 6-digit code from the app.": "Digite o código de 6 dígitos do app.",
+  "That code did not work. Wait for a new code in the app and try again.": "Esse código não funcionou. Espere um novo código no app e tente de novo.",
 };
 
 export function translateAdminText(locale: Locale, source: string): string {
