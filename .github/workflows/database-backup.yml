@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           umask 077
           mkdir -p backup
-          docker run --rm -e SUPABASE_DB_URL -v "$PWD/backup:/backup" postgres:17 \
+          docker run --rm --user "$(id -u):$(id -g)" -e SUPABASE_DB_URL -v "$PWD/backup:/backup" postgres:17 \
             sh -c 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
               --schema=public --schema=community_private --schema=auth --schema=storage \
               --schema=supabase_migrations --file=/backup/monster-archive.dump'
@@ -62,7 +62,7 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output "monster-archive-${stamp}.dump.gpg" backup/monster-archive.dump <<< "$BACKUP_PASSPHRASE"
-          shred -u backup/monster-archive.dump
+          rm -f backup/monster-archive.dump
           echo "STAMP=${stamp}" >> "$GITHUB_ENV"
           ls -lh monster-archive-*.dump.gpg
 
