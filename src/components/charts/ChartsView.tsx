@@ -47,7 +47,6 @@ const copy = {
     emptySpotify: "Os números do Spotify ainda não foram carregados. Volte mais tarde.",
     emptyYouTube: "Os números do YouTube não puderam ser carregados agora. Volte mais tarde.",
     trophies: "Sala de Troféus",
-    trophiesSoon: "em breve",
     last30: "Streams por dia, últimos 30 dias",
     showAll: (count: number) => `Mostrar todos (${count})`,
     sources: "Fontes",
@@ -95,7 +94,6 @@ const copy = {
     emptySpotify: "Spotify numbers have not been loaded yet. Please come back later.",
     emptyYouTube: "YouTube numbers could not be loaded right now. Please come back later.",
     trophies: "Trophy Room",
-    trophiesSoon: "coming soon",
     last30: "Daily streams, last 30 days",
     showAll: (count: number) => `Show all (${count})`,
     sources: "Sources",
@@ -305,7 +303,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
         <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-5xl font-black md:text-7xl">{text.title}</h1>
-          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies} <span className="text-zinc-500">· {text.trophiesSoon}</span></Link>
+          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies}</Link>
         </div>
         <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
 

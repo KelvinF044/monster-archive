@@ -1,13 +1,31 @@
-import TrophiesComingSoon from "@/components/charts/TrophiesComingSoon";
+import { Suspense } from "react";
+import { connection } from "next/server";
+
+import TrophyRoom from "@/components/trophies/TrophyRoom";
+import { loadTrophies } from "@/lib/trophies/data";
 import { pageMetadata } from "@/lib/seo";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = pageMetadata({
   title: "Trophy Room",
-  description: "BABYMONSTER's music show wins, awards and certifications.",
+  description: "BABYMONSTER's music show wins, awards and certifications, each one with its source.",
   path: "/status/trophies",
-  robots: { index: false },
 });
 
 export default function TrophiesPage() {
-  return <TrophiesComingSoon />;
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+      <TrophiesContent />
+    </Suspense>
+  );
+}
+
+async function TrophiesContent() {
+  await connection();
+  const db = await createClient();
+  const trophies = await loadTrophies(db).catch((error) => {
+    console.error("Could not load trophies:", error);
+    return [];
+  });
+  return <TrophyRoom trophies={trophies} />;
 }
