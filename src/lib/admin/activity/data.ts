@@ -67,7 +67,7 @@ export async function loadActivity(db: AdminDatabase, userId: string, days: numb
       .gte("created_at", since).order("created_at", { ascending: false }).limit(LIMIT),
     db.from("editorial_audit_log").select("created_at,actor_id,entity_type,entity_id,action,previous_status,new_status,previous_event_status,new_event_status,previous_event_starts_on,new_event_starts_on")
       .gte("created_at", since).order("created_at", { ascending: false }).limit(LIMIT),
-    db.from("automation_runs").select("started_at,finished_at,summary").gte("started_at", since).order("started_at", { ascending: false }).limit(100),
+    db.from("automation_runs").select("started_at,finished_at,summary").eq("job", "discover_content").gte("started_at", since).order("started_at", { ascending: false }).limit(100),
     db.from("members").select("id,name"),
     db.from("watch_collections").select("id,title"),
   ]);

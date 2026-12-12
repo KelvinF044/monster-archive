@@ -1,0 +1,40 @@
+# Runs the automatic content search (videos, news, agenda) every 3 hours, on
+# top of the daily Vercel cron (the Vercel free plan allows one run a day).
+# Nothing is published: results wait in Admin > Review.
+#
+# Required repository secret (Settings > Secrets and variables > Actions):
+#   DISCOVERY_TRIGGER_SECRET  Same value as the Vercel production variable
+name: Content discovery
+
+on:
+  schedule:
+    - cron: "15 */3 * * *" # every 3 hours, at minute 15 (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the search on the official site
+        env:
+          SECRET: ${{ secrets.DISCOVERY_TRIGGER_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "DISCOVERY_TRIGGER_SECRET is not set; skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/result.json -w "%{http_code}" --max-time 120 \
+            -H "Authorization: Bearer $SECRET" \
+            https://www.themonsterarchive.com/api/cron/discover-content)
+          echo "HTTP $status"
+          # Only counts are printed; the response has no private data.
+          jq -c '{playlists: .playlists.value.newVideos, news: .news.value.added, agenda: .agenda.value.saved}' /tmp/result.json || true
+          test "$status" = "200"

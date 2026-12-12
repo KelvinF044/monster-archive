@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     let updated = 0;
     for (const [sourceId, videoIds] of bySource) {
       const { data, error } = await admin.supabase.from("watch_import_discoveries")
-        .update({ status: "seen" }).eq("source_id", sourceId).in("youtube_video_id", videoIds).eq("status", "new")
+        .update({ status: "dismissed" }).eq("source_id", sourceId).in("youtube_video_id", videoIds).in("status", ["new", "seen"])
         .select("youtube_video_id");
       if (error) return reply({ error: "database_error" }, 500);
       updated += data?.length ?? 0;

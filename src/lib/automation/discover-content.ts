@@ -6,6 +6,7 @@ import { listSources } from "@/lib/admin/editorial/repository";
 import type { AdminDatabase } from "@/lib/admin/news/queries";
 import { discoverEvents } from "@/lib/admin/schedule/discover-events";
 import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
+import { upkeepAgenda } from "@/lib/automation/agenda-upkeep";
 import { scanPlaylistSources, type PlaylistScanSummary } from "@/lib/automation/playlist-discovery";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
@@ -67,12 +68,22 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
         return outcome;
       });
       const fresh = result.suggestions.filter(suggestion => !suggestion.existingId);
+      // New events become drafts, confirmed times are filled in and past
+      // events are completed. Nothing is published.
+      const upkeep = await upkeepAgenda(db, result.suggestions);
       return {
         newSuggestions: fresh.length,
+        saved: upkeep.saved,
+        timesConfirmed: upkeep.timesConfirmed,
+        completed: upkeep.completed,
         examples: fresh.slice(0, 8).map(({ fields }) => ({
           title: fields.title_pt || fields.title_en,
           startsOn: fields.starts_on || null,
         })),
+        // Only what could not be saved stays in the review inbox, with its
+        // details, so it can still be saved in one click.
+        items: upkeep.unsaved.filter(({ fields }) => fields.starts_on).slice(0, 60)
+          .map(({ fields, sourceId }) => ({ fields, ...(sourceId ? { sourceId } : {}) })),
         incomplete: Boolean(result.incomplete),
         unavailable: (result.unavailable ?? []).map(source => source.name ?? source.provider),
       };

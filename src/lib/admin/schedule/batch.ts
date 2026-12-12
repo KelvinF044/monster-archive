@@ -52,16 +52,24 @@ export async function scheduleBatch(db: AdminDatabase, action: string, value: un
     if (!fields.starts_on) return { key, error: "invalid_date" };
     const url = fields.official_event_url;
     const canonical = canonicalSourceUrl(url);
-    const source = url && official.find(source => (!sourceId || source.id === sourceId) &&
-      (sameOfficialHost(url, source.homepage_url) ||
-        (source.source_kind === "official_group" && new URL(source.homepage_url).hostname.replace(/^www\./, "") === "ygfamily.com" &&
-          new URL(url).hostname === "artist.ygfamily.co.kr")));
+    const source = officialSourceFor(official, url, sourceId);
     if (!source || !canonical) return { key, error: "invalid_relation" };
     const { data, error } = await db.rpc("import_agenda_event_draft", {
       p_fields: { ...fields, confirm_official_evidence: confirmEvidence }, p_source_id: source.id, p_canonical_url: canonical,
     });
     return error || !isUuid(data?.id) ? { key, error: "database_error" } : { key, id: data.id, existing: data.created === false };
   });
+}
+
+type OfficialSource = { id: string; homepage_url: string; source_kind: string };
+
+/** The registered official source that published an event URL. */
+export function officialSourceFor<T extends OfficialSource>(official: T[], url: string | null, sourceId?: string) {
+  if (!url) return undefined;
+  return official.find(source => (!sourceId || source.id === sourceId) &&
+    (sameOfficialHost(url, source.homepage_url) ||
+      (source.source_kind === "official_group" && new URL(source.homepage_url).hostname.replace(/^www\./, "") === "ygfamily.com" &&
+        new URL(url).hostname === "artist.ygfamily.co.kr")));
 }
 
 async function bound<T>(items: T[], run: (item: T) => Promise<Outcome>) {

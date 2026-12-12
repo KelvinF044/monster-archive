@@ -5,10 +5,13 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export const maxDuration = 60;
 
-/** Scheduled daily discovery (see vercel.json). */
+/** Scheduled discovery: daily Vercel cron (vercel.json) and every 3 hours from GitHub Actions. */
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
+  // Vercel Cron (daily) uses CRON_SECRET; the GitHub workflow that runs the
+  // search every 3 hours uses its own DISCOVERY_TRIGGER_SECRET.
+  const allowed = [process.env.CRON_SECRET, process.env.DISCOVERY_TRIGGER_SECRET].filter(Boolean);
+  const header = request.headers.get("authorization");
+  if (!allowed.length || !allowed.some((secret) => header === `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
