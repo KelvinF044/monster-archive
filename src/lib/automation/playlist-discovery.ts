@@ -24,6 +24,8 @@ export type PlaylistScanSummary = {
   failedSources: string[];
   newVideos: number;
   baselineSources: string[];
+  checked?: string[];
+  failureReasons?: Record<string, string>;
 };
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -43,7 +45,7 @@ async function readPlaylist(playlistId: string, apiKey: string, deadline: number
       signal: AbortSignal.timeout(Math.min(remaining, 8_000)),
     });
     const payload = await response.json().catch(() => null);
-    if (!response.ok || !Array.isArray(payload?.items)) throw new Error("youtube_error");
+    if (!response.ok || !Array.isArray(payload?.items)) throw new Error(`youtube_error (HTTP ${response.status})`);
 
     for (const item of payload.items as PlaylistItem[]) {
       const videoId = item.snippet?.resourceId?.videoId;
@@ -72,13 +74,14 @@ async function readPlaylist(playlistId: string, apiKey: string, deadline: number
  * imports each video in the Content Import Center.
  */
 export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, deadline: number): Promise<PlaylistScanSummary> {
-  const summary: PlaylistScanSummary = { sources: 0, failedSources: [], newVideos: 0, baselineSources: [] };
+  const summary: PlaylistScanSummary = { sources: 0, failedSources: [], newVideos: 0, baselineSources: [], checked: [], failureReasons: {} };
   const { data: sources, error } = await db.from("watch_import_sources")
     .select("id, name, playlist_id, discovery_baseline_at, source_type, title_filter").eq("is_active", true).order("name");
   if (error) throw new Error(error.message);
 
   for (const source of (sources ?? []) as Source[]) {
     summary.sources += 1;
+    summary.checked?.push(source.name);
     try {
       // A channel source only checks its newest uploads; a title filter keeps
       // just the videos about the group (for example on YG or TV channels).
@@ -120,8 +123,9 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
       await db.from("watch_import_sources")
         .update(isBaseline ? { last_scanned_at: scannedAt, discovery_baseline_at: scannedAt } : { last_scanned_at: scannedAt })
         .eq("id", source.id);
-    } catch {
+    } catch (error) {
       summary.failedSources.push(source.name);
+      if (summary.failureReasons) summary.failureReasons[source.name] = error instanceof Error ? error.message.slice(0, 160) : "unexpected_error";
     }
   }
 

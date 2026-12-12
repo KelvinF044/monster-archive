@@ -43,7 +43,11 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
       : Promise.resolve<Outcome<PlaylistScanSummary>>({ ok: false, error: "YOUTUBE_API_KEY is not configured." }),
     attempt(async () => {
       const sources = await listSources(editorialDb);
+      // Every source checked and why it failed feed the source health panel.
+      const checked: string[] = [];
+      const failureReasons: Record<string, string> = {};
       const result = await searchAllNews(sources, false, async ({ provider, sourceId, name }) => {
+        checked.push(name);
         // Publishers sometimes refuse one request (rate limits, firewalls):
         // retry once before reporting the source as unavailable.
         let outcome = await discoverNews(editorialDb, provider, sourceId ?? null);
@@ -54,18 +58,28 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
         }
         if ("error" in outcome) {
           console.error(`News discovery: ${name} unavailable (${outcome.error}).`);
+          failureReasons[name] = "detail" in outcome && outcome.detail ? outcome.detail : String(outcome.error);
           throw new Error(String(outcome.error));
         }
         return outcome;
       });
-      return { added: result.added, duplicates: result.duplicates, failedSources: result.failedSources };
+      return { added: result.added, duplicates: result.duplicates, failedSources: result.failedSources, checked, failureReasons };
     }),
     attempt(async () => {
       const sources = await listSources(editorialDb);
+      const checked: string[] = [];
+      const failureReasons: Record<string, string> = {};
       const result = await searchAllEvents(sources, false, async job => {
-        const outcome = await discoverEvents(editorialDb, job.provider, new Date(), { sourceId: job.sourceId });
-        if (!outcome) throw new Error("discovery_unavailable");
-        return outcome;
+        const name = job.name ?? job.provider;
+        checked.push(name);
+        try {
+          const outcome = await discoverEvents(editorialDb, job.provider, new Date(), { sourceId: job.sourceId });
+          if (!outcome) throw new Error("discovery_unavailable");
+          return outcome;
+        } catch (error) {
+          failureReasons[name] = error instanceof Error ? error.message.slice(0, 160) : "unexpected_error";
+          throw error;
+        }
       });
       const fresh = result.suggestions.filter(suggestion => !suggestion.existingId);
       // New events become drafts, confirmed times are filled in and past
@@ -86,6 +100,8 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
           .map(({ fields, sourceId }) => ({ fields, ...(sourceId ? { sourceId } : {}) })),
         incomplete: Boolean(result.incomplete),
         unavailable: (result.unavailable ?? []).map(source => source.name ?? source.provider),
+        checked,
+        failureReasons,
       };
     }),
   ]);

@@ -115,7 +115,8 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
       if (error.status === 429) return { error: "x_rate_limit", status: 429 } as const;
     }
     console.warn(`News source ${provider} could not be read:`, error instanceof Error ? error.message : error);
-    return { error: provider === "x" ? "x_error" : "publisher_error", status: 422 } as const;
+    const detail = error instanceof Error ? error.message.slice(0, 160) : "unexpected_error";
+    return { error: provider === "x" ? "x_error" : "publisher_error", status: 422, detail } as const;
   }
 
   const current = await getSource(db, source.id);

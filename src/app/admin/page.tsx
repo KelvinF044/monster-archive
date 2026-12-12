@@ -9,6 +9,7 @@ import { getAccount } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { loadReviewSummary } from "@/lib/admin/review/data";
 import { gapCounts, loadGaps } from "@/lib/admin/gaps/data";
+import { loadSourceHealth } from "@/lib/admin/sources/health";
 import { moderationHref } from "@/lib/moderation/model";
 
 const quickActions = [
@@ -29,7 +30,7 @@ export default async function AdminDashboard() {
   // getAccount already confirmed an active admin; RLS still protects every query.
   const db = await createClient();
 
-  const [published, collections, links, newsPublished, eventsPublished, recent, tasks, gaps] = await Promise.all([
+  const [published, collections, links, newsPublished, eventsPublished, recent, tasks, gaps, health] = await Promise.all([
     db.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_collections").select("id, title").eq("is_active", true).order("display_order"),
     db.from("watch_video_collections").select("collection_id"),
@@ -38,7 +39,9 @@ export default async function AdminDashboard() {
     db.from("watch_videos").select("id, title, status, published_at").order("created_at", { ascending: false }).limit(5),
     loadReviewSummary(db).catch(() => null),
     loadGaps(db).then(gapCounts).catch(() => null),
+    loadSourceHealth(db).catch(() => null),
   ]);
+  const brokenSources = (health ?? []).filter((row) => row.status === "alert");
 
   const statsError = published.error || collections.error || links.error || newsPublished.error || eventsPublished.error;
   const perCollection = new Map<string, number>();
@@ -64,6 +67,17 @@ export default async function AdminDashboard() {
           </Link>
         )}
       />
+
+      {brokenSources.length > 0 && (
+        <Link
+          href="/admin/sources"
+          role="alert"
+          className="mt-8 block rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200 transition hover:border-red-400/60"
+        >
+          <span className="block font-bold"><AdminText>Sources failing for 3+ days</AdminText>: {brokenSources.map((row) => row.name).join(", ")}</span>
+          <span className="mt-1 block text-xs text-red-300/80"><AdminText>Open Source health →</AdminText></span>
+        </Link>
+      )}
 
       <AdminDashboardTasks data={tasks} />
 

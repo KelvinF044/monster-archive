@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadSourceHealth, type SourceHealth } from "@/lib/admin/sources/health";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
 const SITE = "https://www.themonsterarchive.com";
@@ -42,7 +43,22 @@ async function line(
   return { label, recent, old: stale, total, href };
 }
 
-function render(lines: Line[], backlog: number) {
+function escape(value: string) {
+  return value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] as string);
+}
+
+function renderBroken(broken: SourceHealth[]) {
+  if (!broken.length) return "";
+  const days = (since: string | null) => since ? Math.max(1, Math.floor((Date.now() - Date.parse(since)) / 86400_000)) : 0;
+  const items = broken.map((row) => `<li style="margin:4px 0">${escape(row.name)} <span style="color:#a1a1aa">(${days(row.failingSince)} dias)</span></li>`).join("");
+  return `<div style="margin:16px 0 0;padding:12px 14px;border:1px solid #7f1d1d;background:#2a1215;border-radius:10px;font-size:13px;color:#fecaca">
+      <b>Fontes falhando há 3 dias ou mais</b> (não estão trazendo conteúdo novo):
+      <ul style="margin:6px 0 0;padding-left:18px">${items}</ul>
+      <a href="${SITE}/admin/sources" style="color:#fca5a5">Ver saúde das fontes →</a>
+    </div>`;
+}
+
+function render(lines: Line[], backlog: number, broken: SourceHealth[]) {
   const rows = lines.filter((item) => item.total > 0).map((item) => `
     <tr>
       <td style="padding:10px 12px;border-bottom:1px solid #2a2340"><a href="${SITE}${item.href}" style="color:#e9d5ff;text-decoration:none;font-weight:700">${item.label}</a></td>
@@ -62,6 +78,7 @@ function render(lines: Line[], backlog: number) {
         <th style="padding:10px 12px">Novos (24h)</th><th style="padding:10px 12px">Há mais de ${OLD_AFTER_DAYS} dias</th>
       </tr>${rows}
     </table>
+    ${renderBroken(broken)}
     ${backlog ? `<p style="margin:16px 0 0;font-size:13px;color:#a1a1aa">Também há <b style="color:#fff">${backlog}</b> vídeos antigos das suas fontes que nunca entraram no acervo (seção "Vídeos antigos nunca importados").</p>` : ""}
     <p style="margin:24px 0"><a href="${SITE}/admin/review" style="display:inline-block;background:#fff;color:#000;padding:12px 18px;border-radius:10px;font-weight:800;text-decoration:none">Abrir a Revisão →</a></p>
     <p style="margin:0;font-size:11px;color:#71717a">Você recebe este e-mail porque é admin do Monster Archive. Ele só é enviado quando há algo novo ou parado há mais de ${OLD_AFTER_DAYS} dias.</p>
@@ -96,13 +113,16 @@ export async function sendReviewDigest(db: ServiceDatabase, now = new Date()): P
       () => db.from("agenda_events").select("id", head).in("status", ["draft", "in_review", "approved"]) as never, "created_at", since, old),
   ]);
   const backlog = await count(db.from("watch_import_discoveries").select("source_id", head).eq("status", "seen"));
+  const broken = (await loadSourceHealth(db, now).catch(() => [])).filter((row) => row.status === "alert");
 
   const recent = lines.reduce((sum, item) => sum + item.recent, 0);
   const stale = lines.reduce((sum, item) => sum + item.old, 0);
-  if (!recent && !stale) return { sent: false, reason: "nothing_to_report" };
+  if (!recent && !stale && !broken.length) return { sent: false, reason: "nothing_to_report" };
 
   const total = lines.reduce((sum, item) => sum + item.total, 0);
-  const subject = recent
+  const subject = !recent && !stale
+    ? `Monster Archive: ${broken.length} ${broken.length === 1 ? "fonte falhando" : "fontes falhando"} há 3 dias ou mais`
+    : recent
     ? `Monster Archive: ${recent} ${recent === 1 ? "novo item" : "novos itens"} para revisar`
     : `Monster Archive: ${stale} ${stale === 1 ? "item parado" : "itens parados"} há mais de ${OLD_AFTER_DAYS} dias`;
 
@@ -113,7 +133,7 @@ export async function sendReviewDigest(db: ServiceDatabase, now = new Date()): P
       from: process.env.REVIEW_DIGEST_FROM || "Monster Archive <account@themonsterarchive.com>",
       to: to.split(",").map((address) => address.trim()).filter(Boolean),
       subject,
-      html: render(lines, backlog),
+      html: render(lines, backlog, broken),
     }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
@@ -126,7 +146,7 @@ export async function sendReviewDigest(db: ServiceDatabase, now = new Date()): P
     job: "review_digest",
     started_at: now.toISOString(),
     finished_at: new Date().toISOString(),
-    summary: { recent, stale, total, backlog },
+    summary: { recent, stale, total, backlog, brokenSources: broken.map((row) => row.name) },
   });
   return { sent: true, total };
 }
