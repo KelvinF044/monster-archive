@@ -53,9 +53,11 @@ export const adminNavigation: AdminNavSection[] = [
     id: "automation",
     label: "AUTOMATION",
     items: [
-      { href: "/admin/import", label: "Import from YouTube", icon: "download", description: "Playlists and channels the search reads", keywords: "importar playlist youtube canais central", match: startsWith("/admin/import") },
-      { href: "/admin/editorial", label: "News sources", icon: "rss", description: "Manage sources and editorial review", keywords: "fontes editorial fila", match: startsWith("/admin/editorial") },
-      { href: sourceHealthHref, label: "Source health", icon: "pulse", description: "Which automatic sources are working and which are failing", keywords: "saúde fontes falhas erros monitor status", match: startsWith(sourceHealthHref) },
+      {
+        href: sourceHealthHref, label: "Sources", icon: "rss", description: "YouTube playlists and channels, news and agenda sites, and whether each one is working",
+        keywords: "fontes importar playlist youtube canais central editorial notícias saúde falhas status import",
+        match: (p) => ["/admin/import", "/admin/editorial", sourceHealthHref].some((base) => startsWith(base)(p)),
+      },
     ],
   },
   {
@@ -71,9 +73,12 @@ export const adminNavigation: AdminNavSection[] = [
     label: "SITE AND COMMUNITY",
     items: [
       { href: "/admin/games/daily-archive", label: "Daily Archive", icon: "puzzle", description: "Schedule the video and clues of each day", keywords: "jogo game arquivo diário adivinhar agenda", match: startsWith("/admin/games") },
-      { href: "/admin/visual", label: "Visual Studio", icon: "image", description: "Manage website images and visual assets", keywords: "imagens fotos", match: startsWith("/admin/visual") },
-      { href: moderationHref, label: "Moderation", icon: "shield", description: "Review community reports", keywords: "denuncias moderacao", match: (p) => p === moderationHref },
-      { href: profilesHref, label: "Community profiles", icon: "users", description: "Manage community profiles", keywords: "perfis usuarios contas", match: (p) => p === profilesHref },
+      { href: "/admin/visual", label: "Visual", icon: "image", description: "Website images and era photos for avatars", keywords: "imagens fotos visual studio eras avatares", match: startsWith("/admin/visual") },
+      {
+        href: profilesHref, label: "Community", icon: "users", description: "Fan profiles and community reports",
+        keywords: "comunidade perfis usuarios contas denuncias moderacao",
+        match: (p) => p === profilesHref || p === moderationHref,
+      },
     ],
   },
 ];

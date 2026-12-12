@@ -15,7 +15,7 @@ type PageProps = {
 
 function EditVideoLoading() {
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl animate-pulse">
         <div className="h-4 w-48 rounded bg-purple-400/20" />
 
@@ -219,7 +219,7 @@ async function EditVideoContent({ params }: PageProps) {
   };
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl">
 
         <div className="border-b border-white/10 pb-8">

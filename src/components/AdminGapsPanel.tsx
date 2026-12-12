@@ -51,23 +51,25 @@ function useSelection(initial: string[]) {
 
 function Section({ title, hint, children, actions }: { title: string; hint?: string; children: ReactNode; actions?: ReactNode }) {
   const { t } = useAdminLocale();
+  // A section whose list is empty (it renders <Empty>) shrinks to one green
+  // "✓ title" line so the page only shows what still needs work.
   return (
-    <section className={`${adminPanel} p-5`}>
+    <section className={`${adminPanel} group/sec p-5 has-[[data-empty]]:border-emerald-400/15 has-[[data-empty]]:bg-transparent has-[[data-empty]]:py-3`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-lg font-black">{t(title)}</h2>
-          {hint && <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400">{t(hint)}</p>}
+          <h2 className="text-lg font-black group-has-[[data-empty]]/sec:text-sm group-has-[[data-empty]]/sec:font-bold group-has-[[data-empty]]/sec:text-emerald-300 group-has-[[data-empty]]/sec:before:content-['✓_']">{t(title)}</h2>
+          {hint && <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400 group-has-[[data-empty]]/sec:hidden">{t(hint)}</p>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap gap-2 group-has-[[data-empty]]/sec:hidden">{actions}</div>}
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-5 group-has-[[data-empty]]/sec:hidden">{children}</div>
     </section>
   );
 }
 
 function Empty({ children }: { children: string }) {
   const { t } = useAdminLocale();
-  return <p className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-200">{t(children)}</p>;
+  return <p data-empty className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-200">{t(children)}</p>;
 }
 
 function Check({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {

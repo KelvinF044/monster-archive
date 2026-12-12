@@ -302,7 +302,7 @@ export default function AdminVideoBulkList({ videos, eras, collections, members 
                 href={"/admin/videos/" + video.id + "/edit"}
                 className="rounded-lg border border-purple-400/30 px-4 py-2 text-xs font-bold text-purple-300 transition hover:border-purple-400 hover:bg-purple-400/10"
               >
-                {t("EDIT")}
+                {t("Edit")}
               </Link>
             </div>
           </article>
@@ -337,7 +337,7 @@ export default function AdminVideoBulkList({ videos, eras, collections, members 
             {notes[action] && <p className="mt-4 text-xs leading-5 text-zinc-400">{t(notes[action]!)}</p>}
 
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button type="button" disabled={saving} onClick={() => setConfirmOpen(false)} className={adminButton.secondary}>{t("CANCEL")}</button>
+              <button type="button" disabled={saving} onClick={() => setConfirmOpen(false)} className={adminButton.secondary}>{t("Cancel")}</button>
               <button type="button" disabled={saving || !ready} onClick={apply} className={adminButton.primary}>
                 {saving ? t("Saving...") : t("Confirm")}
               </button>

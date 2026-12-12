@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminTabs, COMMUNITY_TABS } from "@/components/admin-ui/SourcesTabs";
 import Form from "next/form";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -77,21 +78,19 @@ export default function AdminCommunityProfiles({ actorId, directory, search, sor
 
   return (
     <main className="community-surface min-h-[65vh] text-white">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold tracking-[0.3em] text-purple-400"><AdminText>MONSTER ARCHIVE / COMMUNITY</AdminText></p>
-            <h1 className="mt-3 text-3xl font-black sm:text-4xl">{copy.title}</h1>
-          </div>
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+          <h1 className="text-xl font-black sm:text-2xl"><AdminText>Community</AdminText></h1>
           <Link href={accountActivityHref()} className={button}>{controlsCopy.audit}</Link>
         </div>
+        <AdminTabs tabs={COMMUNITY_TABS} label="Community" />
         {accountDeleted && (
           <p role="status" className="mt-4 rounded-xl border border-purple-400/35 bg-purple-500/10 p-4 text-sm text-purple-100">
             {controlsCopy.deletedNotice}
           </p>
         )}
 
-        <div className="my-6 flex flex-wrap items-end gap-4">
+        <div className="mb-6 flex flex-wrap items-end gap-4">
           <Form action={profilesHref} prefetch={false} className="flex w-full max-w-md items-end gap-2">
             {sort === "oldest" && <input type="hidden" name="sort" value={sort} />}
             <label className="min-w-0 flex-1 space-y-1.5 text-sm font-semibold">

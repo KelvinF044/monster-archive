@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import AdminText from "@/components/AdminText";
+import AdminText, { AdminTitleText } from "@/components/AdminText";
 
 /**
  * Shared building blocks for admin screens. New and redesigned pages use
@@ -17,32 +17,49 @@ export const adminPanel = "rounded-xl border border-white/10 bg-white/[0.03]";
 
 export function AdminPage({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">{children}</div>
     </main>
   );
 }
 
-/** Page title block. Text props are English keys translated with AdminText. */
+/**
+ * Page title block: a small title, an optional "?" that reveals what the
+ * page is for, and the page's main actions. The eyebrow is kept in the API
+ * for older callers but not shown.
+ * Text props are English keys translated with AdminText.
+ */
 export function AdminPageHeader({
-  eyebrow,
   title,
   description,
   actions,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-5 border-b border-white/10 pb-8">
+    <header className="flex flex-wrap items-start justify-between gap-3 pb-5">
       <div className="min-w-0">
-        <p className="text-xs font-bold tracking-[0.3em] text-purple-400"><AdminText>{eyebrow}</AdminText></p>
-        <h1 className="mt-3 text-3xl font-black sm:text-4xl"><AdminText>{title}</AdminText></h1>
-        {description && <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400"><AdminText>{description}</AdminText></p>}
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-black sm:text-2xl"><AdminTitleText>{title}</AdminTitleText></h1>
+          {description && (
+            <details className="group">
+              <summary
+                aria-label="?"
+                className="flex size-6 cursor-pointer list-none items-center justify-center rounded-full border border-white/15 text-[11px] font-bold text-zinc-400 transition hover:border-purple-400/60 hover:text-white [&::-webkit-details-marker]:hidden"
+              >
+                ?
+              </summary>
+              <p className="absolute z-20 mt-2 max-w-sm rounded-lg border border-white/10 bg-[#111219] p-3 text-xs leading-5 text-zinc-300 shadow-xl">
+                <AdminText>{description}</AdminText>
+              </p>
+            </details>
+          )}
+        </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

@@ -70,7 +70,7 @@ export default async function AdminDashboard() {
               ))}
             </div>
             <Link href="/admin/review" className={adminButton.primary}>
-              <AdminText>OPEN REVIEW →</AdminText>
+              <AdminText>Open review →</AdminText>
             </Link>
           </>
         )}

@@ -1,3 +1,4 @@
+import { AdminTabs, VISUAL_TABS } from "@/components/admin-ui/SourcesTabs";
 
 import Link from "next/link";
 import { Suspense } from "react";
@@ -118,7 +119,7 @@ async function AdminVisualContent() {
             href="/admin"
             className="mt-8 inline-block text-sm font-bold text-purple-400"
           >
-            <AdminText>← BACK TO DASHBOARD</AdminText>
+            <AdminText>← Back to dashboard</AdminText>
           </Link>
         </div>
       </main>
@@ -199,7 +200,7 @@ async function AdminVisualContent() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
 
       <div className="mx-auto max-w-7xl">
 
@@ -207,67 +208,16 @@ async function AdminVisualContent() {
 
         <AdminPageHeader
           eyebrow="MONSTER ARCHIVE / VISUAL STUDIO"
-          title="Visual Studio."
+          title="Visual"
           description="Manage the visual identity of your global fan archive."
         />
+        <AdminTabs tabs={VISUAL_TABS} label="Visual" />
 
-        {/* OVERVIEW */}
+        <p className="-mt-2 mb-6 text-xs text-zinc-500">
+          {targets.length} <AdminText>image slots</AdminText> · {registeredImages} <AdminText>with a custom image</AdminText> · {targets.length - registeredImages} <AdminText>awaiting images</AdminText>
+        </p>
 
-        <section className="mt-9 grid gap-4 sm:grid-cols-3">
-
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
-              <AdminText>IMAGE SLOTS</AdminText>
-            </p>
-
-            <p className="mt-3 text-4xl font-black">
-              {targets.length}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
-              <AdminText>CUSTOM IMAGES</AdminText>
-            </p>
-
-            <p className="mt-3 text-4xl font-black">
-              {registeredImages}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
-            <p className="text-xs font-bold tracking-widest text-zinc-500">
-              <AdminText>AWAITING IMAGES</AdminText>
-            </p>
-
-            <p className="mt-3 text-4xl font-black">
-              {targets.length - registeredImages}
-            </p>
-          </div>
-
-        </section>
-
-        {/* IMAGE MANAGEMENT */}
-
-        <section className="mt-12">
-
-          <div className="mb-7">
-            <h2 className="text-xl font-black">
-              <AdminText>Archive Image Library</AdminText>
-            </h2>
-
-            <p className="mt-2 text-sm text-zinc-500">
-              <AdminText>Upload, preview and manage the images used throughout the website.</AdminText>
-            </p>
-          </div>
-
-          <AdminVisualStudio targets={targets} eraCatalog={eraCatalog} />
-
-        </section>
-
-        <footer className="mt-16 border-t border-white/10 py-8 text-center text-xs text-zinc-500">
-          <AdminText>MONSTER ARCHIVE · VISUAL MANAGEMENT SYSTEM</AdminText>
-        </footer>
+        <AdminVisualStudio targets={targets} eraCatalog={eraCatalog} />
 
       </div>
 

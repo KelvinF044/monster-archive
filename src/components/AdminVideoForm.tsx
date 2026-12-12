@@ -947,7 +947,7 @@ export default function AdminVideoForm({
           href="/admin/videos"
           className="rounded-lg border border-white/10 px-6 py-4 text-xs font-bold text-zinc-400 transition hover:text-white"
         >
-          {t("CANCEL")}
+          {t("Cancel")}
         </Link>
 
         <button
@@ -957,11 +957,11 @@ export default function AdminVideoForm({
         >
           {saving
             ? isEditing
-              ? t("UPDATING VIDEO...")
-              : t("SAVING VIDEO...")
+              ? t("Updating video...")
+              : t("Saving video...")
             : isEditing
-              ? t("UPDATE VIDEO →")
-              : t("SAVE VIDEO →")}
+              ? t("Update video →")
+              : t("Save video →")}
         </button>
       </div>
     </form>

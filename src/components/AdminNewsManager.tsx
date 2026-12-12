@@ -88,12 +88,12 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
   }
   const editorKey=editor?editor.article.id+":"+editor.article.updated_at:"new";
 
-  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
     <div className="mx-auto max-w-7xl">
       <AdminPageHeader eyebrow="MONSTER ARCHIVE / NEWS" title={c.heading+"."} description={c.intro}
         actions={<button type="button" onClick={()=>void newArticle()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>} />
 
-      <section className="mt-7">
+      <section className={editor!==undefined?"hidden":""}>
         <form onSubmit={(e)=>{e.preventDefault();void getList(filters,1);}} className={`${panelClass} grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>
           <Field label={c.search}><input value={filters.q} maxLength={100} onChange={e=>setFilters({...filters,q:e.target.value})} className={fieldClass} placeholder={c.search}/></Field>
           <Field label={c.status}><select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})} className={fieldClass}><option value="">{c.all}</option>{NEWS_STATUSES.map(s=><option key={s} value={s}>{copy.statuses[s]}</option>)}</select></Field>
@@ -125,7 +125,7 @@ export default function AdminNewsManager({initialList,catalogs:initialCatalogs,i
       </section>
 
       {editor===undefined&&notice&&<p role="status" className="mt-4 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
-      {editor!==undefined&&<div ref={editorTop} className="mt-8 scroll-mt-24">
+      {editor!==undefined&&<div ref={editorTop} className="scroll-mt-24">
         {notice&&<p role="status" className="mb-3 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
         <NewsEditor key={editorKey} detail={editor} catalogs={catalogs} copy={copy} locale={locale}
           onDirty={setDirty} onBusy={setEditorBusy} close={()=>void closeEditor()} onChanged={refreshAfterMutation} onDeleted={refreshAfterDelete} confirmAction={confirmation.confirm}
@@ -232,7 +232,7 @@ function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,
   return <section className="rounded-xl border border-purple-400/20 bg-[#0d0e13] p-4 md:p-6">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
       <div><p className="text-[10px] font-bold uppercase tracking-widest text-purple-400">{c.details}</p><h2 className="mt-2 text-2xl font-black">{article?(locale==="pt-BR"?article.title_pt||article.title_en:article.title_en||article.title_pt)||c.untitled:c.draft}</h2></div>
-      <div className="flex items-center gap-3">{article&&<StatusBadge status={article.status} copy={copy}/>}<button type="button" onClick={close} disabled={busy} className={buttonClass}>{c.close} ×</button></div>
+      <div className="flex items-center gap-3">{article&&<StatusBadge status={article.status} copy={copy}/>}<button type="button" onClick={close} disabled={busy} className={buttonClass}>← {c.close}</button></div>
     </header>
     {error&&<p role="alert" className="mt-4 rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-300">{newsError(copy,error)}</p>}
     {message&&<p role="status" className="mt-4 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{message}</p>}
@@ -258,14 +258,14 @@ function NewsEditor({detail,catalogs,copy,locale,onDirty,onBusy,close,onChanged,
         </section>
       </div>
       <p className="text-xs leading-5 text-zinc-500">{c.manualNote}</p>
-      <section className={panelClass}>
-        <h3 className="mb-4 text-sm font-black">{c.cover}</h3>
-        <div className="grid gap-3 md:grid-cols-2">
+      <details className={panelClass} open={Boolean(form.cover_image_url)||undefined}>
+        <summary className="cursor-pointer text-sm font-black">{c.cover}</summary>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div className="md:col-span-2">{input("cover_image_url",c.imageUrl,2048)}</div>
           {input("cover_image_alt_pt",c.altPt,300)}{input("cover_image_alt_en",c.altEn,300)}
           {input("cover_image_credit",c.credit,300)}{input("cover_image_source_url",c.imageSource,2048)}
         </div>
-      </section>
+      </details>
       {!locked&&<div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy||Boolean(article&&!dirty)} className={primaryClass}>{busy?c.saving:article?c.saveChanges:c.saveDraft}</button>{dirty&&article&&<button type="button" disabled={busy} onClick={discard} className={buttonClass}>{c.discard}</button>}{dirty&&<span className="text-xs text-yellow-400">{c.unsaved}</span>}</div>}
     </form>
 

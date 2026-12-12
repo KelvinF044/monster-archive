@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import AdminEraManager from "@/components/AdminEraManager";
 import { createClient } from "@/lib/supabase/server";
 import AdminText from "@/components/AdminText";
-import { AdminPageHeader, adminButton } from "@/components/admin-ui";
+import { AdminPageHeader } from "@/components/admin-ui";
 
 export default async function AdminErasPage({ searchParams }: { searchParams: Promise<{ new?: string | string[] }> }) {
   await connection();
@@ -44,13 +44,13 @@ export default async function AdminErasPage({ searchParams }: { searchParams: Pr
 
   if (erasError) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+      <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl">
           <Link
             href="/admin"
             className="text-xs font-bold text-zinc-500 transition hover:text-white"
           >
-            <AdminText>← BACK TO DASHBOARD</AdminText>
+            <AdminText>← Back to dashboard</AdminText>
           </Link>
 
           <div className="mt-10 rounded-xl border border-red-500/20 bg-red-500/10 p-6">
@@ -87,26 +87,17 @@ export default async function AdminErasPage({ searchParams }: { searchParams: Pr
   );
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
         <AdminPageHeader
           eyebrow="MONSTER ARCHIVE / ARCHIVE"
-          title="Era management."
+          title="Eras"
           description="Maintain the central era catalog used to organize BABYMONSTER videos."
-          actions={(
-            <Link href="/admin/videos" className={adminButton.secondary}>
-              <AdminText>MANAGE VIDEOS →</AdminText>
-            </Link>
-          )}
         />
 
-        <div className="mt-10">
+        <div className="mt-2">
           <AdminEraManager initialEras={eras} initialReleases={releaseResult.data ?? []} suggestedName={suggested} />
         </div>
-
-        <footer className="mt-16 border-t border-white/10 pt-7 text-xs text-zinc-500">
-          <AdminText>MONSTER ARCHIVE ADMIN · Restricted access</AdminText>
-        </footer>
       </div>
     </main>
   );

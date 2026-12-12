@@ -1,10 +1,10 @@
 import type { NewsCategory, NewsStatus, SourceKind } from "./model";
 
 const en = {
-  heading:"News management", intro:"Create bilingual editorial articles, attach verified sources and manage each review stage.",
+  heading:"News", intro:"Create bilingual editorial articles, attach verified sources and manage each review stage.",
   total:"Articles", create:"New article", search:"Search titles or slug", all:"All", category:"Category", status:"Status",
   searchAction:"Search", previous:"Previous", next:"Next", empty:"No articles found. Create a draft to get started.",
-  loading:"Loading…", refresh:"Refresh", untitled:"Untitled draft", edit:"Open", close:"Close editor",
+  loading:"Loading…", refresh:"Refresh", untitled:"Untitled draft", edit:"Open", close:"Back to list",
   draft:"New draft", details:"Article details", slug:"URL slug", slugHint:"Leave blank to generate from the title.", titlePt:"Portuguese title", titleEn:"English title",
   summaryPt:"Portuguese summary", summaryEn:"English summary", bodyPt:"Portuguese article (optional)", bodyEn:"English article (optional)",
   manualNote:"Write an original summary and link to the source. Body text is optional; use plain text.",
@@ -46,10 +46,10 @@ const en = {
 } as const;
 type Copy = {[K in keyof typeof en]: string};
 const pt: Copy = {
-  heading:"Gerenciamento de notícias", intro:"Crie notícias bilíngues, vincule fontes verificadas e gerencie cada etapa da revisão.",
+  heading:"Notícias", intro:"Crie notícias bilíngues, vincule fontes verificadas e gerencie cada etapa da revisão.",
   total:"Notícias", create:"Nova notícia", search:"Pesquisar títulos ou slug", all:"Todos", category:"Categoria", status:"Status",
   searchAction:"Pesquisar", previous:"Anterior", next:"Próxima", empty:"Nenhuma notícia encontrada. Crie um rascunho para começar.",
-  loading:"Carregando…", refresh:"Atualizar", untitled:"Rascunho sem título", edit:"Abrir", close:"Fechar editor",
+  loading:"Carregando…", refresh:"Atualizar", untitled:"Rascunho sem título", edit:"Abrir", close:"Voltar à lista",
   draft:"Novo rascunho", details:"Detalhes da notícia", slug:"Slug da URL", slugHint:"Deixe em branco para gerar a partir do título.", titlePt:"Título em português", titleEn:"Título em inglês",
   summaryPt:"Resumo em português", summaryEn:"Resumo em inglês", bodyPt:"Artigo em português (opcional)", bodyEn:"Artigo em inglês (opcional)",
   manualNote:"Escreva um resumo próprio e vincule a fonte. O texto completo é opcional; use texto simples.",

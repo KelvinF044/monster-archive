@@ -1,5 +1,6 @@
 "use client";
 
+import SourcesTabs from "@/components/admin-ui/SourcesTabs";
 import { useRef, useState } from "react";
 import { AdminConfirmationDialog, useAdminConfirmation } from "@/components/AdminConfirmation";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
@@ -35,7 +36,7 @@ async function request<T>(params?: URLSearchParams, input?: Record<string, unkno
 export default function AdminEditorialCenter({ sources, queue, failed }: Props) {
   const { locale } = useAdminLocale();
   const copy = editorialAdminCopy(locale), c = copy.text;
-  const [selectedTab, setSelectedTab] = useState<"sources" | "queue">("queue");
+  const [selectedTab, setSelectedTab] = useState<"sources" | "queue">("sources");
   const [workspace, setWorkspace] = useState<Workspace>({ sources, queue });
   const [filters, setFilters] = useState<Filters>({ q: "", kind: "", status: "", source: "", order: "newest" });
   const [busy, setBusy] = useState(false);
@@ -120,12 +121,13 @@ export default function AdminEditorialCenter({ sources, queue, failed }: Props) 
     return saved;
   }
 
-  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
     <div className="mx-auto max-w-7xl">
-      <AdminPageHeader eyebrow="MONSTER ARCHIVE / NEWS AND AGENDA" title={c.heading+"."} description={c.intro} />
-      <div className="my-6 flex flex-wrap items-center justify-between gap-3">
+      <AdminPageHeader eyebrow="MONSTER ARCHIVE / NEWS AND AGENDA" title="Sources." description={c.intro} />
+      <SourcesTabs />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={c.heading} className="flex flex-wrap gap-2">
-          {(["queue", "sources"] as const).map(tab => <button type="button" key={tab}
+          {(["sources", "queue"] as const).map(tab => <button type="button" key={tab}
             className={selectedTab === tab ? primaryClass : buttonClass} aria-pressed={selectedTab === tab}
             disabled={busy} onClick={() => setSelectedTab(tab)}>{c[tab]}</button>)}
         </nav>

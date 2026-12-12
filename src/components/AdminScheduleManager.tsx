@@ -145,17 +145,18 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
   }
   const editorKey=editor?editor.event.id+":"+editor.event.updated_at:editorIdentity;
 
-  return <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+  return <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
     <div className="mx-auto max-w-7xl">
       <AdminPageHeader eyebrow="MONSTER ARCHIVE / AGENDA" title={c.heading+"."} description={c.intro}
         actions={<button type="button" onClick={()=>void newEvent()} disabled={editorBusy||listBusy} className={primaryClass}>+ {c.create}</button>} />
 
+      <div className={editor!==undefined?"hidden":""}>
       <EventDiscovery copy={copy} locale={locale} disabled={listBusy||editorBusy} savedDiscoveries={savedDiscoveries}
         sources={catalogs.sources.filter(source=>source.is_active&&isOfficialSourceKind(source.source_kind))}
         confirmAction={confirmation.confirm} onImport={importDiscovered}
         onChoose={suggestion=>suggestion.existingId ? openEvent(suggestion.existingId) : newEvent(suggestion.fields,suggestion.sourceId)} />
 
-      <section className="mt-7">
+      <section className="mt-5">
         <form onSubmit={(e)=>{e.preventDefault();void getList(filters,1);}} className={`${panelClass} grid grid-cols-1 items-end gap-3 md:grid-cols-3`}>
           <Field label={c.search}><input value={filters.q} maxLength={100} onChange={e=>setFilters({...filters,q:e.target.value})} className={fieldClass} placeholder={c.search}/></Field>
           <Field label={c.status}><select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})} className={fieldClass}><option value="">{c.all}</option>{NEWS_STATUSES.map(s=><option key={s} value={s}>{copy.statuses[s]}</option>)}</select></Field>
@@ -204,7 +205,9 @@ export default function AdminScheduleManager({initialList,catalogs:initialCatalo
         </div>
       </section>
 
-      {editor!==undefined&&<div ref={editorTop} className="mt-8 scroll-mt-24">
+      </div>
+
+      {editor!==undefined&&<div ref={editorTop} className="scroll-mt-24">
         {notice&&<p role="status" className="mb-3 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
         <EventEditor key={editorKey} detail={editor} discoveredFields={discoveredFields} discoverySourceId={discoverySourceId} catalogs={catalogs} copy={copy} locale={locale}
           onDirty={setDirty} onBusy={setEditorBusy} close={()=>void closeEditor()} onChanged={refreshAfterMutation} confirmAction={confirmation.confirm}
@@ -281,7 +284,7 @@ function EventDiscovery({copy,locale,disabled,savedDiscoveries,sources,confirmAc
     }
   }
 
-  return <details className={panelClass+" mt-7"}>
+  return <details className={panelClass}>
     <summary className="cursor-pointer text-sm font-bold text-purple-200">{c.findEvents}</summary>
     <form onSubmit={search} className="mt-4">
       <fieldset disabled={disabled||busy} className="flex flex-wrap items-end gap-3">
@@ -461,7 +464,7 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
   return <section className="rounded-xl border border-purple-400/20 bg-[#0d0e13] p-4 md:p-6">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
       <div><p className="text-[10px] font-bold uppercase tracking-widest text-purple-400">{c.details}</p><h2 className="mt-2 text-2xl font-black">{event?(locale==="pt-BR"?event.title_pt||event.title_en:event.title_en||event.title_pt)||c.untitled:c.draft}</h2></div>
-      <div className="flex items-center gap-3">{event&&<><ActivityBadge status={event.event_status} copy={copy}/><StatusBadge status={event.status} copy={copy}/></>}<button type="button" onClick={close} disabled={busy} className={buttonClass}>{c.close} ×</button></div>
+      <div className="flex items-center gap-3">{event&&<><ActivityBadge status={event.event_status} copy={copy}/><StatusBadge status={event.status} copy={copy}/></>}<button type="button" onClick={close} disabled={busy} className={buttonClass}>← {c.close}</button></div>
     </header>
     {error&&<p role="alert" className="mt-4 rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-300">{scheduleError(copy,error)}</p>}
     {message&&<p role="status" className="mt-4 rounded-lg border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-300">{message}</p>}
@@ -628,8 +631,8 @@ function EventHistory({history,copy,locale}:{history:EventAudit[];copy:ScheduleC
   function dateTime(day:string|null,time:string|null,zone:string|null){
     return [day?dateLabel(day,locale):c.noDateConfirmed,localEventClock(time,zone),zone].filter(Boolean).join(" · ");
   }
-  return <section className={panelClass+" mt-5"}>
-    <h3 className="text-sm font-black">{c.history}</h3><p className="mt-2 text-xs text-zinc-500">{c.historyHint}</p>
+  return <details className={panelClass+" mt-5"}>
+    <summary className="cursor-pointer text-sm font-black">{c.history} ({history.length})</summary><p className="mt-2 text-xs text-zinc-500">{c.historyHint}</p>
     <div className="mt-3 space-y-2">
       {history.length===0?<p className="text-xs text-zinc-500">{c.noHistory}</p>:history.map(row=>{
         const changedDate=row.previous_event_starts_on!==row.new_event_starts_on||row.previous_event_starts_at!==row.new_event_starts_at||row.previous_event_timezone!==row.new_event_timezone;
@@ -643,5 +646,5 @@ function EventHistory({history,copy,locale}:{history:EventAudit[];copy:ScheduleC
         </div>;
       })}
     </div>
-  </section>;
+  </details>;
 }

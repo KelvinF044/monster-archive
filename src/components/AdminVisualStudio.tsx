@@ -154,7 +154,7 @@ function AssetCard({
 
         <div>
           <label className="mb-2 block text-[10px] font-bold tracking-widest text-zinc-400">
-            {t("SELECT IMAGE")}
+            {t("Select image")}
           </label>
 
           <input
@@ -260,7 +260,7 @@ function AssetCard({
           disabled={saving || !file}
           className="w-full rounded-lg bg-white px-5 py-3 text-xs font-black text-black transition hover:bg-purple-200 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {saving ? t("UPLOADING IMAGE...") : t("UPLOAD AND SAVE →")}
+          {saving ? t("Uploading image...") : t("Upload and save →")}
         </button>
 
       </div>

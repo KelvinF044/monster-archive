@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { parseChannelUrl, parseTitleFilter } from "@/lib/admin/import/source-filter";
 import { titleHint } from "@/lib/admin/import/title-hints";
-import Link from "next/link";
 
 import AdminImportVideoReview from "@/components/AdminImportVideoReview";
 import AdminImportSuggestionPanel from "@/components/AdminImportSuggestionPanel";
@@ -622,25 +621,7 @@ export default function AdminImportCenter({
   }
 
   return (
-    <div className="space-y-9">
-      <section className="grid gap-4 sm:grid-cols-3">
-        {[
-          { label: t("PLAYLIST SOURCES"), value: sources.length },
-          { label: t("ACTIVE SOURCES"), value: sources.filter((source) => source.is_active).length },
-          { label: t("VIDEOS IN CURRENT REVIEW"), value: candidates.length },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-white/10 bg-white/[0.03] p-5"
-          >
-            <p className="text-[10px] font-bold tracking-widest text-zinc-500">
-              {item.label}
-            </p>
-            <p className="mt-3 text-3xl font-black">{item.value}</p>
-          </div>
-        ))}
-      </section>
-
+    <div className="space-y-6">
       {!apiConfigured && (
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-5">
           <p className="font-bold text-amber-200">{t("YouTube API not configured.")}</p>
@@ -677,16 +658,8 @@ export default function AdminImportCenter({
         </div>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
-        <div className="border-b border-white/10 pb-5">
-          <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
-            {t("YOUTUBE SOURCES")}
-          </p>
-          <h2 className="mt-3 text-2xl font-black">{t("Add a playlist source.")}</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-500">
-            {t("Register official public playlists and set a default classification to make batch review easier.")}
-          </p>
-        </div>
+      <details className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+        <summary className="cursor-pointer text-sm font-bold text-purple-200">{t("+ Add a playlist or channel")}</summary>
 
         <form onSubmit={addSource} className="mt-6 grid gap-4 md:grid-cols-2">
           <div>
@@ -782,19 +755,15 @@ export default function AdminImportCenter({
               disabled={savingSource}
               className="rounded-lg bg-white px-5 py-3 text-xs font-black text-black transition hover:bg-purple-200 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {savingSource ? t("SAVING...") : t("ADD PLAYLIST SOURCE +")}
+              {savingSource ? t("Saving...") : t("Add playlist source +")}
             </button>
           </div>
         </form>
-      </section>
+      </details>
 
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold tracking-[0.25em] text-purple-400">{t("REGISTERED SOURCES")}</p>
-            <h2 className="mt-2 text-2xl font-black">{t("Playlist library.")}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{t("Choose an active source to fetch the next videos.")}</p>
-          </div>
+          <h2 className="text-lg font-black">{t("Playlist library.")}</h2>
           <span className="text-xs text-zinc-500">{sources.length} {t("SOURCE(S)")}</span>
         </div>
 
@@ -858,7 +827,7 @@ export default function AdminImportCenter({
                         onClick={() => void toggleSource(source)}
                         className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-400 hover:text-white"
                       >
-                        {source.is_active ? t("DEACTIVATE") : t("ACTIVATE")}
+                        {source.is_active ? t("Deactivate") : t("Activate")}
                       </button>
                       <button
                         type="button"
@@ -866,7 +835,7 @@ export default function AdminImportCenter({
                         onClick={() => void scanSource(source)}
                         className="rounded-lg bg-white px-4 py-2 text-[10px] font-black text-black hover:bg-purple-200 disabled:opacity-40"
                       >
-                        {loadingPage && activeSourceId === source.id ? t("SCANNING...") : t("SCAN PLAYLIST")}
+                        {loadingPage && activeSourceId === source.id ? t("Scanning...") : t("Scan playlist")}
                       </button>
                     </div>
                   </div>
@@ -880,11 +849,9 @@ export default function AdminImportCenter({
       {activeSource && (
         <section className="space-y-5">
           <div className="border-b border-white/10 pb-5">
-            <p className="text-xs font-bold tracking-[0.25em] text-purple-400">{t("IMPORT REVIEW")}</p>
-            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black">{activeSource.name}</h2>
-                <p className="mt-2 text-sm text-zinc-500">{t("Temporary results fetched directly from YouTube.")}</p>
+                <h2 className="text-lg font-black">{activeSource.name}</h2>
               </div>
               <span className="text-xs text-zinc-500">
                 {totalResults !== null ? `${totalResults} ${t("ITEMS IN PLAYLIST")}` : ""}
@@ -970,7 +937,7 @@ export default function AdminImportCenter({
                 disabled={savingDefaults || !batchCollectionId}
                 className="rounded-lg border border-white/10 px-4 py-3 text-[10px] font-bold text-zinc-300 hover:border-purple-400/40 disabled:opacity-40"
               >
-                {savingDefaults ? t("SAVING...") : t("SAVE AS PLAYLIST DEFAULT")}
+                {savingDefaults ? t("Saving...") : t("Save as playlist default")}
               </button>
               <p className="text-[10px] text-zinc-500">{t("All selected videos will be created as drafts.")}</p>
             </div>
@@ -1078,7 +1045,7 @@ export default function AdminImportCenter({
               disabled={availableCandidates.length === 0 || importing}
               className="text-xs font-bold text-zinc-400 hover:text-white disabled:opacity-40"
             >
-              {t("SELECT / DESELECT VISIBLE")}
+              {t("Select / deselect visible")}
             </button>
 
             {nextPageToken && (
@@ -1088,7 +1055,7 @@ export default function AdminImportCenter({
                 disabled={loadingMore || importing}
                 className="rounded-lg border border-white/10 px-5 py-3 text-xs font-bold text-zinc-300 hover:border-purple-400/40 disabled:opacity-50"
               >
-                {loadingMore ? t("LOADING...") : t("LOAD NEXT 50")}
+                {loadingMore ? t("Loading...") : t("Load next 50")}
               </button>
             )}
           </div>
@@ -1152,22 +1119,12 @@ export default function AdminImportCenter({
               }
               className="rounded-lg bg-purple-500 px-5 py-3 text-xs font-black text-white transition hover:bg-purple-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {importing ? t("IMPORTING...") : t("IMPORT SELECTED AS DRAFTS →")}
+              {importing ? t("Importing...") : t("Import selected as drafts →")}
             </button>
           </div>
         </section>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
-        <p className="text-xs font-bold tracking-widest text-purple-300">{t("IMPORTANT")}</p>
-        <p className="mt-2 text-sm leading-6 text-zinc-500">
-          {t("Approved imports fetch current YouTube metadata and create drafts. Publication requires a separate confirmation.")}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-4 text-xs font-bold">
-          <Link href="/admin/videos" className="text-purple-300 hover:text-purple-200">{t("OPEN VIDEO MANAGER →")}</Link>
-          <Link href="/admin/eras" className="text-purple-300 hover:text-purple-200">{t("MANAGE ERAS →")}</Link>
-        </div>
-      </section>
     </div>
   );
 }

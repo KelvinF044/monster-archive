@@ -31,10 +31,10 @@ export default async function AdminEditorialWorkspacePreview({
   const content = sections[section];
 
   return (
-    <main className="min-h-screen bg-[#08090d] px-4 py-10 text-white sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#08090d] px-4 py-6 text-white sm:px-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
         <Link href="/admin" className="text-xs font-bold text-zinc-500 transition hover:text-white">
-          <AdminText>← BACK TO DASHBOARD</AdminText>
+          <AdminText>← Back to dashboard</AdminText>
         </Link>
         <header className="mt-8 border-b border-white/10 pb-8">
           <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
