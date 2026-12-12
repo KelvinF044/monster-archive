@@ -109,7 +109,7 @@ export default function AdminQuickSearch({ compact = false }: { compact?: boolea
         {!compact && (
           <>
             <span className="flex-1 text-left">{t("Search...")}</span>
-            <kbd className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-zinc-500">Ctrl K</kbd>
+            <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-zinc-500 sm:inline">Ctrl K</kbd>
           </>
         )}
       </button>

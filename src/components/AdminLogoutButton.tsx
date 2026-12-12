@@ -38,11 +38,11 @@ export default function AdminLogoutButton({
       title={compact ? t("Sign out") : undefined}
       className={`rounded-lg border border-white/10 text-xs font-bold text-zinc-400 transition hover:border-red-400/40 hover:bg-red-400/5 hover:text-red-400 disabled:opacity-50 ${
         compact
-          ? "flex h-10 w-10 items-center justify-center px-0"
+          ? "flex h-9 items-center justify-center px-2.5"
           : "w-full px-4 py-3 text-left"
       }`}
     >
-      {loading ? (compact ? "…" : t("SIGNING OUT...")) : compact ? "↗" : t("SIGN OUT ↗")}
+      {loading ? (compact ? "…" : t("SIGNING OUT...")) : compact ? t("Sign out") : t("SIGN OUT ↗")}
     </button>
   );
 }

@@ -317,3 +317,6 @@ html[data-bias] ::selection {
 /* Tour globe balloons: positioned every frame by TourMap; fade in/out when a city gets close or far. */
 .globe-balloon { opacity: 0; visibility: hidden; transition: opacity 180ms ease, visibility 0s linear 180ms; will-change: transform; }
 .globe-balloon[data-show="1"] { opacity: 1; visibility: visible; transition: opacity 180ms ease; }
+
+/* The admin area has its own top bar and sidebar (AdminShell). */
+body:has([data-admin-shell]) [data-site-header] { display: none; }
