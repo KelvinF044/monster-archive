@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
     name: "Monster Archive · BABYMONSTER fan archive",
-    short_name: "Monster Archive",
+    short_name: "M. Archive", // fits under the home-screen icon (iPhone shows ~12 characters)
     description: "An independent, fan-made archive dedicated to BABYMONSTER. Arquivo feito por fãs do BABYMONSTER.",
     start_url: "/",
     scope: "/",
