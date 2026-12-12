@@ -16,7 +16,7 @@ type ShareCard = {
   /** Big poster text on the right when there is no picture (e.g. "D-12"). */
   big?: string;
   /** Picture on the right: a member photo (portrait) or a video thumbnail (wide). */
-  image?: { url: string; shape: "portrait" | "wide" } | null;
+  image?: { url: string; fallbackUrl?: string; shape: "portrait" | "wide" } | null;
   accent?: string;
 };
 
@@ -34,7 +34,7 @@ async function inlinePicture(url: string) {
 
 /** 1200x630 link preview card (WhatsApp, X, Instagram DMs...) in the site's look. Fan-made, no official logos. */
 export async function shareCard({ eyebrow, title, lines = [], big, image: picture, accent = "#a78bfa" }: ShareCard) {
-  const [display, pictureSrc] = await Promise.all([loadAnton(), picture ? inlinePicture(picture.url) : null]);
+  const [display, pictureSrc] = await Promise.all([loadAnton(), picture ? inlinePicture(picture.url).then((src) => src ?? (picture.fallbackUrl ? inlinePicture(picture.fallbackUrl) : null)) : null]);
   const image = picture && pictureSrc ? { ...picture, url: pictureSrc } : null;
   const heading = display ? { fontFamily: "Anton", fontWeight: 400 as const } : { fontWeight: 900 as const };
   const wide = image?.shape === "wide";

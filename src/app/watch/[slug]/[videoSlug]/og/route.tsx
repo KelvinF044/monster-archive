@@ -22,6 +22,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     eyebrow: collection.title,
     title: video.title.slice(0, 90),
     lines: [date, pt ? "Assista no Monster Archive" : "Watch on Monster Archive"],
-    image: video.youtube_video_id ? { url: youtubeThumbnail(video.youtube_video_id), shape: "wide" } : null,
+    // The sharp 1280x720 thumbnail when YouTube has one, otherwise the standard one.
+    image: video.youtube_video_id
+      ? { url: `https://i.ytimg.com/vi/${video.youtube_video_id}/maxresdefault.jpg`, fallbackUrl: youtubeThumbnail(video.youtube_video_id), shape: "wide" }
+      : null,
   });
 }
