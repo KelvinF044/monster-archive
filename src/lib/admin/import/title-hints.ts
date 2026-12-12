@@ -20,6 +20,8 @@ const COLLECTION_RULES: { slug: string; pattern: RegExp }[] = [
   { slug: "music-videos", pattern: /\bM\/V\b|\[MV\]|\bMV\b(?!.*(behind|making|reaction))|official music video|뮤직비디오/i },
 ];
 
+const NOT_THE_MV = /teaser|티저|highlight|하이라이트|\bclip\b|preview|spoiler|behind|making|reaction|dance practice|안무/i;
+
 const MEMBER_ALIASES: Record<string, string[]> = {
   ruka: ["ruka", "루카"],
   pharita: ["pharita", "파리타"],
@@ -40,7 +42,9 @@ export type TitleHint = { override: ImportReviewOverride; found: boolean };
 export function titleHint(title: string, catalog: Catalog): TitleHint {
   const override: ImportReviewOverride = {};
 
-  const rule = COLLECTION_RULES.find((item) => item.pattern.test(title));
+  // Teasers and highlight clips mention "M/V" but are not the music video.
+  const rule = COLLECTION_RULES.find((item) => item.pattern.test(title)
+    && !(item.slug === "music-videos" && NOT_THE_MV.test(title)));
   const collection = rule && catalog.collections.find((item) => item.slug === rule.slug);
   if (collection) override.collectionId = collection.id;
 
