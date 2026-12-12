@@ -30,8 +30,11 @@ GRANT SELECT ON public.trophies TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.trophies TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.trophies TO service_role;
 
-CREATE POLICY "Anyone can read published trophies" ON public.trophies
-  FOR SELECT TO anon, authenticated USING (is_published OR public.editorial_is_active_admin());
+-- anon cannot execute editorial_is_active_admin(), so visitors get their own policy.
+CREATE POLICY "Visitors read published trophies" ON public.trophies
+  FOR SELECT TO anon USING (is_published);
+CREATE POLICY "Signed-in users read published trophies" ON public.trophies
+  FOR SELECT TO authenticated USING (is_published OR public.editorial_is_active_admin());
 CREATE POLICY "Administrators add trophies" ON public.trophies
   FOR INSERT TO authenticated WITH CHECK (public.editorial_is_active_admin());
 CREATE POLICY "Administrators edit trophies" ON public.trophies
