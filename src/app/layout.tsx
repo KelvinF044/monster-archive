@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   // Name and status bar of the app when added to an iPhone home screen.
   appleWebApp: {
     capable: true,
-    title: "Monster Archive",
+    title: "M. Archive", // short so the iPhone does not cut it
     statusBarStyle: "black",
   },
 
