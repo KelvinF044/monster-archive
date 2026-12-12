@@ -11,7 +11,8 @@ import { getMemberArchiveVideos, getMemberHighlights } from "@/lib/watch/member-
 import { birthdayDay } from "@/lib/editorial/birthdays";
 import { memberArchiveCategoryKeys } from "@/lib/watch/member-archive-categories";
 import JsonLd from "@/components/JsonLd";
-import { SITE_URL, babymonster, describe, pageMetadata } from "@/lib/seo";
+import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n/server";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -28,15 +29,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const member = members.find((item) => item.slug === slug);
   if (!member) return { title: "Member not found" };
   await connection();
-  const supabase = await createClient();
-  const { data } = await supabase.from("members").select("image_url, image_alt").eq("slug", slug).eq("is_active", true).maybeSingle();
+  const locale = await getLocale();
+  const pt = locale === "pt-BR";
   return pageMetadata({
-    title: `${member.name} — BABYMONSTER member profile`,
-    description: describe(member.bio.en.intro),
+    title: pt ? `${member.name} — perfil da integrante do BABYMONSTER` : `${member.name} — BABYMONSTER member profile`,
+    description: describe(member.bio[locale].intro),
     path: `/members/${member.slug}`,
-    image: data?.image_url,
-    imageAlt: data?.image_alt || `${member.name} — BABYMONSTER`,
+    image: localizedImage(`/members/${member.slug}/og`, locale),
+    imageAlt: `${member.name} — BABYMONSTER`,
     type: "profile",
+    locale,
   });
 }
 

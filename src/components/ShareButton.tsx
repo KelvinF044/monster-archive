@@ -9,14 +9,17 @@ const copy = {
   en: { share: "Share", copied: "Link copied", failed: "Could not copy" },
 };
 
-/** Opens the phone's share sheet when available, otherwise copies the page link. */
+/** Opens the phone's share sheet when available, otherwise copies the page link.
+ *  The link carries ?lang so the preview (WhatsApp, X...) and the page open in the sharer's language. */
 export default function ShareButton({ path, title }: { path: string; title: string }) {
   const { locale } = useLanguage();
   const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function share() {
-    const url = new URL(path, window.location.origin).toString();
+    const link = new URL(path, window.location.origin);
+    link.searchParams.set("lang", locale === "pt-BR" ? "pt" : "en");
+    const url = link.toString();
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try {
         await navigator.share({ title, url });

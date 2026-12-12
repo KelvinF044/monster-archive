@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 import { memberAccent } from "@/lib/design/colors";
 import BiasButton from "@/components/BiasButton";
 import StoryButton from "@/components/StoryButton";
+import ShareButton from "@/components/ShareButton";
 import type { MemberHighlights } from "@/lib/watch/member-archive";
 
 const highlightCopy = {
@@ -230,6 +231,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
               <BiasButton slug={member.slug} name={member.name} />
               <StoryButton src={`/members/${member.slug}/story`} fileName={`${member.slug}-birthday-story`} className="py-3" />
+              <ShareButton path={`/members/${member.slug}`} title={`${member.name} · MONSTER ARCHIVE`} />
 
             </div>
           </div>

@@ -38,7 +38,9 @@ export default function ShareResult({
 
   async function shareResult() {
     setStatus("idle");
-    const url = new URL(path, window.location.origin).href;
+    const link = new URL(path, window.location.origin);
+    link.searchParams.set("lang", locale === "pt-BR" ? "pt" : "en"); // preview in the sharer's language
+    const url = link.href;
 
     if (navigator.share) {
       try {

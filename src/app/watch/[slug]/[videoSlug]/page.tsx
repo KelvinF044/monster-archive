@@ -12,7 +12,8 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
-import { SITE_URL, babymonster, describe, pageMetadata, youtubeThumbnail } from "@/lib/seo";
+import { SITE_URL, babymonster, describe, localizedImage, pageMetadata, youtubeThumbnail } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n/server";
 
 type PageProps = {
   searchParams: Promise<{ resume?: string }>;
@@ -49,12 +50,17 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">): P
     supabase.from("watch_videos").select("title, description, youtube_video_id").eq("slug", videoSlug).eq("status", "published").maybeSingle(),
   ]);
   if (!collection || !video) return { title: "Video not found" };
+  const locale = await getLocale();
+  const fallback = locale === "pt-BR"
+    ? `Assista "${video.title}" na coleção ${collection.title} do arquivo de fãs do BABYMONSTER.`
+    : `Watch "${video.title}" in the ${collection.title} collection of the BABYMONSTER fan archive.`;
   return pageMetadata({
     title: video.title,
-    description: describe(video.description) || `Watch "${video.title}" in the ${collection.title} collection of the BABYMONSTER fan archive.`,
+    description: describe(video.description) || fallback,
     path: `/watch/${slug}/${videoSlug}`,
-    image: video.youtube_video_id ? youtubeThumbnail(video.youtube_video_id) : null,
+    image: localizedImage(`/watch/${slug}/${videoSlug}/og`, locale),
     type: "video.other",
+    locale,
   });
 }
 
