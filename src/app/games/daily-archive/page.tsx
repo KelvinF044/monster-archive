@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import { getLocale } from "@/lib/i18n/server";
+import { localizedImage, pageMetadata } from "@/lib/seo";
 import { getSessionClaims } from "@/lib/auth/session";
 
 import "./game.css";
@@ -18,13 +19,17 @@ import {
 } from "./round";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const copy = getArchiveCopy(await getLocale());
+  const locale = await getLocale();
+  const copy = getArchiveCopy(locale);
 
-  return {
+  return pageMetadata({
     title: copy.name,
     description: copy.intro,
+    path: "/games/daily-archive",
+    image: localizedImage("/games/daily-archive/og", locale),
     robots: process.env.VERCEL_ENV === "production" ? undefined : { index: false, follow: false },
-  };
+    locale,
+  });
 }
 
 export default async function DailyArchivePage({ searchParams }: { searchParams: Promise<{ dia?: string | string[] }> }) {
