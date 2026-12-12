@@ -4,5 +4,6 @@
   <radialGradient id="bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2a1650"/><stop offset="1" stop-color="#07060b"/></radialGradient>
 </defs>
 <rect width="100" height="100" rx="22" fill="url(#bg)"/>
-<g fill="url(#m)" transform="translate(14 13) scale(3.6)"><path d="M4.2 9.2C3.4 6.4 3.6 3.6 5 1.6c.4 2 1.6 3.6 3.3 4.6Z"/><path d="M15.8 9.2c.8-2.8.6-5.6-.8-7.6-.4 2-1.6 3.6-3.3 4.6Z"/><circle cx="10" cy="12.5" r="6"/></g>
+<g fill="url(#m)" transform="translate(8 7) scale(4.2)"><path d="M4.2 9.2C3.4 6.4 3.6 3.6 5 1.6c.4 2 1.6 3.6 3.3 4.6Z"/><path d="M15.8 9.2c.8-2.8.6-5.6-.8-7.6-.4 2-1.6 3.6-3.3 4.6Z"/><circle cx="10" cy="12.5" r="6"/></g>
+<path d="M78 0V1760H614L762 687L909 1760H1450V0H1128V1268L926 0H610L396 1268V0Z" fill="#fff" stroke="#0b0716" stroke-opacity=".25" stroke-width="22.16450216450216" transform="translate(36.2121875 72.8056) scale(0.018046875000000004 -0.018046875000000004)"/>
 </svg>
