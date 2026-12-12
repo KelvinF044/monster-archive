@@ -408,7 +408,7 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
         <Feedback message={message} />
         {!news.pending.length ? <Empty>No news waiting for review.</Empty> : (
           <>
-            <div className={`${adminPanel} sticky top-20 z-10 flex flex-wrap items-center gap-3 bg-[#101117]/95 p-3 backdrop-blur`}>
+            <div className={`${adminPanel} sticky top-16 z-10 flex flex-wrap items-center gap-3 bg-[#101117]/95 p-3 backdrop-blur`}>
               <label className="flex items-center gap-2 text-sm text-zinc-300">
                 <input
                   type="checkbox"

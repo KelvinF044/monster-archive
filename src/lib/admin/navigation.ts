@@ -8,6 +8,8 @@ export type AdminNavItem = {
   description: string;
   /** Extra words that the quick search should also match. */
   keywords?: string;
+  /** Reachable from the quick search only, not listed in the sidebar. */
+  hidden?: boolean;
   match: (pathname: string) => boolean;
 };
 
@@ -28,43 +30,49 @@ export const adminNavigation: AdminNavSection[] = [
     id: "overview",
     label: "OVERVIEW",
     items: [
-      { href: "/admin", label: "Dashboard", icon: "D", description: "What needs attention today", keywords: "home inicio painel", match: (p) => p === "/admin" },
-      { href: reviewHref, label: "Review", icon: "R", description: "Everything waiting for your decision", keywords: "inbox revisão caixa pendentes alertas", match: startsWith(reviewHref) },
-      { href: gapsHref, label: "Gaps and links", icon: "G", description: "Missing members, eras and links in published content", keywords: "lacunas ligações vínculos integrantes eras concluídos", match: startsWith(gapsHref) },
-      { href: sourceHealthHref, label: "Source health", icon: "SH", description: "Which automatic sources are working and which are failing", keywords: "saúde fontes falhas erros monitor status", match: startsWith(sourceHealthHref) },
-      { href: "/admin/activity", label: "Activity", icon: "H", description: "Everything that changed and who changed it", keywords: "histórico atividades log mudanças registro", match: startsWith("/admin/activity") },
+      { href: "/admin", label: "Dashboard", icon: "home", description: "What needs attention today", keywords: "home inicio painel", match: (p) => p === "/admin" },
+      { href: reviewHref, label: "Review", icon: "inbox", description: "Everything waiting for your decision", keywords: "inbox revisão caixa pendentes alertas", match: startsWith(reviewHref) },
     ],
   },
   {
-    id: "archive",
-    label: "ARCHIVE",
+    id: "content",
+    label: "CONTENT",
     items: [
       {
-        href: "/admin/videos", label: "Watch Videos", icon: "W", description: "Browse and edit registered videos", keywords: "videos watch acervo",
-        match: (p) => p === "/admin/videos" || (p.startsWith("/admin/videos/") && p !== "/admin/videos/new"),
+        href: "/admin/videos", label: "Videos", icon: "video", description: "Browse and edit registered videos", keywords: "videos watch acervo",
+        match: startsWith("/admin/videos"),
       },
-      { href: "/admin/videos/new", label: "Add New Video", icon: "+", description: "Register a new video", keywords: "novo adicionar", match: (p) => p === "/admin/videos/new" },
-      { href: "/admin/import", label: "Content Import Center", icon: "I", description: "Discover and review YouTube playlist videos", keywords: "importar playlist youtube", match: startsWith("/admin/import") },
-      { href: "/admin/eras", label: "Era Management", icon: "E", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
-      { href: "/admin/games/daily-archive", label: "Daily Archive", icon: "DA", description: "Schedule the video and clues of each day", keywords: "jogo game arquivo diário adivinhar agenda", match: startsWith("/admin/games") },
-      { href: "/admin/visual", label: "Visual Studio", icon: "V", description: "Manage website images and visual assets", keywords: "imagens fotos", match: startsWith("/admin/visual") },
+      { href: "/admin/videos/new", label: "Add New Video", icon: "plus", description: "Register a new video", keywords: "novo adicionar", hidden: true, match: (p) => p === "/admin/videos/new" },
+      { href: "/admin/news", label: "News", icon: "news", description: "Write and publish news", keywords: "noticias", match: startsWith("/admin/news") },
+      { href: "/admin/schedule", label: "Agenda", icon: "calendar", description: "Manage the official schedule", keywords: "agenda eventos", match: startsWith("/admin/schedule") },
+      { href: "/admin/eras", label: "Eras", icon: "layers", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
     ],
   },
   {
-    id: "editorial",
-    label: "NEWS AND AGENDA",
+    id: "automation",
+    label: "AUTOMATION",
     items: [
-      { href: "/admin/news", label: "News", icon: "N", description: "Manage archive news", keywords: "noticias", match: startsWith("/admin/news") },
-      { href: "/admin/schedule", label: "Events", icon: "EV", description: "Manage the official schedule", keywords: "agenda eventos", match: startsWith("/admin/schedule") },
-      { href: "/admin/editorial", label: "Sources and editorial queue", icon: "S", description: "Manage sources and editorial review", keywords: "fontes editorial fila", match: startsWith("/admin/editorial") },
+      { href: "/admin/import", label: "Import from YouTube", icon: "download", description: "Playlists and channels the search reads", keywords: "importar playlist youtube canais central", match: startsWith("/admin/import") },
+      { href: "/admin/editorial", label: "News sources", icon: "rss", description: "Manage sources and editorial review", keywords: "fontes editorial fila", match: startsWith("/admin/editorial") },
+      { href: sourceHealthHref, label: "Source health", icon: "pulse", description: "Which automatic sources are working and which are failing", keywords: "saúde fontes falhas erros monitor status", match: startsWith(sourceHealthHref) },
     ],
   },
   {
-    id: "community",
-    label: "COMMUNITY",
+    id: "quality",
+    label: "QUALITY",
     items: [
-      { href: moderationHref, label: "Moderation", icon: "M", description: "Review community reports", keywords: "denuncias moderacao", match: (p) => p === moderationHref },
-      { href: profilesHref, label: "Community profiles", icon: "PF", description: "Manage community profiles", keywords: "perfis usuarios contas", match: (p) => p === profilesHref },
+      { href: gapsHref, label: "Gaps and links", icon: "link", description: "Missing members, eras and links in published content", keywords: "lacunas ligações vínculos integrantes eras concluídos", match: startsWith(gapsHref) },
+      { href: "/admin/activity", label: "Activity", icon: "history", description: "Everything that changed and who changed it", keywords: "histórico atividades log mudanças registro", match: startsWith("/admin/activity") },
+    ],
+  },
+  {
+    id: "site",
+    label: "SITE AND COMMUNITY",
+    items: [
+      { href: "/admin/games/daily-archive", label: "Daily Archive", icon: "puzzle", description: "Schedule the video and clues of each day", keywords: "jogo game arquivo diário adivinhar agenda", match: startsWith("/admin/games") },
+      { href: "/admin/visual", label: "Visual Studio", icon: "image", description: "Manage website images and visual assets", keywords: "imagens fotos", match: startsWith("/admin/visual") },
+      { href: moderationHref, label: "Moderation", icon: "shield", description: "Review community reports", keywords: "denuncias moderacao", match: (p) => p === moderationHref },
+      { href: profilesHref, label: "Community profiles", icon: "users", description: "Manage community profiles", keywords: "perfis usuarios contas", match: (p) => p === profilesHref },
     ],
   },
 ];
