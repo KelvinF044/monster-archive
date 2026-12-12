@@ -33,3 +33,7 @@ Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
 
 ### Limite de pedidos (firewall da Vercel)
 - Regras criadas no firewall do projeto (painel da Vercel > Firewall).
+- Login/cadastro/senha: método POST e caminho `^/(login|signup|forgot-password|reset-password)`
+  → Rate limit, 10 pedidos por 60 s, por IP.
+- APIs públicas: caminho começa com `/api/` e não começa com `/api/admin` nem `/api/cron`
+  → Rate limit, 120 pedidos por 60 s, por IP.
