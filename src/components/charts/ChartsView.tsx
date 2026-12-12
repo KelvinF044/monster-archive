@@ -310,7 +310,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
         <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
 
         {/* Overview of both platforms. */}
-        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
+        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
           <Card title="Spotify" dot="rounded-full bg-[#1ed760]" note={spotify ? text.dataFrom(formatDate(spotify.dataDate, locale)) : undefined}>
             {spotify ? (
               <>
