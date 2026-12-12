@@ -38,3 +38,16 @@ Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
 - O plano Hobby permite só uma regra de limite; a regra das APIs públicas
   (`^/api/(search|reactions|history|preferences|member-images)`, 120/60 s) fica
   para quando o projeto estiver no Pro.
+
+## Etapa 3
+
+- Next.js 16.4.6 → 16.5.1 (e eslint-config-next) e `npm audit fix` sem mudanças
+  que quebram.
+- Restam 4 avisos "moderados" do `npm audit` na cadeia `cheerio → css-select →
+  css-what`. Eles só afetam quem monta seletores CSS a partir de texto de
+  terceiros; o site usa seletores fixos para ler páginas de notícias, então não
+  se aplica. A única correção automática rebaixaria o cheerio para 0.22 (quebra).
+  O Dependabot avisa quando sair uma versão compatível.
+- Banco de teste: o aviso sobre `rls_auto_enable` é falso alarme. É a função do
+  gatilho do Supabase que liga o RLS em tabelas novas; ela não pode ser chamada
+  pela API.
