@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 
 import { loadAnton } from "@/lib/editorial/story-card";
 
@@ -24,9 +25,11 @@ type ShareCard = {
 async function inlinePicture(url: string) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
-    const type = response.headers.get("content-type") ?? "";
-    if (!response.ok || !/^image\/(jpeg|png)/.test(type)) return null;
-    return `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+    if (!response.ok || !(response.headers.get("content-type") ?? "").startsWith("image/")) return null;
+    // Re-encode as a plain, small JPEG: the card renderer can't read every JPEG (e.g. some phone photos) or WebP.
+    const jpeg = await sharp(Buffer.from(await response.arrayBuffer())).rotate().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 85 }).toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   } catch {
     return null;
   }
