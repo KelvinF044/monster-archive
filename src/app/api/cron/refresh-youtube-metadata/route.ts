@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { scanPlaybackAvailability } from "@/lib/watch/playback-checks";
-import { updateViewMilestones } from "@/lib/automation/view-milestones";
+import { saveChannelSnapshot, updateViewMilestones } from "@/lib/automation/view-milestones";
 
 export const maxDuration = 60;
 
@@ -86,6 +86,11 @@ export async function GET(request: NextRequest) {
   const viewMilestones = updateViewMilestones(supabase, apiKey, Date.now() + 45_000).catch((error) => {
     console.error("Scheduled view milestone check failed:", error);
     return { checked: 0, reached: 0 };
+  });
+
+  const channelSnapshot = saveChannelSnapshot(supabase, apiKey).catch((error) => {
+    console.error("Scheduled channel snapshot failed:", error);
+    return null;
   });
 
   const now = new Date();
@@ -215,6 +220,7 @@ export async function GET(request: NextRequest) {
     apiErrors,
     playbackCheck: await playbackCheck,
     viewMilestones: await viewMilestones,
+    channel: await channelSnapshot,
     checkedAt: now.toISOString(),
   });
 }

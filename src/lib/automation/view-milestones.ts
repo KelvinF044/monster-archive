@@ -2,6 +2,46 @@ import "server-only";
 
 import { milestonesBetween } from "@/lib/admin/milestones/format";
 
+const brasiliaDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+export const BABYMONSTER_YOUTUBE_CHANNEL_ID = "UCqwUnggBBct-AY2lAdI88jQ";
+
+/**
+ * YouTube rule: public statistics may be kept for 30 days, or up to 36 months
+ * once the "Analytics & Reporting" amendment is accepted (then set
+ * YOUTUBE_STATS_RETENTION_DAYS, for example 1095).
+ */
+function retentionDays() {
+  const value = Number(process.env.YOUTUBE_STATS_RETENTION_DAYS);
+  return Number.isFinite(value) && value >= 30 && value <= 1095 ? Math.floor(value) : 30;
+}
+
+/** Subscribers, total views and video count of the official channel, once a day. */
+export async function saveChannelSnapshot(db: Db, apiKey: string) {
+  const params = new URLSearchParams({ part: "statistics", id: BABYMONSTER_YOUTUBE_CHANNEL_ID });
+  const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?${params}`, {
+    cache: "no-store", headers: { "X-Goog-Api-Key": apiKey }, signal: AbortSignal.timeout(8_000),
+  });
+  const payload = await response.json().catch(() => null);
+  const stats = payload?.items?.[0]?.statistics as { subscriberCount?: string; viewCount?: string; videoCount?: string } | undefined;
+  if (!response.ok || !stats) throw new Error(`YouTube channel statistics unavailable (HTTP ${response.status})`);
+  const number = (value?: string) => (value !== undefined && /^\d+$/.test(value) ? Number(value) : null);
+  const { error } = await db.from("youtube_channel_daily").upsert({
+    channel_id: BABYMONSTER_YOUTUBE_CHANNEL_ID,
+    snapshot_date: brasiliaDay(),
+    subscriber_count: number(stats.subscriberCount),
+    view_count: number(stats.viewCount),
+    video_count: number(stats.videoCount),
+    fetched_at: new Date().toISOString(),
+  }, { onConflict: "channel_id,snapshot_date" });
+  if (error) throw new Error(error.message);
+
+  const cutoff = new Date(Date.now() - retentionDays() * 86_400_000).toISOString().slice(0, 10);
+  await db.from("youtube_channel_daily").delete().lt("snapshot_date", cutoff);
+  await db.from("watch_video_daily_views").delete().lt("snapshot_date", cutoff);
+  return { subscribers: number(stats.subscriberCount) };
+}
+
 type Db = {
   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
@@ -55,6 +95,11 @@ export async function updateViewMilestones(db: Db, apiKey: string, deadline: num
     if (stats.length) {
       const saved = await db.from("watch_video_stats").upsert(stats, { onConflict: "video_id" });
       if (!saved.error) checked += stats.length;
+      // Daily history for Status > Charts (one row per video per Brasília day).
+      const day = brasiliaDay();
+      const history = await db.from("watch_video_daily_views")
+        .upsert(stats.map((row) => ({ video_id: row.video_id, snapshot_date: day, view_count: row.view_count })), { onConflict: "video_id,snapshot_date" });
+      if (history.error) console.error("Could not save daily video views:", history.error.message);
     }
     if (milestones.length) {
       const saved = await db.from("watch_video_milestones")

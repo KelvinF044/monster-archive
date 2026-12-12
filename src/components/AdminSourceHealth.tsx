@@ -10,6 +10,7 @@ const AREAS: { id: HealthArea; label: string; manage: string; manageLabel: strin
   { id: "videos", label: "VIDEOS (YOUTUBE)", manage: "/admin/import", manageLabel: "Manage in the Content Import Center →" },
   { id: "news", label: "NEWS", manage: "/admin/editorial", manageLabel: "Manage in Sources and editorial queue →" },
   { id: "agenda", label: "AGENDA", manage: "/admin/editorial", manageLabel: "Manage in Sources and editorial queue →" },
+  { id: "charts", label: "CHARTS (SPOTIFY)", manage: "/admin/charts", manageLabel: "Manage in Charts →" },
 ];
 
 const STATUS: Record<HealthStatus, { label: string; className: string }> = {

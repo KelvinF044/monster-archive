@@ -330,6 +330,15 @@ export default function SiteHeader({
       })),
     },
     {
+      id: "status",
+      label: "Status",
+      href: "/status/charts",
+      children: [
+        { label: "Charts", href: "/status/charts", icon: "📊" },
+        { label: locale === "pt-BR" ? "Sala de Troféus" : "Trophy Room", href: "/status/trophies", icon: "🏆" },
+      ],
+    },
+    {
       id: "games",
       label: dictionary.navigation.games,
       href: "/games/daily-archive",
