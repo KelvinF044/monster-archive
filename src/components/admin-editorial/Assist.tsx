@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { newsCopy } from "@/lib/admin/news/messages";
@@ -86,7 +86,11 @@ type Result = GeneratedEditorialSuggestion | { draft: SavedEditorialDraft };
 type Operation = "generate" | "save";
 const fields = ["title_pt", "summary_pt", "title_en", "summary_en"] as const;
 
-export default function EditorialAssist({ candidate, disabled }: { candidate: Candidate; disabled: boolean }) {
+export default function EditorialAssist({ candidate, disabled, autoGenerate = false }: {
+  candidate: Candidate; disabled: boolean;
+  /** Generate the bilingual draft right away (one click from the review inbox). */
+  autoGenerate?: boolean;
+}) {
   const { locale } = useAdminLocale();
   const c = locale === "pt-BR" ? pt : en;
   const labels = (candidate.kind === "news" ? newsCopy(locale).categories : scheduleCopy(locale).categories) as Record<string, string>;
@@ -128,6 +132,16 @@ export default function EditorialAssist({ candidate, disabled }: { candidate: Ca
     }
   }
 
+  const started = useRef(false);
+  useEffect(() => {
+    // X references need facts typed by the editor, so they never start alone.
+    if (!autoGenerate || started.current || draftId || xReference || disabled) return;
+    started.current = true;
+    const timer = window.setTimeout(() => void assist("generate", { facts: "" }), 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGenerate]);
+
   function change(field: keyof EditorialSuggestion, value: string) {
     setSuggestion(previous => previous ? { ...previous, suggestion: { ...previous.suggestion, [field]: value } } : previous);
   }
@@ -142,7 +156,7 @@ export default function EditorialAssist({ candidate, disabled }: { candidate: Ca
   }
 
   const fieldLabels = { title_pt: c.titlePt, summary_pt: c.summaryPt, title_en: c.titleEn, summary_en: c.summaryEn };
-  return <details className="rounded-lg border border-purple-400/20 bg-purple-500/5 p-4" open={draftId ? true : undefined}>
+  return <details className="rounded-lg border border-purple-400/20 bg-purple-500/5 p-4" open={draftId || autoGenerate ? true : undefined}>
     <summary className="cursor-pointer font-bold text-purple-200">{c.heading}</summary>
     {draftId ? <div className="mt-3 space-y-2 text-sm">
       {saved && !saved.existing && <p role="status" className="text-emerald-300">{c.saved}</p>}

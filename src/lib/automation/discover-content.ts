@@ -73,6 +73,10 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
           title: fields.title_pt || fields.title_en,
           startsOn: fields.starts_on || null,
         })),
+        // Kept so the review inbox can save them as drafts in one click,
+        // without searching the official sources again.
+        items: fresh.filter(({ fields }) => fields.starts_on).slice(0, 60)
+          .map(({ fields, sourceId }) => ({ fields, ...(sourceId ? { sourceId } : {}) })),
         incomplete: Boolean(result.incomplete),
         unavailable: (result.unavailable ?? []).map(source => source.name ?? source.provider),
       };

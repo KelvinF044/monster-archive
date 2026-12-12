@@ -1,6 +1,5 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +10,9 @@ import EditorialAssist from "@/components/admin-editorial/Assist";
 import { adminButton, adminPanel } from "@/components/admin-ui";
 import type { Candidate } from "@/lib/admin/editorial/model";
 import { publicUrl } from "@/lib/admin/news/model";
-import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCounts, ReviewTab } from "@/lib/admin/review/data";
+import VideoInbox from "@/components/admin-review/VideoInbox";
+import AgendaFoundList from "@/components/admin-review/AgendaFoundList";
+import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab } from "@/lib/admin/review/data";
 import { likelyRepeats, titleIsAboutGroup } from "@/lib/admin/review/news-signals";
 import type { PlaybackAlert } from "@/lib/watch/playback-checks";
 
@@ -26,12 +27,12 @@ export type ReviewData = {
   run: AutomationRun | null;
   counts: ReviewCounts;
   videos: DiscoveredVideo[];
+  backlog: DiscoveredVideo[];
+  catalog: ReviewCatalog;
   news: NewsReview;
   events: DraftEvent[];
   alerts: PlaybackAlert[];
 };
-
-const IMPORT_LIMIT = 20;
 
 const alertReasons: Record<PlaybackAlert["reason"], string> = {
   unavailable: "Video removed, private, or unavailable on YouTube.",
@@ -114,7 +115,7 @@ export default function AdminReviewInbox({ initialTab, data }: { initialTab: Rev
       </nav>
 
       <div className="mt-6">
-        {current === "videos" && <VideosTab videos={data.videos} draftVideos={counts.draftVideos} />}
+        {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} draftVideos={counts.draftVideos} />}
         {current === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
         {current === "agenda" && <AgendaTab run={run} events={data.events} />}
         {current === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
@@ -221,142 +222,42 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
 
 /* ----------------------------------------------------------------- Videos */
 
-function VideosTab({ videos, draftVideos }: { videos: DiscoveredVideo[]; draftVideos: number }) {
+function VideosTab({ videos, backlog, catalog, draftVideos }: {
+  videos: DiscoveredVideo[]; backlog: DiscoveredVideo[]; catalog: ReviewCatalog; draftVideos: number;
+}) {
   const { t } = useAdminLocale();
-  const { day } = useFormatters();
-  const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const groups = useMemo(() => {
-    const map = new Map<string, { name: string; videos: DiscoveredVideo[] }>();
-    for (const video of videos) {
-      const group = map.get(video.sourceId) ?? { name: video.sourceName, videos: [] };
-      group.videos.push(video);
-      map.set(video.sourceId, group);
-    }
-    return [...map.entries()];
-  }, [videos]);
-
-  const key = (video: DiscoveredVideo) => `${video.sourceId}:${video.youtubeVideoId}`;
-  function toggle(id: string) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
-  async function dismiss(list: DiscoveredVideo[]) {
-    if (!list.length) return;
-    setBusy(true);
-    setMessage(null);
-    const result = await postReview({
-      action: "dismiss_videos",
-      items: list.map((video) => ({ sourceId: video.sourceId, videoId: video.youtubeVideoId })),
-    });
-    setBusy(false);
-    if (!result) {
-      setMessage({ ok: false, text: t("Could not update. Try again.") });
-      return;
-    }
-    setSelected(new Set());
-    setMessage({ ok: true, text: `${result.updated} ${t("videos ignored. They will not appear here again.")}` });
-    router.refresh();
-  }
-
   return (
-    <section className="space-y-5" aria-label={t("Videos")}>
-      <p className="text-sm leading-6 text-zinc-400">
-        {t("New videos found in the registered YouTube playlists that are not in the archive yet. Import opens the Import Center with the videos already selected, so you can confirm collection, era and members.")}
-      </p>
-      {draftVideos > 0 && (
-        <p className={`${adminPanel} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
-          <span>{draftVideos} {t("imported videos are still drafts and not visible on the website.")}</span>
-          <Link href="/admin/videos?status=draft" className={adminButton.secondary}>{t("Review drafts →")}</Link>
-        </p>
-      )}
-      <Feedback message={message} />
-      {!groups.length && <Empty>No new videos in the registered playlists.</Empty>}
+    <div className="space-y-10">
+      <section className="space-y-4" aria-labelledby="videos-new">
+        <h3 id="videos-new" className="text-sm font-bold tracking-widest text-zinc-300">
+          {t("NEW VIDEOS FOUND")} <span className="font-normal text-zinc-400">({videos.length})</span>
+        </h3>
+        {draftVideos > 0 && (
+          <p className={`${adminPanel} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
+            <span>{draftVideos} {t("imported videos are still drafts and not visible on the website.")}</span>
+            <Link href="/admin/videos?status=draft" className={adminButton.secondary}>{t("Review drafts →")}</Link>
+          </p>
+        )}
+        <VideoInbox videos={videos} catalog={catalog} mode="new" />
+      </section>
 
-      {groups.map(([sourceId, group]) => {
-        const chosen = group.videos.filter((video) => selected.has(key(video)));
-        const importList = (chosen.length ? chosen : group.videos).slice(0, IMPORT_LIMIT);
-        const importHref = `/admin/import?source=${sourceId}&videos=${importList.map((video) => video.youtubeVideoId).join(",")}`;
-        const allChosen = chosen.length === group.videos.length;
-
-        return (
-          <div key={sourceId} className={`${adminPanel} p-4 sm:p-5`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-bold">{group.name}</h3>
-                <p className="text-xs text-zinc-400">{group.videos.length} {t("new videos")}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={adminButton.secondary}
-                  onClick={() => setSelected((current) => {
-                    const next = new Set(current);
-                    for (const video of group.videos) {
-                      if (allChosen) next.delete(key(video)); else next.add(key(video));
-                    }
-                    return next;
-                  })}
-                >
-                  {allChosen ? t("Clear selection") : t("Select all")}
-                </button>
-                <button type="button" disabled={busy} className={adminButton.danger}
-                  onClick={() => dismiss(chosen.length ? chosen : group.videos)}>
-                  {chosen.length ? `${t("Ignore selected")} (${chosen.length})` : t("Ignore all")}
-                </button>
-                <Link href={importHref} className={adminButton.primary}>
-                  {chosen.length ? `${t("Import selected")} (${importList.length})` : t("Import")} →
-                </Link>
-              </div>
-            </div>
-            {chosen.length > IMPORT_LIMIT && (
-              <p className="mt-3 text-xs text-yellow-200">{t("The Import Center accepts up to 20 videos per batch. The first 20 will be opened.")}</p>
-            )}
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {group.videos.map((video) => {
-                const id = key(video);
-                const checked = selected.has(id);
-                return (
-                  <li key={id}>
-                    <label className={`flex h-full cursor-pointer gap-3 rounded-lg border p-2 transition ${
-                      checked ? "border-purple-400/60 bg-purple-500/10" : "border-white/10 hover:border-white/25"
-                    }`}>
-                      <input type="checkbox" checked={checked} onChange={() => toggle(id)} className="mt-1 size-4 shrink-0 accent-purple-500" />
-                      <img
-                        src={video.thumbnailUrl ?? `https://i.ytimg.com/vi/${video.youtubeVideoId}/mqdefault.jpg`}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-video w-28 shrink-0 rounded object-cover"
-                      />
-                      <span className="min-w-0">
-                        <span className="line-clamp-2 text-sm font-semibold">{video.title}</span>
-                        <span className="mt-1 block text-xs text-zinc-400">{t("Found on")} {day(video.firstSeenAt)}</span>
-                        <a
-                          href={`https://www.youtube.com/watch?v=${video.youtubeVideoId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(event) => event.stopPropagation()}
-                          className="mt-1 inline-block text-xs text-purple-300 hover:underline"
-                        >
-                          {t("Watch on YouTube")} ↗
-                        </a>
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
+      <section className="space-y-4" aria-labelledby="videos-backlog">
+        <details className="group">
+          <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <h3 id="videos-backlog" className="inline text-sm font-bold tracking-widest text-zinc-300">
+              {t("OLDER VIDEOS NEVER IMPORTED")} <span className="font-normal text-zinc-400">({backlog.length})</span>
+            </h3>
+            <span className="ml-2 text-xs text-purple-300 group-open:hidden">{t("Show")}</span>
+            <p className="mt-1 text-sm leading-6 text-zinc-400">
+              {t("Videos that were already in your sources on their first scan and never entered the archive. Import the ones that belong, ignore the rest and they will not appear again.")}
+            </p>
+          </summary>
+          <div className="mt-4">
+            <VideoInbox videos={backlog} catalog={catalog} mode="backlog" />
           </div>
-        );
-      })}
-    </section>
+        </details>
+      </section>
+    </div>
   );
 }
 
@@ -370,6 +271,8 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // News accepted here start their AI draft right away (up to 5 at a time).
+  const [autoDraft, setAutoDraft] = useState<Set<string>>(new Set());
   const repeats = useMemo(() => likelyRepeats(news.pending), [news.pending]);
   const byId = useMemo(() => new Map(news.pending.map((item) => [item.id, item])), [news.pending]);
   const about = news.pending.filter((item) => titleIsAboutGroup(item.original_title));
@@ -387,10 +290,11 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
       return;
     }
     setSelected(new Set());
+    if (status === "accepted") setAutoDraft((current) => new Set([...current, ...ids.slice(0, 5)]));
     setMessage({
       ok: true,
       text: status === "accepted"
-        ? `${result.updated} ${t("news accepted. Create their drafts in the section below.")}`
+        ? `${result.updated} ${t("news accepted. Their bilingual drafts are being generated above: review and create them.")}`
         : `${result.updated} ${t("news discarded.")}`,
     });
     router.refresh();
@@ -454,7 +358,7 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
               {t("Discard")}
             </button>
             <button type="button" disabled={busy} className={adminButton.primary} onClick={() => curate([candidate.id], "accepted")}>
-              {t("Accept")}
+              {t("Accept and draft")}
             </button>
           </div>
         </div>
@@ -471,7 +375,7 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
           <ul className="space-y-3">
             {news.accepted.map((candidate) => (
               <li key={candidate.id} className={`${adminPanel} p-4`}>
-                <details>
+                <details open={autoDraft.has(candidate.id) || undefined}>
                   <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs text-zinc-400">
@@ -483,7 +387,7 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
                     <span className={adminButton.secondary}>{t("Create draft")}</span>
                   </summary>
                   <div className="mt-4 border-t border-white/10 pt-4">
-                    <EditorialAssist candidate={candidate} disabled={false} />
+                    <EditorialAssist candidate={candidate} disabled={false} autoGenerate={autoDraft.has(candidate.id)} />
                   </div>
                 </details>
               </li>
@@ -582,20 +486,22 @@ function AgendaTab({ run, events }: { run: AutomationRun | null; events: DraftEv
         <h3 id="agenda-found" className="text-sm font-bold tracking-widest text-zinc-300">
           {t("NEW AGENDA ITEMS FOUND")} <span className="font-normal text-zinc-400">({run?.agendaSuggestions ?? 0})</span>
         </h3>
-        {examples.length ? (
-          <ul className={`${adminPanel} divide-y divide-white/10`}>
-            {examples.map((item, index) => (
-              <li key={`${item.title}-${index}`} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                <span className="font-semibold">{item.title}</span>
-                {item.startsOn && <span className="text-xs text-zinc-400">{day(item.startsOn)}</span>}
-              </li>
-            ))}
-          </ul>
+        {run?.agendaItems.length ? <AgendaFoundList items={run.agendaItems} /> : examples.length ? (
+          <>
+            <ul className={`${adminPanel} divide-y divide-white/10`}>
+              {examples.map((item, index) => (
+                <li key={`${item.title}-${index}`} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                  <span className="font-semibold">{item.title}</span>
+                  {item.startsOn && <span className="text-xs text-zinc-400">{day(item.startsOn)}</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/admin/schedule" className={adminButton.primary}>{t("Review and save in Events →")}</Link>
+              <p className="text-xs text-zinc-400">{t("Run the search again (Run search now) to save these directly from here.")}</p>
+            </div>
+          </>
         ) : <Empty>No upcoming items missing from the agenda.</Empty>}
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/admin/schedule" className={adminButton.primary}>{t("Review and save in Events →")}</Link>
-          <p className="text-xs text-zinc-400">{t("In Events, open Find new events with All sources to review them and save as drafts.")}</p>
-        </div>
       </section>
 
       <section aria-labelledby="agenda-drafts" className="space-y-3">

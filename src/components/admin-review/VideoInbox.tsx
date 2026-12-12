@@ -1,0 +1,347 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element */
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { useAdminLocale } from "@/components/AdminLocaleProvider";
+import { adminButton, adminPanel } from "@/components/admin-ui";
+import { titleHint } from "@/lib/admin/import/title-hints";
+import type { DiscoveredVideo, ReviewCatalog } from "@/lib/admin/review/data";
+
+/** The import endpoint takes up to 20 videos of one source per request. */
+const IMPORT_BATCH = 20;
+
+type Classification = { collectionId: string; eraId: string; memberIds: string[]; mvConfirmed: boolean };
+type Message = { ok: boolean; text: string } | null;
+
+const key = (video: DiscoveredVideo) => `${video.sourceId}:${video.youtubeVideoId}`;
+const selectClass = "min-h-9 w-full rounded-md border border-white/15 bg-black/40 px-2 text-xs text-white focus-visible:outline-2 focus-visible:outline-purple-400";
+
+/** What the title and the source make clear. The editor checks it before importing. */
+function suggested(video: DiscoveredVideo, catalog: ReviewCatalog): Classification {
+  const { override } = titleHint(video.title, catalog);
+  return {
+    collectionId: override.collectionId ?? video.defaultCollectionId ?? "",
+    eraId: override.eraId ?? video.defaultEraId ?? "",
+    memberIds: override.memberIds ?? [],
+    mvConfirmed: false,
+  };
+}
+
+async function postJson(url: string, body: unknown) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  const data = await response?.json().catch(() => null);
+  return { ok: Boolean(response?.ok), data: data as Record<string, unknown> | null };
+}
+
+export default function VideoInbox({
+  videos,
+  catalog,
+  mode,
+}: {
+  videos: DiscoveredVideo[];
+  catalog: ReviewCatalog;
+  mode: "new" | "backlog";
+}) {
+  const { t } = useAdminLocale();
+  const router = useRouter();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [edits, setEdits] = useState<Record<string, Classification>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  const [query, setQuery] = useState("");
+
+  const mvCollections = useMemo(
+    () => new Set(catalog.collections.filter((item) => item.category === "MV").map((item) => item.id)),
+    [catalog.collections],
+  );
+  const defaults = useMemo(
+    () => Object.fromEntries(videos.map((video) => [key(video), suggested(video, catalog)])) as Record<string, Classification>,
+    [videos, catalog],
+  );
+  const classOf = (video: DiscoveredVideo) => edits[key(video)] ?? defaults[key(video)];
+  const change = (video: DiscoveredVideo, patch: Partial<Classification>) =>
+    setEdits((current) => {
+      const next = { ...(current[key(video)] ?? defaults[key(video)]), ...patch };
+      // A new collection needs a new MV confirmation.
+      if (patch.collectionId !== undefined) next.mvConfirmed = false;
+      return { ...current, [key(video)]: next };
+    });
+
+  const visible = useMemo(() => {
+    const words = query.trim().toLocaleLowerCase();
+    return words ? videos.filter((video) => video.title.toLocaleLowerCase().includes(words)) : videos;
+  }, [videos, query]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, { name: string; videos: DiscoveredVideo[] }>();
+    for (const video of visible) {
+      const group = map.get(video.sourceId) ?? { name: video.sourceName, videos: [] };
+      group.videos.push(video);
+      map.set(video.sourceId, group);
+    }
+    return [...map.entries()];
+  }, [visible]);
+
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  /** Why a video cannot be imported yet, or null when it is ready. */
+  function blocker(video: DiscoveredVideo) {
+    const value = classOf(video);
+    if (!value.collectionId) return t("Choose a collection.");
+    if (mvCollections.has(value.collectionId) && !value.mvConfirmed) return t("Confirm that it is an official MV.");
+    return null;
+  }
+
+  async function dismiss(list: DiscoveredVideo[]) {
+    if (!list.length) return;
+    setBusy(true);
+    setMessage(null);
+    const { ok, data } = await postJson("/api/admin/review", {
+      action: "dismiss_videos",
+      items: list.map((video) => ({ sourceId: video.sourceId, videoId: video.youtubeVideoId })),
+    });
+    setBusy(false);
+    if (!ok) {
+      setMessage({ ok: false, text: t("Could not update. Try again.") });
+      return;
+    }
+    setSelected(new Set());
+    setMessage({ ok: true, text: `${Number(data?.updated ?? 0)} ${t("videos ignored. They will not appear here again.")}` });
+    router.refresh();
+  }
+
+  async function importDrafts(list: DiscoveredVideo[]) {
+    const blocked = list.filter((video) => blocker(video));
+    if (blocked.length) {
+      setMessage({ ok: false, text: `${blocked.length} ${t("selected videos still need a collection or the MV confirmation.")}` });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    let imported = 0;
+    let duplicates = 0;
+    let failed = 0;
+    const bySource = new Map<string, DiscoveredVideo[]>();
+    for (const video of list) bySource.set(video.sourceId, [...(bySource.get(video.sourceId) ?? []), video]);
+    for (const [sourceId, items] of bySource) {
+      for (let offset = 0; offset < items.length; offset += IMPORT_BATCH) {
+        const chunk = items.slice(offset, offset + IMPORT_BATCH);
+        const { ok, data } = await postJson("/api/admin/import/approve", {
+          sourceId,
+          items: chunk.map((video) => {
+            const value = classOf(video);
+            return {
+              videoId: video.youtubeVideoId,
+              collectionId: value.collectionId,
+              eraId: value.eraId || null,
+              memberIds: value.memberIds,
+              officialMvConfirmed: mvCollections.has(value.collectionId) && value.mvConfirmed,
+            };
+          }),
+        });
+        if (!ok || !data) {
+          failed += chunk.length;
+          continue;
+        }
+        imported += Array.isArray(data.imported) ? data.imported.length : 0;
+        duplicates += Array.isArray(data.duplicates) ? data.duplicates.length : 0;
+        failed += (Array.isArray(data.failed) ? data.failed.length : 0) + (Array.isArray(data.unavailable) ? data.unavailable.length : 0);
+      }
+    }
+    setBusy(false);
+    setSelected(new Set());
+    const parts = [`${imported} ${t("videos imported as drafts.")}`];
+    if (duplicates) parts.push(`${duplicates} ${t("were already in the archive.")}`);
+    if (failed) parts.push(`${failed} ${t("could not be imported (removed, private or invalid). Try them in the Import Center.")}`);
+    setMessage({ ok: failed === 0, text: parts.join(" ") });
+    router.refresh();
+  }
+
+  if (!videos.length) {
+    return (
+      <p className={`${adminPanel} p-6 text-sm text-zinc-400`}>
+        {t(mode === "new" ? "No new videos in the registered playlists." : "Every video from the registered sources is in the archive or was ignored.")}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={`rounded-lg p-3 text-sm ${message.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
+          {message.text}
+        </p>
+      )}
+      {videos.length > 12 && (
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("Search by title")}
+          aria-label={t("Search by title")}
+          className="min-h-10 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white sm:max-w-sm"
+        />
+      )}
+
+      {groups.map(([sourceId, group]) => {
+        const chosen = group.videos.filter((video) => selected.has(key(video)));
+        const target = chosen.length ? chosen : group.videos;
+        const allChosen = chosen.length === group.videos.length;
+        const centerList = target.slice(0, IMPORT_BATCH).map((video) => video.youtubeVideoId).join(",");
+
+        return (
+          <div key={sourceId} className={`${adminPanel} p-4 sm:p-5`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold">{group.name}</h3>
+                <p className="text-xs text-zinc-400">
+                  {group.videos.length} {t(mode === "new" ? "new videos" : "videos not in the archive")}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={adminButton.secondary}
+                  onClick={() => setSelected((current) => {
+                    const next = new Set(current);
+                    for (const video of group.videos) {
+                      if (allChosen) next.delete(key(video)); else next.add(key(video));
+                    }
+                    return next;
+                  })}
+                >
+                  {allChosen ? t("Clear selection") : t("Select all")}
+                </button>
+                <button type="button" disabled={busy} className={adminButton.danger} onClick={() => dismiss(target)}>
+                  {chosen.length ? `${t("Ignore selected")} (${chosen.length})` : t("Ignore all")}
+                </button>
+                <button type="button" disabled={busy || !chosen.length} className={adminButton.primary} onClick={() => importDrafts(chosen)}>
+                  {busy ? t("Importing...") : `${t("Import as draft")}${chosen.length ? ` (${chosen.length})` : ""}`}
+                </button>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-zinc-400">
+              {t("Collection, era and members were filled in from the title and the source. Check them, select the videos and import. Nothing is published.")}{" "}
+              <Link href={`/admin/import?source=${sourceId}&videos=${centerList}`} className="text-purple-300 hover:underline">
+                {t("Prefer the AI Smart Import? Open in the Import Center →")}
+              </Link>
+            </p>
+
+            <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+              {group.videos.map((video) => {
+                const id = key(video);
+                const checked = selected.has(id);
+                const value = classOf(video);
+                const isMv = mvCollections.has(value.collectionId);
+                const problem = checked ? blocker(video) : null;
+                return (
+                  <li
+                    key={id}
+                    className={`rounded-lg border p-3 transition ${checked ? "border-purple-400/60 bg-purple-500/10" : "border-white/10"}`}
+                  >
+                    <div className="flex gap-3">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggle(id)}
+                        aria-label={`${t("Select")}: ${video.title}`}
+                        className="mt-1 size-4 shrink-0 accent-purple-500"
+                      />
+                      <img
+                        src={video.thumbnailUrl ?? `https://i.ytimg.com/vi/${video.youtubeVideoId}/mqdefault.jpg`}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-video w-24 shrink-0 rounded object-cover sm:w-28"
+                      />
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
+                        <a
+                          href={`https://www.youtube.com/watch?v=${video.youtubeVideoId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-block text-xs text-purple-300 hover:underline"
+                        >
+                          {t("Watch on YouTube")} ↗
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      <label className="text-[11px] text-zinc-400">
+                        {t("Collection")}
+                        <select
+                          className={selectClass}
+                          value={value.collectionId}
+                          onChange={(event) => change(video, { collectionId: event.target.value })}
+                        >
+                          <option value="">{t("Choose...")}</option>
+                          {catalog.collections.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-[11px] text-zinc-400">
+                        {t("Era")}
+                        <select className={selectClass} value={value.eraId} onChange={(event) => change(video, { eraId: event.target.value })}>
+                          <option value="">{t("No era")}</option>
+                          {catalog.eras.filter((item) => item.is_active || item.id === value.eraId).map((item) => (
+                            <option key={item.id} value={item.id}>{item.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t("Members")}>
+                      {catalog.members.map((member) => {
+                        const on = value.memberIds.includes(member.id);
+                        return (
+                          <button
+                            key={member.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => change(video, {
+                              memberIds: on ? value.memberIds.filter((item) => item !== member.id) : [...value.memberIds, member.id],
+                            })}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                              on ? "border-purple-300 bg-purple-500/30 text-white" : "border-white/15 text-zinc-400 hover:text-white"
+                            }`}
+                          >
+                            {member.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1 text-[11px] text-zinc-500">{t("No member selected = group video.")}</p>
+                    {isMv && (
+                      <label className="mt-2 flex items-start gap-2 rounded-md bg-amber-400/10 p-2 text-xs text-amber-100">
+                        <input
+                          type="checkbox"
+                          checked={value.mvConfirmed}
+                          onChange={(event) => change(video, { mvConfirmed: event.target.checked })}
+                          className="mt-0.5 size-4 shrink-0 accent-amber-400"
+                        />
+                        {t("I confirm this is an official BABYMONSTER music video.")}
+                      </label>
+                    )}
+                    {problem && <p className="mt-2 text-xs text-red-300">{problem}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
