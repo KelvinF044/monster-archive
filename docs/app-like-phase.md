@@ -18,3 +18,10 @@ Objetivo: o site instalado na tela inicial deve parecer um app de verdade, sem p
 - Nunca guarda admin, conta, login nem API.
 - Para forçar todos os celulares a descartarem o cache antigo, mude `VERSION` em `public/sw.js`.
 - O registro só acontece no build de produção (Preview e site oficial), nunca no `next dev`.
+
+## Horários dos avisos (pedido do Kelvin, 13/12)
+
+- Aniversários: 00:00 na Coreia (12h em Brasília), quando o dia vira lá.
+- Comebacks (eventos da Agenda com categoria "Lançamento" e horário definido): 1 dia antes, na virada do dia na Coreia (pulado se cair a menos de 2h de outro aviso), 1h antes, 10 min antes e na hora exata.
+- Precisão de minuto: `push_precise_tick()` roda a cada minuto pelo pg_cron do Supabase (grátis) e só chama o site quando há aviso de comeback ou à meia-noite da Coreia. Usa os segredos do Vault `push_dispatch_url` e `push_dispatch_key`.
+- O resto (vídeos, notícias, agenda 1h antes, Arquivo Diário 10h) segue pelo GitHub a cada 15 min.

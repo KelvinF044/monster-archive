@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 import { isPushEndpoint } from "@/lib/push/send";
+import { PUSH_TOPICS } from "@/lib/push/topics";
 
 /** Called by the service worker when the browser replaces a push subscription: moves the fan's topics over. */
 export async function POST(request: NextRequest) {
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
   if (request.cookies.get("monster_locale")?.value === "en") locale = "en";
   const { error } = await db.rpc("push_subscribe", {
     p_endpoint: next.endpoint, p_p256dh: next.keys.p256dh, p_auth: next.keys.auth,
-    p_topics: topics ?? ["videos", "news", "schedule", "birthdays", "daily"], p_locale: locale,
+    p_topics: topics ?? [...PUSH_TOPICS], p_locale: locale,
   });
   return NextResponse.json({ ok: !error }, { status: error ? 500 : 200 });
 }

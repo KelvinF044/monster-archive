@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { birthdayProfiles } from "@/lib/editorial/birthdays";
 import { getRecentVideos } from "@/lib/watch/recent";
+import { releaseStages } from "@/lib/push/release-stages";
 import { sendPush, type PushTarget } from "@/lib/push/send";
 import type { PushMessage, PushTopic } from "@/lib/push/topics";
 
@@ -13,6 +14,13 @@ type Message = Record<Locale, PushMessage>;
 
 const HOUR = 3_600_000;
 const brt = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+
+const kst = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+
+function kstNow(now: Date) {
+  const parts = Object.fromEntries(kst.formatToParts(now).map((part) => [part.type, part.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
 
 function brtNow(now: Date) {
   const parts = Object.fromEntries(brt.formatToParts(now).map((part) => [part.type, part.value]));
@@ -90,7 +98,7 @@ async function news(db: Db, key: string, now: Date) {
 /** Timed events starting in the next 75 minutes (the job runs every 15 minutes). */
 async function schedule(db: Db, key: string, now: Date) {
   const { data } = await db.from("agenda_events").select("id, slug, title_pt, title_en, starts_at, event_status")
-    .eq("status", "published").eq("time_kind", "timed")
+    .eq("status", "published").eq("time_kind", "timed").neq("category", "release")
     .gt("starts_at", now.toISOString()).lte("starts_at", new Date(now.getTime() + 75 * 60_000).toISOString())
     .order("starts_at").limit(5);
   let total = 0;
@@ -108,17 +116,17 @@ async function schedule(db: Db, key: string, now: Date) {
   return total;
 }
 
-/** At 9h (Brasília) on a member's birthday. */
+/** When the day starts in Korea (00:00 KST = 12h in Brasília), on a member's birthday. */
 async function birthdays(db: Db, key: string, now: Date) {
-  const { date, hour } = brtNow(now);
-  if (hour < 9 || hour >= 22) return 0;
+  const { date, hour } = kstNow(now);
+  if (hour >= 14) return 0; // too late to call it news (14h KST = 2h in Brasília)
   let total = 0;
   for (const member of birthdayProfiles.filter((profile) => profile.monthDay === date.slice(5))) {
     const age = Number(date.slice(0, 4)) - member.birthYear;
     const url = `/members/${member.slug}`;
     total += await deliver(db, key, "birthday", `${member.slug}-${date}`, "birthdays", both(
-      { title: `Hoje é aniversário da ${member.name}! 🎂`, body: `Ela completa ${age} anos (na idade internacional). Veja o perfil e as homenagens.`, url, tag: `birthday-${member.slug}` },
-      { title: `It's ${member.name}'s birthday! 🎂`, body: `She turns ${age} (international age). See her profile.`, url, tag: `birthday-${member.slug}` },
+      { title: `Já é aniversário da ${member.name} na Coreia! 🎂`, body: `Ela completa ${age} anos (idade internacional). Veja o perfil e comemore com a gente.`, url, tag: `birthday-${member.slug}` },
+      { title: `It's ${member.name}'s birthday in Korea! 🎂`, body: `She turns ${age} (international age). See her profile and celebrate with us.`, url, tag: `birthday-${member.slug}` },
     ));
   }
   return total;
@@ -134,12 +142,40 @@ async function daily(db: Db, key: string, now: Date) {
   ));
 }
 
+const timeBrt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const timeKst = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
+
+async function releases(db: Db, key: string, now: Date) {
+  const { data } = await db.from("agenda_events").select("id, slug, title_pt, title_en, starts_at, event_status")
+    .eq("status", "published").eq("time_kind", "timed").eq("category", "release")
+    .gt("starts_at", new Date(now.getTime() - 31 * 60_000).toISOString())
+    .lte("starts_at", new Date(now.getTime() + 25 * HOUR).toISOString())
+    .order("starts_at").limit(5);
+  let total = 0;
+  for (const event of data ?? []) {
+    if (event.event_status === "cancelled" || event.event_status === "postponed") continue;
+    const startsAt = new Date(event.starts_at);
+    const url = `/schedule/${encodeURIComponent(event.slug)}`;
+    for (const stage of releaseStages(startsAt)) {
+      const since = now.getTime() - stage.at.getTime();
+      if (since < 0 || since > 30 * 60_000) continue;
+      const [ptTitle, ptBody] = stage.pt(event.title_pt || event.title_en, timeBrt.format(startsAt));
+      const [enTitle, enBody] = stage.en(event.title_en || event.title_pt, timeKst.format(startsAt));
+      total += await deliver(db, key, "release", `${event.id}@${event.starts_at}#${stage.id}`, "releases", both(
+        { title: ptTitle, body: ptBody, url, tag: `release-${event.id}` },
+        { title: enTitle, body: enBody, url, tag: `release-${event.id}` },
+      ));
+    }
+  }
+  return total;
+}
+
 export async function runPushDispatch(now = new Date()) {
   const key = process.env.PUSH_DISPATCH_KEY;
   if (!key) throw new Error("PUSH_DISPATCH_KEY is not set.");
   const db = anonClient();
   const result: Record<string, number | string> = {};
-  for (const [name, job] of Object.entries({ videos, news, schedule, birthdays, daily })) {
+  for (const [name, job] of Object.entries({ releases, videos, news, schedule, birthdays, daily })) {
     try {
       result[name] = await job(db, key, now);
     } catch (error) {

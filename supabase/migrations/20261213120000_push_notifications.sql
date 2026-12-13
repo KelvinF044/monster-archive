@@ -7,7 +7,7 @@ create table if not exists public.push_subscriptions (
   endpoint text primary key,
   p256dh text not null,
   auth text not null,
-  topics text[] not null default array['videos', 'news', 'schedule', 'birthdays', 'daily'],
+  topics text[] not null default array['releases', 'videos', 'news', 'schedule', 'birthdays', 'daily'],
   locale text not null default 'pt-BR',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -52,7 +52,7 @@ begin
   end if;
   select coalesce(array_agg(distinct t), '{}') into clean
   from unnest(coalesce(p_topics, '{}')) as t
-  where t in ('videos', 'news', 'schedule', 'birthdays', 'daily');
+  where t in ('releases', 'videos', 'news', 'schedule', 'birthdays', 'daily');
 
   insert into push_subscriptions (endpoint, p256dh, auth, topics, locale)
   values (p_endpoint, p_p256dh, p_auth, clean, case when p_locale = 'en' then 'en' else 'pt-BR' end)
