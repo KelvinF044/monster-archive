@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { scanFullSource } from "@/lib/admin/import/full-scan";
 import { isUuid, readObject } from "@/lib/admin/news/model";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const maxDuration = 60;
 
@@ -33,8 +34,17 @@ export async function POST(request: NextRequest) {
   if (error) return reply({ error: "database_error" }, 500);
   if (!source) return reply({ error: "not_found" }, 404);
 
+  // Administrators can only update discoveries; adding new ones is done by the
+  // server, as in the scheduled search, after the administrator check above.
+  let db: ReturnType<typeof createServiceClient>;
   try {
-    const summary = await scanFullSource(admin.supabase, apiKey, source, {
+    db = createServiceClient();
+  } catch {
+    return reply({ error: "not_configured" }, 503);
+  }
+
+  try {
+    const summary = await scanFullSource(db, apiKey, source, {
       ignoreFilter: input.ignoreFilter === true,
       deadline: Date.now() + 50_000,
     });
