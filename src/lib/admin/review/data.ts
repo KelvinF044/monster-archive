@@ -5,6 +5,8 @@ import { parseEvent, type EventFields } from "@/lib/admin/schedule/model";
 import type { AdminDatabase } from "@/lib/admin/news/queries";
 import { getPlaybackAlerts as loadPlaybackAlerts } from "@/lib/watch/playback-checks";
 
+import type { CatalogTimeline } from "@/lib/admin/import/catalog-hints";
+
 import { NEWS_REVIEW_LIMIT } from "./constants";
 
 export { isReviewTab, type ReviewTab } from "./constants";
@@ -55,6 +57,7 @@ export type DiscoveredVideo = {
   thumbnailUrl: string | null;
   firstSeenAt: string;
   addedAt: string | null;
+  durationSeconds: number | null;
 };
 
 type SourceInfo = { name: string; default_collection_id: string | null; default_era_id: string | null; is_active: boolean };
@@ -63,7 +66,45 @@ export type ReviewCatalog = {
   collections: { id: string; slug: string; title: string; category: string }[];
   eras: { id: string; name: string; is_active: boolean }[];
   members: { id: string; slug: string; name: string }[];
+  timeline: CatalogTimeline;
 };
+
+/**
+ * When each era started and which members were in group videos at each
+ * date, from the videos already in the archive. Used to suggest the era and
+ * line-up of older videos whose title does not say it.
+ */
+async function loadCatalogTimeline(db: AdminDatabase, eras: { id: string; name: string }[]): Promise<CatalogTimeline> {
+  const rows: { era_id: string | null; published_at: string | null; watch_video_collections: { watch_collections: { slug: string } | { slug: string }[] | null }[] | null; watch_video_members: { member_id: string }[] | null }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("watch_videos")
+      .select("era_id, published_at, watch_video_collections(watch_collections(slug)), watch_video_members(member_id)")
+      .not("published_at", "is", null).order("published_at").range(from, from + 999);
+    if (error) throw new Error("database_error");
+    rows.push(...((data ?? []) as unknown as typeof rows));
+    if (!data || data.length < 1000) break;
+  }
+  const preDebutEraId = eras.find((era) => era.name.toUpperCase() === "PRE-DEBUT")?.id ?? null;
+  const slugs = (row: (typeof rows)[number]) => (row.watch_video_collections ?? []).flatMap((link) =>
+    Array.isArray(link.watch_collections) ? link.watch_collections.map((item) => item.slug) : link.watch_collections ? [link.watch_collections.slug] : []);
+
+  const starts = new Map<string, { at: string; mv: boolean }>();
+  for (const row of rows) {
+    if (!row.era_id || row.era_id === preDebutEraId || !row.published_at) continue;
+    const mv = slugs(row).includes("music-videos");
+    const current = starts.get(row.era_id);
+    // The first music video marks the start of an era; eras without one use their first video.
+    if (!current || (mv && (!current.mv || row.published_at < current.at)) || (!mv && !current.mv && row.published_at < current.at)) {
+      starts.set(row.era_id, { at: row.published_at, mv });
+    }
+  }
+  return {
+    eraStarts: [...starts].map(([eraId, value]) => ({ eraId, startsAt: value.at })),
+    lineups: rows.filter((row) => row.published_at && (row.watch_video_members?.length ?? 0) >= 5)
+      .map((row) => ({ publishedAt: row.published_at as string, memberIds: (row.watch_video_members ?? []).map((item) => item.member_id) })),
+    preDebutEraId,
+  };
+}
 
 /** Collections, eras and members used to classify videos in the inbox. */
 export async function loadReviewCatalog(db: AdminDatabase): Promise<ReviewCatalog> {
@@ -73,12 +114,17 @@ export async function loadReviewCatalog(db: AdminDatabase): Promise<ReviewCatalo
     db.from("members").select("id, slug, name").eq("is_active", true).order("display_order"),
   ]);
   if (collections.error || eras.error || members.error) throw new Error("database_error");
+  const eraList = (eras.data ?? []) as ReviewCatalog["eras"];
   return {
     collections: (collections.data ?? []) as ReviewCatalog["collections"],
-    eras: (eras.data ?? []) as ReviewCatalog["eras"],
+    eras: eraList,
     members: (members.data ?? []) as ReviewCatalog["members"],
+    timeline: await loadCatalogTimeline(db, eraList),
   };
 }
+
+/** Older videos never imported: enough for the full catalog of a few channels. */
+const SEEN_LIMIT = 4000;
 
 const names = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
@@ -164,20 +210,35 @@ async function pendingAgendaItems(db: AdminDatabase, value: unknown): Promise<Ag
  * of each source (older videos that were never imported).
  */
 export async function loadDiscoveredVideos(db: AdminDatabase, status: "new" | "seen" = "new"): Promise<DiscoveredVideo[]> {
-  const { data, error } = await db.from("watch_import_discoveries")
-    .select("source_id, youtube_video_id, title, thumbnail_url, first_seen_at, playlist_added_at, watch_import_sources(name, default_collection_id, default_era_id, is_active)")
-    .eq("status", status).order(status === "new" ? "first_seen_at" : "playlist_added_at", { ascending: false, nullsFirst: false })
-    .limit(300);
-  if (error) throw new Error("database_error");
-
-  const rows = (data ?? []) as unknown as {
+  type Row = {
     source_id: string; youtube_video_id: string; title: string; thumbnail_url: string | null; first_seen_at: string;
-    playlist_added_at: string | null;
+    playlist_added_at: string | null; duration_seconds: number | null;
     watch_import_sources: SourceInfo | SourceInfo[] | null;
-  }[];
-  const ids = [...new Set(rows.map((row) => row.youtube_video_id))];
+  };
+  // New videos: the latest 300. Older ones: the whole catalog of the sources (full scans).
+  const limit = status === "new" ? 300 : SEEN_LIMIT;
+  const rows: Row[] = [];
+  for (let from = 0; from < limit; from += 1000) {
+    const { data, error } = await db.from("watch_import_discoveries")
+      .select("source_id, youtube_video_id, title, thumbnail_url, first_seen_at, playlist_added_at, duration_seconds, watch_import_sources(name, default_collection_id, default_era_id, is_active)")
+      .eq("status", status).order(status === "new" ? "first_seen_at" : "playlist_added_at", { ascending: false, nullsFirst: false })
+      .order("youtube_video_id").range(from, Math.min(from + 1000, limit) - 1);
+    if (error) throw new Error("database_error");
+    rows.push(...((data ?? []) as unknown as Row[]));
+    if (!data || data.length < 1000) break;
+  }
+
   const archived = new Set<string>();
-  if (ids.length) {
+  if (rows.length > 100) {
+    // Many candidates: compare with the whole archive instead of a long id list.
+    for (let from = 0; ; from += 1000) {
+      const result = await db.from("watch_videos").select("youtube_video_id").range(from, from + 999);
+      if (result.error) throw new Error("database_error");
+      for (const row of result.data ?? []) archived.add(row.youtube_video_id as string);
+      if (!result.data || result.data.length < 1000) break;
+    }
+  } else if (rows.length) {
+    const ids = [...new Set(rows.map((row) => row.youtube_video_id))];
     const result = await db.from("watch_videos").select("youtube_video_id").in("youtube_video_id", ids);
     if (result.error) throw new Error("database_error");
     for (const row of result.data ?? []) archived.add(row.youtube_video_id as string);
@@ -201,6 +262,7 @@ export async function loadDiscoveredVideos(db: AdminDatabase, status: "new" | "s
       thumbnailUrl: row.thumbnail_url,
       firstSeenAt: row.first_seen_at,
       addedAt: row.playlist_added_at,
+      durationSeconds: row.duration_seconds ?? null,
     });
   }
   return videos;
@@ -277,12 +339,32 @@ export async function loadDraftEvents(db: AdminDatabase): Promise<DraftEvent[]> 
   }));
 }
 
+export type VideoSource = { id: string; name: string; sourceType: "playlist" | "channel"; titleFilter: string | null; isOfficial: boolean };
+
+/** The group's own channel: every upload is about the group, even without its name in the title. */
+const OFFICIAL_UPLOADS = "UUqwUnggBBct-AY2lAdI88jQ";
+
+/** Active video sources, for the full catalog scan. */
+export async function loadVideoSources(db: AdminDatabase): Promise<VideoSource[]> {
+  const { data, error } = await db.from("watch_import_sources").select("id, name, playlist_id, source_type, title_filter")
+    .eq("is_active", true).order("name");
+  if (error) throw new Error("database_error");
+  return (data ?? []).map((row): VideoSource => ({
+    id: row.id as string,
+    name: row.name as string,
+    sourceType: row.source_type === "channel" ? "channel" : "playlist",
+    titleFilter: (row.title_filter as string | null) ?? null,
+    isOfficial: row.playlist_id === OFFICIAL_UPLOADS,
+  })).sort((a, b) => Number(b.isOfficial) - Number(a.isOfficial) || Number(b.sourceType === "channel") - Number(a.sourceType === "channel"));
+}
+
 /**
  * Every tab of the review inbox in one parallel round, so switching tabs on
  * the page is instant instead of a new server request.
  */
 export async function loadReviewWorkspace(db: Db) {
-  const [run, videos, backlog, catalog, news, events, alerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
+  const [sources, run, videos, backlog, catalog, news, events, alerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
+    loadVideoSources(db),
     loadAutomationRun(db),
     loadDiscoveredVideos(db),
     loadDiscoveredVideos(db, "seen"),
@@ -296,5 +378,5 @@ export async function loadReviewWorkspace(db: Db) {
     videos: videos.length, news: news.total, acceptedWithoutDraft, alerts: alerts.total,
     draftVideos, draftNews, draftEvents, agenda: run?.agendaSuggestions ?? 0,
   };
-  return { run, counts, videos, backlog, catalog, news, events, alerts: alerts.alerts };
+  return { run, counts, videos, backlog, catalog, sources, news, events, alerts: alerts.alerts };
 }

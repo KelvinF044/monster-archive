@@ -12,7 +12,8 @@ import type { Candidate } from "@/lib/admin/editorial/model";
 import { publicUrl } from "@/lib/admin/news/model";
 import VideoInbox from "@/components/admin-review/VideoInbox";
 import AgendaFoundList from "@/components/admin-review/AgendaFoundList";
-import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab } from "@/lib/admin/review/data";
+import FullCatalogScan from "@/components/admin-review/FullCatalogScan";
+import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab, VideoSource } from "@/lib/admin/review/data";
 import { likelyRepeats, titleIsAboutGroup } from "@/lib/admin/review/news-signals";
 import type { PlaybackAlert } from "@/lib/watch/playback-checks";
 
@@ -29,6 +30,7 @@ export type ReviewData = {
   videos: DiscoveredVideo[];
   backlog: DiscoveredVideo[];
   catalog: ReviewCatalog;
+  sources: VideoSource[];
   news: NewsReview;
   events: DraftEvent[];
   alerts: PlaybackAlert[];
@@ -115,7 +117,7 @@ export default function AdminReviewInbox({ initialTab, data }: { initialTab: Rev
       </nav>
 
       <div className="mt-6">
-        {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} draftVideos={counts.draftVideos} />}
+        {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} sources={data.sources} draftVideos={counts.draftVideos} />}
         {current === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
         {current === "agenda" && <AgendaTab run={run} events={data.events} />}
         {current === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
@@ -241,8 +243,8 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
 
 /* ----------------------------------------------------------------- Videos */
 
-function VideosTab({ videos, backlog, catalog, draftVideos }: {
-  videos: DiscoveredVideo[]; backlog: DiscoveredVideo[]; catalog: ReviewCatalog; draftVideos: number;
+function VideosTab({ videos, backlog, catalog, sources, draftVideos }: {
+  videos: DiscoveredVideo[]; backlog: DiscoveredVideo[]; catalog: ReviewCatalog; sources: VideoSource[]; draftVideos: number;
 }) {
   const { t } = useAdminLocale();
   return (
@@ -271,7 +273,8 @@ function VideosTab({ videos, backlog, catalog, draftVideos }: {
               {t("Videos that were already in your sources on their first scan and never entered the archive. Import the ones that belong, ignore the rest and they will not appear again.")}
             </p>
           </summary>
-          <div className="mt-4">
+          <div className="mt-4 space-y-4">
+            <FullCatalogScan sources={sources} />
             <VideoInbox videos={backlog} catalog={catalog} mode="backlog" />
           </div>
         </details>
