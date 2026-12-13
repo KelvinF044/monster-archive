@@ -347,7 +347,14 @@ export default function DailyArchiveGame({
                       setHighlighted(-1);
                       setError(false);
                     }}
-                    onFocus={() => setShowSuggestions(true)}
+                    onFocus={(event) => {
+                      setShowSuggestions(true);
+                      // Phones: bring the search box to the top so the keyboard does not cover the suggestions.
+                      if (window.matchMedia("(max-width: 47.99rem)").matches) {
+                        const form = event.currentTarget.form;
+                        window.setTimeout(() => form?.scrollIntoView({ block: "start", behavior: "smooth" }), 250);
+                      }
+                    }}
                     onKeyDown={handleSearchKeys}
                     autoComplete="off"
                     enterKeyHint="send"

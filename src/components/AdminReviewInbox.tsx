@@ -146,6 +146,18 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sendingTest, setSendingTest] = useState(false);
+
+  async function sendTestEmail() {
+    setSendingTest(true);
+    setMessage(null);
+    const response = await fetch("/api/admin/review-digest", { method: "POST" }).catch(() => null);
+    const body = await response?.json().catch(() => null) as { error?: string } | null;
+    setSendingTest(false);
+    if (response?.ok) setMessage({ ok: true, text: t("Test e-mail sent. Check your inbox in a minute.") });
+    else if (body?.error === "not_configured") setMessage({ ok: false, text: t("E-mail is not configured in this environment. It works on the official site.") });
+    else setMessage({ ok: false, text: t("Could not send the test e-mail now. Try again later.") });
+  }
 
   async function runNow() {
     setRunning(true);
@@ -174,6 +186,13 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
         </p>
         <button type="button" onClick={runNow} disabled={running} className={adminButton.secondary} aria-describedby="run-now-help">
           {running ? t("Searching... (up to 1 minute)") : t("Run search now")}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+        <span>{t("Daily summary e-mail (8 AM):")}</span>
+        <a href="/api/admin/review-digest" target="_blank" rel="noopener" className="font-bold text-violet-300 hover:text-violet-200">{t("Preview")}</a>
+        <button type="button" onClick={sendTestEmail} disabled={sendingTest} className="font-bold text-violet-300 hover:text-violet-200 disabled:opacity-50">
+          {sendingTest ? t("Sending...") : t("Send me a test")}
         </button>
       </div>
       <p id="run-now-help" className="sr-only">{t("Looks for new videos, news and agenda items now. Nothing is published.")}</p>
