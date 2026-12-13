@@ -10,7 +10,7 @@ import { dismissInvite, promptInstall, shouldInvite, useInstallPlatform } from "
 const HIDDEN_ON = /^\/(admin|app|offline|login|signup|forgot-password|reset-password|auth)(\/|$)/;
 
 /**
- * Friendly "Install the app" card for phones. Shows from the second page a fan opens,
+ * Friendly "Install the app" card for phones. Shows a few seconds after a fan opens the site,
  * never inside the installed app, and rests 14 days after "Agora não".
  * Android gets the browser's one-tap install; iPhone gets an illustrated guide.
  */
@@ -28,7 +28,8 @@ export default function InstallPrompt() {
     checked.current = pathname;
     if (HIDDEN_ON.test(pathname) || !window.matchMedia("(pointer: coarse)").matches) return;
     if (shouldInvite()) {
-      const timer = window.setTimeout(() => setVisible(true), 2500);
+      // First page: give the fan a moment to see the site before inviting.
+      const timer = window.setTimeout(() => setVisible(true), sessionStorage.getItem("ma-install-visits") === "1" ? 4000 : 1500);
       return () => window.clearTimeout(timer);
     }
   }, [pathname]);
