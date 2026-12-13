@@ -9,7 +9,7 @@
  * - Admin, account, login and API requests are never cached.
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `ma-shell-${VERSION}`;
 const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
@@ -127,4 +127,61 @@ self.addEventListener("fetch", (event) => {
     if (PRIVATE.test(url.pathname) || FILE_ROUTE.test(url.pathname)) return;
     event.respondWith(staleWhileRevalidate(event));
   }
+});
+
+// ---------- Notifications ----------
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { title: "Monster Archive", body: event.data ? event.data.text() : "" };
+  }
+  const title = message.title || "Monster Archive";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: message.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: message.tag || undefined,
+      renotify: Boolean(message.tag),
+      data: { url: message.url || "/" },
+    }),
+  );
+});
+
+// Tapping a notification opens the app on the right page (reusing an open window when there is one).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if (new URL(client.url).origin === self.location.origin && "focus" in client) {
+          await client.focus();
+          if ("navigate" in client) await client.navigate(target).catch(() => undefined);
+          return;
+        }
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
+});
+
+// The browser renewed the subscription: keep the fan's choices on the new one.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const old = event.oldSubscription;
+      const fresh = event.newSubscription;
+      if (!fresh) return;
+      await fetch("/api/push/renew", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldEndpoint: old ? old.endpoint : null, subscription: fresh.toJSON() }),
+      }).catch(() => undefined);
+    })(),
+  );
 });

@@ -60,4 +60,9 @@ for (const { w, h, r } of SPLASH_SCREENS) {
 for (const [name, paths] of Object.entries(glyph)) {
   await writeFile(`public/icons/shortcut-${name}.png`, await sharp(Buffer.from(shortcutSvg(paths))).png({ compressionLevel: 9 }).toBuffer());
 }
-console.log("App splash screens and shortcut icons written.");
+// Small white silhouette shown in the Android status bar next to a notification (must be one color on transparent).
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 20 20">
+  <g fill="#fff"><path d="M4.2 9.2C3.4 6.4 3.6 3.6 5 1.6c.4 2 1.6 3.6 3.3 4.6Z"/><path d="M15.8 9.2c.8-2.8.6-5.6-.8-7.6-.4 2-1.6 3.6-3.3 4.6Z"/><circle cx="10" cy="12.5" r="6"/></g>
+</svg>`;
+await writeFile("public/icons/badge-96.png", await sharp(Buffer.from(badge)).png({ compressionLevel: 9 }).toBuffer());
+console.log("App splash screens, shortcut icons and notification badge written.");

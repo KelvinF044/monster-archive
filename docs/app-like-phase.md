@@ -6,7 +6,7 @@ Objetivo: o site instalado na tela inicial deve parecer um app de verdade, sem p
 | --- | --- | --- |
 | 1. Base de app | Service worker (`public/sw.js`), página `/offline`, aviso "Sem conexão", atalhos no ícone, splash do iPhone (`scripts/app-assets.mjs`), barra de status translúcida, acabamento de toque | Em Preview |
 | 2. Convite para instalar | Aviso a partir da 2ª página (descansa 14 dias), botão de 1 toque no Android, guias ilustrados (iPhone, Android, navegador do Instagram/X), página `/app` e item no menu Mais | Em Preview |
-| 3. Notificações | Push por tema (vídeos, notícias, agenda, aniversários, Arquivo Diário) | Pendente |
+| 3. Notificações | Web Push grátis por tema (vídeos, notícias, agenda 1h antes, aniversários 9h, Arquivo Diário 10h), seção em `/app#notificacoes`, cartão no app instalado, envio a cada 15 min pelo GitHub (`push-notifications.yml`). Migração `20261213120000_push_notifications` (só teste). Variáveis: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_DISPATCH_KEY` (o SHA-256 dela vai em `push_settings.dispatch_key_sha256`) | Em Preview |
 | 4. Toques finais | Bolinha no ícone, cor da bias na barra, transições, tela de notificações na conta | Pendente |
 
 ## Como o service worker funciona

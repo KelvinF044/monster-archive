@@ -5,6 +5,7 @@ import { useOffline } from "next/offline";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import InstallPrompt from "@/components/app/InstallPrompt";
+import NotifyPrompt from "@/components/app/NotifyPrompt";
 import { captureInstallPrompt } from "@/lib/app/install";
 
 // Listen for the one-tap install offer before React even renders.
@@ -28,6 +29,7 @@ export default function AppRuntime() {
   return (
     <>
       <InstallPrompt />
+      <NotifyPrompt />
       {offline && <OfflineBanner pt={locale === "pt-BR"} />}
     </>
   );

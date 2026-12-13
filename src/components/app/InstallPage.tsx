@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import InstallGuide from "@/components/app/InstallGuide";
+import NotificationSettings from "@/components/app/NotificationSettings";
 import { promptInstall, useInstallPlatform, type InstallPlatform } from "@/lib/app/install";
 
 const copy = {
@@ -15,7 +16,7 @@ const copy = {
       ["Tela cheia", "Abre pelo ícone na tela inicial, sem barra do navegador."],
       ["Funciona sem internet", "As páginas que você já abriu continuam disponíveis."],
       ["Atalhos", "Segure o ícone para ir direto à Agenda, Novidades ou Arquivo Diário."],
-      ["Notificações", "Em breve: avisos de vídeos novos, notícias e eventos."],
+      ["Notificações", "Avisos de vídeos novos, notícias, eventos e aniversários."],
     ],
     install: "Instalar agora",
     installed: "Você já está usando o app. Obrigado por fazer parte!",
@@ -31,7 +32,7 @@ const copy = {
       ["Full screen", "Opens from your home screen icon, without the browser bar."],
       ["Works offline", "Pages you've already opened stay available."],
       ["Shortcuts", "Long-press the icon to jump to Schedule, What's new or Daily Archive."],
-      ["Notifications", "Coming soon: alerts for new videos, news and events."],
+      ["Notifications", "Alerts for new videos, news, events and birthdays."],
     ],
     install: "Install now",
     installed: "You're already using the app. Thanks for being here!",
@@ -81,6 +82,8 @@ export default function InstallPage() {
           <InstallGuide platform={platform} />
         ) : null}
       </section>
+
+      <div className="mt-8"><NotificationSettings /></div>
 
       <details className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <summary className="cursor-pointer text-sm font-bold text-zinc-300">{text.otherPhone}</summary>

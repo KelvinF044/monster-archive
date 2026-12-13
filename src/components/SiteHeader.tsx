@@ -501,6 +501,21 @@ export default function SiteHeader({
                 </div>
               );
             })}
+            {installPlatform === "installed" && (
+              <NavigationLink
+                href="/app#notificacoes"
+                onClick={closeMobileNavigation}
+                className="mx-2 mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/40 to-fuchsia-500/30 text-white">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></svg>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Notificações" : "Notifications"}</span>
+                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Escolha o que você quer receber" : "Choose what you want to get"}</span>
+                </span>
+              </NavigationLink>
+            )}
             {installPlatform !== "installed" && installPlatform !== "unknown" && (
               <NavigationLink
                 href="/app"

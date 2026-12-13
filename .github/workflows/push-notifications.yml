@@ -1,0 +1,41 @@
+# Sends the app notifications that are due (new videos and news, events starting
+# within the hour, birthdays, Daily Archive) every 15 minutes. Free on GitHub.
+# Each notification goes out only once: the site keeps a record of what was sent.
+#
+# Uses the same repository secret as the content search:
+#   DISCOVERY_TRIGGER_SECRET  Same value as the Vercel production variable
+name: App notifications
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-notifications
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send due notifications from the official site
+        env:
+          SECRET: ${{ secrets.DISCOVERY_TRIGGER_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "DISCOVERY_TRIGGER_SECRET is not set; skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/result.json -w "%{http_code}" --max-time 90 \
+            -H "Authorization: Bearer $SECRET" \
+            https://www.themonsterarchive.com/api/cron/push-dispatch)
+          echo "HTTP $status"
+          # Only counts per topic are printed.
+          jq -c '.sent // .error' /tmp/result.json || true
+          # 404 = the feature is not published yet; do not fail the run.
+          test "$status" = "200" -o "$status" = "404"
