@@ -25,7 +25,7 @@ export default function AccountTabs({ active, counts }: { active: AccountTab; co
   ];
 
   return (
-    <nav aria-label={favoritesMessages(locale).library} className="sticky top-16 z-20 sm:top-20 -mx-4 border-b border-white/10 bg-[#0d0a14]/90 px-4 backdrop-blur sm:mx-0 sm:rounded-full sm:border sm:px-1.5">
+    <nav aria-label={favoritesMessages(locale).library} className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 sm:top-[calc(5rem+env(safe-area-inset-top))] -mx-4 border-b border-white/10 bg-[#0d0a14]/90 px-4 backdrop-blur sm:mx-0 sm:rounded-full sm:border sm:px-1.5">
       <ul className="flex snap-x gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
         {tabs.map((tab) => {
           const current = tab.id === active;

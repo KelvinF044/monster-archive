@@ -85,6 +85,15 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The installed app's "Search" shortcut opens /?search=1: open the search right away.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("search") !== "1") return;
+    url.searchParams.delete("search");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    openSearch();
+  }, []);
+
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) return;

@@ -33,7 +33,18 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The app's service worker must always be re-checked so updates reach installed phones.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
   },
 
   /* IMAGE OPTIMIZATION */
@@ -53,6 +64,11 @@ const nextConfig: NextConfig = {
   /* CACHE AND PARTIAL PRE-RENDERING */
   cacheComponents: true,
   partialPrefetching: true,
+
+  /* APP: keep navigations pending (and retry) when the phone loses connection */
+  experimental: {
+    useOffline: true,
+  },
 
   /* TURBOPACK */
   turbopack: {

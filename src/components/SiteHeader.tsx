@@ -359,7 +359,7 @@ export default function SiteHeader({
 
   return (
     <>
-    <header data-site-header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
+    <header data-site-header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
         <NavigationLink
           href="/"
@@ -426,7 +426,7 @@ export default function SiteHeader({
         <nav
           id="mobile-site-navigation"
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
+          className="max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-2">
             {navigation.map((item) => {
