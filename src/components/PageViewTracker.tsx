@@ -18,11 +18,14 @@ function deviceType() {
   return /Mobi|iPhone|Android/i.test(ua) ? "mobile" : "desktop";
 }
 
+/** The language the site is shown in (the site's own choice, not the phone's). */
 function locale() {
-  const cookie = document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1];
-  if (cookie) return decodeURIComponent(cookie) === "en" ? "en" : "pt-BR";
-  return navigator.language?.toLowerCase().startsWith("pt") ? "pt-BR" : "en";
+  const shown = document.documentElement.lang || decodeURIComponent(document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1] ?? "en");
+  return shown === "pt-BR" ? "pt-BR" : "en";
 }
+
+// The same page can mount the counter twice in a row (e.g. a redirect or a remount): count it once.
+let lastSent = { path: "", at: 0 };
 
 /**
  * Anonymous page-view counter for the admin's daily traffic e-mail.
@@ -33,6 +36,8 @@ export default function PageViewTracker() {
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin") || navigator.webdriver) return;
+    if (lastSent.path === pathname && Date.now() - lastSent.at < 2000) return;
+    lastSent = { path: pathname, at: Date.now() };
     try {
       let visitor = localStorage.getItem(VISITOR_KEY);
       const isNew = !visitor;
