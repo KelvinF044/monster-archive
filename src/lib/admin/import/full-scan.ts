@@ -2,7 +2,7 @@ import "server-only";
 
 import { titleMatchesFilter } from "@/lib/admin/import/source-filter";
 import { readPlaylist } from "@/lib/automation/playlist-discovery";
-import type { AdminDatabase } from "@/lib/admin/news/queries";
+import type { ServiceDatabase } from "@/lib/supabase/service";
 
 /** Up to 3,000 uploads (1 YouTube quota unit per page of 50). */
 const FULL_PAGE_LIMIT = 60;
@@ -53,7 +53,7 @@ async function readDurations(ids: string[], apiKey: string, deadline: number) {
  * that were ignored before stay ignored.
  */
 export async function scanFullSource(
-  db: AdminDatabase,
+  db: ServiceDatabase,
   apiKey: string,
   source: { id: string; playlist_id: string; title_filter: string | null },
   options: { ignoreFilter: boolean; deadline: number },
