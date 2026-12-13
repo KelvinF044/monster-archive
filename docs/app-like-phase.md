@@ -5,7 +5,7 @@ Objetivo: o site instalado na tela inicial deve parecer um app de verdade, sem p
 | Etapa | Conteúdo | Estado |
 | --- | --- | --- |
 | 1. Base de app | Service worker (`public/sw.js`), página `/offline`, aviso "Sem conexão", atalhos no ícone, splash do iPhone (`scripts/app-assets.mjs`), barra de status translúcida, acabamento de toque | Em Preview |
-| 2. Convite para instalar | Botão "Instalar app" no Android, guia ilustrado no iPhone | Pendente |
+| 2. Convite para instalar | Aviso a partir da 2ª página (descansa 14 dias), botão de 1 toque no Android, guias ilustrados (iPhone, Android, navegador do Instagram/X), página `/app` e item no menu Mais | Em Preview |
 | 3. Notificações | Push por tema (vídeos, notícias, agenda, aniversários, Arquivo Diário) | Pendente |
 | 4. Toques finais | Bolinha no ícone, cor da bias na barra, transições, tela de notificações na conta | Pendente |
 
