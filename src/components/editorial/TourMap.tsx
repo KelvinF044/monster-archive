@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { TourStop } from "@/lib/editorial/data";
 import type { Locale } from "@/lib/i18n/config";
-import { localText } from "@/lib/editorial/model";
+import { dateOnlyEnded, localText } from "@/lib/editorial/model";
 import { findCity, LAND_COLS, LAND_ROWS, LAND_STEP, LAND_TOP } from "@/lib/editorial/world-map";
 
 type Vec = [number, number, number];
@@ -12,7 +12,7 @@ type Mat = [Vec, Vec, Vec];
 
 const RAD = Math.PI / 180;
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 5;
+const MAX_ZOOM = 3.5;
 /** From this zoom on, the cities facing you get a small info balloon. */
 const BALLOON_ZOOM = 1.8;
 
@@ -80,9 +80,11 @@ type City = { key: string; name: string; lat: number; lon: number; vec: Vec; sto
  * Pink = upcoming, violet = past. Zooming in shows small balloons for the cities facing you;
  * on a computer, hovering a pin shows its balloon. The selected city's card sits below the globe.
  */
-export default function TourMap({ tour, locale, today }: { tour: { name: string; stops: TourStop[] }; locale: Locale; today: string }) {
+export default function TourMap({ tour, locale, now }: { tour: { name: string; stops: TourStop[] }; locale: Locale; now: string }) {
   const pt = locale === "pt-BR";
-  const isUpcoming = (stop: TourStop) => (stop.starts_on ?? "") >= today && stop.event_status !== "completed";
+  const nowDate = new Date(now);
+  // A show is "upcoming" until its day ends in the city where it happens.
+  const isUpcoming = (stop: TourStop) => Boolean(stop.starts_on) && stop.event_status !== "completed" && !dateOnlyEnded(stop, nowDate);
   const cityName = (stop: TourStop) => (stop.location || stop.venue_name || localText(stop.title_pt, stop.title_en, locale) || "").split(",")[0].trim();
 
   // One pin per city (Seoul with three shows = one pin), in tour order.
@@ -184,14 +186,17 @@ export default function TourMap({ tour, locale, today }: { tour: { name: string;
       context.arc(cx, cy, radius, 0, Math.PI * 2);
       context.stroke();
 
-      const dot = Math.min(5, 2.2 * Math.sqrt(state.zoom));
+      // Dots grow with the globe, so continents stay solid shapes when zoomed in instead of a sparse grid.
+      const dot = Math.max(1.1, Math.min(4.5, radius * LAND_STEP * RAD * 0.36));
       for (const point of LAND) {
         const p = apply(state.m, point);
         if (p[2] <= 0) continue;
         const x = cx + radius * p[0], y = cy - radius * p[1];
         if (x < -dot || y < -dot || x > w + dot || y > h + dot) continue;
-        context.fillStyle = `rgba(255,255,255,${0.08 + 0.24 * p[2]})`;
-        context.fillRect(x - dot / 2, y - dot / 2, dot, dot);
+        context.fillStyle = `rgba(255,255,255,${0.1 + 0.3 * p[2]})`;
+        context.beginPath();
+        context.arc(x, y, dot * Math.max(0.45, p[2]), 0, Math.PI * 2);
+        context.fill();
       }
 
       const { cities: list, active: chosen } = data.current;
@@ -240,8 +245,10 @@ export default function TourMap({ tour, locale, today }: { tour: { name: string;
         if (element) {
           element.style.transform = `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 12px))`;
           // Close to you (facing the front, zoomed in) or under the mouse.
-          const near = state.zoom >= BALLOON_ZOOM && p[2] > 0.8;
-          if (city.key === state.hover) balloons.push({ key: city.key, x, y, score: 99 });
+          // Never over the title line at the top or cut off at the sides.
+          const fits = y > 84 && x > 70 && x < w - 70;
+          const near = fits && state.zoom >= BALLOON_ZOOM && p[2] > 0.8;
+          if (city.key === state.hover && fits) balloons.push({ key: city.key, x, y, score: 99 });
           else if (near) balloons.push({ key: city.key, x, y, score: p[2] });
           else element.dataset.show = "0";
         }
@@ -286,6 +293,9 @@ export default function TourMap({ tour, locale, today }: { tour: { name: string;
     };
 
     const onDown = (event: PointerEvent) => {
+      // A new first finger starts a new gesture: forget fingers whose "up" the phone never sent
+      // (otherwise the next drag is read as a pinch and the globe jumps to full zoom).
+      if (event.isPrimary) { pointers.clear(); pinch = null; }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       canvas.setPointerCapture(event.pointerId);
       view.current.target = null;
@@ -304,7 +314,10 @@ export default function TourMap({ tour, locale, today }: { tour: { name: string;
         return;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pinch && pointers.size === 2) { setZoom(pinch.zoom * (pinchDistance() / pinch.distance)); return; }
+      if (pinch && pointers.size === 2) {
+        if (pinch.distance > 20) setZoom(pinch.zoom * (pinchDistance() / pinch.distance));
+        return;
+      }
       if (!drag) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
@@ -384,7 +397,7 @@ export default function TourMap({ tour, locale, today }: { tour: { name: string;
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400/70" />{pt ? `Já passaram (${placedCount - upcomingCount})` : `Done (${placedCount - upcomingCount})`}</span>
         </p>
       </div>
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden" data-no-gestures>
         <canvas
           ref={canvasRef}
           role="img"

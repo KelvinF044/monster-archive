@@ -66,10 +66,35 @@ export function calendarDays(month: string) {
 export function occursOn(event: { starts_on: string | null; ends_on: string | null }, day: string) {
   return Boolean(event.starts_on && day >= event.starts_on && day <= (event.ends_on || event.starts_on));
 }
-// Date-only items retain their calendar date rather than invent a UTC instant.
-// Use UTC's calendar day for consistent server-side list grouping, not display.
-export function eventTimeFilter(view: Exclude<View, "calendar">, now: Date) {
+/** Calendar date (YYYY-MM-DD) right now in a time zone; Korea when the event has none or an invalid one. */
+export function localDay(now: Date, timezone: string | null | undefined) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: timezone || "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  }
+}
+/**
+ * A date-only event (no start time yet) is over once its last day has ended where it happens:
+ * the Sydney show of the 13th leaves "Next up" at midnight in Sydney, a Los Angeles show stays until midnight in LA.
+ */
+export function dateOnlyEnded(event: { starts_on: string | null; ends_on: string | null; timezone?: string | null }, now: Date) {
+  const last = event.ends_on || event.starts_on;
+  return Boolean(last && localDay(now, event.timezone) > last);
+}
+/** Events whose own time zone disagrees with the UTC day used in the database filter (see eventTimeFilter). */
+export type DayShift = { ended: string[]; live: string[] };
+// Date-only items retain their calendar date rather than invent a UTC instant. The database filter uses UTC's
+// calendar day; `shift` corrects the few events around today whose own time zone is already (or still) on another day.
+export function eventTimeFilter(view: Exclude<View, "calendar">, now: Date, shift: DayShift = { ended: [], live: [] }) {
   const instant = now.toISOString(), day = instant.slice(0, 10);
-  if (view === "upcoming") return `and(event_status.neq.completed,or(and(time_kind.eq.timed,or(starts_at.gte.${instant},ends_at.gte.${instant})),and(time_kind.neq.timed,or(starts_on.gte.${day},ends_on.gte.${day}))))`;
-  return `event_status.eq.completed,and(time_kind.eq.timed,starts_at.lt.${instant},or(ends_at.is.null,ends_at.lt.${instant})),and(time_kind.neq.timed,starts_on.lt.${day},or(ends_on.is.null,ends_on.lt.${day}))`;
+  const ids = (list: string[]) => `(${list.join(",")})`;
+  if (view === "upcoming") {
+    const base = `event_status.neq.completed,or(and(time_kind.eq.timed,or(starts_at.gte.${instant},ends_at.gte.${instant})),and(time_kind.neq.timed,or(starts_on.gte.${day},ends_on.gte.${day})))`;
+    const main = shift.ended.length ? `and(id.not.in.${ids(shift.ended)},${base})` : `and(${base})`;
+    return shift.live.length ? `${main},and(event_status.neq.completed,id.in.${ids(shift.live)})` : main;
+  }
+  const base = `event_status.eq.completed,and(time_kind.eq.timed,starts_at.lt.${instant},or(ends_at.is.null,ends_at.lt.${instant})),and(time_kind.neq.timed,starts_on.lt.${day},or(ends_on.is.null,ends_on.lt.${day}))`;
+  const main = shift.live.length ? `and(id.not.in.${ids(shift.live)},or(${base}))` : base;
+  return shift.ended.length ? `${main},id.in.${ids(shift.ended)}` : main;
 }
