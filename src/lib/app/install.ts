@@ -89,14 +89,14 @@ const DISMISS_KEY = "ma-install-dismissed";
 const VISITS_KEY = "ma-install-visits";
 const QUIET_DAYS = 14;
 
-/** The invitation appears from the second page a fan opens, and rests 14 days after "Agora não". */
+/** The invitation appears on the first page a fan opens (a few seconds in), and rests 14 days after "Agora não". */
 export function shouldInvite() {
   try {
     const dismissed = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
     if (dismissed && Date.now() - dismissed < QUIET_DAYS * 86_400_000) return false;
     const visits = Number(sessionStorage.getItem(VISITS_KEY) ?? 0) + 1;
     sessionStorage.setItem(VISITS_KEY, String(visits));
-    return visits >= 2;
+    return visits >= 1;
   } catch {
     return false;
   }
