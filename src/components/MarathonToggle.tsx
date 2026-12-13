@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/app/native";
 import { useMarathon } from "@/lib/design/bias";
 import { saveAccountPref } from "@/lib/design/accountPrefs";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -16,6 +17,7 @@ export default function MarathonToggle({ className = "" }: { className?: string 
       role="switch"
       aria-checked={on}
       onClick={() => {
+        haptic();
         setMode(on ? "off" : "on");
         void saveAccountPref({ marathon: !on });
       }}

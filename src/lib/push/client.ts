@@ -65,7 +65,9 @@ export async function enablePush(locale: string, topics: PushTopic[] = [...PUSH_
   const subscription =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() }));
-  return { ok: true as const, topics: await save(subscription, topics, locale) };
+  const saved = await save(subscription, topics, locale);
+  window.dispatchEvent(new Event("ma-push-changed")); // shows the bell in the header
+  return { ok: true as const, topics: saved };
 }
 
 export async function updateTopics(topics: PushTopic[], locale: string) {

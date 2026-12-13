@@ -26,3 +26,12 @@ Objetivo: o site instalado na tela inicial deve parecer um app de verdade, sem p
 - Precisão de minuto: `push_precise_tick()` roda a cada minuto pelo pg_cron do Supabase (grátis) e só chama o site quando há aviso de comeback ou à meia-noite da Coreia. Usa os segredos do Vault `push_dispatch_url` e `push_dispatch_key`.
 - O resto (vídeos, notícias, agenda 1h antes, Arquivo Diário 10h) segue pelo GitHub a cada 15 min.
 - Vídeos e notícias só notificam se a data oficial for das últimas 48h (pedido do Kelvin, 13/12): postar com 1 dia de atraso ainda avisa, conteúdo antigo nunca avisa.
+
+## Extras (2026-12-13)
+
+- Pull to refresh and iPhone edge swipe back in the installed app (`src/components/app/AppGestures.tsx`).
+- Back arrow in the header on inner pages of the installed app (`AppBackButton.tsx`, `src/lib/app/native.ts`).
+- Notification inbox: the service worker keeps the last 40 notifications in IndexedDB `ma-inbox`; the bell in the header (`NotificationBell.tsx`) shows them. Nothing stored on the server.
+- Search: rounded field, recently opened items (localStorage `ma-recent-search`), member and collection shortcuts.
+- Android share target: `/share` opens a shared YouTube video in admin import (admins) or its archive page (fans).
+- Light vibration on taps (Android only; iPhones don't allow it for websites).

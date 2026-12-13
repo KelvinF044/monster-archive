@@ -1,6 +1,7 @@
 "use client";
 
 import NavigationLink from "@/components/NavigationLink";
+import { haptic } from "@/lib/app/native";
 import type { Locale } from "@/lib/i18n/config";
 
 type Tab = {
@@ -82,7 +83,7 @@ export default function MobileTabBar({
             <NavigationLink
               key={tab.id}
               href={tab.href}
-              onClick={onNavigate}
+              onClick={() => { haptic(); onNavigate(); }}
               aria-current={active ? "page" : undefined}
               className={item(active)}
             >
@@ -93,7 +94,7 @@ export default function MobileTabBar({
         })}
         <button
           type="button"
-          onClick={onMore}
+          onClick={() => { haptic(); onMore(); }}
           aria-expanded={menuOpen}
           aria-controls="mobile-site-navigation"
           className={item(menuOpen)}

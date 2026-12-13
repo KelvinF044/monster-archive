@@ -9,7 +9,7 @@
  * - Admin, account, login and API requests are never cached.
  */
 
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `ma-shell-${VERSION}`;
 const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
@@ -19,7 +19,7 @@ const OFFLINE_URL = "/offline";
 const MAX_PAGES = 40;
 const MAX_IMAGES = 150;
 
-const PRIVATE = /^\/(admin|api|auth|account|library|login|signup|forgot-password|reset-password|offline)(\/|$)/;
+const PRIVATE = /^\/(admin|api|auth|account|library|login|signup|forgot-password|reset-password|offline|share)(\/|$)/;
 const FILE_ROUTE = /\/(og|story|ics)$|\.(ics|xml|txt|webmanifest)$/;
 
 // Saves the offline page together with the scripts and styles it needs, so it works with no connection at all.
@@ -129,6 +129,34 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+// ---------- Notification inbox (kept on the phone, read by the bell in the app) ----------
+
+function openInbox() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("ma-inbox", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("items", { keyPath: "id", autoIncrement: true });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function keepInInbox(item) {
+  const db = await openInbox();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("items", "readwrite");
+    const store = tx.objectStore("items");
+    store.add(item);
+    // Keep only the latest 40.
+    const keys = store.getAllKeys();
+    keys.onsuccess = () => keys.result.slice(0, Math.max(0, keys.result.length - 40)).forEach((key) => store.delete(key));
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  windows.forEach((client) => client.postMessage({ type: "inbox:changed" }));
+}
+
 // ---------- Notifications ----------
 
 self.addEventListener("push", (event) => {
@@ -149,6 +177,7 @@ self.addEventListener("push", (event) => {
         renotify: Boolean(message.tag),
         data: { url: message.url || "/" },
       });
+      await keepInInbox({ title, body: message.body || "", url: message.url || "/", at: Date.now(), read: false }).catch(() => undefined);
       // Number on the app icon: how many unread notifications are waiting.
       if ("setAppBadge" in self.navigator) {
         const waiting = await self.registration.getNotifications();
