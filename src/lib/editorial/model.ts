@@ -58,7 +58,7 @@ export function calendarDays(month: string) {
   const bounds = monthBounds(month);
   if (!bounds) return [];
   const weekday = new Date(bounds.start + "T00:00:00Z").getUTCDay();
-  const cells: (string | null)[] = Array.from({ length: (weekday + 6) % 7 }, () => null);
+  const cells: (string | null)[] = Array.from({ length: weekday }, () => null);
   for (let day = 1; day <= Number(bounds.end.slice(-2)); day++) cells.push(month + "-" + String(day).padStart(2, "0"));
   while (cells.length % 7) cells.push(null);
   return cells;
