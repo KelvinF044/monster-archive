@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/app/native";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -51,7 +52,7 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
         {OPTIONS.map((option) => {
           const chosen = state.mine.includes(option.key);
           return (
-            <button key={option.key} type="button" aria-pressed={chosen} onClick={() => toggle(option.key)} title={pt ? option.pt : option.en}
+            <button key={option.key} type="button" aria-pressed={chosen} onClick={() => { haptic(); toggle(option.key); }} title={pt ? option.pt : option.en}
               className={`tap-target inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-bold transition ${chosen ? "border-violet-300/60 bg-violet-500/25 text-white" : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white"}`}>
               <span aria-hidden="true" className={`inline-block transition-transform duration-300 ${popped === option.key ? "scale-150 -rotate-12" : ""}`}>{option.emoji}</span>
               <span className="tabular-nums">{state.counts[option.key]}</span>

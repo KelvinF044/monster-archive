@@ -3,6 +3,9 @@
 
 import Image from "next/image";
 import SiteSearch from "@/components/SiteSearch";
+import AppBackButton from "@/components/app/AppBackButton";
+import NotificationBell from "@/components/app/NotificationBell";
+import { isRootPath } from "@/lib/app/native";
 import { useInstallPlatform } from "@/lib/app/install";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
@@ -358,19 +361,23 @@ export default function SiteHeader({
 
   const installPlatform = useInstallPlatform();
   const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
+  const showBack = installPlatform === "installed" && !isRootPath(pathname) && !pathname.startsWith("/admin");
 
   return (
     <>
     <header data-site-header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
-        <NavigationLink
-          href="/"
-          onClick={closeMobileNavigation}
-          className="shrink-0 text-xl sm:text-2xl lg:justify-self-start"
-          aria-label="MONSTER ARCHIVE"
-        >
-          <BrandMark />
-        </NavigationLink>
+        <div className="flex min-w-0 items-center lg:justify-self-start">
+          {showBack && <AppBackButton pathname={pathname} pt={locale === "pt-BR"} />}
+          <NavigationLink
+            href="/"
+            onClick={closeMobileNavigation}
+            className={`shrink-0 sm:text-2xl ${showBack ? "text-lg" : "text-xl"}`}
+            aria-label="MONSTER ARCHIVE"
+          >
+            <BrandMark />
+          </NavigationLink>
+        </div>
 
         <nav
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
@@ -390,6 +397,7 @@ export default function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3 lg:justify-self-end">
+          <NotificationBell />
           <SiteSearch memberLinks={memberLinks} />
           <LanguageSwitcher locale={locale} onChange={setLocale} />
           <NavigationLink

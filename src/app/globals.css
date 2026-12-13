@@ -254,6 +254,11 @@ main {
   outline-offset: 2px;
 }
 
+/* The search field draws its own rounded glow around the whole pill. */
+.search-field:focus-visible {
+  outline: none;
+}
+
 /* Fans who ask the phone for less motion get still pages. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

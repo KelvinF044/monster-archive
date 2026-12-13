@@ -17,6 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "pt-BR",
     // Opening the app from a shortcut or a notification reuses the open window instead of stacking new ones.
     launch_handler: { client_mode: ["navigate-existing", "auto"] },
+    // Android: the app shows up in the phone's "Share" menu (YouTube links open in the archive / admin import).
+    share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
     // Long-press the app icon: quick ways in (names in both languages, the manifest has only one).
     shortcuts: [
       { name: "Agenda · Schedule", short_name: "Agenda", url: "/schedule", icons: [{ src: "/icons/shortcut-schedule.png", sizes: "96x96", type: "image/png" }] },

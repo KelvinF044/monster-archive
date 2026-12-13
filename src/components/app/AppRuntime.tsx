@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useOffline } from "next/offline";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import AppGestures from "@/components/app/AppGestures";
 import InstallPrompt from "@/components/app/InstallPrompt";
 import NotifyPrompt from "@/components/app/NotifyPrompt";
 import { captureInstallPrompt } from "@/lib/app/install";
@@ -39,6 +40,7 @@ export default function AppRuntime() {
 
   return (
     <>
+      <AppGestures />
       <InstallPrompt />
       <NotifyPrompt />
       {offline && <OfflineBanner pt={locale === "pt-BR"} />}

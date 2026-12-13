@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/app/native";
 import { useBias } from "@/lib/design/bias";
 import { saveAccountPref } from "@/lib/design/accountPrefs";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -15,6 +16,7 @@ export default function BiasButton({ slug, name }: { slug: string; name: string 
       type="button"
       aria-pressed={chosen}
       onClick={() => {
+        haptic();
         const next = chosen ? "" : slug;
         setBias(next);
         void saveAccountPref({ bias: next });

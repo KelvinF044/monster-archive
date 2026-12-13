@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/app/native";
 import { useOptimistic, useState, useTransition } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { setFavorite } from "@/lib/favorites/actions";
@@ -42,7 +43,7 @@ export default function FavoriteButton({
         aria-pressed={optimistic}
         title={label}
         disabled={pending}
-        onClick={handleClick}
+        onClick={() => { haptic(); handleClick(); }}
         className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition hover:border-purple-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60 ${compact ? "w-10" : "px-3.5"} ${optimistic ? "border-purple-400/50 bg-purple-500/20 text-purple-200" : "border-white/15 bg-[#161020] text-zinc-200"}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill={optimistic ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" className="size-4 shrink-0">
