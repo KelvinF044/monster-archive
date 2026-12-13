@@ -32,9 +32,9 @@ export default function Calendar({ f, events, celebrations, members, locale, tod
   const month = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(f.month + "-01T00:00:00Z"));
   return <section className={panel + " mb-8 overflow-hidden rounded-3xl"} aria-label={c.calendar}>
     <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
-      {f.month > "1900-01" ? <Link aria-label={c.previous} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, -1), page: 1 })}>← <span className="ml-1 hidden sm:inline">{c.previous}</span></Link> : <span/>}
+      {f.month > "1900-01" ? <Link scroll={false} aria-label={c.previous} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, -1), page: 1 })}>← <span className="ml-1 hidden sm:inline">{c.previous}</span></Link> : <span/>}
       <h2 className="font-display text-2xl uppercase tracking-wide md:text-3xl">{month}</h2>
-      {f.month < "9998-12" ? <Link aria-label={c.next} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, 1), page: 1 })}><span className="mr-1 hidden sm:inline">{c.next}</span> →</Link> : <span/>}
+      {f.month < "9998-12" ? <Link scroll={false} aria-label={c.next} className={button} href={editorialHref("schedule", f, { month: shiftMonth(f.month, 1), page: 1 })}><span className="mr-1 hidden sm:inline">{c.next}</span> →</Link> : <span/>}
     </div>
     <div className="lg:hidden"><MobileCalendar key={f.month} month={f.month} events={events} celebrations={celebrations} members={members} locale={locale} today={today}/></div>
     <div tabIndex={0} role="region" aria-label={month} className="hidden focus-visible:outline-2 focus-visible:outline-purple-300 lg:block">

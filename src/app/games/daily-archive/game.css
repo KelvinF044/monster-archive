@@ -250,7 +250,7 @@
 [data-locked="true"] .daily-archive-hint-number { background: rgb(255 255 255 / 8%); color: var(--da-muted); }
 .daily-archive-hint-locked { font-size: .8rem; }
 
-/* ---------- Search (fixed bar on phones) ---------- */
+/* ---------- Search ---------- */
 .daily-archive-console {
   position: relative;
   z-index: 20;
@@ -945,40 +945,24 @@
 .daily-archive-ranking-notice { margin-top: .55rem; color: #ddd0e7; font-size: .78rem; }
 
 
-/* Desktop: search first. */
-@media (min-width: 48rem) {
-  .daily-archive-board > .daily-archive-stats { order: -3; }
-  .daily-archive-board > .daily-archive-console { order: -2; }
-  .daily-archive-board > :is(.daily-archive-ranking-signin, .daily-archive-ranking-notice) { order: -1; margin-top: -.4rem; }
-}
+/* Search right after "My stats", before the guesses, on every screen size.
+   (Phones used to have it fixed to the bottom, which broke when the keyboard opened.) */
+.daily-archive-board > .daily-archive-stats { order: -3; }
+.daily-archive-board > .daily-archive-console { order: -2; scroll-margin-top: 5.5rem; }
+.daily-archive-board > :is(.daily-archive-ranking-signin, .daily-archive-ranking-notice) { order: -1; margin-top: -.4rem; }
 
-/* Phones: the search becomes a bar fixed to the bottom of the screen, like a chat box. */
+/* Phones */
 @media (max-width: 47.99rem) {
-  .daily-archive-stage[data-playing="true"] { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
   .daily-archive-masthead::before { left: 0; background-position: center 22%; opacity: .38; }
   .daily-archive-masthead::after { background: linear-gradient(0deg, #07060b 4%, rgb(7 6 11 / 55%) 70%, rgb(7 6 11 / 40%)); }
   .daily-archive-intro { font-size: .92rem; }
 
-  .daily-archive-console {
-    position: fixed;
-    inset: auto 0 0;
-    padding: .65rem .75rem calc(.7rem + env(safe-area-inset-bottom));
-    border-width: 1px 0 0;
-    border-radius: 1.4rem 1.4rem 0 0;
-    background: rgb(17 13 27 / 92%);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-  }
-
+  .daily-archive-console { padding: .7rem; }
   .daily-archive-search-label { margin-bottom: .45rem; }
   .daily-archive-send { padding-left: .3rem; }
   .daily-archive-send > span:first-child { display: none; }
-
-  /* Suggestions open upward, above the keyboard. */
-  .daily-archive-options {
-    inset: auto -3.1rem calc(100% + .55rem) 0;
-    max-height: min(22rem, 48vh);
-  }
+  /* Leaves room for the keyboard under the list of suggestions. */
+  .daily-archive-options { inset: calc(100% + .5rem) -3.1rem auto 0; max-height: min(18rem, 38vh); }
 
   .daily-archive-known dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-archive-stats-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
