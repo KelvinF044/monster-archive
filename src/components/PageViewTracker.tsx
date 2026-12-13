@@ -52,7 +52,8 @@ export default function PageViewTracker() {
       if (freshSession && document.referrer) {
         try {
           const host = new URL(document.referrer).hostname.replace(/^www\./, "");
-          if (host && host !== location.hostname.replace(/^www\./, "")) referrer = host;
+          // X links arrive through its t.co shortener: count them as x.com.
+          if (host && host !== location.hostname.replace(/^www\./, "")) referrer = host === "t.co" || host === "twitter.com" ? "x.com" : host;
         } catch { /* not a URL */ }
       }
 

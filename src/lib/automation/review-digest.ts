@@ -229,8 +229,8 @@ function tile(label: string, hint: string, key: keyof TrafficReport, traffic: Tr
 function listCard(title: string, rows: { label: string; sub?: string; value: string }[]) {
   if (!rows.length) return "";
   const body = rows.map((row, index) => `<tr>
-    <td style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;line-height:1.35;color:#FFFFFF">${escape(row.label)}${row.sub ? `<div style="font-size:11px;color:${FAINT}">${escape(row.sub)}</div>` : ""}</td>
-    <td align="right" style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;font-weight:700;color:#E9D5FF;white-space:nowrap">${row.value}</td>
+    <td width="55%" style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;line-height:1.35;color:#FFFFFF">${escape(row.label)}${row.sub ? `<div style="font-size:11px;color:${FAINT}">${escape(row.sub)}</div>` : ""}</td>
+    <td align="right" style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;line-height:1.35;font-weight:700;color:#E9D5FF">${row.value}</td>
   </tr>`).join("");
   return `<tr><td style="padding:0 0 10px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${solid(CARD)}border:1px solid ${LINE};border-radius:14px">
@@ -253,10 +253,10 @@ export function renderTraffic(traffic: Traffic | null) {
   const peak = Object.entries(r.hours ?? {}).sort((a, b) => b[1] - a[1])[0];
   const devices = [["mobile", "Celular"], ["desktop", "Computador"], ["tablet", "Tablet"]]
     .filter(([key]) => r.devices?.[key])
-    .map(([key, label]) => `${label} ${pct(r.devices[key], r.visitors)}%`).join(" · ");
+    .map(([key, label]) => `${label} ${pct(r.devices[key], r.visitors)}%`).join("<br>");
   const languages = [["pt-BR", "Português"], ["en", "Inglês"]]
     .filter(([key]) => r.locales?.[key])
-    .map(([key, label]) => `${label} ${pct(r.locales[key], r.visitors)}%`).join(" · ");
+    .map(([key, label]) => `${label} ${pct(r.locales[key], r.visitors)}%`).join("<br>");
   const facts = [
     ["Visitantes novos", `${n(r.new_visitors)}`],
     ["Voltaram (já tinham vindo antes)", `${n(returning)}`],
@@ -278,7 +278,7 @@ export function renderTraffic(traffic: Traffic | null) {
   </td></tr>
   ${listCard("MAIS DETALHES", facts)}
   ${listCard("PÁGINAS MAIS VISTAS", r.top_pages.map((row) => ({ label: pageName(row.path), sub: row.path, value: n(row.views) })))}
-  ${listCard("DE ONDE VIERAM (OUTROS SITES)", r.referrers.map((row) => ({ label: row.host, value: `${n(row.visitors)} pessoas` })))}
+  ${listCard("DE ONDE VIERAM (OUTROS SITES)", r.referrers.map((row) => ({ label: row.host === "x.com" ? "X (Twitter)" : row.host, value: `${n(row.visitors)} pessoas` })))}
   ${listCard("PAÍSES", r.countries.map((row) => ({ label: countryName(row.country), value: `${n(row.visitors)} pessoas` })))}
   <tr><td style="padding:0 0 18px;font-size:11px;line-height:1.5;color:${FAINT}">Contagem anônima do próprio site: sem IP e sem dados pessoais. Robôs e as suas páginas de admin não entram. "Pessoas diferentes" conta navegadores: a mesma pessoa no celular e no computador conta 2.</td></tr>`;
 }
