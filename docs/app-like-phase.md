@@ -25,3 +25,4 @@ Objetivo: o site instalado na tela inicial deve parecer um app de verdade, sem p
 - Comebacks (eventos da Agenda com categoria "Lançamento" e horário definido): 1 dia antes, na virada do dia na Coreia (pulado se cair a menos de 2h de outro aviso), 1h antes, 10 min antes e na hora exata.
 - Precisão de minuto: `push_precise_tick()` roda a cada minuto pelo pg_cron do Supabase (grátis) e só chama o site quando há aviso de comeback ou à meia-noite da Coreia. Usa os segredos do Vault `push_dispatch_url` e `push_dispatch_key`.
 - O resto (vídeos, notícias, agenda 1h antes, Arquivo Diário 10h) segue pelo GitHub a cada 15 min.
+- Vídeos e notícias só notificam se a data oficial for das últimas 48h (pedido do Kelvin, 13/12): postar com 1 dia de atraso ainda avisa, conteúdo antigo nunca avisa.

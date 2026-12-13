@@ -54,12 +54,12 @@ async function deliver(db: Db, key: string, kind: string, ref: string, topic: Pu
 
 const both = (pt: PushMessage, en: PushMessage): Message => ({ "pt-BR": pt, en });
 
-/** New videos: official date in the last 7 days and added to the archive in the last 6 hours. Several at once = one notification. */
-async function videos(db: Db, key: string, now: Date) {
-  const recent = (await getRecentVideos(db as never, { limit: 30, sinceDays: 7 })) ?? [];
-  if (!recent.length) return 0;
-  const added = await db.from("watch_videos").select("id").in("id", recent.map((v) => v.id)).gte("created_at", new Date(now.getTime() - 6 * HOUR).toISOString());
-  const fresh = recent.filter((video) => (added.data ?? []).some((row) => row.id === video.id));
+/**
+ * New videos: only when the official (YouTube) date is within the last 48 hours, so a video posted a
+ * day late still notifies but an old one added to the archive never does. Several at once = one notification.
+ */
+async function videos(db: Db, key: string) {
+  const fresh = (await getRecentVideos(db as never, { limit: 30, sinceDays: 2 })) ?? [];
   if (!fresh.length) return 0;
   const { data: sent } = await db.rpc("push_sent", { p_key: key, p_kind: "video", p_refs: fresh.map((v) => v.id) });
   const pending = fresh.filter((video) => !((sent ?? []) as string[]).includes(video.id));
@@ -82,8 +82,11 @@ async function videos(db: Db, key: string, now: Date) {
 }
 
 async function news(db: Db, key: string, now: Date) {
-  const { data } = await db.from("public_news_feed").select("id, slug, title_pt, title_en, published_at")
-    .gte("published_at", new Date(now.getTime() - 6 * HOUR).toISOString()).order("published_at").limit(5);
+  // Only news whose own date is in the last 48 hours (published on the site in that window too).
+  const since = new Date(now.getTime() - 48 * HOUR);
+  const { data } = await db.from("public_news_feed").select("id, slug, title_pt, title_en, published_at, display_date")
+    .gte("published_at", since.toISOString()).gte("display_date", since.toISOString().slice(0, 10))
+    .order("published_at").limit(5);
   let total = 0;
   for (const item of data ?? []) {
     const url = `/news/${encodeURIComponent(item.slug)}`;
