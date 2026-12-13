@@ -20,8 +20,9 @@ function deviceType() {
 
 /** The language the site is shown in (the site's own choice, not the phone's). */
 function locale() {
-  const shown = document.documentElement.lang || decodeURIComponent(document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1] ?? "en");
-  return shown === "pt-BR" ? "pt-BR" : "en";
+  // Same rule as the server: the saved choice, otherwise English.
+  const saved = document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1];
+  return saved && decodeURIComponent(saved) === "pt-BR" ? "pt-BR" : "en";
 }
 
 // The same page can mount the counter twice in a row (e.g. a redirect or a remount): count it once.
