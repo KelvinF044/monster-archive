@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import SiteSearch from "@/components/SiteSearch";
+import { useInstallPlatform } from "@/lib/app/install";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
 import MobileTabBar from "@/components/MobileTabBar";
@@ -355,11 +356,12 @@ export default function SiteHeader({
     setMobileGroup(null);
   }
 
+  const installPlatform = useInstallPlatform();
   const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
 
   return (
     <>
-    <header data-site-header className="sticky top-0 z-50 border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
+    <header data-site-header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
         <NavigationLink
           href="/"
@@ -426,7 +428,7 @@ export default function SiteHeader({
         <nav
           id="mobile-site-navigation"
           aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
-          className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
+          className="max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-2">
             {navigation.map((item) => {
@@ -499,6 +501,35 @@ export default function SiteHeader({
                 </div>
               );
             })}
+            {installPlatform === "installed" && (
+              <NavigationLink
+                href="/app#notificacoes"
+                onClick={closeMobileNavigation}
+                className="mx-2 mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/40 to-fuchsia-500/30 text-white">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></svg>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Notificações" : "Notifications"}</span>
+                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Escolha o que você quer receber" : "Choose what you want to get"}</span>
+                </span>
+              </NavigationLink>
+            )}
+            {installPlatform !== "installed" && installPlatform !== "unknown" && (
+              <NavigationLink
+                href="/app"
+                onClick={closeMobileNavigation}
+                className="mx-2 mt-2 flex items-center gap-3 rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/15 to-fuchsia-500/10 p-3"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Instalar o app" : "Install the app"}</span>
+                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Grátis, sem loja, funciona sem internet" : "Free, no store, works offline"}</span>
+                </span>
+              </NavigationLink>
+            )}
             <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
               {dictionary.navigation.globalArchive}
             </div>

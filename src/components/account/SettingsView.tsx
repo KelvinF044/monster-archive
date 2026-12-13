@@ -7,6 +7,7 @@ import AccountTabs, { AccountMiniHeader } from "@/components/account/AccountTabs
 import TimeModeToggle from "@/components/editorial/TimeModeToggle";
 import { useLanguage } from "@/components/LanguageProvider";
 import MarathonToggle from "@/components/MarathonToggle";
+import NotificationSettings from "@/components/app/NotificationSettings";
 import { authMessages } from "@/lib/auth/messages";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -87,6 +88,8 @@ export default function SettingsView({ identity, stats, isPublic, email, canMana
           <Row title={text.time} hint={text.timeHint}><TimeModeToggle locale={locale} /></Row>
           <Row title={text.marathon} hint={text.marathonHint}><MarathonToggle /></Row>
         </Card>
+
+        <NotificationSettings />
 
         <Card title={text.privacy}>
           <Row title={isPublic ? text.public : text.private} hint={text.privacyHint}>
