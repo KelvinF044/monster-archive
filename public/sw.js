@@ -9,7 +9,7 @@
  * - Admin, account, login and API requests are never cached.
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `ma-shell-${VERSION}`;
 const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
@@ -140,20 +140,28 @@ self.addEventListener("push", (event) => {
   }
   const title = message.title || "Monster Archive";
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: message.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      tag: message.tag || undefined,
-      renotify: Boolean(message.tag),
-      data: { url: message.url || "/" },
-    }),
+    (async () => {
+      await self.registration.showNotification(title, {
+        body: message.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        tag: message.tag || undefined,
+        renotify: Boolean(message.tag),
+        data: { url: message.url || "/" },
+      });
+      // Number on the app icon: how many unread notifications are waiting.
+      if ("setAppBadge" in self.navigator) {
+        const waiting = await self.registration.getNotifications();
+        await self.navigator.setAppBadge(waiting.length).catch(() => undefined);
+      }
+    })(),
   );
 });
 
 // Tapping a notification opens the app on the right page (reusing an open window when there is one).
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if ("clearAppBadge" in self.navigator) self.navigator.clearAppBadge().catch(() => undefined);
   const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
   event.waitUntil(
     (async () => {

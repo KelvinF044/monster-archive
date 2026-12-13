@@ -26,6 +26,17 @@ export default function AppRuntime() {
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
   }, []);
 
+  // Opening the app counts as reading the news: clear the number on the app icon.
+  useEffect(() => {
+    const clear = () => {
+      if (document.visibilityState !== "visible" || !("clearAppBadge" in navigator)) return;
+      navigator.clearAppBadge().catch(() => undefined);
+    };
+    clear();
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  }, []);
+
   return (
     <>
       <InstallPrompt />
