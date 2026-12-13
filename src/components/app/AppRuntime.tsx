@@ -4,11 +4,17 @@ import { useEffect } from "react";
 import { useOffline } from "next/offline";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import InstallPrompt from "@/components/app/InstallPrompt";
+import { captureInstallPrompt } from "@/lib/app/install";
+
+// Listen for the one-tap install offer before React even renders.
+if (typeof window !== "undefined") captureInstallPrompt();
 
 /**
  * App behaviour shared by every page:
  * - registers the service worker (offline page, faster reopen) on the published site;
- * - shows a small banner while the phone has no connection.
+ * - shows a small banner while the phone has no connection;
+ * - invites phone visitors to install the app.
  */
 export default function AppRuntime() {
   const { locale } = useLanguage();
@@ -19,15 +25,22 @@ export default function AppRuntime() {
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
   }, []);
 
-  if (!offline) return null;
+  return (
+    <>
+      <InstallPrompt />
+      {offline && <OfflineBanner pt={locale === "pt-BR"} />}
+    </>
+  );
+}
 
+function OfflineBanner({ pt }: { pt: boolean }) {
   return (
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
     >
       <p className="rounded-full border border-white/10 bg-zinc-900/95 px-4 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur">
-        {locale === "pt-BR"
+        {pt
           ? "Sem conexão. Tentamos de novo quando a internet voltar."
           : "You're offline. We'll retry once you're back online."}
       </p>

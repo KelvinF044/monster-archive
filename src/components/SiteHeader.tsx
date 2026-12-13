@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import SiteSearch from "@/components/SiteSearch";
+import { useInstallPlatform } from "@/lib/app/install";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
 import MobileTabBar from "@/components/MobileTabBar";
@@ -355,6 +356,7 @@ export default function SiteHeader({
     setMobileGroup(null);
   }
 
+  const installPlatform = useInstallPlatform();
   const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
 
   return (
@@ -499,6 +501,20 @@ export default function SiteHeader({
                 </div>
               );
             })}
+            {installPlatform !== "installed" && installPlatform !== "unknown" && (
+              <NavigationLink
+                href="/app"
+                onClick={closeMobileNavigation}
+                className="mx-2 mt-2 flex items-center gap-3 rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/15 to-fuchsia-500/10 p-3"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Instalar o app" : "Install the app"}</span>
+                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Grátis, sem loja, funciona sem internet" : "Free, no store, works offline"}</span>
+                </span>
+              </NavigationLink>
+            )}
             <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
               {dictionary.navigation.globalArchive}
             </div>
