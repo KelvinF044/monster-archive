@@ -26,7 +26,7 @@ export async function GET() {
   if (!db) return reply({ error: "not_configured" }, 503);
   const now = new Date();
   const content = await buildDigest(db, now);
-  return new NextResponse(renderDigest(content.lines, content.groups, content.backlog, content.broken, now), {
+  return new NextResponse(renderDigest(content.lines, content.groups, content.backlog, content.broken, now, content.traffic), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
