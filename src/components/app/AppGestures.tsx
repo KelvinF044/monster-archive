@@ -57,6 +57,8 @@ export default function AppGestures() {
       if (event.touches.length !== 1 || refreshingRef.current) return;
       const touch = event.touches[0];
       const g = gesture.current;
+      g.mode = null;
+      if ((event.target as Element | null)?.closest?.("[data-no-gestures]")) return; // globe, games...
       g.x = touch.clientX;
       g.y = touch.clientY;
       g.decided = false;
