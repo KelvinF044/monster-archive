@@ -2,6 +2,7 @@ import "server-only";
 
 import { loadSourceHealth, type SourceHealth } from "@/lib/admin/sources/health";
 import type { ServiceDatabase } from "@/lib/supabase/service";
+import { loadTraffic, type Traffic, type TrafficReport } from "@/lib/automation/traffic-report";
 
 const SITE = "https://www.themonsterarchive.com";
 const OLD_AFTER_DAYS = 10;
@@ -163,6 +164,125 @@ const fill = (color: string) => `background-color:${color};background-image:line
 const solid = (color: string) => `background-color:${color};`;
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 
+/* --------------------------------------------------------------- Traffic */
+
+const PAGE_NAMES: [RegExp, string][] = [
+  [/^\/$/, "Início"],
+  [/^\/watch\/?$/, "Vídeos"],
+  [/^\/watch\//, "Vídeo"],
+  [/^\/schedule\/?$/, "Agenda"],
+  [/^\/schedule\//, "Evento"],
+  [/^\/news\/?$/, "Notícias"],
+  [/^\/news\//, "Notícia"],
+  [/^\/members\/?$/, "Integrantes"],
+  [/^\/members\//, "Perfil de integrante"],
+  [/^\/games\/daily-archive/, "Arquivo Diário"],
+  [/^\/games/, "Jogos"],
+  [/^\/status\/trophies/, "Sala de Troféus"],
+  [/^\/status/, "Status"],
+  [/^\/whats-new/, "Novidades"],
+  [/^\/account|^\/profile|^\/library/, "Conta"],
+  [/^\/auth|^\/login|^\/signup/, "Login / cadastro"],
+];
+
+function pageName(path: string) {
+  return PAGE_NAMES.find(([pattern]) => pattern.test(path))?.[1] ?? "Página";
+}
+
+const countryNames = (() => {
+  try { return new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch { return null; }
+})();
+
+function countryName(code: string) {
+  try { return countryNames?.of(code) ?? code; } catch { return code; }
+}
+
+const n = (value: number) => Number(value ?? 0).toLocaleString("pt-BR");
+const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;
+
+function delta(now: number, before: number | undefined, label: string) {
+  if (before === undefined) return "";
+  if (!before) return now ? `<span style="color:#86EFAC">novo ${label}</span>` : "";
+  const change = Math.round(((now - before) / before) * 100);
+  if (!change) return `<span style="color:${FAINT}">= ${label}</span>`;
+  return `<span style="color:${change > 0 ? "#86EFAC" : "#FCA5A5"}">${change > 0 ? "▲" : "▼"} ${Math.abs(change)}% ${label}</span>`;
+}
+
+function tile(label: string, hint: string, key: keyof TrafficReport, traffic: Traffic) {
+  const value = traffic.report[key] as number;
+  const notes = [
+    delta(value, traffic.previous?.[key] as number | undefined, "vs anteontem"),
+    delta(value, traffic.lastWeek?.[key] as number | undefined, "vs semana passada"),
+  ].filter(Boolean).join("<br>");
+  return `<td width="50%" valign="top" style="padding:4px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${solid(CARD_2)}border:1px solid ${LINE};border-radius:14px">
+      <tr><td style="padding:12px 14px">
+        <div style="font-size:12px;font-weight:700;color:#E9D5FF">${label}</div>
+        <div style="font-size:28px;font-weight:800;color:#FFFFFF;line-height:1.2;margin-top:2px">${n(value)}</div>
+        <div style="font-size:11px;color:${FAINT};line-height:1.4">${hint}</div>
+        ${notes ? `<div style="font-size:11px;line-height:1.5;margin-top:4px">${notes}</div>` : ""}
+      </td></tr>
+    </table>
+  </td>`;
+}
+
+function listCard(title: string, rows: { label: string; sub?: string; value: string }[]) {
+  if (!rows.length) return "";
+  const body = rows.map((row, index) => `<tr>
+    <td style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;line-height:1.35;color:#FFFFFF">${escape(row.label)}${row.sub ? `<div style="font-size:11px;color:${FAINT}">${escape(row.sub)}</div>` : ""}</td>
+    <td align="right" style="padding:7px 14px;${index ? `border-top:1px solid ${LINE};` : ""}font-size:13px;font-weight:700;color:#E9D5FF;white-space:nowrap">${row.value}</td>
+  </tr>`).join("");
+  return `<tr><td style="padding:0 0 10px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${solid(CARD)}border:1px solid ${LINE};border-radius:14px">
+      <tr><td colspan="2" style="padding:10px 14px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#A78BFA">${title}</td></tr>
+      ${body}
+    </table>
+  </td></tr>`;
+}
+
+export function renderTraffic(traffic: Traffic | null) {
+  if (!traffic) return "";
+  const r = traffic.report;
+  const dayLabel = formatDay(r.day);
+  const heading = `<tr><td style="padding:0 0 6px;font-size:11px;letter-spacing:2px;color:${MUTED};font-weight:700">ACESSOS DE ONTEM · ${dayLabel.toUpperCase()}</td></tr>`;
+  if (!r.pageviews) {
+    return `${heading}<tr><td style="padding:0 0 18px;font-size:14px;line-height:1.5;color:${MUTED}">Nenhum acesso registrado ontem. (O contador começa a valer a partir do dia em que foi publicado.)</td></tr>`;
+  }
+
+  const returning = Math.max(0, r.visitors - r.new_visitors);
+  const peak = Object.entries(r.hours ?? {}).sort((a, b) => b[1] - a[1])[0];
+  const devices = [["mobile", "Celular"], ["desktop", "Computador"], ["tablet", "Tablet"]]
+    .filter(([key]) => r.devices?.[key])
+    .map(([key, label]) => `${label} ${pct(r.devices[key], r.visitors)}%`).join(" · ");
+  const languages = [["pt-BR", "Português"], ["en", "Inglês"]]
+    .filter(([key]) => r.locales?.[key])
+    .map(([key, label]) => `${label} ${pct(r.locales[key], r.visitors)}%`).join(" · ");
+  const facts = [
+    ["Visitantes novos", `${n(r.new_visitors)}`],
+    ["Voltaram (já tinham vindo antes)", `${n(returning)}`],
+    ["Contas novas criadas", `${n(r.signups)}`],
+    ["Usaram o app instalado", `${n(r.installed)}`],
+    ["Saíram depois de 1 página", `${pct(r.bounce_sessions, r.sessions)}% das visitas`],
+    ["Páginas por visita (média)", (r.sessions ? r.pageviews / r.sessions : 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })],
+    ...(peak ? [["Horário de pico (Brasília)", `${peak[0].padStart(2, "0")}h · ${n(peak[1])} páginas`]] : []),
+    ...(devices ? [["Aparelho", devices]] : []),
+    ...(languages ? [["Idioma do site", languages]] : []),
+  ].map(([label, value]) => ({ label, value }));
+
+  return `${heading}
+  <tr><td style="padding:0 0 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>${tile("Pessoas diferentes", "cada aparelho conta 1 vez", "visitors", traffic)}${tile("Acessos no total", "páginas abertas", "pageviews", traffic)}</tr>
+      <tr>${tile("Logados na conta", "contas diferentes que entraram", "logged_in", traffic)}${tile("Visitas", "idas ao site (30 min sem uso = nova)", "sessions", traffic)}</tr>
+    </table>
+  </td></tr>
+  ${listCard("MAIS DETALHES", facts)}
+  ${listCard("PÁGINAS MAIS VISTAS", r.top_pages.map((row) => ({ label: pageName(row.path), sub: row.path, value: n(row.views) })))}
+  ${listCard("DE ONDE VIERAM (OUTROS SITES)", r.referrers.map((row) => ({ label: row.host, value: `${n(row.visitors)} pessoas` })))}
+  ${listCard("PAÍSES", r.countries.map((row) => ({ label: countryName(row.country), value: `${n(row.visitors)} pessoas` })))}
+  <tr><td style="padding:0 0 18px;font-size:11px;line-height:1.5;color:${FAINT}">Contagem anônima do próprio site: sem IP e sem dados pessoais. Robôs e as suas páginas de admin não entram. "Pessoas diferentes" conta navegadores: a mesma pessoa no celular e no computador conta 2.</td></tr>`;
+}
+
 function renderBroken(broken: SourceHealth[]) {
   if (!broken.length) return "";
   const days = (since: string | null) => since ? Math.max(1, Math.floor((Date.now() - Date.parse(since)) / 86400_000)) : 0;
@@ -200,9 +320,10 @@ function renderStats(lines: Line[]) {
   return `<tr><td style="padding:0 0 6px;font-size:11px;letter-spacing:2px;color:${MUTED};font-weight:700">ESPERANDO VOCÊ</td></tr>${cards}`;
 }
 
-function renderGroups(groups: DigestGroup[]) {
+function renderGroups(groups: DigestGroup[], stale: number) {
   if (!groups.length) {
-    return `<tr><td style="padding:8px 0 20px;font-size:14px;line-height:1.5;color:${MUTED}">Nada novo entrou nas últimas 24h. O e-mail veio porque há itens parados há mais de ${OLD_AFTER_DAYS} dias.</td></tr>`;
+    return `<tr><td style="padding:14px 0 6px;font-size:11px;letter-spacing:2px;color:${MUTED};font-weight:700">O QUE ENTROU NAS ÚLTIMAS 24H</td></tr>
+    <tr><td style="padding:4px 0 20px;font-size:14px;line-height:1.5;color:${MUTED}">Nada novo entrou para revisar nas últimas 24h.${stale ? ` Ainda há itens parados há mais de ${OLD_AFTER_DAYS} dias (acima).` : ""}</td></tr>`;
   }
   const blocks = groups.map((group) => {
     const items = group.items.map((item, index) => {
@@ -224,7 +345,9 @@ function renderGroups(groups: DigestGroup[]) {
   return `<tr><td style="padding:14px 0 6px;font-size:11px;letter-spacing:2px;color:${MUTED};font-weight:700">O QUE ENTROU NAS ÚLTIMAS 24H</td></tr>${blocks}`;
 }
 
-export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: number, broken: SourceHealth[], now = new Date()) {
+export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: number, broken: SourceHealth[], now = new Date(), traffic: Traffic | null = null) {
+  const stale = lines.reduce((sum, item) => sum + item.old, 0);
+  const visitors = traffic?.report.pageviews ? traffic.report.visitors : 0;
   const today = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
   const recent = groups.reduce((sum, group) => sum + group.items.length + group.more, 0);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
@@ -237,7 +360,7 @@ export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: numb
   u + .body .gmail-difference { background:#000; mix-blend-mode:difference; }
 </style></head>
 <body class="body" style="margin:0;padding:0;${fill(BG)}" bgcolor="${BG}">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${recent ? `${recent} ${recent === 1 ? "item novo" : "itens novos"} nas últimas 24h.` : "Itens esperando sua revisão."} Nada foi publicado sem você.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${visitors ? `Ontem: ${visitors} ${visitors === 1 ? "pessoa" : "pessoas"} no site. ` : ""}${recent ? `${recent} ${recent === 1 ? "item novo" : "itens novos"} nas últimas 24h.` : "Itens esperando sua revisão."} Nada foi publicado sem você.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BG}" style="${fill(BG)}${FONT}">
 <tr><td align="center" style="padding:0">
 <table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="margin:0 auto;max-width:560px">
@@ -247,18 +370,19 @@ export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: numb
 <div class="gmail-screen"><div class="gmail-difference">
 <table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="margin:0 auto;max-width:560px;${FONT}">
   <tr><td style="padding:0 20px;font-size:16px;font-weight:900;letter-spacing:1.5px;color:#FFFFFF">MONSTER ARCHIVE<div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#A78BFA">RESUMO DO ADMIN</div></td></tr>
-  <tr><td style="padding:14px 20px 4px;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF">Conteúdo esperando sua revisão</td></tr>
-  <tr><td style="padding:0 20px 18px;font-size:14px;line-height:1.5;color:${MUTED}">${today.charAt(0).toUpperCase()}${today.slice(1)} · Resumo da busca automática. Nada foi publicado sem você.</td></tr>
+  <tr><td style="padding:14px 20px 4px;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF">${traffic ? "Seu resumo do dia" : "Conteúdo esperando sua revisão"}</td></tr>
+  <tr><td style="padding:0 20px 18px;font-size:14px;line-height:1.5;color:${MUTED}">${today.charAt(0).toUpperCase()}${today.slice(1)} · ${traffic ? "Acessos de ontem e o que espera sua revisão." : "Resumo da busca automática."} Nada foi publicado sem você.</td></tr>
   <tr><td style="padding:0 20px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${renderTraffic(traffic)}
       ${renderBroken(broken)}
       ${renderStats(lines)}
-      ${renderGroups(groups)}
+      ${renderGroups(groups, stale)}
       ${backlog ? `<tr><td style="padding:4px 0 0;font-size:13px;line-height:1.5;color:${MUTED}">Também há <b style="color:#FFFFFF">${backlog}</b> vídeos antigos das suas fontes que nunca entraram no acervo (seção "Vídeos antigos nunca importados").</td></tr>` : ""}
       <tr><td style="padding:22px 0 26px">
         <a href="${SITE}/admin/review" style="display:inline-block;background-color:${VIOLET};color:#FFFFFF;padding:14px 24px;border-radius:999px;font-size:15px;font-weight:800;text-decoration:none">Abrir a Revisão →</a>
       </td></tr>
-      <tr><td style="padding:16px 0 28px;border-top:1px solid ${LINE};font-size:11px;line-height:1.5;color:${FAINT}">Você recebe este e-mail porque é admin do Monster Archive. Ele chega todo dia às 8h (Brasília) quando há algo novo ou parado há mais de ${OLD_AFTER_DAYS} dias.<br><a href="${SITE}" style="color:${FAINT}">themonsterarchive.com</a></td></tr>
+      <tr><td style="padding:16px 0 28px;border-top:1px solid ${LINE};font-size:11px;line-height:1.5;color:${FAINT}">Você recebe este e-mail porque é admin do Monster Archive. Ele chega todo dia às 8h (Brasília) com os acessos do dia anterior e o que espera sua revisão.<br><a href="${SITE}" style="color:${FAINT}">themonsterarchive.com</a></td></tr>
     </table>
   </td></tr>
 </table>
@@ -269,7 +393,7 @@ export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: numb
 
 /* ------------------------------------------------------------- Building */
 
-export type DigestContent = { lines: Line[]; groups: DigestGroup[]; backlog: number; broken: SourceHealth[]; recent: number; stale: number; total: number };
+export type DigestContent = { lines: Line[]; groups: DigestGroup[]; backlog: number; broken: SourceHealth[]; recent: number; stale: number; total: number; traffic: Traffic | null };
 
 export async function buildDigest(db: ServiceDatabase, now = new Date()): Promise<DigestContent> {
   const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
@@ -298,14 +422,25 @@ export async function buildDigest(db: ServiceDatabase, now = new Date()): Promis
   ]);
   const backlog = await count(db.from("watch_import_discoveries").select("source_id", head).eq("status", "seen"));
   const broken = (await loadSourceHealth(db, now).catch(() => [])).filter((row) => row.status === "alert");
+  // Yesterday's visits (Brasília). Optional: if the counter fails, the review part still goes out.
+  const traffic = await loadTraffic(db, now).catch(() => null);
 
   const recent = lines.reduce((sum, item) => sum + item.recent, 0);
   const stale = lines.reduce((sum, item) => sum + item.old, 0);
   const total = lines.reduce((sum, item) => sum + item.total, 0);
-  return { lines, groups, backlog, broken, recent, stale, total };
+  return { lines, groups, backlog, broken, recent, stale, total, traffic };
 }
 
-function subjectFor({ recent, stale, broken }: DigestContent) {
+function subjectFor(content: DigestContent) {
+  const visitors = content.traffic?.report.pageviews ? content.traffic.report.visitors : 0;
+  const review = reviewSubject(content);
+  if (!visitors) return review;
+  const people = `${visitors.toLocaleString("pt-BR")} ${visitors === 1 ? "pessoa" : "pessoas"} no site ontem`;
+  return review ? `${review} · ${people}` : `Monster Archive: ${people}`;
+}
+
+function reviewSubject({ recent, stale, broken }: DigestContent) {
+  if (!recent && !stale && !broken.length) return "";
   return !recent && !stale
     ? `Monster Archive: ${broken.length} ${broken.length === 1 ? "fonte falhando" : "fontes falhando"} há 3 dias ou mais`
     : recent
@@ -336,7 +471,7 @@ export async function sendReviewDigestTest(db: ServiceDatabase): Promise<"sent" 
   if (!apiKey || !to) return "not_configured";
   const now = new Date();
   const content = await buildDigest(db, now);
-  const ok = await deliver(apiKey, to, `[Teste] ${subjectFor(content)}`, renderDigest(content.lines, content.groups, content.backlog, content.broken, now));
+  const ok = await deliver(apiKey, to, `[Teste] ${subjectFor(content)}`, renderDigest(content.lines, content.groups, content.backlog, content.broken, now, content.traffic));
   return ok ? "sent" : "send_failed";
 }
 
@@ -353,17 +488,20 @@ export async function sendReviewDigest(db: ServiceDatabase, now = new Date()): P
   if (previous?.length) return { sent: false, reason: "already_sent" };
 
   const content = await buildDigest(db, now);
-  const { recent, stale, total, backlog, broken } = content;
-  if (!recent && !stale && !broken.length) return { sent: false, reason: "nothing_to_report" };
+  const { recent, stale, total, backlog, broken, traffic } = content;
+  if (!recent && !stale && !broken.length && !traffic?.report.pageviews) return { sent: false, reason: "nothing_to_report" };
 
-  const ok = await deliver(apiKey, to, subjectFor(content), renderDigest(content.lines, content.groups, backlog, broken, now));
+  const ok = await deliver(apiKey, to, subjectFor(content), renderDigest(content.lines, content.groups, backlog, broken, now, traffic));
   if (!ok) return { sent: false, reason: "send_failed" };
 
   await db.from("automation_runs").insert({
     job: "review_digest",
     started_at: now.toISOString(),
     finished_at: new Date().toISOString(),
-    summary: { recent, stale, total, backlog, brokenSources: broken.map((row) => row.name) },
+    summary: {
+      recent, stale, total, backlog, brokenSources: broken.map((row) => row.name),
+      ...(traffic ? { traffic: { day: traffic.report.day, visitors: traffic.report.visitors, pageviews: traffic.report.pageviews, loggedIn: traffic.report.logged_in } } : {}),
+    },
   });
   return { sent: true, total };
 }
