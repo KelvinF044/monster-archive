@@ -1,4 +1,4 @@
-# Weekly backup of the OFFICIAL Supabase database (Free plan has no
+# Daily backup of the OFFICIAL Supabase database (Free plan has no
 # downloadable backups). The dump is encrypted before it leaves the runner,
 # because artifacts of a public repository can be downloaded by anyone.
 #
@@ -11,7 +11,9 @@ name: Database backup
 
 on:
   schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC (03:00 in Brasília)
+    # Daily at an odd minute: GitHub often skips schedules at the top of the hour
+    # (the Monday 06:00 run on 2026-12-14 never started).
+    - cron: "23 6 * * *" # 06:23 UTC = 03:23 in Brasília
   workflow_dispatch:
 
 permissions:
