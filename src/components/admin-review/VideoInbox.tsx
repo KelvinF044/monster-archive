@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { adminButton, adminPanel } from "@/components/admin-ui";
+import { suggestFromCatalog, type CatalogSuggestion } from "@/lib/admin/import/catalog-hints";
 import { newEraName, titleHint } from "@/lib/admin/import/title-hints";
 import type { DiscoveredVideo, ReviewCatalog } from "@/lib/admin/review/data";
 
@@ -20,14 +21,31 @@ type Message = { ok: boolean; text: string } | null;
 const key = (video: DiscoveredVideo) => `${video.sourceId}:${video.youtubeVideoId}`;
 const selectClass = "min-h-9 w-full rounded-md border border-white/15 bg-black/40 px-2 text-xs text-white focus-visible:outline-2 focus-visible:outline-purple-400";
 
+/** A group of the catalog shows this many videos at a time. */
+const PAGE = 60;
+
+type Hint = { eraBy: CatalogSuggestion["eraBy"]; skip: CatalogSuggestion["skip"] };
+
+const SKIP_LABELS: Record<NonNullable<CatalogSuggestion["skip"]>, string> = {
+  teaser: "Teaser or spoiler",
+  short: "Short (up to 1 min)",
+  trailer: "Trailer",
+};
+
 /** What the title and the source make clear. The editor checks it before importing. */
-function suggested(video: DiscoveredVideo, catalog: ReviewCatalog): Classification {
+function suggested(video: DiscoveredVideo, catalog: ReviewCatalog, mode: "new" | "backlog"): Classification & Hint {
+  if (mode === "backlog") {
+    const value = suggestFromCatalog(video, catalog, catalog.timeline);
+    return { collectionId: value.collectionId, eraId: value.eraId, memberIds: value.memberIds, mvConfirmed: false, eraBy: value.eraBy, skip: value.skip };
+  }
   const { override } = titleHint(video.title, catalog);
   return {
     collectionId: override.collectionId ?? video.defaultCollectionId ?? "",
     eraId: override.eraId ?? video.defaultEraId ?? "",
     memberIds: override.memberIds ?? [],
     mvConfirmed: false,
+    eraBy: null,
+    skip: null,
   };
 }
 
@@ -57,14 +75,16 @@ export default function VideoInbox({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<Record<string, number>>({});
+  const [bulk, setBulk] = useState<Record<string, { collectionId: string; eraId: string }>>({});
 
   const mvCollections = useMemo(
     () => new Set(catalog.collections.filter((item) => item.category === "MV").map((item) => item.id)),
     [catalog.collections],
   );
   const defaults = useMemo(
-    () => Object.fromEntries(videos.map((video) => [key(video), suggested(video, catalog)])) as Record<string, Classification>,
-    [videos, catalog],
+    () => Object.fromEntries(videos.map((video) => [key(video), suggested(video, catalog, mode)])) as Record<string, Classification & Hint>,
+    [videos, catalog, mode],
   );
   const classOf = (video: DiscoveredVideo) => edits[key(video)] ?? defaults[key(video)];
   const change = (video: DiscoveredVideo, patch: Partial<Classification>) =>
@@ -82,13 +102,39 @@ export default function VideoInbox({
 
   const groups = useMemo(() => {
     const map = new Map<string, { name: string; videos: DiscoveredVideo[] }>();
+    if (mode === "backlog") {
+      // The catalog is sorted by era (oldest first), with the videos that are probably not needed at the end.
+      const eraOrder = [...catalog.eras].reverse();
+      for (const era of eraOrder) map.set(`era:${era.id}`, { name: era.name, videos: [] });
+      map.set("era:none", { name: t("No era"), videos: [] });
+      map.set("skip", { name: t("Probably skip: teasers, Shorts and trailers"), videos: [] });
+      for (const video of [...visible].sort((a, b) => (a.addedAt ?? "").localeCompare(b.addedAt ?? ""))) {
+        const hint = defaults[key(video)];
+        const id = hint.skip ? "skip" : hint.eraId ? `era:${hint.eraId}` : "era:none";
+        (map.get(id) ?? map.get("era:none"))!.videos.push(video);
+      }
+      return [...map.entries()].filter(([, group]) => group.videos.length);
+    }
     for (const video of visible) {
       const group = map.get(video.sourceId) ?? { name: video.sourceName, videos: [] };
       group.videos.push(video);
       map.set(video.sourceId, group);
     }
     return [...map.entries()];
-  }, [visible]);
+  }, [visible, mode, catalog.eras, defaults, t]);
+
+  /** Sets the same collection or era on the chosen videos of a group. */
+  function applyToChosen(list: DiscoveredVideo[], patch: Partial<Classification>) {
+    setEdits((current) => {
+      const next = { ...current };
+      for (const video of list) {
+        const value = { ...(current[key(video)] ?? defaults[key(video)]), ...patch };
+        if (patch.collectionId !== undefined) value.mvConfirmed = false;
+        next[key(video)] = value;
+      }
+      return next;
+    });
+  }
 
   function toggle(id: string) {
     setSelected((current) => {
@@ -124,9 +170,11 @@ export default function VideoInbox({
     router.refresh();
   }
 
-  async function importDrafts(list: DiscoveredVideo[]) {
-    const blocked = list.filter((video) => blocker(video));
-    if (blocked.length) {
+  async function importDrafts(selection: DiscoveredVideo[]) {
+    // Ready videos are imported; the ones that still need a choice stay selected.
+    const blocked = selection.filter((video) => blocker(video));
+    const list = selection.filter((video) => !blocker(video));
+    if (!list.length) {
       setMessage({ ok: false, text: `${blocked.length} ${t("selected videos still need a collection or the MV confirmation.")}` });
       return;
     }
@@ -163,8 +211,9 @@ export default function VideoInbox({
       }
     }
     setBusy(false);
-    setSelected(new Set());
+    setSelected(new Set(blocked.map(key)));
     const parts = [`${imported} ${t("videos imported as drafts.")}`];
+    if (blocked.length) parts.push(`${blocked.length} ${t("still need a collection or the MV confirmation and stayed selected.")}`);
     if (duplicates) parts.push(`${duplicates} ${t("were already in the archive.")}`);
     if (failed) parts.push(`${failed} ${t("could not be imported (removed, private or invalid). Try them in the Import Center.")}`);
     setMessage({ ok: failed === 0, text: parts.join(" ") });
@@ -197,22 +246,39 @@ export default function VideoInbox({
         />
       )}
 
-      {groups.map(([sourceId, group]) => {
+      {groups.map(([groupId, group]) => {
         const chosen = group.videos.filter((video) => selected.has(key(video)));
         const target = chosen.length ? chosen : group.videos;
         const allChosen = chosen.length === group.videos.length;
-        const centerList = target.slice(0, IMPORT_BATCH).map((video) => video.youtubeVideoId).join(",");
+        const sourceId = group.videos[0].sourceId;
+        const centerList = target.filter((video) => video.sourceId === sourceId).slice(0, IMPORT_BATCH).map((video) => video.youtubeVideoId).join(",");
+        const isCatalog = mode === "backlog";
+        const shown = isCatalog ? open[groupId] ?? 0 : group.videos.length;
+        const solo = isCatalog ? group.videos.filter((video) => (classOf(video).memberIds.length || 0) > 0 && classOf(video).memberIds.length <= 2).length : 0;
+        const bulkValue = bulk[groupId] ?? { collectionId: "", eraId: "" };
 
         return (
-          <div key={sourceId} className={`${adminPanel} p-4 sm:p-5`}>
+          <div key={groupId} className={`${adminPanel} p-4 sm:p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold">{group.name}</h3>
                 <p className="text-xs text-zinc-400">
                   {group.videos.length} {t(mode === "new" ? "new videos" : "videos not in the archive")}
+                  {solo > 0 && <> · {solo} {t("with 1 or 2 members")}</>}
+                  {chosen.length > 0 && <> · {chosen.length} {t("selected")}</>}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {isCatalog && (
+                  <button
+                    type="button"
+                    className={adminButton.secondary}
+                    aria-expanded={shown > 0}
+                    onClick={() => setOpen((current) => ({ ...current, [groupId]: shown > 0 ? 0 : PAGE }))}
+                  >
+                    {shown > 0 ? t("Hide videos") : t("Show videos")}
+                  </button>
+                )}
                 <button
                   type="button"
                   className={adminButton.secondary}
@@ -234,15 +300,55 @@ export default function VideoInbox({
                 </button>
               </div>
             </div>
+            {isCatalog && chosen.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-purple-400/30 bg-purple-500/10 p-3">
+                <span className="w-full text-xs font-bold text-purple-200">{t("Change the selected videos at once")}</span>
+                <label className="min-w-40 flex-1 text-[11px] text-zinc-400">
+                  {t("Collection")}
+                  <select
+                    className={selectClass}
+                    value={bulkValue.collectionId}
+                    onChange={(event) => setBulk((current) => ({ ...current, [groupId]: { ...bulkValue, collectionId: event.target.value } }))}
+                  >
+                    <option value="">{t("Choose...")}</option>
+                    {catalog.collections.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                </label>
+                <label className="min-w-40 flex-1 text-[11px] text-zinc-400">
+                  {t("Era")}
+                  <select
+                    className={selectClass}
+                    value={bulkValue.eraId}
+                    onChange={(event) => setBulk((current) => ({ ...current, [groupId]: { ...bulkValue, eraId: event.target.value } }))}
+                  >
+                    <option value="">{t("Choose...")}</option>
+                    {catalog.eras.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className={adminButton.secondary}
+                  disabled={!bulkValue.collectionId && !bulkValue.eraId}
+                  onClick={() => applyToChosen(chosen, {
+                    ...(bulkValue.collectionId ? { collectionId: bulkValue.collectionId } : {}),
+                    ...(bulkValue.eraId ? { eraId: bulkValue.eraId } : {}),
+                  })}
+                >
+                  {t("Apply to selected")} ({chosen.length})
+                </button>
+              </div>
+            )}
             <p className="mt-2 text-xs text-zinc-400">
-              {t("Collection, era and members were filled in from the title and the source. Check them, select the videos and import. Nothing is published.")}{" "}
+              {t(isCatalog
+                ? "Era, collection and members were suggested from the title and the date. Check them, select the videos and import. They enter as drafts; nothing is published."
+                : "Collection, era and members were filled in from the title and the source. Check them, select the videos and import. Nothing is published.")}{" "}
               <Link href={`/admin/import?source=${sourceId}&videos=${centerList}`} className="text-purple-300 hover:underline">
                 {t("Prefer the AI Smart Import? Open in the Import Center →")}
               </Link>
             </p>
 
-            <ul className="mt-4 grid gap-3 lg:grid-cols-2">
-              {group.videos.map((video) => {
+            {shown > 0 && <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+              {group.videos.slice(0, shown).map((video) => {
                 const id = key(video);
                 const checked = selected.has(id);
                 const value = classOf(video);
@@ -277,6 +383,17 @@ export default function VideoInbox({
                         >
                           {t("Watch on YouTube")} ↗
                         </a>
+                        {isCatalog && (
+                          <p className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+                            {video.addedAt && <span className="text-zinc-500">{video.addedAt.slice(0, 10)}</span>}
+                            {defaults[id].skip && (
+                              <span className="rounded-full bg-zinc-500/20 px-2 text-zinc-300">{t(SKIP_LABELS[defaults[id].skip!])}</span>
+                            )}
+                            {defaults[id].eraBy === "date" && value.eraId === defaults[id].eraId && (
+                              <span className="rounded-full bg-sky-500/15 px-2 text-sky-200">{t("Era guessed by date")}</span>
+                            )}
+                          </p>
+                        )}
                         {(() => {
                           const era = newEraName(video.title, catalog);
                           return era ? (
@@ -349,7 +466,16 @@ export default function VideoInbox({
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
+            {isCatalog && shown > 0 && shown < group.videos.length && (
+              <button
+                type="button"
+                className={`${adminButton.secondary} mt-3`}
+                onClick={() => setOpen((current) => ({ ...current, [groupId]: shown + PAGE }))}
+              >
+                {t("Show more")} ({group.videos.length - shown})
+              </button>
+            )}
           </div>
         );
       })}

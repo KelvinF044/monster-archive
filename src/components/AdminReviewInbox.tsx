@@ -12,7 +12,8 @@ import type { Candidate } from "@/lib/admin/editorial/model";
 import { publicUrl } from "@/lib/admin/news/model";
 import VideoInbox from "@/components/admin-review/VideoInbox";
 import AgendaFoundList from "@/components/admin-review/AgendaFoundList";
-import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab } from "@/lib/admin/review/data";
+import FullCatalogScan from "@/components/admin-review/FullCatalogScan";
+import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab, VideoSource } from "@/lib/admin/review/data";
 import { likelyRepeats, titleIsAboutGroup } from "@/lib/admin/review/news-signals";
 import type { PlaybackAlert } from "@/lib/watch/playback-checks";
 
@@ -29,6 +30,7 @@ export type ReviewData = {
   videos: DiscoveredVideo[];
   backlog: DiscoveredVideo[];
   catalog: ReviewCatalog;
+  sources: VideoSource[];
   news: NewsReview;
   events: DraftEvent[];
   alerts: PlaybackAlert[];
@@ -115,7 +117,7 @@ export default function AdminReviewInbox({ initialTab, data }: { initialTab: Rev
       </nav>
 
       <div className="mt-6">
-        {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} draftVideos={counts.draftVideos} />}
+        {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} sources={data.sources} draftVideos={counts.draftVideos} />}
         {current === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
         {current === "agenda" && <AgendaTab run={run} events={data.events} />}
         {current === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
@@ -146,6 +148,18 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sendingTest, setSendingTest] = useState(false);
+
+  async function sendTestEmail() {
+    setSendingTest(true);
+    setMessage(null);
+    const response = await fetch("/api/admin/review-digest", { method: "POST" }).catch(() => null);
+    const body = await response?.json().catch(() => null) as { error?: string } | null;
+    setSendingTest(false);
+    if (response?.ok) setMessage({ ok: true, text: t("Test e-mail sent. Check your inbox in a minute.") });
+    else if (body?.error === "not_configured") setMessage({ ok: false, text: t("E-mail is not configured in this environment. It works on the official site.") });
+    else setMessage({ ok: false, text: t("Could not send the test e-mail now. Try again later.") });
+  }
 
   async function runNow() {
     setRunning(true);
@@ -174,6 +188,13 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
         </p>
         <button type="button" onClick={runNow} disabled={running} className={adminButton.secondary} aria-describedby="run-now-help">
           {running ? t("Searching... (up to 1 minute)") : t("Run search now")}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+        <span>{t("Daily summary e-mail (8 AM):")}</span>
+        <a href="/api/admin/review-digest" target="_blank" rel="noopener" className="font-bold text-violet-300 hover:text-violet-200">{t("Preview")}</a>
+        <button type="button" onClick={sendTestEmail} disabled={sendingTest} className="font-bold text-violet-300 hover:text-violet-200 disabled:opacity-50">
+          {sendingTest ? t("Sending...") : t("Send me a test")}
         </button>
       </div>
       <p id="run-now-help" className="sr-only">{t("Looks for new videos, news and agenda items now. Nothing is published.")}</p>
@@ -222,8 +243,8 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
 
 /* ----------------------------------------------------------------- Videos */
 
-function VideosTab({ videos, backlog, catalog, draftVideos }: {
-  videos: DiscoveredVideo[]; backlog: DiscoveredVideo[]; catalog: ReviewCatalog; draftVideos: number;
+function VideosTab({ videos, backlog, catalog, sources, draftVideos }: {
+  videos: DiscoveredVideo[]; backlog: DiscoveredVideo[]; catalog: ReviewCatalog; sources: VideoSource[]; draftVideos: number;
 }) {
   const { t } = useAdminLocale();
   return (
@@ -252,7 +273,8 @@ function VideosTab({ videos, backlog, catalog, draftVideos }: {
               {t("Videos that were already in your sources on their first scan and never entered the archive. Import the ones that belong, ignore the rest and they will not appear again.")}
             </p>
           </summary>
-          <div className="mt-4">
+          <div className="mt-4 space-y-4">
+            <FullCatalogScan sources={sources} />
             <VideoInbox videos={backlog} catalog={catalog} mode="backlog" />
           </div>
         </details>
@@ -408,7 +430,7 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
         <Feedback message={message} />
         {!news.pending.length ? <Empty>No news waiting for review.</Empty> : (
           <>
-            <div className={`${adminPanel} sticky top-16 z-10 flex flex-wrap items-center gap-3 bg-[#101117]/95 p-3 backdrop-blur`}>
+            <div className={`${adminPanel} sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 flex flex-wrap items-center gap-3 bg-[#101117]/95 p-3 backdrop-blur`}>
               <label className="flex items-center gap-2 text-sm text-zinc-300">
                 <input
                   type="checkbox"

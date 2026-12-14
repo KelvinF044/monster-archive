@@ -30,7 +30,7 @@ export type PlaylistScanSummary = {
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-async function readPlaylist(playlistId: string, apiKey: string, deadline: number, pageLimit = PAGE_LIMIT) {
+export async function readPlaylist(playlistId: string, apiKey: string, deadline: number, pageLimit = PAGE_LIMIT) {
   const items: { videoId: string; title: string; thumbnailUrl: string | null; addedAt: string | null }[] = [];
   let pageToken: string | undefined;
 

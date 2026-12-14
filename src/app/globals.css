@@ -254,6 +254,11 @@ main {
   outline-offset: 2px;
 }
 
+/* The search field draws its own rounded glow around the whole pill. */
+.search-field:focus-visible {
+  outline: none;
+}
+
 /* Fans who ask the phone for less motion get still pages. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -320,3 +325,46 @@ html[data-bias] ::selection {
 
 /* The admin area has its own top bar and sidebar (AdminShell). */
 body:has([data-admin-shell]) [data-site-header] { display: none; }
+
+/* ---------- Installed app polish ---------- */
+
+/* No grey/blue flash when tapping anything; buttons already give their own feedback. */
+html { -webkit-tap-highlight-color: transparent; }
+
+/* Navigation bars behave like app chrome: no text selection or "copy link" bubble on long press. */
+.mobile-tabbar, [data-site-header] nav, .mobile-tabbar a, [data-site-header] a {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* iPhone zooms the page when a field with text under 16px gets focus; keep fields at 16px there. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+/* Inside the installed app the page should not bounce past its ends, like a native screen. */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
+
+/* ---------- Page transitions (src/app/template.tsx) ---------- */
+[data-site-header] { view-transition-name: site-header; }
+.mobile-tabbar { view-transition-name: tab-bar; }
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) { animation: none; z-index: 10; }
+::view-transition-old(site-header), ::view-transition-new(site-header),
+::view-transition-old(tab-bar), ::view-transition-new(tab-bar) { animation: none; }
+
+::view-transition-old(.page-out) { animation: 120ms ease-in both ma-page-fade reverse; }
+::view-transition-new(.page-in) { animation: 220ms ease-out 60ms both ma-page-fade, 260ms cubic-bezier(.2,.8,.2,1) 60ms both ma-page-rise; }
+@keyframes ma-page-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ma-page-rise { from { translate: 0 10px; } to { translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

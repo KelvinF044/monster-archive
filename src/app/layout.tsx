@@ -10,7 +10,9 @@ import LocaleShell from "@/components/LocaleShell";
 import BiasTheme from "@/components/BiasTheme";
 import { biasBootScript } from "@/lib/design/biasBoot";
 import ScrollToTopOnReload from "@/components/ScrollToTopOnReload";
+import PageViewTracker from "@/components/PageViewTracker";
 import JsonLd from "@/components/JsonLd";
+import { SPLASH_SCREENS } from "@/lib/app/splash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,7 +60,13 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "M. Archive", // short so the iPhone does not cut it
-    statusBarStyle: "black",
+    // The app draws under the iPhone status bar (the header pads itself with the safe area).
+    statusBarStyle: "black-translucent",
+    // Opening screen while the installed app starts on an iPhone.
+    startupImage: SPLASH_SCREENS.map(({ w, h, r }) => ({
+      url: `/splash/iphone-${w * r}x${h * r}.png`,
+      media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
+    })),
   },
 
   openGraph: {
@@ -122,6 +130,7 @@ export default function RootLayout({
         <Suspense fallback={null}><BiasTheme /></Suspense>
         <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />
         <ScrollToTopOnReload />
+        <Suspense fallback={null}><PageViewTracker /></Suspense>
         <Suspense fallback={<LayoutFallback />}>
           <LocaleShell>{children}</LocaleShell>
         </Suspense>

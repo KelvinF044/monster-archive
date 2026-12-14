@@ -5,7 +5,7 @@ import type { EventRow } from "../admin/schedule/model";
 import { monthBounds } from "../admin/schedule/model";
 import { archiveAnniversaryDates } from "./agenda-presentation";
 import { birthdayDay } from "./birthdays";
-import { type Filters, PUBLIC_PAGE_SIZE, CALENDAR_LIMIT, hasFilters, eventTimeFilter, validSlug } from "./model";
+import { type Filters, PUBLIC_PAGE_SIZE, CALENDAR_LIMIT, hasFilters, eventTimeFilter, validSlug, dateOnlyEnded, type DayShift } from "./model";
 
 export type News = Pick<NewsArticle,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"cover_image_url"|"cover_image_alt_pt"|"cover_image_alt_en"|"era_id"|"is_featured"> & { display_date: string };
 export type Article = News & Pick<NewsArticle,"body_pt"|"body_en"|"cover_image_credit"|"cover_image_source_url">;
@@ -66,6 +66,26 @@ export async function newsFeed(f: Filters) {
   check(result);
   return { articles: (result.data ?? []) as unknown as News[], featured, total: result.count ?? 0 };
 }
+/** Date-only events around today that are over (or not yet over) in their own time zone, unlike in UTC. */
+async function dayShift(db: ReturnType<typeof publicDb>, now: Date): Promise<DayShift> {
+  const day = now.toISOString().slice(0, 10);
+  const offset = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const result = await db.from("agenda_events").select("id,starts_on,ends_on,timezone")
+    .eq("status", "published").neq("time_kind", "timed").neq("event_status", "completed")
+    .or(`and(starts_on.gte.${offset(-2)},starts_on.lte.${offset(1)}),and(ends_on.gte.${offset(-2)},ends_on.lte.${offset(1)})`)
+    .limit(100);
+  if (result.error) return { ended: [], live: [] };
+  const shift: DayShift = { ended: [], live: [] };
+  for (const event of result.data ?? []) {
+    const last = (event.ends_on || event.starts_on) as string | null;
+    if (!last) continue;
+    const endedHere = dateOnlyEnded(event, now);
+    const endedInUtc = day > last;
+    if (endedHere && !endedInUtc) shift.ended.push(event.id as string);
+    if (!endedHere && endedInUtc) shift.live.push(event.id as string);
+  }
+  return shift;
+}
 export async function eventFeed(f: Filters, now: Date) {
   const db = publicDb();
   const fields = f.member ? eventFields + ",agenda_event_members!inner(member_id)" : eventFields;
@@ -78,7 +98,7 @@ export async function eventFeed(f: Filters, now: Date) {
   if (f.view === "calendar") {
     const bounds = monthBounds(f.month)!;
     query = query.lte("starts_on",bounds.end).or(`starts_on.gte.${bounds.start},ends_on.gte.${bounds.start}`);
-  } else query = query.or(eventTimeFilter(f.view,now));
+  } else query = query.or(eventTimeFilter(f.view,now,await dayShift(db,now)));
   const ascending = f.view !== "history";
   query = query.order("starts_on",{ascending}).order("starts_at",{ascending,nullsFirst:false}).order("id");
   const result = await (f.view === "calendar" ? query.limit(CALENDAR_LIMIT) : query.range((f.page-1)*PUBLIC_PAGE_SIZE,f.page*PUBLIC_PAGE_SIZE-1));
@@ -99,13 +119,15 @@ export async function homeNews(): Promise<HomeNewsItem[]> {
 }
 
 export async function homeEvents(now: Date): Promise<HomeEventItem[]> {
-  const result = await publicDb()
+  const db = publicDb();
+  const shift = await dayShift(db, now);
+  const result = await db
     .from("agenda_events")
     .select("id,slug,title_pt,title_en,category,event_status,starts_on,ends_on,starts_at,ends_at,time_kind,timezone,location,venue_name")
     .eq("status", "published")
     .lte("published_at", now.toISOString())
     .in("event_status", ["confirmed", "rescheduled"])
-    .or(eventTimeFilter("upcoming", now))
+    .or(eventTimeFilter("upcoming", now, shift))
     .order("starts_on")
     .order("starts_at", { nullsFirst: false })
     .order("id")
@@ -178,12 +200,12 @@ async function relatedEditorial(db: ReturnType<typeof publicDb>, section: "news"
   return ((content.data ?? []) as RelatedContent[]).map(item => ({ ...item, href: `/${destination}/${item.slug}` }));
 }
 
-export type TourStop = Pick<Event, "id" | "slug" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "event_status">;
+export type TourStop = Pick<Event, "id" | "slug" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "ends_on" | "timezone" | "event_status">;
 
 /** Every published stop of the most recent world tour (past and upcoming), in date order. */
 export async function latestTour(): Promise<{ name: string; stops: TourStop[] } | null> {
   const result = await publicDb().from("agenda_events")
-    .select("id,slug,title_pt,title_en,location,venue_name,starts_on,event_status")
+    .select("id,slug,title_pt,title_en,location,venue_name,starts_on,ends_on,timezone,event_status")
     .eq("status", "published").lte("published_at", new Date().toISOString())
     .eq("category", "concert").ilike("title_en", "%WORLD TOUR [%")
     .neq("event_status", "cancelled")

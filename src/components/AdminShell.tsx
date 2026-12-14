@@ -77,7 +77,7 @@ export default function AdminShell({
 
       <aside
         aria-label={t("Admin navigation")}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-white/10 bg-[#0b0b10] text-white transition-transform duration-200 md:translate-x-0 ${sidebarWidth} ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col pt-[env(safe-area-inset-top)] border-r border-white/10 bg-[#0b0b10] text-white transition-transform duration-200 md:translate-x-0 ${sidebarWidth} ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -123,7 +123,7 @@ export default function AdminShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-white/10 bg-[#08090d]/90 px-3 backdrop-blur-xl sm:gap-3 sm:px-5">
+      <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-white/10 bg-[#08090d]/90 px-3 backdrop-blur-xl sm:gap-3 sm:px-5">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

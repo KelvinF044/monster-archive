@@ -58,7 +58,7 @@ export default function ScheduleFeedView({ result, tour, f, celebrations, now, t
       </ul>
     </section>}
 
-    {f.view === "upcoming" && tour && <TourMap tour={tour} locale={locale} today={today}/>}
+    {f.view === "upcoming" && tour && <TourMap tour={tour} locale={locale} now={now}/>}
 
     {!result ? <>{f.view === "calendar" && <Calendar f={f} events={[]} celebrations={celebrations} members={[]} locale={locale} today={today}/>}<Message text={c.unavailable}/></> : <>
       <FilterForm section="schedule" f={f} catalog={result[0]} locale={locale}/>
