@@ -11,4 +11,5 @@ export const TOPIC_LABELS: Record<PushTopic, { "pt-BR": [string, string]; en: [s
   daily: { "pt-BR": ["Arquivo Diário", "Quando o desafio do dia fica disponível"], en: ["Daily Archive", "When the day's challenge is ready"] },
 };
 
-export type PushMessage = { title: string; body: string; url: string; tag: string };
+/** `image`: big picture under the text (Android and computers; iPhones show only text). */
+export type PushMessage = { title: string; body: string; url: string; tag: string; image?: string };

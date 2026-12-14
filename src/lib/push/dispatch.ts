@@ -58,6 +58,12 @@ const both = (pt: PushMessage, en: PushMessage): Message => ({ "pt-BR": pt, en }
  * New videos: only when the official (YouTube) date is within the last 48 hours, so a video posted a
  * day late still notifies but an old one added to the archive never does. Several at once = one notification.
  */
+/** Video cover for the notification: the archive's own cover, else YouTube's large thumbnail. */
+function cover(video: { youtube_video_id: string | null; thumbnail_url: string | null }) {
+  if (video.thumbnail_url?.startsWith("https://")) return video.thumbnail_url;
+  return video.youtube_video_id ? `https://i.ytimg.com/vi/${video.youtube_video_id}/maxresdefault.jpg` : undefined;
+}
+
 async function videos(db: Db, key: string) {
   const fresh = (await getRecentVideos(db as never, { limit: 30, sinceDays: 2 })) ?? [];
   if (!fresh.length) return 0;
@@ -66,16 +72,18 @@ async function videos(db: Db, key: string) {
   if (!pending.length) return 0;
   if (pending.length === 1) {
     const [video] = pending;
+    const image = cover(video);
     return deliver(db, key, "video", video.id, "videos", both(
-      { title: "Vídeo novo no arquivo 🎬", body: video.title, url: video.href, tag: `video-${video.id}` },
-      { title: "New video in the archive 🎬", body: video.title, url: video.href, tag: `video-${video.id}` },
+      { title: "Vídeo novo no arquivo 🎬", body: video.title, url: video.href, tag: `video-${video.id}`, image },
+      { title: "New video in the archive 🎬", body: video.title, url: video.href, tag: `video-${video.id}`, image },
     ));
   }
   // Group: claim the batch under the first id, then mark the others as sent.
   const titles = pending.slice(0, 3).map((video) => video.title).join(" · ");
+  const image = cover(pending[0]);
   const count = await deliver(db, key, "video", pending[0].id, "videos", both(
-    { title: `${pending.length} vídeos novos no arquivo 🎬`, body: titles, url: "/whats-new", tag: "videos" },
-    { title: `${pending.length} new videos in the archive 🎬`, body: titles, url: "/whats-new", tag: "videos" },
+    { title: `${pending.length} vídeos novos no arquivo 🎬`, body: titles, url: "/whats-new", tag: "videos", image },
+    { title: `${pending.length} new videos in the archive 🎬`, body: titles, url: "/whats-new", tag: "videos", image },
   ));
   await db.rpc("push_mark", { p_key: key, p_kind: "video", p_refs: pending.slice(1).map((video) => video.id) });
   return count;
@@ -84,15 +92,16 @@ async function videos(db: Db, key: string) {
 async function news(db: Db, key: string, now: Date) {
   // Only news whose own date is in the last 48 hours (published on the site in that window too).
   const since = new Date(now.getTime() - 48 * HOUR);
-  const { data } = await db.from("public_news_feed").select("id, slug, title_pt, title_en, published_at, display_date")
+  const { data } = await db.from("public_news_feed").select("id, slug, title_pt, title_en, published_at, display_date, cover_image_url")
     .gte("published_at", since.toISOString()).gte("display_date", since.toISOString().slice(0, 10))
     .order("published_at").limit(5);
   let total = 0;
   for (const item of data ?? []) {
     const url = `/news/${encodeURIComponent(item.slug)}`;
+    const image = item.cover_image_url?.startsWith("https://") ? item.cover_image_url : undefined;
     total += await deliver(db, key, "news", item.id, "news", both(
-      { title: "Notícia nova 📰", body: item.title_pt || item.title_en, url, tag: `news-${item.id}` },
-      { title: "New story 📰", body: item.title_en || item.title_pt, url, tag: `news-${item.id}` },
+      { title: "Notícia nova 📰", body: item.title_pt || item.title_en, url, tag: `news-${item.id}`, image },
+      { title: "New story 📰", body: item.title_en || item.title_pt, url, tag: `news-${item.id}`, image },
     ));
   }
   return total;
