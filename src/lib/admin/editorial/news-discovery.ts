@@ -3,10 +3,11 @@ import { readObject } from "../news/model";
 import type { AdminDatabase } from "../news/queries";
 import { DEFAULT_BAND_FILTER, FEED_SCAN_LIMIT, matchesFeedTerm, parseDiscovery, type Discovery } from "./model";
 import { getSource, insertCandidate, listSources, sourceFields } from "./repository";
-import { isPressProvider, NEWS_PRESETS, normalizedHomepage, type NewsProvider, type PressProvider } from "./publishers";
+import { billboardArticleUrl, isPressProvider, NEWS_PRESETS, normalizedHomepage, type NewsProvider, type PressProvider } from "./publishers";
 import { parseBillboardArchive, parseHeraldArchive, parseTimesArchive, pressArchiveUrl } from "./press-archive";
 import { readFeed, readPublicBytes } from "./read-feed";
 import { readYgNews } from "./read-yg";
+import { bingNewsUrl, parseBingNews } from "./bing-news";
 
 type Preset = Exclude<NewsProvider, "rss">;
 
@@ -65,6 +66,14 @@ const PRESS_FALLBACK_FEEDS: Partial<Record<PressProvider, string>> = {
   "billboard-br": "https://billboard.com.br/feed/",
 };
 
+async function readBillboardViaBing() {
+  const bytes = await readPublicBytes(bingNewsUrl(DEFAULT_BAND_FILTER, "billboard.com.br"), "application/rss+xml, application/xml, text/xml");
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return parseBingNews(xml, billboardArticleUrl)
+    .filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER))
+    .map(item => ({ ...item, original_language: item.original_language || "pt-BR" }));
+}
+
 async function searchPressArchive(provider: PressProvider, page: number) {
   const url = pressArchiveUrl(provider, page);
   const isHerald = provider === "korea-herald";
@@ -100,7 +109,15 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
         console.warn(`Press archive search failed for ${provider}:`, error instanceof Error ? error.message : error);
         const feed = NEWS_PRESETS[provider].feed_url ?? PRESS_FALLBACK_FEEDS[provider];
         if (page !== 1 || !feed) throw error;
-        items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+        try {
+          items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+        } catch (feedError) {
+          // The publisher blocks the server entirely: find its articles
+          // through Bing News, which still links to the original pages.
+          if (provider !== "billboard-br") throw feedError;
+          console.warn("Billboard Brasil feed failed, using Bing News:", feedError instanceof Error ? feedError.message : feedError);
+          items = await readBillboardViaBing();
+        }
         scope = "feed";
       }
     } else {
