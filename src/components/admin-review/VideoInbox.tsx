@@ -170,9 +170,11 @@ export default function VideoInbox({
     router.refresh();
   }
 
-  async function importDrafts(list: DiscoveredVideo[]) {
-    const blocked = list.filter((video) => blocker(video));
-    if (blocked.length) {
+  async function importDrafts(selection: DiscoveredVideo[]) {
+    // Ready videos are imported; the ones that still need a choice stay selected.
+    const blocked = selection.filter((video) => blocker(video));
+    const list = selection.filter((video) => !blocker(video));
+    if (!list.length) {
       setMessage({ ok: false, text: `${blocked.length} ${t("selected videos still need a collection or the MV confirmation.")}` });
       return;
     }
@@ -209,8 +211,9 @@ export default function VideoInbox({
       }
     }
     setBusy(false);
-    setSelected(new Set());
+    setSelected(new Set(blocked.map(key)));
     const parts = [`${imported} ${t("videos imported as drafts.")}`];
+    if (blocked.length) parts.push(`${blocked.length} ${t("still need a collection or the MV confirmation and stayed selected.")}`);
     if (duplicates) parts.push(`${duplicates} ${t("were already in the archive.")}`);
     if (failed) parts.push(`${failed} ${t("could not be imported (removed, private or invalid). Try them in the Import Center.")}`);
     setMessage({ ok: failed === 0, text: parts.join(" ") });
