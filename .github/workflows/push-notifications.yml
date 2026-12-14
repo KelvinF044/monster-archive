@@ -1,5 +1,6 @@
-# Sends the app notifications that are due (new videos and news, events starting
-# within the hour, birthdays, Daily Archive) every 15 minutes. Free on GitHub.
+# Backup sender for the app notifications. The main one is the database job
+# "push-precise" (every 5 minutes, see supabase/migrations/20261214100000_*).
+# GitHub's schedule is unreliable, so this only runs hourly as a safety net.
 # Each notification goes out only once: the site keeps a record of what was sent.
 #
 # Uses the same repository secret as the content search:
@@ -8,7 +9,7 @@ name: App notifications
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:

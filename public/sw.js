@@ -9,7 +9,7 @@
  * - Admin, account, login and API requests are never cached.
  */
 
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `ma-shell-${VERSION}`;
 const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
@@ -173,6 +173,7 @@ self.addEventListener("push", (event) => {
         body: message.body || "",
         icon: "/icons/icon-192.png",
         badge: "/icons/badge-96.png",
+        image: message.image || undefined, // video/news cover (Android and computers)
         tag: message.tag || undefined,
         renotify: Boolean(message.tag),
         data: { url: message.url || "/" },
