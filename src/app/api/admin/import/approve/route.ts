@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
   const existingIds = new Set(duplicates);
   const newIds = ids.filter((id) => !existingIds.has(id));
   const imported: string[] = [];
+  const soloVideos: { videoId: string; memberIds: string[] }[] = [];
   const unavailable: string[] = [];
   const failed: { videoId: string; reason: string }[] = [];
 
@@ -131,6 +132,8 @@ export async function POST(request: NextRequest) {
         duplicates.push(videoId);
       } else if (outcome === "imported") {
         imported.push(videoId);
+        // A video about one or two members goes straight to their profile pages.
+        if (item.memberIds.length > 0 && item.memberIds.length <= 2) soloVideos.push({ videoId, memberIds: item.memberIds });
       } else {
         if (error?.code !== "22023") {
           console.error("Import draft failed", { code: error?.code ?? "unexpected_result" });
@@ -140,6 +143,19 @@ export async function POST(request: NextRequest) {
           reason: error?.code === "22023" ? error.message : "Could not create the video draft.",
         });
       }
+    }
+  }
+
+  if (soloVideos.length) {
+    const { data: rows } = await supabase.from("watch_videos").select("id, youtube_video_id")
+      .in("youtube_video_id", soloVideos.map((item) => item.videoId));
+    const ids = new Map((rows ?? []).map((row) => [row.youtube_video_id as string, row.id as string]));
+    for (const item of soloVideos) {
+      const id = ids.get(item.videoId);
+      if (!id) continue;
+      const { error } = await supabase.from("watch_video_members").update({ show_on_profile: true })
+        .eq("video_id", id).in("member_id", item.memberIds);
+      if (error) console.error("Profile visibility failed", { code: error.code });
     }
   }
 
