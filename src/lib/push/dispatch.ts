@@ -6,6 +6,7 @@ import { birthdayProfiles } from "@/lib/editorial/birthdays";
 import { getRecentVideos } from "@/lib/watch/recent";
 import { releaseStages } from "@/lib/push/release-stages";
 import { sendPush, type PushTarget } from "@/lib/push/send";
+import { createServiceClient, type ServiceDatabase } from "@/lib/supabase/service";
 import type { PushMessage, PushTopic } from "@/lib/push/topics";
 
 type Locale = "pt-BR" | "en";
@@ -37,18 +38,25 @@ function anonClient() {
 type Db = ReturnType<typeof anonClient>;
 
 /**
+ * The sender's own record (who gets what, what was already sent) is only reachable with the
+ * service role, and each call still checks PUSH_DISPATCH_KEY. Site content is read with the
+ * public key, so only published items can ever be announced.
+ */
+type Push = { db: ServiceDatabase; key: string };
+
+/**
  * Claims a notification (once per kind+ref, ever) and sends it to every fan who chose the topic,
  * each in their own language. Returns how many phones received it.
  */
-async function deliver(db: Db, key: string, kind: string, ref: string, topic: PushTopic, message: Message) {
-  const { data, error } = await db.rpc("push_claim", { p_key: key, p_kind: kind, p_ref: ref, p_topic: topic });
+async function deliver(db: Db, push: Push, kind: string, ref: string, topic: PushTopic, message: Message) {
+  const { data, error } = await push.db.rpc("push_claim", { p_key: push.key, p_kind: kind, p_ref: ref, p_topic: topic });
   if (error) throw new Error(`push_claim: ${error.message}`);
   const targets = (data ?? []) as Claimed[];
   if (!targets.length) return 0;
   const results = await Promise.all((["pt-BR", "en"] as const).map((locale) =>
     sendPush(targets.filter((target) => (target.locale === "en" ? "en" : "pt-BR") === locale), message[locale])));
   const merged = { ok: results.flatMap((r) => r.ok), gone: results.flatMap((r) => r.gone), failed: results.flatMap((r) => r.failed) };
-  await db.rpc("push_report", { p_key: key, p_kind: kind, p_ref: ref, p_ok: merged.ok, p_gone: merged.gone, p_failed: merged.failed });
+  await push.db.rpc("push_report", { p_key: push.key, p_kind: kind, p_ref: ref, p_ok: merged.ok, p_gone: merged.gone, p_failed: merged.failed });
   return merged.ok.length;
 }
 
@@ -64,16 +72,16 @@ function cover(video: { youtube_video_id: string | null; thumbnail_url: string |
   return video.youtube_video_id ? `https://i.ytimg.com/vi/${video.youtube_video_id}/maxresdefault.jpg` : undefined;
 }
 
-async function videos(db: Db, key: string) {
+async function videos(db: Db, push: Push) {
   const fresh = (await getRecentVideos(db as never, { limit: 30, sinceDays: 2 })) ?? [];
   if (!fresh.length) return 0;
-  const { data: sent } = await db.rpc("push_sent", { p_key: key, p_kind: "video", p_refs: fresh.map((v) => v.id) });
+  const { data: sent } = await push.db.rpc("push_sent", { p_key: push.key, p_kind: "video", p_refs: fresh.map((v) => v.id) });
   const pending = fresh.filter((video) => !((sent ?? []) as string[]).includes(video.id));
   if (!pending.length) return 0;
   if (pending.length === 1) {
     const [video] = pending;
     const image = cover(video);
-    return deliver(db, key, "video", video.id, "videos", both(
+    return deliver(db, push, "video", video.id, "videos", both(
       { title: "Vídeo novo no arquivo 🎬", body: video.title, url: video.href, tag: `video-${video.id}`, image },
       { title: "New video in the archive 🎬", body: video.title, url: video.href, tag: `video-${video.id}`, image },
     ));
@@ -81,15 +89,15 @@ async function videos(db: Db, key: string) {
   // Group: claim the batch under the first id, then mark the others as sent.
   const titles = pending.slice(0, 3).map((video) => video.title).join(" · ");
   const image = cover(pending[0]);
-  const count = await deliver(db, key, "video", pending[0].id, "videos", both(
+  const count = await deliver(db, push, "video", pending[0].id, "videos", both(
     { title: `${pending.length} vídeos novos no arquivo 🎬`, body: titles, url: "/whats-new", tag: "videos", image },
     { title: `${pending.length} new videos in the archive 🎬`, body: titles, url: "/whats-new", tag: "videos", image },
   ));
-  await db.rpc("push_mark", { p_key: key, p_kind: "video", p_refs: pending.slice(1).map((video) => video.id) });
+  await push.db.rpc("push_mark", { p_key: push.key, p_kind: "video", p_refs: pending.slice(1).map((video) => video.id) });
   return count;
 }
 
-async function news(db: Db, key: string, now: Date) {
+async function news(db: Db, push: Push, now: Date) {
   // Only news whose own date is in the last 48 hours (published on the site in that window too).
   const since = new Date(now.getTime() - 48 * HOUR);
   const { data } = await db.from("public_news_feed").select("id, slug, title_pt, title_en, published_at, display_date, cover_image_url")
@@ -99,7 +107,7 @@ async function news(db: Db, key: string, now: Date) {
   for (const item of data ?? []) {
     const url = `/news/${encodeURIComponent(item.slug)}`;
     const image = item.cover_image_url?.startsWith("https://") ? item.cover_image_url : undefined;
-    total += await deliver(db, key, "news", item.id, "news", both(
+    total += await deliver(db, push, "news", item.id, "news", both(
       { title: "Notícia nova 📰", body: item.title_pt || item.title_en, url, tag: `news-${item.id}`, image },
       { title: "New story 📰", body: item.title_en || item.title_pt, url, tag: `news-${item.id}`, image },
     ));
@@ -108,7 +116,7 @@ async function news(db: Db, key: string, now: Date) {
 }
 
 /** Timed events starting in the next 75 minutes (the job runs every 15 minutes). */
-async function schedule(db: Db, key: string, now: Date) {
+async function schedule(db: Db, push: Push, now: Date) {
   const { data } = await db.from("agenda_events").select("id, slug, title_pt, title_en, starts_at, event_status")
     .eq("status", "published").eq("time_kind", "timed").neq("category", "release")
     .gt("starts_at", now.toISOString()).lte("starts_at", new Date(now.getTime() + 75 * 60_000).toISOString())
@@ -120,7 +128,7 @@ async function schedule(db: Db, key: string, now: Date) {
     const pt = minutes >= 50 ? "Começa em 1 hora ⏰" : `Começa em ${minutes} min ⏰`;
     const en = minutes >= 50 ? "Starts in 1 hour ⏰" : `Starts in ${minutes} min ⏰`;
     const url = `/schedule/${encodeURIComponent(event.slug)}`;
-    total += await deliver(db, key, "event", `${event.id}@${event.starts_at}`, "schedule", both(
+    total += await deliver(db, push, "event", `${event.id}@${event.starts_at}`, "schedule", both(
       { title: pt, body: event.title_pt || event.title_en, url, tag: `event-${event.id}` },
       { title: en, body: event.title_en || event.title_pt, url, tag: `event-${event.id}` },
     ));
@@ -129,14 +137,14 @@ async function schedule(db: Db, key: string, now: Date) {
 }
 
 /** When the day starts in Korea (00:00 KST = 12h in Brasília), on a member's birthday. */
-async function birthdays(db: Db, key: string, now: Date) {
+async function birthdays(db: Db, push: Push, now: Date) {
   const { date, hour } = kstNow(now);
   if (hour >= 14) return 0; // too late to call it news (14h KST = 2h in Brasília)
   let total = 0;
   for (const member of birthdayProfiles.filter((profile) => profile.monthDay === date.slice(5))) {
     const age = Number(date.slice(0, 4)) - member.birthYear;
     const url = `/members/${member.slug}`;
-    total += await deliver(db, key, "birthday", `${member.slug}-${date}`, "birthdays", both(
+    total += await deliver(db, push, "birthday", `${member.slug}-${date}`, "birthdays", both(
       { title: `Já é aniversário da ${member.name} na Coreia! 🎂`, body: `Ela completa ${age} anos (idade internacional). Veja o perfil e comemore com a gente.`, url, tag: `birthday-${member.slug}` },
       { title: `It's ${member.name}'s birthday in Korea! 🎂`, body: `She turns ${age} (international age). See her profile and celebrate with us.`, url, tag: `birthday-${member.slug}` },
     ));
@@ -145,10 +153,10 @@ async function birthdays(db: Db, key: string, now: Date) {
 }
 
 /** At 10h (Brasília): the game always has a round for the day (scheduled or automatic). */
-async function daily(db: Db, key: string, now: Date) {
+async function daily(db: Db, push: Push, now: Date) {
   const { date, hour } = brtNow(now);
   if (hour < 10 || hour >= 22) return 0;
-  return deliver(db, key, "daily", date, "daily", both(
+  return deliver(db, push, "daily", date, "daily", both(
     { title: "Arquivo Diário de hoje 🧩", body: "Um novo vídeo misterioso está esperando. Será que você acerta?", url: "/games/daily-archive", tag: "daily" },
     { title: "Today's Daily Archive 🧩", body: "A new mystery video is waiting. Can you guess it?", url: "/games/daily-archive", tag: "daily" },
   ));
@@ -157,7 +165,7 @@ async function daily(db: Db, key: string, now: Date) {
 const timeBrt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const timeKst = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
 
-async function releases(db: Db, key: string, now: Date) {
+async function releases(db: Db, push: Push, now: Date) {
   const { data } = await db.from("agenda_events").select("id, slug, title_pt, title_en, starts_at, event_status")
     .eq("status", "published").eq("time_kind", "timed").eq("category", "release")
     .gt("starts_at", new Date(now.getTime() - 31 * 60_000).toISOString())
@@ -173,7 +181,7 @@ async function releases(db: Db, key: string, now: Date) {
       if (since < 0 || since > 30 * 60_000) continue;
       const [ptTitle, ptBody] = stage.pt(event.title_pt || event.title_en, timeBrt.format(startsAt));
       const [enTitle, enBody] = stage.en(event.title_en || event.title_pt, timeKst.format(startsAt));
-      total += await deliver(db, key, "release", `${event.id}@${event.starts_at}#${stage.id}`, "releases", both(
+      total += await deliver(db, push, "release", `${event.id}@${event.starts_at}#${stage.id}`, "releases", both(
         { title: ptTitle, body: ptBody, url, tag: `release-${event.id}` },
         { title: enTitle, body: enBody, url, tag: `release-${event.id}` },
       ));
@@ -186,10 +194,11 @@ export async function runPushDispatch(now = new Date()) {
   const key = process.env.PUSH_DISPATCH_KEY;
   if (!key) throw new Error("PUSH_DISPATCH_KEY is not set.");
   const db = anonClient();
+  const push: Push = { db: createServiceClient(), key };
   const result: Record<string, number | string> = {};
   for (const [name, job] of Object.entries({ releases, videos, news, schedule, birthdays, daily })) {
     try {
-      result[name] = await job(db, key, now);
+      result[name] = await job(db, push, now);
     } catch (error) {
       result[name] = error instanceof Error ? `error: ${error.message}` : "error";
     }
