@@ -1218,6 +1218,7 @@ const ptBR: Record<string, string> = {
   "Include videos without the group's name in the title": "Incluir vídeos sem o nome do grupo no título",
   "recommended for the official channel": "recomendado para o canal oficial",
   "only for channels that are all about the group": "só para canais que são todos sobre o grupo",
+  "still need a collection or the MV confirmation and stayed selected.": "ainda precisam de coleção ou da confirmação de MV e continuaram selecionados.",
 };
 
 export function translateAdminText(locale: Locale, source: string): string {

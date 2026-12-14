@@ -20,7 +20,7 @@ const COLLECTION_RULES: { slug: string; pattern: RegExp; unless?: RegExp }[] = [
   { slug: "awards", pattern: /award|시상식|(?:\b|(?<=\d))MAMA\b|\bMMA\b|golden disc|골든디스크|\bAAA\b|\bSMA\b|서울가요대상/i, unless: BEHIND },
   { slug: "music-show-stages", pattern: /performance video|dance practice|안무 ?영상|special stage|live stage|band live(?! concert)|it[’']s ?(kpop )?live|the first take|live clip|band ver|dingo live|쿨룩 live|allive|\[live\]|dance performance|live performance(?!.*\(#\d)/i, unless: BEHIND },
   { slug: "variety-interviews", pattern: /reaction|리액션|interview|인터뷰|weekly idol|주간아이돌|knowing bros|아는 ?형님|running man|런닝맨|dingo|딩고|killing voice|킬링보이스|radio|라디오|예능|variety|talk show|podcast|workdol|워크돌|리무진서비스|비긴어게인|돌들의침묵|인간극장|동네스타|news 7/i, unless: BEHIND },
-  { slug: "behind-the-scenes", pattern: /behind|making|vlog|비하인드|메이킹|メイキング|\bep\.?\s?\d|episode|recording|sketch|photo ?shoot|monsterz? ?(log|cam)|documentary|다큐|spoiler/i },
+  { slug: "behind-the-scenes", pattern: /visual film|concept film|track sampler|spot video|announcement|behind|making|vlog|비하인드|메이킹|メイキング|\bep\.?\s?\d|episode|recording|sketch|photo ?shoot|monsterz? ?(log|cam)|documentary|다큐|spoiler/i },
   { slug: "live-events", pattern: /concert|콘서트|world tour|월드투어|festival|페스티벌|coachella|fan ?meeting|팬미팅|showcase|쇼케이스|\blive at\b/i },
   { slug: "music-videos", pattern: /\bM\/V\b|\[MV\]|\bMV\b(?!.*(behind|making|reaction))|official music video|뮤직비디오|pre-debut song/i },
 ];

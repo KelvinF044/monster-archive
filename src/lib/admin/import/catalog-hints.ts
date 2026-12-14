@@ -85,9 +85,12 @@ export function suggestFromCatalog(
     if (byDate) { eraId = byDate; eraBy = "date"; }
   }
 
-  // A source's default "pre-debut" collection only fits videos from before the debut.
+  // A source's default collection is only a hint: never "music video" (an era
+  // playlist also holds teasers and visual films) and "pre-debut" only before the debut.
+  const defaultSlug = catalog.collections.find((item) => item.id === video.defaultCollectionId)?.slug;
   const sourceDefault = video.defaultCollectionId
-    && !(catalog.collections.find((item) => item.id === video.defaultCollectionId)?.slug === "pre-debut" && eraId !== timeline.preDebutEraId)
+    && defaultSlug !== "music-videos"
+    && !(defaultSlug === "pre-debut" && eraId !== timeline.preDebutEraId)
     ? video.defaultCollectionId : "";
   let collectionId = override.collectionId ?? sourceDefault;
   if (eraId && eraId === timeline.preDebutEraId && PRE_DEBUT_COLLECTION.test(video.title) && !NOT_PRE_DEBUT_COLLECTION.test(video.title)) {
