@@ -100,7 +100,13 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
         console.warn(`Press archive search failed for ${provider}:`, error instanceof Error ? error.message : error);
         const feed = NEWS_PRESETS[provider].feed_url ?? PRESS_FALLBACK_FEEDS[provider];
         if (page !== 1 || !feed) throw error;
-        items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+        try {
+          items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+        } catch (feedError) {
+          // Report both failures: the search usually holds the real reason.
+          const reason = (value: unknown) => value instanceof Error ? value.message : String(value);
+          throw new Error(`Search: ${reason(error)} · Feed: ${reason(feedError)}`);
+        }
         scope = "feed";
       }
     } else {

@@ -4,6 +4,10 @@ import { runContentDiscovery } from "@/lib/automation/discover-content";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const maxDuration = 60;
+// Runs in Washington (iad1), not the project's São Paulo region: Billboard
+// Brasil answers HTTP 403 to requests from gru1 (see the editorial discover
+// route). Keep this a literal: Next reads it at build time.
+export const preferredRegion = "iad1";
 
 /** Scheduled discovery: daily Vercel cron (vercel.json) and every 3 hours from GitHub Actions. */
 export async function GET(request: NextRequest) {
