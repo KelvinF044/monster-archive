@@ -20,7 +20,7 @@ Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
 ## Etapa 2
 
 ### Backup semanal do banco oficial
-- Workflow `.github/workflows/database-backup.yml`: toda segunda às 03:00
+- Workflow `.github/workflows/database-backup.yml`: todo dia às 03:23
   (Brasília) e também sob demanda (Actions > Database backup > Run workflow).
 - O arquivo é criptografado (AES-256) com `BACKUP_PASSPHRASE` antes do upload e
   fica 90 dias nos artifacts da execução. Fotos do Storage não entram (só o banco).
