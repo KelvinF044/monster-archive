@@ -1,6 +1,14 @@
 import type { Locale } from "@/lib/i18n/config";
 
 const ptBR: Record<string, string> = {
+  "No member chosen": "Nenhuma integrante escolhida",
+  "named in the title": "citadas no título",
+  "Adjust": "Ajustar",
+  "Done": "Pronto",
+  "Save selected": "Salvar selecionados",
+  "Everything comes checked with the whole group. Uncheck what is wrong or click Adjust to choose the members, then save all at once.": "Tudo vem marcado com o grupo inteiro. Desmarque o que estiver errado ou clique em Ajustar para escolher as integrantes, e salve tudo de uma vez.",
+  "Members named in the text come pre-selected; otherwise the whole group. Uncheck what is wrong or click Adjust, then save all at once.": "As integrantes citadas no texto já vêm marcadas; se nenhuma for citada, vem o grupo inteiro. Desmarque o que estiver errado ou clique em Ajustar, e salve tudo de uma vez.",
+  "Members named in the title come pre-selected; otherwise the whole group. Videos with 1 or 2 members also appear on their profiles.": "As integrantes citadas no título já vêm marcadas; se nenhuma for citada, vem o grupo inteiro. Vídeos com 1 ou 2 integrantes também aparecem no perfil delas.",
   "Add era +": "Adicionar Era +",
   "Add playlist source +": "Adicionar playlist +",
   "Add release +": "Adicionar lançamento +",
