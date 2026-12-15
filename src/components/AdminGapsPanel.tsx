@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { adminButton, adminPanel } from "@/components/admin-ui";
 import type { GapTab } from "@/lib/admin/gaps/constants";
-import type { GapArticle, GapCounts, GapsData } from "@/lib/admin/gaps/data";
+import type { GapCounts, GapsData } from "@/lib/admin/gaps/data";
 
 type Result = { updated?: number; created?: number; error?: string };
 
@@ -261,95 +261,112 @@ function MemberChips({ data, selected, toggle }: { data: GapsData; selected: Set
   );
 }
 
-function ArticleMembersRow({ article, data, busy, run }: { article: GapArticle } & TabProps) {
+type MemberItem = { id: string; title: string; href: string; date: string | null; endDate?: string | null; suggested: string[] };
+type MemberKind = "event_member" | "article_member" | "video_member";
+
+/**
+ * One way to fix every "without members" list: each row comes checked with
+ * the whole group (or the members named in the title/text), "Adjust" opens
+ * the member chips for that row, and one button saves every checked row.
+ */
+function MemberBatch({ title, hint, kind, items, emptyText, data, busy, run }: {
+  title: string; hint: string; kind: MemberKind; items: MemberItem[]; emptyText: string;
+} & TabProps) {
   const { t } = useAdminLocale();
   const day = useDay();
-  const [selected, setSelected] = useState(() => new Set(article.suggestedMembers.length ? article.suggestedMembers : data.members.map((member) => member.id)));
-  const toggle = (id: string) => setSelected((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const allMembers = data.members.map((member) => member.id);
+  const names = new Map(data.members.map((member) => [member.id, member.name]));
+  const rows = useSelection(items.map((item) => item.id));
+  const [chosen, setChosen] = useState<Record<string, string[]>>(() =>
+    Object.fromEntries(items.map((item) => [item.id, item.suggested.length ? item.suggested : allMembers])));
+  const [open, setOpen] = useState<string | null>(null);
+  const toggleMember = (itemId: string, memberId: string) => setChosen((current) => {
+    const list = current[itemId] ?? [];
+    return { ...current, [itemId]: list.includes(memberId) ? list.filter((id) => id !== memberId) : [...list, memberId] };
+  });
+  const ready = items.filter((item) => rows.has(item.id) && (chosen[item.id] ?? []).length > 0);
+  const label = (ids: string[]) => ids.length === allMembers.length ? t("Whole group") : ids.map((id) => names.get(id)).join(", ");
+
   return (
-    <li className="rounded-lg border border-white/10 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <span className="min-w-0">
-          <Link href={`/admin/news?edit=${article.id}`} className="font-bold text-white hover:text-purple-200">{article.title}</Link>
-          <span className="ml-2 text-xs text-zinc-500">{day(article.publishedAt)}</span>
-          <span className="mt-1 block text-xs text-zinc-500">
-            {article.suggestedMembers.length ? t("Members named in the text are pre-selected.") : t("No member is named: the whole group is pre-selected.")}
-          </span>
-        </span>
-        <button type="button" disabled={busy || !selected.size} className={adminButton.secondary}
-          onClick={() => run({ action: "link", items: [...selected].map((targetId) => ({ kind: "article_member", parentId: article.id, targetId })) }, "Links created:")}>
-          {t("Save members")}
-        </button>
-      </div>
-      <div className="mt-3"><MemberChips data={data} selected={selected} toggle={toggle} /></div>
-    </li>
+    <Section
+      title={title}
+      hint={hint}
+      actions={
+        <>
+          <button type="button" className={adminButton.secondary} onClick={() => rows.set(rows.selected.size ? [] : items.map((item) => item.id))}>
+            {rows.selected.size ? t("Clear selection") : t("Select all")}
+          </button>
+          <button type="button" disabled={busy || !ready.length} className={adminButton.primary}
+            onClick={() => run({ action: "link", items: ready.flatMap((item) => (chosen[item.id] ?? []).map((targetId) => ({ kind, parentId: item.id, targetId }))) }, "Links created:")}>
+            {t("Save selected")} ({ready.length})
+          </button>
+        </>
+      }
+    >
+      {items.length === 0 ? <Empty>{emptyText}</Empty> : (
+        <ul className="grid gap-2 md:grid-cols-2">
+          {items.map((item) => {
+            const members = chosen[item.id] ?? [];
+            const fromTitle = item.suggested.length > 0;
+            return (
+              <li key={item.id} className="rounded-lg border border-white/10 p-3 text-sm">
+                <div className="flex items-start gap-3">
+                  <Check checked={rows.has(item.id)} onChange={() => rows.toggle(item.id)} label={item.title} />
+                  <span className="min-w-0 flex-1">
+                    <Link href={item.href} className="font-bold text-white hover:text-purple-200">{item.title}</Link>
+                    <span className="ml-2 text-xs text-zinc-500">{day(item.date)}{item.endDate && item.endDate !== item.date ? ` – ${day(item.endDate)}` : ""}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                      <span className={members.length ? "text-purple-200" : "text-amber-300"}>
+                        {members.length ? label(members) : t("No member chosen")}
+                        {fromTitle && members.length !== allMembers.length && <span className="text-zinc-500"> · {t("named in the title")}</span>}
+                      </span>
+                      <button type="button" className="font-bold text-zinc-400 underline-offset-2 hover:text-white hover:underline" onClick={() => setOpen(open === item.id ? null : item.id)}>
+                        {open === item.id ? t("Done") : t("Adjust")}
+                      </button>
+                    </span>
+                  </span>
+                </div>
+                {open === item.id && (
+                  <div className="mt-3 pl-7">
+                    <MemberChips data={data} selected={new Set(members)} toggle={(memberId) => toggleMember(item.id, memberId)} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
   );
 }
 
 function MembersTab(props: TabProps) {
-  const { data, busy, run } = props;
-  const { t } = useAdminLocale();
-  const day = useDay();
-  const events = useSelection(data.eventsWithoutMembers);
-  const memberNames = new Map(data.members.map((member) => [member.id, member.name]));
+  const { data } = props;
+  const events: MemberItem[] = data.eventsWithoutMembers.map((id) => ({
+    id, title: data.events[id]?.title ?? id, href: `/admin/schedule?edit=${id}`,
+    date: data.events[id]?.startsOn ?? null, endDate: data.events[id]?.endsOn ?? null, suggested: [],
+  }));
+  const articles: MemberItem[] = data.articlesWithoutMembers.map((article) => ({
+    id: article.id, title: article.title, href: `/admin/news?edit=${article.id}`, date: article.publishedAt, suggested: article.suggestedMembers,
+  }));
+  const videos: MemberItem[] = data.videosWithoutMembers.map((video) => ({
+    id: video.id, title: video.title, href: `/admin/videos/${video.id}/edit`, date: video.publishedAt, suggested: video.suggestedMembers,
+  }));
 
   return (
     <div className="space-y-6">
-      <Section
+      <MemberBatch {...props} kind="event_member" items={events}
         title="Agenda events without members"
-        hint="BABYMONSTER events are usually with the whole group. Linking the members makes the event appear in the member filter of the public agenda. Uncheck solo or partial appearances and set them in the editor."
-        actions={
-          <>
-            <button type="button" className={adminButton.secondary} onClick={() => events.set(events.selected.size ? [] : data.eventsWithoutMembers)}>{events.selected.size ? t("Clear selection") : t("Select all")}</button>
-            <button type="button" disabled={busy || !events.selected.size} className={adminButton.primary}
-              onClick={() => run({ action: "link", items: [...events.selected].flatMap((parentId) => data.members.map((member) => ({ kind: "event_member", parentId, targetId: member.id }))) }, "Links created:")}>
-              {t("Link the whole group")} ({events.selected.size})
-            </button>
-          </>
-        }
-      >
-        {data.eventsWithoutMembers.length === 0 ? <Empty>Every published event has members.</Empty> : (
-          <ul className="grid gap-2 md:grid-cols-2">
-            {data.eventsWithoutMembers.map((id) => (
-              <li key={id} className="flex items-start gap-3 rounded-lg border border-white/10 p-3 text-sm">
-                <Check checked={events.has(id)} onChange={() => events.toggle(id)} label={data.events[id]?.title ?? id} />
-                <EventLabel id={id} data={data} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title="News without members" hint="Choose who the news is about and save. You can change it later in the news editor.">
-        {data.articlesWithoutMembers.length === 0 ? <Empty>Every published news item has members.</Empty> : (
-          <ul className="space-y-3">
-            {data.articlesWithoutMembers.map((article) => <ArticleMembersRow key={article.id} article={article} {...props} />)}
-          </ul>
-        )}
-      </Section>
-
-      <Section
+        hint="Everything comes checked with the whole group. Uncheck what is wrong or click Adjust to choose the members, then save all at once."
+        emptyText="Every published event has members." />
+      <MemberBatch {...props} kind="article_member" items={articles}
+        title="News without members"
+        hint="Members named in the text come pre-selected; otherwise the whole group. Uncheck what is wrong or click Adjust, then save all at once."
+        emptyText="Every published news item has members." />
+      <MemberBatch {...props} kind="video_member" items={videos}
         title="Videos without members"
-        hint="Open the video list filtered by videos without members to fix several at once, or edit one by one."
-        actions={<Link href="/admin/videos?members=none&size=100" className={adminButton.secondary}>{t("Edit in bulk")}</Link>}
-      >
-        {data.videosWithoutMembers.length === 0 ? <Empty>Every published video has members.</Empty> : (
-          <ul className="grid gap-2 md:grid-cols-2">
-            {data.videosWithoutMembers.map((video) => (
-              <li key={video.id} className="flex items-start justify-between gap-3 rounded-lg border border-white/10 p-3 text-sm">
-                <span className="min-w-0">
-                  <span className="block text-zinc-200">{video.title}</span>
-                  <span className="text-xs text-zinc-500">
-                    {day(video.publishedAt)}
-                    {video.suggestedMembers.length > 0 && <> · {t("Named in the title:")} {video.suggestedMembers.map((id) => memberNames.get(id)).join(", ")}</>}
-                  </span>
-                </span>
-                <Link href={`/admin/videos/${video.id}/edit`} className={adminButton.link}>{t("Edit")}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+        hint="Members named in the title come pre-selected; otherwise the whole group. Videos with 1 or 2 members also appear on their profiles."
+        emptyText="Every published video has members." />
     </div>
   );
 }

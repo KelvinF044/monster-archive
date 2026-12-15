@@ -10,6 +10,7 @@ const LINKS = {
   event_article: { table: "agenda_event_articles", parent: "event_id", target: "article_id" },
   event_member: { table: "agenda_event_members", parent: "event_id", target: "member_id" },
   article_member: { table: "news_article_members", parent: "article_id", target: "member_id" },
+  video_member: { table: "watch_video_members", parent: "video_id", target: "member_id" },
 } as const;
 type LinkKind = keyof typeof LINKS;
 const isLinkKind = (value: unknown): value is LinkKind => typeof value === "string" && value in LINKS;
@@ -74,12 +75,19 @@ export async function POST(request: NextRequest) {
   if (input.action === "link") {
     const items = Array.isArray(input.items) && input.items.length > 0 && input.items.length <= MAX_ITEMS ? input.items : null;
     if (!items) return reply({ error: "invalid_request" }, 400);
-    const grouped = new Map<LinkKind, Record<string, string>[]>();
+    const grouped = new Map<LinkKind, Record<string, string | boolean>[]>();
     for (const item of items) {
       const value = readObject(item);
       if (!value || !isLinkKind(value.kind) || !isUuid(value.parentId) || !isUuid(value.targetId)) return reply({ error: "invalid_request" }, 400);
       const link = LINKS[value.kind];
       grouped.set(value.kind, [...(grouped.get(value.kind) ?? []), { [link.parent]: value.parentId, [link.target]: value.targetId }]);
+    }
+    // As in the video form: a video with only 1 or 2 members also shows on their profiles.
+    const videoRows = grouped.get("video_member");
+    if (videoRows) {
+      const perVideo = new Map<string, number>();
+      for (const row of videoRows) perVideo.set(String(row.video_id), (perVideo.get(String(row.video_id)) ?? 0) + 1);
+      grouped.set("video_member", videoRows.map((row) => ({ ...row, show_on_profile: (perVideo.get(String(row.video_id)) ?? 0) <= 2 })));
     }
     let created = 0;
     for (const [kind, rows] of grouped) {
