@@ -84,6 +84,64 @@ function Shape({ design, metal, shine }: { design: TrophyDesign; metal: string; 
           <Mark text={mark} x={50} y={104.5} size={8} color={design.metal[0]} />
         </g>
       );
+    case "cube": {
+      // Gold cube with maze-like engraved letters, held by crossed rods on a stepped square base.
+      const [light, mid, deep] = design.metal;
+      const slope = 12 / 26;
+      const rods = [[30, 97, 58, 63], [70, 97, 42, 63], [36, 99, 66, 60], [64, 99, 34, 60], [50, 99, 50, 64]];
+      const glyphs = (x: number, y: number) =>
+        mark === "MA"
+          ? `M${x} ${y + 11}V${y}h4.5v6h1V${y}H${x + 10}v11M${x + 2.5} ${y + 11}v-3M${x + 7.5} ${y + 11}v-3` +
+            `M${x + 12} ${y + 11}V${y}H${x + 22}v11M${x + 12} ${y + 5.5}h10M${x + 17} ${y}v3M${x + 14.5} ${y + 11}v-3M${x + 19.5} ${y + 11}v-3`
+          : "";
+      const face = (x0: number, y0: number, s: number, color: string) => (
+        <g transform={`matrix(1 ${s} 0 1 ${x0} ${y0})`}>
+          <rect x="1.5" y="1.5" width="23" height="31" fill="none" stroke={color} strokeOpacity="0.5" strokeWidth="0.7" />
+          <path d={`${glyphs(2, 4)}${glyphs(2, 19)}`} fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="miter" strokeOpacity="0.85" />
+        </g>
+      );
+      return (
+        <g>
+          <rect x="22" y="104" width="56" height="5" rx="1" fill={deep} />
+          <rect x="26" y="99" width="48" height="6" rx="1" fill={metal} />
+          {rods.map(([x1, y1, x2, y2], index) => (
+            <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} stroke={metal} strokeWidth="2.2" strokeLinecap="round" />
+          ))}
+          <path d="M50 6l26 12-26 12-26-12z" fill={light} />
+          <path d="M24 18l26 12v34l-26-12z" fill={mid} />
+          <path d="M50 30l26-12v34l-26 12z" fill={deep} />
+          <path d="M50 10.5l16 7.5-16 7.5-16-7.5z" fill="none" stroke={deep} strokeOpacity="0.35" strokeWidth="0.8" />
+          {face(24, 18, slope, deep)}
+          {face(50, 30, -slope, light)}
+          <path d="M24 18l26 12 26-12" fill="none" stroke="#ffffff" strokeOpacity="0.6" strokeWidth="0.8" />
+          <path d="M50 30v34" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.8" />
+        </g>
+      );
+    }
+    case "play":
+      return (
+        <g>
+          {/* framed plaque with a big play button */}
+          <rect x="14" y="10" width="72" height="96" rx="4" fill="#15121c" stroke={metal} strokeWidth="4" />
+          <rect x="20" y="16" width="60" height="84" rx="2" fill="#1e1a28" />
+          <rect x="28" y="34" width="44" height="31" rx="9" fill={metal} />
+          <path d="M45 41.5v16l13-8z" fill="#1e1a28" />
+          <path d="M31 38a8 8 0 0 1 7-3" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          <rect x="30" y="80" width="40" height="3" rx="1.5" fill={metal} opacity="0.8" />
+          <rect x="36" y="87" width="28" height="2" rx="1" fill={metal} opacity="0.5" />
+        </g>
+      );
+    case "gem":
+      return (
+        <g>
+          {/* faceted diamond holding a play button */}
+          <path d="M44 92h12l4 16H40z" fill={metal} />
+          <path d="M30 22h40l14 18-34 54-34-54z" fill={metal} opacity="0.95" />
+          <path d="M30 22l8 18h24l8-18M16 40h68M38 40l12 54 12-54" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.9" />
+          <path d="M30 22l8 18-22 0z" fill="#ffffff" opacity="0.35" />
+          <path d="M45 50v16l13-8z" fill="#ffffff" />
+        </g>
+      );
     case "disc":
       return (
         <g>

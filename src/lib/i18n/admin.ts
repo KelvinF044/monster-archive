@@ -1203,6 +1203,7 @@ const ptBR: Record<string, string> = {
   "Music show": "Music show",
   "Award": "Premiação",
   "Certification": "Certificação",
+  "Plaque or milestone": "Placa ou marco",
   "Unable to load the charts data. Refresh the page or check the database connection.": "Não foi possível carregar os dados dos charts. Atualize a página ou verifique a conexão com o banco.",
   "kworb could not be read now.": "Não foi possível ler o kworb agora.",
   "New numbers saved.": "Números novos salvos.",
