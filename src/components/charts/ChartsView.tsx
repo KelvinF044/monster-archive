@@ -423,9 +423,9 @@ const songKey = (value: string) => value.normalize("NFKC").toUpperCase().replace
 
 /**
  * Finds the Spotify song of an MV by name ("DREAM (PRE-DEBUT SONG)" -> DREAM,
- * "춤 (CHOOM)" -> CHOOM, "BATTER UP" -> "BATTER UP (7 ver.)"). Exact names win;
- * otherwise versions are compared without "(...)" and " - ..." and the most
- * streamed song that has an album is used.
+ * "춤 (CHOOM)" -> CHOOM, "BATTER UP" -> "BATTER UP (7 ver.)"). A version that
+ * is on an album wins over a single: exact names first, then versions compared
+ * without "(...)" and " - ..." (most streamed first).
  */
 function songMatcher(tracks: ChartTrack[]) {
   const base = (value: string) => songKey(value.replace(/\s*\([^)]*\)/g, "").replace(/\s+-\s?.*$/, ""));
@@ -439,14 +439,19 @@ function songMatcher(tracks: ChartTrack[]) {
   const best = (list: ChartTrack[] | undefined) => list?.slice().sort((a, b) => Number(Boolean(b.albumId)) - Number(Boolean(a.albumId)) || b.total - a.total)[0];
   return (title: string) => {
     const inner = title.match(/\(([^)]*)\)/)?.[1] ?? "";
+    let single: ChartTrack | undefined;
     for (const key of [songKey(title), base(title), songKey(inner)].filter(Boolean)) {
       const found = exact.get(key);
-      if (found) return found;
+      if (found?.albumId) return found;
+      single ??= found;
     }
+    // A song released as a single that is also on an album (Stuck In The
+    // Middle -> "(7 ver.)" on BABYMONS7ER) goes with the album version.
     for (const key of [base(title), songKey(inner)].filter(Boolean)) {
       const found = best(loose.get(key));
-      if (found) return found;
+      if (found?.albumId) return found;
+      single ??= found;
     }
-    return undefined;
+    return single;
   };
 }
