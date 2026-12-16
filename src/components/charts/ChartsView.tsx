@@ -37,7 +37,6 @@ const copy = {
     sortGain: "Ganho",
     all: "Todos",
     others: "Singles e outras",
-    noEra: "Sem Era",
     total: "Total",
     change: "Variação",
     showTracks: (count: number, kind: string) => `Ver ${count} ${kind}`,
@@ -47,7 +46,6 @@ const copy = {
     emptySpotify: "Os números do Spotify ainda não foram carregados. Volte mais tarde.",
     emptyYouTube: "Os números do YouTube não puderam ser carregados agora. Volte mais tarde.",
     trophies: "Sala de Troféus",
-    trophiesSoon: "em breve",
     last30: "Streams por dia, últimos 30 dias",
     showAll: (count: number) => `Mostrar todos (${count})`,
     sources: "Fontes",
@@ -85,7 +83,6 @@ const copy = {
     sortGain: "Gain",
     all: "All",
     others: "Singles and others",
-    noEra: "No era",
     total: "Total",
     change: "Change",
     showTracks: (count: number, kind: string) => `Show ${count} ${kind}`,
@@ -95,7 +92,6 @@ const copy = {
     emptySpotify: "Spotify numbers have not been loaded yet. Please come back later.",
     emptyYouTube: "YouTube numbers could not be loaded right now. Please come back later.",
     trophies: "Trophy Room",
-    trophiesSoon: "coming soon",
     last30: "Daily streams, last 30 days",
     showAll: (count: number) => `Show all (${count})`,
     sources: "Sources",
@@ -210,17 +206,27 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
       }));
       return { rows: all, groups: groupList };
     }
-    const all: Row[] = (youtube?.mvs ?? []).map((mv: ChartMv) => ({
-      id: mv.id, group: mv.eraId ?? "none", title: mv.title, subtitle: mv.eraName ?? text.noEra, color: mv.color, total: mv.views, gains: mv.gains,
-      thumb: `https://i.ytimg.com/vi/${mv.youtubeId}/mqdefault.jpg`, href: `https://www.youtube.com/watch?v=${mv.youtubeId}`,
-    }));
-    const byEra = new Map<string, Row[]>();
-    for (const row of all) byEra.set(row.group, [...(byEra.get(row.group) ?? []), row]);
-    const groupList: Group[] = [...byEra.entries()].map(([id, list]) => ({
-      id, title: list[0].subtitle, color: list[0].color, dailyChange: null, rows: list,
-      total: list.every((row) => row.total !== null) ? list.reduce((sum, row) => sum + (row.total ?? 0), 0) : null,
-      gains: sumGains(list),
-    })).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
+    // MVs follow the same albums as Spotify: each MV is matched to the song
+    // with the same name, and takes that song's (confirmed) album.
+    const albums = spotify?.albums ?? [];
+    const albumById = new Map(albums.map((album) => [album.id, album]));
+    const songFor = songMatcher(spotify?.tracks ?? []);
+    const all: Row[] = (youtube?.mvs ?? []).map((mv: ChartMv) => {
+      const song = songFor(mv.title);
+      const album = song?.albumId ? albumById.get(song.albumId) : undefined;
+      return {
+        id: mv.id, group: album?.id ?? "others", title: mv.title, subtitle: album?.title ?? text.others, color: album?.color ?? mv.color, total: mv.views, gains: mv.gains,
+        thumb: `https://i.ytimg.com/vi/${mv.youtubeId}/mqdefault.jpg`, href: `https://www.youtube.com/watch?v=${mv.youtubeId}`,
+      };
+    });
+    const groupList: Group[] = albums.map((album) => {
+      const list = all.filter((row) => row.group === album.id);
+      return {
+        id: album.id, title: album.title, color: album.color, dailyChange: null, rows: list,
+        total: list.length && list.every((row) => row.total !== null) ? list.reduce((sum, row) => sum + (row.total ?? 0), 0) : null,
+        gains: sumGains(list),
+      };
+    }).filter((group) => group.rows.length > 0).sort((a, b) => (b.total ?? 0) - (a.total ?? 0));
     return { rows: all, groups: groupList };
   }, [platform, spotify, youtube, text]);
 
@@ -234,7 +240,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
   const chip = (active: boolean) => `chip tap-target cursor-pointer transition ${active ? "chip-violet" : "text-zinc-300 hover:bg-white/10"}`;
   const filterChips = [
     ...groups.map((group) => ({ id: group.id, title: group.title, color: group.color })),
-    ...(platform === "spotify" && rows.some((row) => row.group === "others") ? [{ id: "others", title: text.others, color: "" }] : []),
+    ...(rows.some((row) => row.group === "others") ? [{ id: "others", title: text.others, color: "" }] : []),
   ];
 
   const rowView = (row: Row, index: number, compact = false) => {
@@ -305,7 +311,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
         <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-5xl font-black md:text-7xl">{text.title}</h1>
-          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies} <span className="text-zinc-500">· {text.trophiesSoon}</span></Link>
+          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies}</Link>
         </div>
         <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
 
@@ -411,4 +417,36 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
       </div>
     </main>
   );
+}
+
+const songKey = (value: string) => value.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+
+/**
+ * Finds the Spotify song of an MV by name ("DREAM (PRE-DEBUT SONG)" -> DREAM,
+ * "춤 (CHOOM)" -> CHOOM, "BATTER UP" -> "BATTER UP (7 ver.)"). Exact names win;
+ * otherwise versions are compared without "(...)" and " - ..." and the most
+ * streamed song that has an album is used.
+ */
+function songMatcher(tracks: ChartTrack[]) {
+  const base = (value: string) => songKey(value.replace(/\s*\([^)]*\)/g, "").replace(/\s+-\s?.*$/, ""));
+  const exact = new Map<string, ChartTrack>();
+  const loose = new Map<string, ChartTrack[]>();
+  for (const track of tracks) {
+    if (!exact.has(songKey(track.title))) exact.set(songKey(track.title), track);
+    const key = base(track.title);
+    if (key) loose.set(key, [...(loose.get(key) ?? []), track]);
+  }
+  const best = (list: ChartTrack[] | undefined) => list?.slice().sort((a, b) => Number(Boolean(b.albumId)) - Number(Boolean(a.albumId)) || b.total - a.total)[0];
+  return (title: string) => {
+    const inner = title.match(/\(([^)]*)\)/)?.[1] ?? "";
+    for (const key of [songKey(title), base(title), songKey(inner)].filter(Boolean)) {
+      const found = exact.get(key);
+      if (found) return found;
+    }
+    for (const key of [base(title), songKey(inner)].filter(Boolean)) {
+      const found = best(loose.get(key));
+      if (found) return found;
+    }
+    return undefined;
+  };
 }
