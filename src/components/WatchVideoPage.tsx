@@ -204,18 +204,18 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
 
         {/* VIDEO INFORMATION */}
 
-        <div className="mt-10 grid gap-10 md:grid-cols-[1fr_300px]">
+        <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_300px]">
 
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
               {copy.aboutVideo}
             </p>
 
-            <h2 className="mt-4 text-2xl font-black">
+            <h2 className="mt-4 text-2xl font-black wrap-anywhere">
               {video.title}
             </h2>
 
-            <p className="mt-5 text-base leading-8 text-zinc-400">
+            <p className="mt-5 text-base leading-8 text-zinc-400 wrap-anywhere">
               {video.description || copy.noDescription}
             </p>
           </div>
@@ -243,7 +243,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
                   {copy.originalSource}
                 </p>
 
-                <p className="mt-2 text-sm font-semibold">
+                <p className="mt-2 text-sm font-semibold wrap-anywhere">
                   {video.source_name}
                 </p>
               </div>
