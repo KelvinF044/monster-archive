@@ -334,7 +334,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
           <Card title="YouTube" dot="rounded-sm bg-[#ff0033]" note={channel ? text.liveHourly : undefined}>
             {channel || youtube?.mvViews ? (
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
-                <Stat label={text.subscribers} value={n.compact(channel?.subscribers ?? null)} sub={gainSub(channel?.gains.subscribers)} subClass="text-emerald-300" />
+                <Stat label={text.subscribers} value={n.compact(channel?.subscribers ?? null)} />
                 <Stat label={text.channelViews} value={n.compact(channel?.views ?? null)} sub={gainSub(channel?.gains.views)} subClass="text-emerald-300" />
                 <Stat label={text.mvViews} value={n.compact(youtube?.mvViews ?? null)} sub={gainSub(youtube?.mvGains)} subClass="text-emerald-300" />
                 <Stat label={text.videos} value={channel?.videos != null ? String(channel.videos) : "—"} />
