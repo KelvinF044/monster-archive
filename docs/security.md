@@ -19,9 +19,15 @@ Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
 
 ## Etapa 2
 
-### Backup semanal do banco oficial
+### Backup diário do banco oficial
 - Workflow `.github/workflows/database-backup.yml`: todo dia às 03:23
   (Brasília) e também sob demanda (Actions > Database backup > Run workflow).
+- Quem dispara todo dia é a Vercel (`/api/cron/database-backup` no `vercel.json`),
+  porque o agendamento do GitHub pulava dias. A rota usa o token
+  `BACKUP_DISPATCH_TOKEN` (GitHub fine-grained, só este repositório, só
+  "Actions: Read and write"). O agendamento do próprio GitHub continua como reserva.
+- Se o token vencer, o backup para de ser disparado: crie outro token igual e
+  troque o valor de `BACKUP_DISPATCH_TOKEN` na Vercel.
 - O arquivo é criptografado (AES-256) com `BACKUP_PASSPHRASE` antes do upload e
   fica 90 dias nos artifacts da execução. Fotos do Storage não entram (só o banco).
 - Para restaurar (num banco novo ou no de teste):
