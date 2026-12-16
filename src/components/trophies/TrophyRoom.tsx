@@ -8,7 +8,7 @@ import TrophyArt from "@/components/trophies/TrophyArt";
 import type { Trophy } from "@/lib/trophies/data";
 import { trophyDesign, type TrophyKind } from "@/lib/trophies/designs";
 
-const KINDS: TrophyKind[] = ["music_show", "award", "certification"];
+const KINDS: TrophyKind[] = ["music_show", "award", "certification", "honor"];
 
 const TEXT = {
   pt: {
@@ -16,7 +16,7 @@ const TEXT = {
     intro: "As vitórias em music shows, prêmios e certificações do BABYMONSTER. Toque em um troféu para ver os detalhes e a fonte.",
     charts: "Ver os Charts",
     all: "Todos",
-    kinds: { music_show: "Music shows", award: "Premiações", certification: "Certificações" } as Record<TrophyKind, string>,
+    kinds: { music_show: "Music shows", award: "Premiações", certification: "Certificações", honor: "Placas e marcos" } as Record<TrophyKind, string>,
     count: (n: number) => (n === 1 ? "1 troféu" : `${n} troféus`),
     empty: "A prateleira ainda está sendo montada. Volte em breve!",
     source: "Fonte",
@@ -29,7 +29,7 @@ const TEXT = {
     intro: "BABYMONSTER's music show wins, awards and certifications. Tap a trophy to see the details and the source.",
     charts: "See the Charts",
     all: "All",
-    kinds: { music_show: "Music shows", award: "Awards", certification: "Certifications" } as Record<TrophyKind, string>,
+    kinds: { music_show: "Music shows", award: "Awards", certification: "Certifications", honor: "Plaques and milestones" } as Record<TrophyKind, string>,
     count: (n: number) => (n === 1 ? "1 trophy" : `${n} trophies`),
     empty: "The shelf is still being built. Come back soon!",
     source: "Source",
@@ -114,7 +114,7 @@ export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
         <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
 
         {/* score bar, game style */}
-        <div role="tablist" aria-label={text.title} className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div role="tablist" aria-label={text.title} className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {(["all", ...KINDS] as const).map((kind) => {
             const value = kind === "all" ? trophies.length : counts[kind];
             const selected = filter === kind;

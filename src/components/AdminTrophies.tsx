@@ -18,7 +18,7 @@ const EMPTY: Form = {
   work: "", year: String(new Date().getFullYear()), date: "", sourceUrl: "", notesPt: "", notesEn: "", published: false,
 };
 
-const KIND_LABELS: Record<TrophyKind, string> = { music_show: "Music show", award: "Award", certification: "Certification" };
+const KIND_LABELS: Record<TrophyKind, string> = { music_show: "Music show", award: "Award", certification: "Certification", honor: "Plaque or milestone" };
 const input = "mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-purple-400 focus:outline-none";
 
 function toForm(trophy: Trophy): Form {
@@ -96,7 +96,7 @@ export default function AdminTrophies({ initial }: { initial: Trophy[] }) {
           <label className="text-xs font-bold text-zinc-300">{t("Trophy drawing")}
             <select className={input} value={form.design} onChange={(event) => {
               const next = TROPHY_DESIGNS.find((item) => item.key === event.target.value);
-              setForm({ ...form, design: event.target.value, ceremony: form.ceremony || (next && !["music_show", "award", "certification"].includes(next.key) ? next.label : form.ceremony) });
+              setForm({ ...form, design: event.target.value, ceremony: form.ceremony || (next && !["music_show", "award", "certification", "honor"].includes(next.key) ? next.label : form.ceremony) });
             }}>
               {designs.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
             </select>
