@@ -1,12 +1,13 @@
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
 import { RankTag } from "../proposal";
 import type { Copy, MoneyFn } from "../ui/shared";
+import PanelFade from "../ui/PanelFade";
 
 /** Jobs tab: open offers (best rank first), jobs in progress and locked job kinds. */
 export default function JobsPanel({ game, copy, money, onPick }: { game: GameState; copy: Copy; money: MoneyFn; onPick: (j: JobOffer) => void }) {
   const active = game.trainees.filter((t) => t.activity.kind === "job");
   return (
-    <div>
+    <PanelFade>
       <p className="mb-3 text-xs text-zinc-400">{copy.jobsIntro}</p>
       {game.jobs.length === 0 ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
       <ul className="space-y-2">
@@ -39,6 +40,6 @@ export default function JobsPanel({ game, copy, money, onPick }: { game: GameSta
         <p className="font-semibold text-zinc-400">🔒 {copy.lockedJobs}</p>
         <p className="mt-1">{copy.lockedJobList}</p>
       </div>
-    </div>
+    </PanelFade>
   );
 }

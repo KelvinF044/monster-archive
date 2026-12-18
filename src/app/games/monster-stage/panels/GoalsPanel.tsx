@@ -7,6 +7,8 @@ import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../p
 import { getPhase1Copy } from "../phase1-copy";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
 import type { Copy, MoneyFn } from "../ui/shared";
+import { IconGoals } from "../icons";
+import PanelFade from "../ui/PanelFade";
 
 /** Goals tab: phase goals, the weekly goal with last week's report, tutorial goals and the log. */
 export default function GoalsPanel({ game, setGame, copy, locale, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn }) {
@@ -20,7 +22,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
   const report = game.weekReport ?? null;
   const evalCount = (game.evals ?? []).length;
   return (
-    <div className="space-y-3">
+    <PanelFade className="space-y-3">
       {game.phaseDone && !isPhase1(game) ? (
         <button type="button" data-testid="goals-start-phase1" onClick={() => setGame(startPhase1(game))} className="w-full rounded-xl bg-violet-600 p-3 text-sm font-semibold hover:bg-violet-500">{p1.start} ▸</button>
       ) : null}
@@ -41,7 +43,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-amber-200">📋 {p1.evalIn(daysToEval(game))}</p>
+          <p className="mt-3 text-xs text-amber-200"><IconGoals size={14} duo={false} className="mr-1 inline-block align-[-0.15em]" />{p1.evalIn(daysToEval(game))}</p>
         </section>
       ) : null}
       <section className="rounded-xl border border-amber-300/30 bg-amber-950/20 p-3" data-testid="weekly-goal">
@@ -100,6 +102,6 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
           })}
         </ul>
       </section>
-    </div>
+    </PanelFade>
   );
 }

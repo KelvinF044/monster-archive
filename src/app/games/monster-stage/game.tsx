@@ -1,12 +1,10 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { getCopy } from "./copy";
-import { getSettingsCopy } from "./finance-copy";
 import { SAVE_KEY, newGame, type GameState } from "./engine";
 import { useFitRootFont } from "./hooks/useFitRootFont";
 import TopBar from "./hud/TopBar";
@@ -16,6 +14,7 @@ import { ConfirmModal } from "./proposal";
 import { loadGame } from "./save";
 import ScreenRouter from "./screens/ScreenRouter";
 import { SfxProvider, useSfx } from "./sfx/useSfx";
+import MotionRoot from "./ui/MotionRoot";
 
 /**
  * Monster Stage root: keeps the one GameState, saves it in localStorage and shows the top bar
@@ -24,11 +23,11 @@ import { SfxProvider, useSfx } from "./sfx/useSfx";
  */
 export default function MonsterStageGame() {
   return (
-    <MotionConfig reducedMotion="user">
-      <SfxProvider>
+    <SfxProvider>
+      <MotionRoot>
         <GameRoot />
-      </SfxProvider>
-    </MotionConfig>
+      </MotionRoot>
+    </SfxProvider>
   );
 }
 
@@ -101,15 +100,12 @@ function GameRoot() {
     <div data-testid="monster-stage" data-step={game?.step} onClickCapture={onClickCapture} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
-      <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} onOpenSave={() => setSaveOpen(true)} />
+      <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} onOpenSave={() => setSaveOpen(true)} onOpenSettings={onOpenSettings} />
 
       <main className="relative flex min-h-0 flex-1 flex-col">
         {!game ? null : <ScreenRouter key={session} game={game} setGame={setGame} copy={copy} locale={locale} reset={reset}
           frozen={saveOpen || settingsOpen} openSave={() => setSaveOpen(true)} />}
       </main>
-      {/* Temporary ⚙ entry until the visual pass puts it in the top bar (TopBar onOpenSettings) and removes this. On computers it sits under the tab rail. */}
-      <button type="button" data-testid="settings-open" onClick={onOpenSettings} aria-label={getSettingsCopy(locale).open} title={getSettingsCopy(locale).open}
-        className="absolute bottom-14 left-2 z-20 rounded-full border border-white/15 bg-black/60 px-2 py-1 text-xs">⚙</button>
       {settingsOpen ? (
         <SettingsMenu locale={locale} setLocale={setLocale} hasGame={Boolean(game)} onClose={() => setSettingsOpen(false)}
           onOpenSave={() => setSaveOpen(true)} onNewGame={reset} />

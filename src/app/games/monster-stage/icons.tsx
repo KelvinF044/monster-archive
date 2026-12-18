@@ -294,6 +294,75 @@ export const IconSoundOff = makeIcon("IconSoundOff", (duo) => (
 ));
 
 /* ------------------------------------------------------------------ */
+/* Interface (Etapa R2)                                                */
+/* ------------------------------------------------------------------ */
+
+/** Settings: gear. */
+export const IconSettings = makeIcon("IconSettings", (duo) => (
+  <>
+    {duo ? <circle cx="12" cy="12" r="3" {...TONE} /> : null}
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8" />
+    <circle cx="12" cy="12" r="6.6" />
+  </>
+));
+
+/** Help: question mark in a circle. */
+export const IconHelp = makeIcon("IconHelp", (duo) => (
+  <>
+    {duo ? <circle cx="12" cy="12" r="9" {...TONE} /> : null}
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2" />
+    <circle cx="12" cy="16.9" r="0.9" {...SOLID} />
+  </>
+));
+
+/** Lock (locked rooms). */
+export const IconLock = makeIcon("IconLock", (duo) => (
+  <>
+    {duo ? <rect x="5" y="10.5" width="14" height="10" rx="2.5" {...TONE} /> : null}
+    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    <circle cx="12" cy="15.5" r="1.2" {...SOLID} />
+  </>
+));
+
+/** Bell (popups on) and bell with a slash (popups off). */
+const BELL = "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15ZM10 20.5a2 2 0 0 0 4 0";
+export const IconBell = makeIcon("IconBell", (duo) => (
+  <>
+    {duo ? <path d={BELL} {...TONE} /> : null}
+    <path d={BELL} />
+  </>
+));
+export const IconBellOff = makeIcon("IconBellOff", (duo) => (
+  <>
+    {duo ? <path d={BELL} {...TONE} /> : null}
+    <path d={BELL} />
+    <path d="m4 4 16 16" />
+  </>
+));
+
+/** Save: floppy-like card with a tab. */
+export const IconSave = makeIcon("IconSave", (duo) => (
+  <>
+    {duo ? <path d="M5 4h11l3 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" {...TONE} /> : null}
+    <path d="M5 4h11l3 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+    <path d="M7.5 4v5h7V4M7.5 20v-6h9v6" />
+  </>
+));
+
+/** Van (away on a job). */
+export const IconVan = makeIcon("IconVan", (duo) => (
+  <>
+    {duo ? <path d="M2.5 16V8.5a1.5 1.5 0 0 1 1.5-1.5h9v9Z" {...TONE} /> : null}
+    <path d="M2.5 16V8.5A1.5 1.5 0 0 1 4 7h9v9M13 10h4.2l3.3 3.4V16H13" />
+    <circle cx="7" cy="17" r="1.8" />
+    <circle cx="17" cy="17" r="1.8" />
+  </>
+));
+
+/* ------------------------------------------------------------------ */
 /* Lookup tables (same keys as the game's emoji maps)                  */
 /* ------------------------------------------------------------------ */
 
@@ -336,4 +405,11 @@ export const ALL_ICONS: { id: string; Icon: IconComponent }[] = [
   { id: "mood", Icon: IconMood },
   { id: "soundOn", Icon: IconSoundOn },
   { id: "soundOff", Icon: IconSoundOff },
+  { id: "settings", Icon: IconSettings },
+  { id: "help", Icon: IconHelp },
+  { id: "lock", Icon: IconLock },
+  { id: "bell", Icon: IconBell },
+  { id: "bellOff", Icon: IconBellOff },
+  { id: "save", Icon: IconSave },
+  { id: "van", Icon: IconVan },
 ];

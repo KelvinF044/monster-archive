@@ -201,12 +201,16 @@ async function run(vp, browser, report) {
   await page.goto(URL);
   await page.waitForSelector(tid("story-scene"));
   // Language from the game's own switch (the site keeps it in a cookie).
-  const lang = tid(LANG === "en" ? "lang-en" : "lang-pt");
+  // The PT/EN switch lives in the ⚙ settings menu (top bar).
+  const lang = tid(LANG === "en" ? "settings-lang-en" : "settings-lang-pt");
+  await page.click(tid("topbar-settings"));
+  await page.waitForSelector(lang);
   if ((await page.getAttribute(lang, "aria-pressed")) !== "true") {
     await page.click(lang);
     await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("aria-pressed") === "true", lang);
-    await sleep(800);
   }
+  await page.click(tid("settings-close"));
+  await sleep(800);
   await page.locator(tid("scene-next")).waitFor({ state: "visible" });
   await snap("abertura");
   await playScene();
@@ -252,7 +256,7 @@ async function run(vp, browser, report) {
   report.steps.push(`tutorial done (${stepsSeen.length} steps)`);
 
   /* 4b. Settings menu ------------------------------------------------- */
-  await click("settings-open");
+  await click("topbar-settings");
   await page.waitForSelector(tid("settings-menu"));
   await snap("ajustes");
   await click("settings-close");
@@ -338,7 +342,7 @@ async function run(vp, browser, report) {
 
   /* 7. Loan warning (1 Sep 2023) and the installment --------------------- */
   const atWarning = fastForwardToDay(await saved(), 334);
-  await click("settings-open");
+  await click("topbar-settings");
   await click("settings-save");
   await page.waitForSelector(tid("save-modal"));
   await page.fill(tid("save-import-text"), await exportCode(atWarning));

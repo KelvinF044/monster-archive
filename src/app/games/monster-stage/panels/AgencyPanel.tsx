@@ -2,17 +2,20 @@ import { useMemo } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { useLoanInfo } from "../hooks/useLoanInfo";
 import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleClasses, type GameState } from "../engine";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
+import PanelFade from "../ui/PanelFade";
 
 /** Agency tab: staff (hire teachers, open classes), finances, tutorial replay; save/load and new game on phones. */
 export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn; reset: () => void; openSave?: () => void;
 }) {
   const offers = useMemo(() => teacherOffers(game), [game]);
+  const loanInfo = useLoanInfo(game, locale);
   return (
-    <div className="space-y-3">
+    <PanelFade className="space-y-3">
       <section data-tut="staff" className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.staffTitle}</h2>
         <ul className="mt-3 space-y-3">
@@ -44,6 +47,8 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
           <h2 className="font-semibold text-violet-200">{copy.financeTitle}</h2>
           <p className="mt-2 flex justify-between"><span className="text-zinc-400">{copy.monthly}</span><span>{money(monthlyCost(game))}</span></p>
           <p className="flex justify-between"><span className="text-zinc-400">{copy.loan}</span><span>{money(game.loan)}</span></p>
+          <p data-testid="loan-installment" className="flex justify-between"><span className="text-zinc-400">{loanInfo.label}</span><span className={loanInfo.warn ? "text-amber-300" : undefined}>{loanInfo.value}</span></p>
+          <p className={`text-xs ${loanInfo.warn ? "text-amber-300" : "text-zinc-500"}`}>{loanInfo.note}</p>
           <button type="button" data-testid="take-loan" onClick={() => setGame(takeBankLoan(game))} className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10">
             {copy.takeLoan(money(ECONOMY.bankLoan))}
           </button>
@@ -60,6 +65,6 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
         ) : null}
         <button type="button" data-testid="agency-new-game" onClick={reset} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-400 lg:hidden">{copy.newGame}</button>
       </section>
-    </div>
+    </PanelFade>
   );
 }
