@@ -5,6 +5,12 @@
  *   click      click_004       money-in   glass_002     money-out  drop_002
  *   hire       confirmation_001 reveal    maximize_003  week       bong_001
  *   eval-good  confirmation_004 eval-bad  minimize_003
+ * Etapa R3 (scenes: audition cards, event stamps, evaluation result), from the same pack:
+ *   reveal     maximize_003 (unchanged; a card turning over)
+ *   rankHigh   maximize_005   (rising sparkle for an S or SS card)
+ *   stamp      switch_003     (heavy thump of the outcome stamp)
+ *   tick       tick_002       (very short tick while a score counts up; fine to repeat fast)
+ *   fanfare    confirmation_002 (rising three-note chime for the result and the applause)
  */
 
 export const SFX_FILES = {
@@ -16,6 +22,10 @@ export const SFX_FILES = {
   week: "week",
   evalGood: "eval-good",
   evalBad: "eval-bad",
+  rankHigh: "rank-high",
+  stamp: "stamp",
+  tick: "tick",
+  fanfare: "fanfare",
 } as const;
 
 export type SfxName = keyof typeof SFX_FILES;
@@ -32,6 +42,10 @@ export const SFX_GAIN: Record<SfxName, number> = {
   week: 0.7,
   evalGood: 0.85,
   evalBad: 0.7,
+  rankHigh: 0.8,
+  stamp: 0.75,
+  tick: 0.35,
+  fanfare: 0.85,
 };
 
 /** localStorage key for the player's sound preference: { muted, volume }. */
