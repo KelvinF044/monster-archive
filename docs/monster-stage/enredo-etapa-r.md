@@ -1,6 +1,9 @@
 # Monster Stage · Etapa R · Pacote R1 · Enredo
 
-Ramo local: `etapa-r/enredo`. Escrito pelo responsável de Enredo para o Orquestrador e o Kelvin.
+Ramo local: `etapa-r/enredo` (R1) e `etapa-r2/enredo` (R2). Escrito pelo responsável de Enredo para o Orquestrador e o Kelvin.
+
+**Atualização do Pacote R2:** as decisões do Kelvin sobre o R1 estão no item 7, com o que já foi para o código.
+Novos neste pacote: textos do empréstimo (item 8), revisão de `system-copy.ts` e `lab/strings.ts` (item 9) e decisões abertas (item 10).
 
 Conteúdo:
 
@@ -10,7 +13,10 @@ Conteúdo:
 4. Lista nova de nomes (`names.ts`)
 5. Tutorial mais curto: 7 passos + dicas na hora certa
 6. Falas curtas para as animações novas
-7. Decisões para o Kelvin
+7. Decisões do Kelvin sobre o R1 e o que já está no código
+8. Empréstimo: aviso, parcela cobrada e parcela não paga (R2)
+9. Revisão de `system-copy.ts` e `lab/strings.ts` (R2)
+10. Decisões abertas para o Kelvin (R2)
 
 ---
 
@@ -182,8 +188,7 @@ Ex-coordenador(a) de trainees, com gênero e nome escolhidos pelo jogador.
 
 Arquivo `src/app/games/monster-stage/names.ts`, que exporta `TRAINEE_NAMES`. O formato é idêntico ao de `NAMES`
 (`Record<Origin, { family; given; familyFirst }>`, com `import type { Origin } from "./engine"`), e a ordem
-(`familyFirst`) de cada origem é a mesma da lista atual. Ainda não está ligada: a Programação troca `NAMES` por `TRAINEE_NAMES`
-em `engine.ts`.
+(`familyFirst`) de cada origem é a mesma da lista atual. **Já está ligada no jogo:** `engine.ts` usa `TRAINEE_NAMES` (commit c302953, R1).
 
 | Origem | Sobrenomes | Nomes | Combinações |
 |---|---|---|---|
@@ -206,7 +211,9 @@ Critérios usados:
 
 ---
 
-## 5. Tutorial mais curto (proposta para a Programação)
+## 5. Tutorial mais curto
+
+> **Aprovado pelo Kelvin.** A Programação implementa no R2 usando estes textos. Quando ela escolher as chaves, eu confiro o texto em `copy.ts`.
 
 Hoje são 15 passos (`TUT_STEPS` em tutorial.tsx). A proposta tem **7 passos**, e o resto vira dica que aparece na primeira vez
 que o jogador usa cada coisa, com o mesmo componente de "Primeira vez" que já existe para evento, proposta, dica e audição.
@@ -246,6 +253,12 @@ Quando a Programação fizer a troca, eu passo esses textos para `copy.ts` com a
 ---
 
 ## 6. Falas curtas para as animações novas
+
+> **No código desde o R2:** tudo deste item está em `src/app/games/monster-stage/fx-copy.ts` (`getFxCopy(locale)`), pronto para o R3.
+> Mudanças em relação aos blocos abaixo: os carimbos (6.2) viraram par `[escolha 1, escolha 2]` em vez de `{ a, b }`; o SS
+> ficou "...Fiquei arrepiada" (PT) e "Maybe one in ten thousand" (EN). Os 12 comentários extras (6.4) já aparecem na avaliação:
+> `phase1-copy.ts` acrescenta `judgeExtra` a cada faixa e `COMMENT_VERSIONS` passou de 3 para 7. As assinaturas por jurado
+> estão em `judgeSignature` (chaves `vocal`, `dance`, `rap`, `free`), ainda sem uso na tela. Teste: `tests/monster-stage-fx-copy.test.mjs`.
 
 As frases de ranking, os carimbos e os veredictos têm até 60 caracteres. Os comentários do jurado têm até 80. Assim, todos cabem num carimbo ou num balão. Estão no formato de objeto para copiar direto para o código.
 
@@ -390,18 +403,97 @@ basta somar estas frases curtas, uma por faixa:
 
 ---
 
-## 7. Decisões para o Kelvin
+## 7. Decisões do Kelvin sobre o R1 e o que já está no código
 
-1. **`events-extra.ts` sem dono.** Esse arquivo só tem texto (as 4 versões extras de cada desfecho), mas não estava na minha lista.
-   Mexi nele num commit separado (falas de dieta e peso, gênero do jogador, "rest room"), para o Orquestrador poder aceitar ou descartar.
-   Sugestão: passar o arquivo para o Enredo.
-2. **Tema "dieta" no evento do frango.** Os efeitos continuam os mesmos (comer = −0,5 visual, regra = +0,5 visual), mas agora o texto
-   explica pelo sono, não pela comida. Quer manter assim ou prefere trocar o efeito em visual por energia? Essa mudança seria de regra e cabe à Programação.
-3. **Quando o empréstimo começa a ser cobrado?** A história diz "as parcelas começam em 12 meses" (outubro de 2023), mas o jogo ainda não cobra nada.
-   Deixei a dica neutra ("ainda não são cobradas na Fase 0"). Quando a cobrança for feita, as duas datas precisam bater.
-4. **Notícia do dia 90.** A data está certa (30/12/2022) e não precisa mudar. Só confirmar que o horário "três da tarde" está aprovado.
-5. **Tutorial de 7 passos (item 5).** Aprova o corte de 15 para 7 passos e as dicas na hora certa? Depende da Programação.
-6. **Comentários extras do jurado (6.4).** Posso colocar os comentários no código no próximo pacote (é só acrescentar linhas e mudar `COMMENT_VERSIONS`) ou deixar com a Programação?
-7. **Nomes (item 4).** Aprova trocar `NAMES` por `TRAINEE_NAMES`? A lista atual pode gerar "Lee Dain", nome de nascimento da Rora, e nomes reais de idols conhecidas.
-8. **Fatos das próximas fases.** Os fatos 6 a 10 da tabela ainda dependem do kpop.fandom. Antes de escrever as cenas das Fases 1 a 4, vou abrir as páginas da Soompi citadas lá.
-   Isso inclui confirmar "SHEESH" como faixa-título de *BABYMONS7ER*.
+| # | Assunto | Decisão do Kelvin | Situação |
+|---|---|---|---|
+| 1 | `events-extra.ts` | Passa a ser do Enredo | Feito. O commit separado do R1 foi aceito |
+| 2 | Evento do frango (dieta) | Texto pelo sono, efeitos iguais | No código desde o R1 |
+| 3 | Cobrança do empréstimo | Começa no mês 12 | A Programação implementa. Os textos estão no item 8 |
+| 4 | Notícia do dia 90 | Fica "três da tarde" | No código desde o R1 |
+| 5 | Tutorial de 7 passos | Aprovado | A Programação implementa no R2 com os textos do item 5 |
+| 6 | Comentários extras do jurado e falas das animações | O Enredo coloca no código | Feito no R2: `fx-copy.ts` e `phase1-copy.ts` (item 6) |
+| 7 | Nomes (`TRAINEE_NAMES`) | Aprovado | No código desde o R1 (commit c302953) |
+| 8 | Fatos das próximas fases | Abrir as fontes primárias antes de usar | Pendente: só quando as cenas das Fases 1 a 4 forem escritas |
+
+---
+
+## 8. Empréstimo: aviso, parcela cobrada e parcela não paga
+
+**Coerência com a história e o código:** a abertura diz "Você junta suas economias e pega um empréstimo no banco: ₩200 milhões
+no total. As parcelas começam em 12 meses". No código, `startMoney` é ₩200 mi e `startLoan` é ₩120 mi, então são ₩80 mi de
+economias e ₩120 mi do banco. Os empréstimos extras da aba Agência (₩50 mi cada) somam na mesma dívida (`loan`).
+O dia 0 é 1/10/2022. "Em 12 meses" quer dizer **primeira parcela em 1/10/2023 (dia 365)** e **aviso em 1/9/2023 (dia 335)**.
+
+Os textos não citam data nem valor fixos, para servir a qualquer regra que a Programação escolher. As variáveis seguem o padrão
+de `copy.ts` (`takeLoan: (v: string)`): `v` = parcela já formatada (ex.: "₩10 mi"), `debt` = dívida que falta, já formatada.
+O texto da parcela não paga **não promete multa nem juros**: se a regra tiver consequência, a Programação me avisa e eu acrescento.
+
+```ts
+loanCharge: {
+  "pt-BR": {
+    warnTitle: "Parcelas em 30 dias",
+    warn: (v: string, debt: string) => `Daqui a 30 dias o banco começa a cobrar o empréstimo: ${v} todo dia 1º. Dívida atual: ${debt}.`,
+    warnMentor: "Lembra do banco? Esse ano passou rápido. Guarda um pouco do caixa deste mês.",
+    paidLog: (v: string, debt: string) => `Parcela do empréstimo paga: −${v}. Faltam ${debt}.`,
+    paidMentor: "Uma parcela a menos. Estúdio se constrói assim: tijolo por tijolo.",
+    unpaidTitle: "Parcela atrasada",
+    unpaid: (v: string) => `Não há dinheiro para a parcela de ${v} deste mês. O banco registrou o atraso.`,
+    unpaidMentor: "Atrasar uma vez não é o fim. Mas o banco não esquece. Vamos pegar mais trabalhos.",
+  },
+  en: {
+    warnTitle: "Repayments in 30 days",
+    warn: (v: string, debt: string) => `In 30 days the bank starts collecting the loan: ${v} on the 1st of every month. Current debt: ${debt}.`,
+    warnMentor: "Remember the bank? That year went fast. Set aside some cash this month.",
+    paidLog: (v: string, debt: string) => `Loan installment paid: −${v}. ${debt} left.`,
+    paidMentor: "One installment down. That's how you build a studio: brick by brick.",
+    unpaidTitle: "Late installment",
+    unpaid: (v: string) => `There isn't enough money for this month's ${v} installment. The bank logged the late payment.`,
+    unpaidMentor: "One late payment isn't the end. But the bank doesn't forget. Let's take more jobs.",
+  },
+},
+```
+
+Todas as frases têm até 150 caracteres (contando `${...}` como 8 letras). Quando a cobrança estiver no código, `loanHint` em
+`copy.ts` deve trocar de "As parcelas ainda não são cobradas na Fase 0." para "As parcelas começam em outubro de 2023, todo dia 1º."
+/ "Repayments start in October 2023, on the 1st." (eu faço a troca assim que a data for confirmada; veja o item 10).
+
+---
+
+## 9. Revisão de `system-copy.ts` e `lab/strings.ts`
+
+### `system-copy.ts` (editado, commit 3ad6155)
+Nenhuma chave nem variável mudou.
+
+| Chave | Antes | Depois | Por quê |
+|---|---|---|---|
+| `save.exportTitle` (PT) | "Exportar o jogo" | "Exportar seu jogo" | Igual ao EN ("Export your game") |
+| `save.exportHint` (EN) | "in another browser or device" | "on another browser or device" | Preposição |
+| `save.copyFailed` (EN) | "Could not copy." | "Couldn't copy." | Tom do resto do jogo (contrações) |
+| `save.confirmText` (EN) | "replaced by ${agency}" | "replaced by the one from ${agency}" | Lia como "substituído pela agência"; o PT diz "pelo [jogo] da agência" |
+| `save.errors.format` (EN) | "This does not look like" | "This doesn't look like" | Tom |
+| `save.errors.newer` | "Atualize a página e tente de novo" / "Reload the page and try again" | "Recarregue a página para pegar a versão atual e tente de novo" / "Reload the page to get the latest version and try again" | Explica por que recarregar ajuda |
+| `save.errors.invalid` (EN) | "cannot be loaded" | "can't be loaded" | Tom |
+
+Os textos de som estavam certos.
+
+### `lab/strings.ts` (do Visual: só proposta, não editei)
+
+| Chave | Hoje | Proposta | Por quê |
+|---|---|---|---|
+| `hide` | "Fechar detalhes" / "Hide details" | "Esconder detalhes" / "Hide details" | O PT dizia "fechar" e o EN "esconder" |
+| `best` | "Melhor" / "Best" | "Ponto forte" / "Strongest" | Sozinho, "Melhor" não diz melhor em quê. Par natural de `weakest` ("Precisa treinar" / "Needs work") |
+| `members` | "Integrantes" / "Members" | "Trainees" / "Trainees" | Antes do debut elas são trainees. Manter "Integrantes" só para depois da escalação |
+| `soundOn` / `soundOff` | "Som ligado" / "Sound on" | Usar `getSystemCopy(locale).sound.on/off` | Já existem iguais em `system-copy.ts`. Evita duas cópias |
+| `training`, `resting`, `tired`, `details` | (sem mudança) | Manter | Corretos em PT e EN |
+
+Quando o Visual aprovar os componentes, eu passo as palavras que sobrarem para `copy.ts`, como diz o comentário do arquivo.
+
+---
+
+## 10. Decisões abertas para o Kelvin
+
+1. **Data da primeira parcela.** "Mês 12" pode ser lido como 1/10/2023 (12 meses depois de 1/10/2022, como diz a história) ou 1/9/2023
+   (o 12º mês do jogo). Recomendo **1/10/2023**, que bate com "As parcelas começam em 12 meses". O aviso então sai em 1/9/2023.
+2. **Parcela não paga.** O texto só diz que o banco registrou o atraso. Se houver multa, juros ou perda de fama, isso é regra (Programação)
+   e eu ajusto o texto depois.
