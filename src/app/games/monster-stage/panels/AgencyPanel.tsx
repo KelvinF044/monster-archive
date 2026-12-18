@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleClasses, type GameState } from "../engine";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
+import PanelFade from "../ui/PanelFade";
 
 /** Agency tab: staff (hire teachers, open classes), finances, tutorial replay; save/load and new game on phones. */
 export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave }: {
@@ -12,7 +13,7 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
 }) {
   const offers = useMemo(() => teacherOffers(game), [game]);
   return (
-    <div className="space-y-3">
+    <PanelFade className="space-y-3">
       <section data-tut="staff" className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.staffTitle}</h2>
         <ul className="mt-3 space-y-3">
@@ -60,6 +61,6 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
         ) : null}
         <button type="button" data-testid="agency-new-game" onClick={reset} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-400 lg:hidden">{copy.newGame}</button>
       </section>
-    </div>
+    </PanelFade>
   );
 }

@@ -1,11 +1,12 @@
 import { ECONOMY, auditionLocked, openAudition, type AuditionKind, type GameState } from "../engine";
 import type { Copy, MoneyFn } from "../ui/shared";
+import PanelFade from "../ui/PanelFade";
 
 /** Auditions tab: local, national and global calls with their lock reason. */
 export default function AuditionsPanel({ game, setGame, copy, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; money: MoneyFn }) {
   const kinds: AuditionKind[] = ["local", "national", "global"];
   return (
-    <div>
+    <PanelFade>
       <p className="mb-3 text-sm text-zinc-400">{copy.auditionsIntro}</p>
       <p className="mb-3 text-sm font-semibold text-violet-200">{copy.groupProgress(game.trainees.length)}</p>
       <div className="space-y-2">
@@ -26,6 +27,6 @@ export default function AuditionsPanel({ game, setGame, copy, money }: { game: G
           );
         })}
       </div>
-    </div>
+    </PanelFade>
   );
 }

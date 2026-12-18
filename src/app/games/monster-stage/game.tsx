@@ -13,6 +13,7 @@ import { ConfirmModal } from "./proposal";
 import { loadGame } from "./save";
 import ScreenRouter from "./screens/ScreenRouter";
 import { SfxProvider, useSfx } from "./sfx/useSfx";
+import MotionRoot from "./ui/MotionRoot";
 
 /**
  * Monster Stage root: keeps the one GameState, saves it in localStorage and shows the top bar
@@ -22,7 +23,9 @@ import { SfxProvider, useSfx } from "./sfx/useSfx";
 export default function MonsterStageGame() {
   return (
     <SfxProvider>
-      <GameRoot />
+      <MotionRoot>
+        <GameRoot />
+      </MotionRoot>
     </SfxProvider>
   );
 }
@@ -88,6 +91,7 @@ function GameRoot() {
     <div data-testid="monster-stage" data-step={game?.step} onClickCapture={onClickCapture} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
+      {/* TODO(Programação): add onOpenSettings={() => setSettingsOpen(true)} and render modals/SettingsMenu when it exists. */}
       <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} onOpenSave={() => setSaveOpen(true)} />
 
       <main className="relative flex min-h-0 flex-1 flex-col">

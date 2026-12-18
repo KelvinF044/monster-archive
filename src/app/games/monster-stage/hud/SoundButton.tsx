@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { IconSoundOff, IconSoundOn } from "../icons";
 import { useSfx } from "../sfx/useSfx";
 import { getSystemCopy } from "../system-copy";
 
@@ -11,11 +12,12 @@ export default function SoundButton({ locale, className = "", testId = "sound-to
   const sfx = useSfx();
   const t = getSystemCopy(locale).sound;
   const on = sfx.ready && !sfx.muted;
+  const Icon = on ? IconSoundOn : IconSoundOff;
   return (
     <button type="button" data-testid={testId} data-sound={on ? "on" : "off"} onClick={sfx.toggleMuted} aria-pressed={on}
       aria-label={t.toggle} title={on ? t.on : t.off}
-      className={`shrink-0 rounded-full border px-2 py-0.5 ${className} ${on ? "border-violet-400/50 text-violet-100" : "border-white/15 text-zinc-400"} hover:bg-white/10`}>
-      <span aria-hidden="true">{on ? "🔊" : "🔇"}</span>
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${className} ${on ? "border-violet-400/50 text-violet-100" : "border-white/15 text-zinc-400"} hover:bg-white/10`}>
+      <Icon size={18} duo={false} />
     </button>
   );
 }
