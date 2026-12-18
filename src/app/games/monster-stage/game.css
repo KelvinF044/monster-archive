@@ -13,6 +13,10 @@
 @keyframes ms-arm-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(60deg); } }
 @keyframes ms-day { from { width: 0%; } to { width: 100%; } }
 @keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6%); } 60% { transform: translateY(-6%); } }
+@keyframes ms-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+@keyframes ms-pop { 0% { transform: scale(1.35); color: #fde68a; } 100% { transform: scale(1); } }
+@keyframes ms-spark { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-220px) rotate(200deg) scale(1); opacity: 0; } }
 
 .ms-idle { animation: ms-idle 2.2s ease-in-out infinite; }
 .ms-dance { animation: ms-dance 0.7s ease-in-out infinite; }
@@ -20,9 +24,13 @@
 .ms-arm-r { transform-box: fill-box; transform-origin: top center; animation: ms-arm-r 0.7s ease-in-out infinite; }
 .ms-day { animation-name: ms-day; animation-timing-function: linear; animation-fill-mode: forwards; }
 .ms-fade { animation: ms-fade 0.6s ease-out; }
+.ms-hop { animation: ms-hop 0.9s ease-in-out infinite; }
+.ms-breathe { animation: ms-breathe 3.2s ease-in-out infinite; }
+.ms-pop { display: inline-block; animation: ms-pop 0.45s ease-out; }
+.ms-spark { animation: ms-spark 2.6s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ms-idle, .ms-dance, .ms-arm-l, .ms-arm-r { animation: none; }
+  .ms-idle, .ms-dance, .ms-arm-l, .ms-arm-r, .ms-hop, .ms-breathe, .ms-pop, .ms-spark { animation: none; }
 }
 @keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
 .ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }

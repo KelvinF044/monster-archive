@@ -11,7 +11,7 @@ import {
   ATTRS, ECONOMY, RANKS, SAVE_KEY, acceptSuggestion, advanceDay, dismissSuggestion, jobRank, togglePopups, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
   hireCandidates, hireTeacher, loadGame, monthlyCost, newGame, openAudition, rankOf, rollFirstAudition,
   setActivity, takeBankLoan, teacherOffers, toggleClasses,
-  traitsOf, type Activity, type Attr, type Trait, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
+  TRAIT_REVEAL_DAYS, traitsRevealed, traitsOf, type Activity, type Attr, type Trait, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
 } from "./engine";
 import Portrait from "./portrait";
 import Backdrop from "./backdrops";
@@ -23,6 +23,8 @@ import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "./tutorial";
 import { EvalResult, EvalSetup } from "./evaluation";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, phase1Tick, runEvaluation, startPhase1 } from "./phase1";
 import { COMMENT_VERSIONS, getPhase1Copy } from "./phase1-copy";
+import { shareButton, shareOrDownload, renderShowcaseCard } from "./share-card";
+import { WEEKLY_REWARD, getWeeklyCopy, goalOfWeek, isGoalDone, WEEKLY_TARGET } from "./weekly";
 import {
   INVITE_DAY, SONG_ATTRS, TEAM_GOAL, nextVariant, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
   type EventId, type Song,
@@ -150,7 +152,7 @@ function Resource({ icon, label, value, warn }: { icon: string; label: string; v
     <span title={label} className="flex min-w-0 items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 sm:px-3">
       <span className="text-[#ff7ab8]" aria-hidden="true">{icon}</span>
       <span className="sr-only">{label}</span>
-      <span className={`truncate font-semibold tabular-nums ${warn ? "text-red-300" : "text-zinc-100"}`}>{value}</span>
+      <span key={value} className={`ms-pop truncate font-semibold tabular-nums ${warn ? "text-red-300" : "text-zinc-100"}`}>{value}</span>
     </span>
   );
 }
@@ -685,7 +687,7 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity, day }: {
         </div>
       )}
       <div className="mt-2 border-t border-white/10 pt-2">
-        <TraitChips traits={traitsOf(t)} copy={copy} className="mb-1.5" />
+        <TraitChips traits={traitsOf(t)} copy={copy} className="mb-1.5" hiddenIn={traitsRevealed(t, day) ? 0 : t.joinedDay + TRAIT_REVEAL_DAYS - day} />
         <AttrBars attrs={t.attrs} copy={copy} highlight={{ low: weakest, high: strongest }} />
         <p className="mt-1.5 text-[0.7rem] text-zinc-400">
           <span className="text-emerald-300">▲ {copy.attrs[strongest]}</span> · <span className="text-orange-300">▼ {copy.attrs[weakest]}</span>
@@ -821,6 +823,12 @@ function AuditionsTab({ game, setGame, copy, money }: { game: GameState; setGame
 function GoalsTab({ game, setGame, copy, locale, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: (n: number) => string }) {
   const goals = ["teacher", "week", "job"] as const;
   const p1 = getPhase1Copy(locale);
+  const wk = getWeeklyCopy(locale);
+  const week = game.week ?? { index: 0, start: 0, train: 0, jobs: 0, exhausted: 0 };
+  const weekGoal = goalOfWeek(week.index);
+  const weekGoalDone = isGoalDone(weekGoal, week);
+  const weekCurrent = weekGoal === "train" ? week.train : weekGoal === "jobs" ? week.jobs : week.train;
+  const report = game.weekReport ?? null;
   const evalCount = (game.evals ?? []).length;
   return (
     <div className="space-y-3">
@@ -847,6 +855,28 @@ function GoalsTab({ game, setGame, copy, locale, money }: { game: GameState; set
           <p className="mt-3 text-xs text-amber-200">📋 {p1.evalIn(daysToEval(game))}</p>
         </section>
       ) : null}
+      <section className="rounded-xl border border-amber-300/30 bg-amber-950/20 p-3" data-testid="weekly-goal">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-amber-200">{wk.title}</h2>
+          <span className="text-xs text-zinc-400">{wk.thisWeek(week.index)} · {Math.max(0, 7 - (game.day - week.start))} d</span>
+        </div>
+        <p className="mt-2 text-sm">{wk.goal[weekGoal]}</p>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.min(100, (weekCurrent / (weekGoal === "jobs" ? WEEKLY_TARGET.jobs : weekGoal === "calm" ? WEEKLY_TARGET.calmTrain : WEEKLY_TARGET.train)) * 100)}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-zinc-300">{wk.progress[weekGoal](weekCurrent)} {weekGoalDone ? "✓" : ""}</p>
+        <p className="mt-1 text-xs text-zinc-400">{wk.reward(WEEKLY_REWARD[weekGoal].fans, WEEKLY_REWARD[weekGoal].fame)}</p>
+        {report ? (
+          <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-2 text-xs">
+            <p className="font-semibold text-zinc-200">{wk.lastWeek}: {report.done ? wk.done : wk.missed}</p>
+            <p className="mt-1 text-zinc-400">{wk.goal[report.goal]}</p>
+            <p className="mt-1 text-zinc-400">{wk.stats(report.train, report.jobs, report.exhausted)}</p>
+            <p className="mt-1 text-zinc-300">{wk.reward(report.fans, report.fame)}</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-zinc-400">{wk.none}</p>
+        )}
+      </section>
       <section className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.goalsTitle}</h2>
         <ul className="mt-3 space-y-2 text-sm">
@@ -895,7 +925,17 @@ const TRAIT_STYLE: Record<Trait, string> = {
   natural: "bg-pink-500/25 text-pink-200", sensitive: "bg-indigo-500/25 text-indigo-200",
 };
 
-function TraitChips({ traits, copy, className = "" }: { traits: Trait[]; copy: Copy; className?: string }) {
+function TraitChips({ traits, copy, className = "", hiddenIn = 0 }: { traits: Trait[]; copy: Copy; className?: string; hiddenIn?: number }) {
+  if (hiddenIn > 0) {
+    return (
+      <span className={`flex flex-wrap items-center gap-1 ${className}`} title={copy.traitRevealIn(hiddenIn)}>
+        {traits.map((t) => (
+          <span key={t} className="rounded-full bg-white/10 px-2 py-0.5 text-[0.62rem] font-semibold text-zinc-400">???</span>
+        ))}
+        <span className="text-[0.62rem] text-zinc-500">{copy.traitRevealIn(hiddenIn)}</span>
+      </span>
+    );
+  }
   return (
     <span className={`flex flex-wrap gap-1 ${className}`}>
       {traits.map((t) => (
@@ -1034,12 +1074,39 @@ function ShowcaseSetup({ game, copy, onStart }: { game: GameState; copy: Copy; o
 }
 
 function ShowcaseResult({ game, copy, locale, onDone }: { game: GameState; copy: Copy; locale: Locale; onDone: () => void }) {
+  const [sharing, setSharing] = useState(false);
   const r = game.showcase;
   if (!r) return null;
   const members = game.trainees.filter((t) => r.lineup.includes(t.id));
+  const share = async () => {
+    setSharing(true);
+    try {
+      const blob = await renderShowcaseCard({
+        locale,
+        agency: game.agencyName,
+        grade: r.grade,
+        score: r.score,
+        song: copy.songs[r.song],
+        prize: `${copy.showcasePrize}: +${formatWon(r.money, locale)} · +${r.fans} ${copy.fans.toLowerCase()} · +${r.fame} ${copy.fame.toLowerCase()}`,
+        line: copy.showcaseLines[r.grade],
+        members: members.map((t) => ({ name: t.name, look: t.look })),
+      });
+      await shareOrDownload(blob, locale);
+    } finally {
+      setSharing(false);
+    }
+  };
   return (
     <section className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="showcase" />
+      {r.grade === "S" || r.grade === "SS" || r.grade === "A" ? (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i} className="ms-spark absolute bottom-[10%] h-2.5 w-2.5 rounded-sm"
+              style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.31) % 2.6}s`, background: ["#ff2e88", "#fde68a", "#a78bfa", "#7dd3fc"][i % 4] }} />
+          ))}
+        </div>
+      ) : null}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-end gap-4 overflow-y-auto p-4">
         <div className="flex items-end justify-center">
           {members.map((t, i) => (
@@ -1056,7 +1123,12 @@ function ShowcaseResult({ game, copy, locale, onDone }: { game: GameState; copy:
           <p className="mt-2 text-sm text-zinc-200">{copy.showcaseLines[r.grade]}</p>
           <p className="mt-3 text-xs text-zinc-400">{copy.showcasePrize}</p>
           <p className="text-sm font-semibold">+{formatWon(r.money, locale)} · +{r.fans} {copy.fans.toLowerCase()} · +{r.fame} {copy.fame.toLowerCase()}</p>
-          <button type="button" onClick={onDone} className="mt-4 rounded-full bg-violet-600 px-6 py-2.5 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" disabled={sharing} onClick={() => void share()} className="rounded-full border border-[#ff7ab8]/60 px-5 py-2.5 font-semibold text-[#ffb3d6] hover:bg-white/10 disabled:opacity-50">
+              {sharing ? "…" : shareButton(locale)}
+            </button>
+            <button type="button" onClick={onDone} className="rounded-full bg-violet-600 px-6 py-2.5 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>
+          </div>
         </div>
       </div>
     </section>
