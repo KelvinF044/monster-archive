@@ -44,7 +44,7 @@ export default function Portrait({ look, className = "", title, crop = "bust", c
       alt={title ?? ""}
       title={title}
       draggable={false}
-      loading="lazy"
+      decoding="async"
       className={`object-cover ${crop === "bust" ? "object-[50%_22%]" : "object-top"} ${className}`}
     />
   );
