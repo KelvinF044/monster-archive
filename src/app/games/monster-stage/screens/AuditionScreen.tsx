@@ -61,9 +61,9 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
         const high = card.dataset.rank === "S" || card.dataset.rank === "SS";
         tl.add(() => { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, at - 0.1)
           .add(() => { /* SFX: reveal */ }, at)
-          .to(card, { rotationY: 90, transformPerspective: 900, duration: 0.16, ease: "power2.in" }, at)
+          .to(card, { rotationY: 90, transformPerspective: 1800, duration: 0.16, ease: "power2.in" }, at)
           .set(cover, { display: "none" }, at + 0.16)
-          .fromTo(card, { rotationY: -90 }, { rotationY: 0, transformPerspective: 900, duration: 0.34, ease: "back.out(1.3)" }, at + 0.16)
+          .fromTo(card, { rotationY: -90 }, { rotationY: 0, transformPerspective: 1800, duration: 0.34, ease: "back.out(1.3)" }, at + 0.16)
           .fromTo(badge, { scale: 2.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.4, ease: GSAP_EASE.stamp }, at + 0.4)
           .fromTo(line, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: GSAP_EASE.out }, at + 0.55);
         if (high) {
