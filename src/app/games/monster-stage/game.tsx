@@ -335,13 +335,13 @@ function Audition({ game, copy, locale, pickExactly, onHire, onLeave }: {
           <p className="rounded-full bg-black/60 px-3 py-1 text-xs text-zinc-200">{copy.groupProgress(game.trainees.length)}</p>
         </div>
 
-        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-5 lg:overflow-hidden">
+        <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:auto-rows-fr lg:content-stretch lg:grid-cols-5 lg:overflow-hidden">
           {game.candidates.map((c) => {
             const on = picked.includes(c.id);
             return (
               <button key={c.id} type="button" onClick={() => toggle(c)} aria-pressed={on}
-                className={`flex min-h-0 flex-col rounded-2xl border p-3 text-left backdrop-blur transition max-lg:min-h-[22rem] ${on ? "border-[#ff2e88] bg-[#2a0f22]/85 ring-2 ring-[#ff2e88]/60" : "border-white/15 bg-black/65 hover:border-violet-400/70"}`}>
-                <div className="relative min-h-[5rem] flex-1 overflow-hidden rounded-xl bg-gradient-to-b from-violet-500/30 to-transparent">
+                className={`flex flex-col rounded-2xl border p-3 text-left transition lg:min-h-0 lg:backdrop-blur ${on ? "border-[#ff2e88] bg-[#2a0f22]/85 ring-2 ring-[#ff2e88]/60" : "border-white/15 bg-black/65 hover:border-violet-400/70"}`}>
+                <div className="relative h-56 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-violet-500/30 to-transparent sm:h-64 lg:h-auto lg:min-h-[5rem] lg:flex-1 lg:shrink">
                   <Portrait look={c.look} crop="full" className="absolute inset-0 h-full w-full" title={c.name} />
                   <span className="absolute left-2 top-2"><RankBadge rank={c.rank} /></span>
                   {on ? <span className="absolute right-2 top-2 rounded-full bg-[#ff2e88] px-2 text-xs font-bold">✓</span> : null}
