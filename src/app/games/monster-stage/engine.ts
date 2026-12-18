@@ -119,6 +119,9 @@ export type GameState = {
   weekStartDay: number | null;
   phaseDone: boolean;
   seen: string[];
+  /** A company "came to us": job id shown as a business-proposal popup. */
+  proposal?: string | null;
+  lastProposalDay?: number;
   nextId: number;
   batches: number;
   seed: number;
@@ -472,6 +475,25 @@ export function refreshJobs(state: GameState): GameState {
   return next;
 }
 
+/** How well a trainee fits a job: multiplies the pay (shown in the proposal popup). */
+export function jobFit(trainee: Trainee, job: JobOffer) {
+  const raw = job.need
+    ? 1 + Math.min(0.5, Math.max(0, trainee.attrs[job.need.attr] - job.need.min) / 60)
+    : 1 + Math.min(0.5, (trainee.attrs.charisma + trainee.attrs.variety) / 400);
+  return Math.round(raw * 10) / 10;
+}
+
+export function declineJob(state: GameState, jobId: string): GameState {
+  const next = clone(state);
+  next.jobs = next.jobs.filter((j) => j.id !== jobId);
+  if (next.proposal === jobId) next.proposal = null;
+  return next;
+}
+
+export function closeProposal(state: GameState): GameState {
+  return { ...state, proposal: null };
+}
+
 export function canTakeJob(trainee: Trainee, job: JobOffer) {
   if (trainee.activity.kind === "job") return false;
   if (trainee.energy < 25) return false;
@@ -485,7 +507,8 @@ export function assignJob(state: GameState, jobId: string, traineeId: string): G
   if (!job || !trainee || !canTakeJob(trainee, job)) return state;
   trainee.activity = { kind: "job", jobId: job.id, daysLeft: job.days };
   next.jobs = next.jobs.filter((j) => j.id !== jobId);
-  next.activeJobs = [...(next.activeJobs ?? []), job];
+  next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job)) }];
+  if (next.proposal === jobId) next.proposal = null;
   return next;
 }
 
@@ -573,10 +596,20 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     }
   }
   if (next.day % 3 === 0 || next.jobs.length === 0) {
+    const before = new Set(next.jobs.map((j) => j.id));
     Object.assign(next, refreshJobs(next));
+    // Every few days one company reaches out directly (popup), like a real business proposal.
+    const fresh = next.jobs.filter((j) => !before.has(j.id));
+    const free = next.trainees.some((t) => t.activity.kind !== "job");
+    if (fresh.length && free && !next.proposal && next.day - (next.lastProposalDay ?? -99) >= 6) {
+      const best = fresh.reduce((a, b) => (b.pay > a.pay ? b : a));
+      next.proposal = best.id;
+      next.lastProposalDay = next.day;
+    }
   } else {
     next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
   }
+  if (next.proposal && !next.jobs.some((j) => j.id === next.proposal)) next.proposal = null;
 
   // Monthly bills on the 1st.
   if (today.getUTCDate() === 1) {
