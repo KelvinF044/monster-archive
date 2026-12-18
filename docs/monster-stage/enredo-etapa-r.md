@@ -1,9 +1,12 @@
-# Monster Stage · Etapa R · Pacote R1 · Enredo
+# Monster Stage · Etapa R · Pacotes R1 a R3 · Enredo
 
-Ramo local: `etapa-r/enredo` (R1) e `etapa-r2/enredo` (R2). Escrito pelo responsável de Enredo para o Orquestrador e o Kelvin.
+Ramo local: `etapa-r/enredo` (R1), `etapa-r2/enredo` (R2) e `etapa-r3/enredo` (R3). Escrito pelo responsável de Enredo para o Orquestrador e o Kelvin.
 
 **Atualização do Pacote R2:** as decisões do Kelvin sobre o R1 estão no item 7, com o que já foi para o código.
 Novos neste pacote: textos do empréstimo (item 8), revisão de `system-copy.ts` e `lab/strings.ts` (item 9) e decisões abertas (item 10).
+
+**Atualização do Pacote R3:** multa da parcela não paga (item 8), decisões do R2 resolvidas (item 10), o que entrou no código
+(item 11) e decisão aberta (item 12).
 
 Conteúdo:
 
@@ -16,7 +19,9 @@ Conteúdo:
 7. Decisões do Kelvin sobre o R1 e o que já está no código
 8. Empréstimo: aviso, parcela cobrada e parcela não paga (R2)
 9. Revisão de `system-copy.ts` e `lab/strings.ts` (R2)
-10. Decisões abertas para o Kelvin (R2)
+10. Decisões do R2 (resolvidas no R3)
+11. Pacote R3: o que entrou no código
+12. Decisões abertas para o Kelvin (R3)
 
 ---
 
@@ -254,6 +259,8 @@ Quando a Programação fizer a troca, eu passo esses textos para `copy.ts` com a
 
 ## 6. Falas curtas para as animações novas
 
+> R3: a versão em uso é a de `fx-copy.ts`, encurtada para 390 px (veja o item 11). As tabelas abaixo são a proposta original do R1.
+
 > **No código desde o R2:** tudo deste item está em `src/app/games/monster-stage/fx-copy.ts` (`getFxCopy(locale)`), pronto para o R3.
 > Mudanças em relação aos blocos abaixo: os carimbos (6.2) viraram par `[escolha 1, escolha 2]` em vez de `{ a, b }`; o SS
 > ficou "...Fiquei arrepiada" (PT) e "Maybe one in ten thousand" (EN). Os 12 comentários extras (6.4) já aparecem na avaliação:
@@ -409,7 +416,7 @@ basta somar estas frases curtas, uma por faixa:
 |---|---|---|---|
 | 1 | `events-extra.ts` | Passa a ser do Enredo | Feito. O commit separado do R1 foi aceito |
 | 2 | Evento do frango (dieta) | Texto pelo sono, efeitos iguais | No código desde o R1 |
-| 3 | Cobrança do empréstimo | Começa no mês 12 | A Programação implementa. Os textos estão no item 8 |
+| 3 | Cobrança do empréstimo | 24 parcelas a partir de 01/10/2023, aviso em 01/09/2023; multa de 10% e perda de fama se não pagar (R3) | Cobrança e aviso no código desde o R2. Multa: a Programação implementa no R3 com os textos do item 8 |
 | 4 | Notícia do dia 90 | Fica "três da tarde" | No código desde o R1 |
 | 5 | Tutorial de 7 passos | Aprovado | A Programação implementa no R2 com os textos do item 5 |
 | 6 | Comentários extras do jurado e falas das animações | O Enredo coloca no código | Feito no R2: `fx-copy.ts` e `phase1-copy.ts` (item 6) |
@@ -420,43 +427,34 @@ basta somar estas frases curtas, uma por faixa:
 
 ## 8. Empréstimo: aviso, parcela cobrada e parcela não paga
 
-**Coerência com a história e o código:** a abertura diz "Você junta suas economias e pega um empréstimo no banco: ₩200 milhões
-no total. As parcelas começam em 12 meses". No código, `startMoney` é ₩200 mi e `startLoan` é ₩120 mi, então são ₩80 mi de
-economias e ₩120 mi do banco. Os empréstimos extras da aba Agência (₩50 mi cada) somam na mesma dívida (`loan`).
-O dia 0 é 1/10/2022. "Em 12 meses" quer dizer **primeira parcela em 1/10/2023 (dia 365)** e **aviso em 1/9/2023 (dia 335)**.
+**Decisões do Kelvin (R3):** tudo o que foi emprestado (₩120 mi do início + cada ₩50 mi da aba Agência) é cobrado em
+**24 parcelas, todo dia 1º, a partir de 01/10/2023** (dia 365), com **aviso em 01/09/2023** (dia 335). Parcela não paga gera
+**multa de 10% somada à dívida** e **perda de fama**. A Programação implementa e copia os textos abaixo para `finance-copy.ts`.
 
-Os textos não citam data nem valor fixos, para servir a qualquer regra que a Programação escolher. As variáveis seguem o padrão
-de `copy.ts` (`takeLoan: (v: string)`): `v` = parcela já formatada (ex.: "₩10 mi"), `debt` = dívida que falta, já formatada.
-O texto da parcela não paga **não promete multa nem juros**: se a regra tiver consequência, a Programação me avisa e eu acrescento.
+Já no código (Programação, R2): `finance.stage.*`, `finance.events.eventLoanSoon` e `finance.events.eventLoanPaid`.
+Falta só a parcela não paga. As variáveis seguem o padrão de `finance-copy.ts`: `pay` = parcela, `fine` = multa, `debt` = dívida
+depois da multa, todas já formatadas com `formatWon`. **O texto não cita a quantidade de fama perdida**, porque a Programação
+ainda pode mudar o número; se o jogo mostrar o número, ele vai no toast de recurso (★), não na frase.
 
 ```ts
-loanCharge: {
-  "pt-BR": {
-    warnTitle: "Parcelas em 30 dias",
-    warn: (v: string, debt: string) => `Daqui a 30 dias o banco começa a cobrar o empréstimo: ${v} todo dia 1º. Dívida atual: ${debt}.`,
-    warnMentor: "Lembra do banco? Esse ano passou rápido. Guarda um pouco do caixa deste mês.",
-    paidLog: (v: string, debt: string) => `Parcela do empréstimo paga: −${v}. Faltam ${debt}.`,
-    paidMentor: "Uma parcela a menos. Estúdio se constrói assim: tijolo por tijolo.",
-    unpaidTitle: "Parcela atrasada",
-    unpaid: (v: string) => `Não há dinheiro para a parcela de ${v} deste mês. O banco registrou o atraso.`,
-    unpaidMentor: "Atrasar uma vez não é o fim. Mas o banco não esquece. Vamos pegar mais trabalhos.",
-  },
-  en: {
-    warnTitle: "Repayments in 30 days",
-    warn: (v: string, debt: string) => `In 30 days the bank starts collecting the loan: ${v} on the 1st of every month. Current debt: ${debt}.`,
-    warnMentor: "Remember the bank? That year went fast. Set aside some cash this month.",
-    paidLog: (v: string, debt: string) => `Loan installment paid: −${v}. ${debt} left.`,
-    paidMentor: "One installment down. That's how you build a studio: brick by brick.",
-    unpaidTitle: "Late installment",
-    unpaid: (v: string) => `There isn't enough money for this month's ${v} installment. The bank logged the late payment.`,
-    unpaidMentor: "One late payment isn't the end. But the bank doesn't forget. Let's take more jobs.",
-  },
-},
+// finance.events (toast do dia 1º e linha do registro)
+eventLoanMissed: (pay: string, fine: string, debt: string) => string;
+// finance.missed (aviso grande com a Han Seol, uma vez por parcela não paga)
+missed: { title: string; text: (pay: string, fine: string) => string; mentor: string };
 ```
 
-Todas as frases têm até 150 caracteres (contando `${...}` como 8 letras). Quando a cobrança estiver no código, `loanHint` em
-`copy.ts` deve trocar de "As parcelas ainda não são cobradas na Fase 0." para "As parcelas começam em outubro de 2023, todo dia 1º."
-/ "Repayments start in October 2023, on the 1st." (eu faço a troca assim que a data for confirmada; veja o item 10).
+| Chave | PT | EN |
+|---|---|---|
+| `events.eventLoanMissed` | `` `Parcela não paga (${pay}). O banco somou ${fine} de multa (10%). Agora devemos ${debt}.` `` | `` `Installment missed (${pay}). The bank added a ${fine} fine (10%). We now owe ${debt}.` `` |
+| `missed.title` | "Parcela atrasada" | "Missed installment" |
+| `missed.text` | `` `Faltou caixa para a parcela de ${pay}. Multa de ${fine} na dívida, e a notícia do atraso custou fama à agência.` `` | `` `There wasn't enough cash for the ${pay} installment. A ${fine} fine went onto the debt, and word of it cost the agency fame.` `` |
+| `missed.mentor` (Han Seol) | "No bairro todo mundo sabe quando um estúdio atrasa o banco. Vamos pegar trabalhos e guardar caixa antes do dia 1º." | "Everyone in the neighborhood knows when a studio is late with the bank. Let's take jobs and save cash before the 1st." |
+
+Se a Programação preferir uma só frase (sem o aviso grande), use `events.eventLoanMissed` e acrescente a fala da Han Seol
+na barra da mentora. Todas as frases têm até 150 caracteres (contando `${...}` como 8 letras).
+
+Os textos antigos deste item (`warn`, `paidLog`, `unpaid`...) foram substituídos pelos de `finance-copy.ts`, que a Programação
+escreveu no R2 com o mesmo sentido; `unpaid` ("o banco registrou o atraso") fica obsoleto com a multa.
 
 ---
 
@@ -491,9 +489,41 @@ Quando o Visual aprovar os componentes, eu passo as palavras que sobrarem para `
 
 ---
 
-## 10. Decisões abertas para o Kelvin
+## 10. Decisões do R2 (resolvidas no R3)
 
-1. **Data da primeira parcela.** "Mês 12" pode ser lido como 1/10/2023 (12 meses depois de 1/10/2022, como diz a história) ou 1/9/2023
-   (o 12º mês do jogo). Recomendo **1/10/2023**, que bate com "As parcelas começam em 12 meses". O aviso então sai em 1/9/2023.
-2. **Parcela não paga.** O texto só diz que o banco registrou o atraso. Se houver multa, juros ou perda de fama, isso é regra (Programação)
-   e eu ajusto o texto depois.
+1. **Data da primeira parcela:** Kelvin escolheu **01/10/2023**, com aviso em 01/09/2023. No código desde o R2.
+2. **Parcela não paga:** Kelvin escolheu **multa de 10% somada à dívida + perda de fama**. Textos no item 8.
+
+---
+
+## 11. Pacote R3: o que entrou no código
+
+Ramo local `etapa-r3/enredo`. Nenhuma chave, variável ou estrutura mudou, exceto a remoção pedida no passo 4.
+
+1. **Empréstimo e custos** (commit fe8e7e6)
+   - `copy.loanHint`: "Tudo o que você pega emprestado é pago em 24 parcelas, todo dia 1º, a partir de 01/10/2023. Parcela não paga
+     vira multa de 10% e custa fama." / "Everything you borrow is repaid in 24 installments, on every 1st, starting October 1, 2023.
+     A missed one adds a 10% fine and costs fame."
+   - `copy.bankrupt`: o empréstimo deixou de ser saída sem custo: "Aceite trabalhos. Um empréstimo salva o mês, mas aumenta as parcelas." /
+     "Take jobs. A loan saves the month, but raises the installments."
+   - `story.intro` (narrador): "As parcelas começam em 12 meses" virou "O banco cobra em 24 parcelas, a partir de outubro de 2023." /
+     "The bank collects it in 24 installments, starting October 2023."
+   - Os textos de custos (aluguel, salários, ajuda de custo todo dia 1º) não citam valores e continuam certos com o reequilíbrio.
+     A dica `loanSoon` de `tutorial-copy.ts` (da Programação) já bate com a decisão; não editei.
+2. **Multa:** item 8.
+3. **`fx-copy.ts` para as animações em 390 px** (commit d95c600). Novos limites, testados em `tests/monster-stage-fx-copy.test.mjs`:
+   linha da revelação e veredicto até 40 caracteres (uma linha sob a carta), carimbo até 16 (uma ou duas palavras), assinatura do
+   jurado até 30, comentário extra até 70 com o nome valendo 8 letras. Ajustei 14 frases em cada idioma, com o mesmo sentido em PT e EN
+   (ex.: "Uma em mil. Talvez uma em dez mil." → "Uma em mil. Talvez em dez mil."; "Nada a corrigir. Só uma coisa: faça de novo no
+   mês que vem, {n}." → "Nada a corrigir, {n}. Só repita no mês que vem."). "Do oito, mais firme" virou "Mais firme no oito" /
+   "Firmer on the eight", que lê melhor. Carimbos e veredictos já cabiam e ficaram iguais.
+4. **`copy.tut.steps` removido** (commit 4041bb1). Grep em `src/app/games/monster-stage`, `scripts` e `tests`: nada lia
+   `copy.tut.steps`; o tutorial lê `getTutorialCopy(locale).steps` em `tutorial-copy.ts`. `copy.tut.help` e os botões continuam.
+
+---
+
+## 12. Decisões abertas para o Kelvin
+
+1. **Base da multa.** "10% somada à dívida" pode ser 10% da parcela não paga ou 10% da dívida inteira. Os textos servem às duas
+   leituras (mostram o valor `fine` já calculado). Recomendo **10% da parcela**: com 10% da dívida, uma parcela atrasada no começo
+   custaria mais que duas parcelas.
