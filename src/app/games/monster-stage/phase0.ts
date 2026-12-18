@@ -13,6 +13,25 @@ export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
 export const SHOWCASE_DAY = 80;
 export const TEAM_GOAL = 5;
+/**
+ * Etapa R3 · decision 1a: the Fase 0 goal also asks for fans by the closing news (day 90), so it is
+ * no longer met just by waiting. Shown in the Goals tab next to the team and the showcase.
+ */
+export const PHASE0_FANS_GOAL = 1600;
+
+/** The three parts of the Fase 0 goal, for the Goals tab and the simulator. */
+export function phase0Goals(state: GameState) {
+  return {
+    team: { done: state.trainees.length >= TEAM_GOAL, current: state.trainees.length, target: TEAM_GOAL },
+    showcase: { done: state.seen.includes("showcase") },
+    fans: { done: state.fans >= PHASE0_FANS_GOAL, current: state.fans, target: PHASE0_FANS_GOAL },
+  };
+}
+
+export function phase0GoalMet(state: GameState) {
+  const g = phase0Goals(state);
+  return g.team.done && g.showcase.done && g.fans.done;
+}
 
 /* ------------------------------------------------------------------ */
 /* Events                                                              */

@@ -11,7 +11,11 @@ export type WeeklyGoalId = "train" | "jobs" | "calm";
 
 export const WEEKLY_GOALS: readonly WeeklyGoalId[] = ["train", "jobs", "calm"];
 
-export const WEEKLY_TARGET = { train: 25, jobs: 2, calmTrain: 10 } as const;
+/**
+ * Etapa R3 · decision 1a: train 25 -> 30 trainee-days and calm 10 -> 25 trainee-days (jobs stays
+ * at 2), so the balanced player of the simulator meets about half of the weekly goals (was ~75%).
+ */
+export const WEEKLY_TARGET = { train: 30, jobs: 2, calmTrain: 25 } as const;
 
 export const WEEKLY_REWARD: Record<WeeklyGoalId, { fans: number; fame: number }> = {
   train: { fans: 60, fame: 1 },

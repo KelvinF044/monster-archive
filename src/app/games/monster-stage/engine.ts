@@ -227,7 +227,18 @@ export const M = 1_000_000;
  *   rent           ₩10 mi  -> ₩15 mi  per month
  *   allowance      ₩1 mi   -> ₩1.5 mi per trainee per month
  *   JOB_PAY_SCALE  0.2     -> 0.04    (every job pays 1/5; the smallest offers keep a ₩0.1 mi floor)
- * Unchanged: start money and loan, teachers, open classes, auditions, contracts, the first
+ *
+ * Etapa R3 · decision 1a (jobs worth taking again, tighter bills), checked with the simulator
+ * (1000 games per style, days 0-273):
+ *   JOB_PAY_SCALE   0.04     -> 0.2     (at zero fame: B ≈ ₩1-2 mi, A ≈ ₩2-3 mi, S ≈ ₩3-5 mi, SS ≈ ₩6-8 mi;
+ *                                       the trainee fit adds up to +50% and fame up to +50%)
+ *   job fame boost  +100% per 200 fame, no cap -> +100% per 400 fame, at most +50% (jobFameBoost)
+ *   new job offers  every JOB_REFRESH_DAYS, or the next day when the board was empty -> only every JOB_REFRESH_DAYS
+ *   rent            ₩15 mi   -> ₩23 mi  per month
+ *   allowance       ₩1.5 mi  -> ₩2.5 mi per trainee per month
+ *   teacher salary  ₩3 mi    -> ₩2.5 mi per month (so a third teacher is not punished twice)
+ *   An agency of 7 trainees and 2 teachers now pays ₩45.5 mi on the 1st (was ₩31.5 mi).
+ * Unchanged: start money and loan, teacher hire, open classes, auditions, contracts, the first
  * audition's guaranteed A-or-better candidate, showcase prizes and event money.
  *
  * Etapa R2 · decision 2a (loan repayment): from month 12 of the game (1 Oct 2023, day
@@ -237,10 +248,10 @@ export const M = 1_000_000;
 export const ECONOMY = {
   startMoney: 200 * M,
   startLoan: 120 * M,
-  rent: 15 * M,
-  allowance: 1.5 * M,
+  rent: 23 * M,
+  allowance: 2.5 * M,
   teacherHire: 5 * M,
-  teacherSalary: 3 * M,
+  teacherSalary: 2.5 * M,
   classIncomeWeek: 2 * M,
   bankLoan: 50 * M,
   auditionCost: { local: 5 * M, national: 30 * M, global: 150 * M } as Record<AuditionKind, number>,
@@ -253,6 +264,17 @@ export const LOAN_REPAY_DAY = Math.round((Date.UTC(2023, 9, 1) - START_DATE) / 8
 /** Installments: everything borrowed is paid back in this many months. */
 export const LOAN_MONTHS = 24;
 export const LOAN_WARNING_DAYS = 30;
+/**
+ * Etapa R3 · decision 2a (late installment): when the cash on the 1st (after the bills) does not
+ * cover the installment, nothing is charged; the bank adds a fine of LOAN_LATE_FINE (10%) of the
+ * installment to the debt, and the agency loses LOAN_LATE_FAME fame. The installment itself stays
+ * in the debt, so the loan takes longer to pay off.
+ */
+export const LOAN_LATE_FINE = 0.1;
+export const LOAN_LATE_FAME = 3;
+export function loanLateFine(installment: number) {
+  return Math.ceil((installment * LOAN_LATE_FINE) / (M / 10)) * (M / 10);
+}
 
 const RANK_MEAN: Record<Rank, number> = { D: 22, C: 37, B: 52, A: 67, S: 81, SS: 92 };
 
@@ -542,7 +564,12 @@ const JOB_RANK_WEIGHT: Record<Rank, number> = { D: 30, C: 30, B: 22, A: 12, S: 5
 const JOB_RANK_MIN: Record<Rank, [number, number]> = { D: [12, 22], C: [22, 34], B: [34, 46], A: [46, 58], S: [58, 70], SS: [70, 82] };
 const JOB_RANK_MULT: Record<Rank, number> = { D: 0.7, C: 1, B: 1.6, A: 2.6, S: 4.5, SS: 8 };
 /** Global pay scale for jobs: tuned so a steady player ends Fase 0 with hundreds of millions, not billions. */
-export const JOB_PAY_SCALE = 0.04;
+export const JOB_PAY_SCALE = 0.2;
+/** Fame raises job pay up to +50% (it was uncapped: +100% per 200 fame, so pay ran away in Fase 1). */
+export const JOB_FAME_BOOST_MAX = 0.5;
+export function jobFameBoost(fame: number) {
+  return 1 + Math.min(JOB_FAME_BOOST_MAX, fame / 400);
+}
 /** Open offers at once, and how often new ones appear (days). */
 export const JOB_SLOTS = 3;
 export const JOB_REFRESH_DAYS = 5;
@@ -572,7 +599,7 @@ export function refreshJobs(state: GameState): GameState {
     const spec = JOB_SPECS[kind];
     const rank = rollJobRank(next);
     const mult = JOB_RANK_MULT[rank];
-    const fameBoost = 1 + next.fame / 200;
+    const fameBoost = jobFameBoost(next.fame);
     const [lo, hi] = JOB_RANK_MIN[rank];
     const min = spec.attr ? int(next, lo, hi) : 0;
     const base = spec.pay[0] + (spec.pay[1] - spec.pay[0]) * between(next, 0.3, 0.7);
@@ -806,7 +833,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       next.log.unshift({ day: next.day, key: "logClasses", vars: { pay: classes * ECONOMY.classIncomeWeek } });
     }
   }
-  if (next.day % JOB_REFRESH_DAYS === 0 || next.jobs.length === 0) {
+  // New offers only on refresh days (R3: taking every offer no longer brings 3 new ones the next day).
+  if (next.day % JOB_REFRESH_DAYS === 0) {
     const before = new Set(next.jobs.map((j) => j.id));
     Object.assign(next, refreshJobs(next));
     // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
@@ -828,15 +856,26 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     events.push({ key: "eventBills", vars: { cost } });
     next.log.unshift({ day: next.day, key: "logBills", vars: { cost } });
     const installment = loanInstallment(next);
-    if (installment > 0) {
+    if (installment > 0 && next.money >= installment) {
       next.money -= installment;
       next.loan -= installment;
       events.push({ key: "eventLoanPaid", vars: { pay: installment, debt: next.loan } });
+      next.log.unshift({ day: next.day, key: "logLoanPaid", vars: { pay: installment, debt: next.loan } });
+    } else if (installment > 0) {
+      // Not enough cash: nothing is charged, the bank adds a fine to the debt and word gets around.
+      const fine = loanLateFine(installment);
+      next.loan += fine;
+      next.fame = clamp(next.fame - LOAN_LATE_FAME, 0, 1000);
+      const vars = { pay: installment, fine, fame: LOAN_LATE_FAME, debt: next.loan };
+      events.push({ key: "eventLoanLate", vars });
+      next.log.unshift({ day: next.day, key: "logLoanLate", vars });
     }
   }
   // Warning 30 days before the first installment.
   if (next.day === LOAN_REPAY_DAY - LOAN_WARNING_DAYS && next.loan > 0) {
-    events.push({ key: "eventLoanSoon", vars: { pay: loanInstallment(next, LOAN_REPAY_DAY), days: LOAN_WARNING_DAYS } });
+    const vars = { pay: loanInstallment(next, LOAN_REPAY_DAY), days: LOAN_WARNING_DAYS, debt: next.loan };
+    events.push({ key: "eventLoanSoon", vars });
+    next.log.unshift({ day: next.day, key: "logLoanSoon", vars });
   }
 
   // Weekly goal: close the week every 7 days (reward + report).
