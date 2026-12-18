@@ -10,7 +10,7 @@ import { settleWeek } from "./weekly.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 
 export const SAVE_KEY = "monster-stage:v1";
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Game calendar: day 0 is 1 Oct 2022. The Fase 0 closing news lands on 30 Dec 2022. */
 export const START_DATE = Date.UTC(2022, 9, 1);
@@ -130,6 +130,8 @@ export type GameState = {
   day: number;
   money: number;
   loan: number;
+  /** Everything ever borrowed (start loan + bank loans): sets the monthly installment. */
+  loanTaken?: number;
   fame: number;
   fans: number;
   trainees: Trainee[];
@@ -220,11 +222,23 @@ const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max,
 
 export const M = 1_000_000;
 
+/**
+ * Etapa R2 · decision 1a (harder economy), checked with scripts/monster-stage-sim.mjs:
+ *   rent           ₩10 mi  -> ₩15 mi  per month
+ *   allowance      ₩1 mi   -> ₩1.5 mi per trainee per month
+ *   JOB_PAY_SCALE  0.2     -> 0.04    (every job pays 1/5; the smallest offers keep a ₩0.1 mi floor)
+ * Unchanged: start money and loan, teachers, open classes, auditions, contracts, the first
+ * audition's guaranteed A-or-better candidate, showcase prizes and event money.
+ *
+ * Etapa R2 · decision 2a (loan repayment): from month 12 of the game (1 Oct 2023, day
+ * LOAN_REPAY_DAY) everything borrowed (start loan + bank loans) is paid back in LOAN_MONTHS
+ * monthly installments on the 1st, with a warning LOAN_WARNING_DAYS before the first one.
+ */
 export const ECONOMY = {
   startMoney: 200 * M,
   startLoan: 120 * M,
-  rent: 10 * M,
-  allowance: 1 * M,
+  rent: 15 * M,
+  allowance: 1.5 * M,
   teacherHire: 5 * M,
   teacherSalary: 3 * M,
   classIncomeWeek: 2 * M,
@@ -233,6 +247,12 @@ export const ECONOMY = {
   auditionCooldownDays: 30,
   contractCost: { D: 2 * M, C: 4 * M, B: 8 * M, A: 15 * M, S: 30 * M, SS: 60 * M } as Record<Rank, number>,
 };
+
+/** Day of the first loan installment: 1 Oct 2023, twelve months after the game starts. */
+export const LOAN_REPAY_DAY = Math.round((Date.UTC(2023, 9, 1) - START_DATE) / 86_400_000);
+/** Installments: everything borrowed is paid back in this many months. */
+export const LOAN_MONTHS = 24;
+export const LOAN_WARNING_DAYS = 30;
 
 const RANK_MEAN: Record<Rank, number> = { D: 22, C: 37, B: 52, A: 67, S: 81, SS: 92 };
 
@@ -501,6 +521,7 @@ export function toggleClasses(state: GameState, teacherId: string): GameState {
 export function takeBankLoan(state: GameState): GameState {
   const next = clone(state);
   next.money += ECONOMY.bankLoan;
+  next.loanTaken = loanTaken(next) + ECONOMY.bankLoan;
   next.loan += ECONOMY.bankLoan;
   next.log.unshift({ day: next.day, key: "logLoan" });
   return next;
@@ -521,7 +542,7 @@ const JOB_RANK_WEIGHT: Record<Rank, number> = { D: 30, C: 30, B: 22, A: 12, S: 5
 const JOB_RANK_MIN: Record<Rank, [number, number]> = { D: [12, 22], C: [22, 34], B: [34, 46], A: [46, 58], S: [58, 70], SS: [70, 82] };
 const JOB_RANK_MULT: Record<Rank, number> = { D: 0.7, C: 1, B: 1.6, A: 2.6, S: 4.5, SS: 8 };
 /** Global pay scale for jobs: tuned so a steady player ends Fase 0 with hundreds of millions, not billions. */
-export const JOB_PAY_SCALE = 0.2;
+export const JOB_PAY_SCALE = 0.04;
 /** Open offers at once, and how often new ones appear (days). */
 export const JOB_SLOTS = 3;
 export const JOB_REFRESH_DAYS = 5;
@@ -562,7 +583,8 @@ export function refreshJobs(state: GameState): GameState {
       rank,
       client: int(next, 0, 5),
       days: int(next, spec.days[0], spec.days[1]),
-      pay: Math.round(base * mult * fameBoost * JOB_PAY_SCALE * 10) / 10 * M,
+      // Never a ₩0 offer: the smallest jobs (covers) still pay ₩0.1 mi.
+      pay: Math.max(0.1, Math.round(base * mult * fameBoost * JOB_PAY_SCALE * 10) / 10) * M,
       fame: Math.round(spec.fame * Math.max(1, mult)),
       fans: Math.round(int(next, spec.fans[0], spec.fans[1]) * mult),
       need: spec.attr ? { attr: spec.attr, min } : null,
@@ -667,12 +689,53 @@ export function dateOf(day: number) {
   return new Date(START_DATE + day * 86_400_000);
 }
 
-export function monthlyCost(state: GameState) {
+/** Rent, allowances and salaries (the bills of the 1st, without the loan). */
+export function billsCost(state: GameState) {
   return (
     ECONOMY.rent +
     state.trainees.length * ECONOMY.allowance +
     state.teachers.reduce((sum, t) => sum + t.salary, 0)
   );
+}
+
+/** Total borrowed so far. Saves from before R2 (nothing repaid yet) have no loanTaken: the debt is used. */
+export function loanTaken(state: GameState) {
+  return state.loanTaken ?? state.loan;
+}
+
+/** The monthly installment (0 before LOAN_REPAY_DAY or when nothing is owed). */
+export function loanInstallment(state: GameState, day = state.day) {
+  if (state.loan <= 0) return 0;
+  const full = Math.ceil(loanTaken(state) / LOAN_MONTHS / (M / 10)) * (M / 10);
+  return day >= LOAN_REPAY_DAY ? Math.min(state.loan, full) : 0;
+}
+
+export type LoanStatus = {
+  /** What is still owed. */
+  debt: number;
+  /** Installment charged on the 1st (or that will be, once repayment starts). */
+  installment: number;
+  /** "later": not charged yet · "soon": first installment within LOAN_WARNING_DAYS · "paying" · "paid". */
+  stage: "later" | "soon" | "paying" | "paid";
+  /** Day of the first installment and days left until it (0 once it started). */
+  startDay: number;
+  daysLeft: number;
+  /** Installments still to pay at the current amount. */
+  monthsLeft: number;
+};
+
+/** Everything the finance summary needs to show about the loan. */
+export function loanStatus(state: GameState): LoanStatus {
+  const debt = Math.max(0, state.loan);
+  const installment = debt > 0 ? loanInstallment(state, Math.max(state.day, LOAN_REPAY_DAY)) : 0;
+  const daysLeft = Math.max(0, LOAN_REPAY_DAY - state.day);
+  const stage = debt <= 0 ? "paid" : daysLeft === 0 ? "paying" : daysLeft <= LOAN_WARNING_DAYS ? "soon" : "later";
+  return { debt, installment, stage, startDay: LOAN_REPAY_DAY, daysLeft, monthsLeft: installment ? Math.ceil(debt / installment) : 0 };
+}
+
+/** What goes out on the 1st: bills plus the loan installment once repayment has started. */
+export function monthlyCost(state: GameState) {
+  return billsCost(state) + loanInstallment(state);
 }
 
 export function advanceDay(state: GameState): { state: GameState; events: DayEvent[] } {
@@ -758,12 +821,22 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   }
   if (next.proposal && !next.jobs.some((j) => j.id === next.proposal)) next.proposal = null;
 
-  // Monthly bills on the 1st.
+  // Monthly bills on the 1st, then the loan installment (from month 12).
   if (today.getUTCDate() === 1) {
-    const cost = monthlyCost(next);
+    const cost = billsCost(next);
     next.money -= cost;
     events.push({ key: "eventBills", vars: { cost } });
     next.log.unshift({ day: next.day, key: "logBills", vars: { cost } });
+    const installment = loanInstallment(next);
+    if (installment > 0) {
+      next.money -= installment;
+      next.loan -= installment;
+      events.push({ key: "eventLoanPaid", vars: { pay: installment, debt: next.loan } });
+    }
+  }
+  // Warning 30 days before the first installment.
+  if (next.day === LOAN_REPAY_DAY - LOAN_WARNING_DAYS && next.loan > 0) {
+    events.push({ key: "eventLoanSoon", vars: { pay: loanInstallment(next, LOAN_REPAY_DAY), days: LOAN_WARNING_DAYS } });
   }
 
   // Weekly goal: close the week every 7 days (reward + report).
@@ -807,6 +880,7 @@ export function newGame(): GameState {
     day: 0,
     money: ECONOMY.startMoney,
     loan: ECONOMY.startLoan,
+    loanTaken: ECONOMY.startLoan,
     fame: 0,
     fans: 0,
     trainees: [],
@@ -820,6 +894,7 @@ export function newGame(): GameState {
     weekStartDay: null,
     week: { index: 0, start: 0, train: 0, jobs: 0, exhausted: 0 },
     weekReport: null,
+    helpSeen: [],
     phaseDone: false,
     seen: [],
     nextId: 0,

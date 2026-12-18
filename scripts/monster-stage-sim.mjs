@@ -7,6 +7,7 @@
  *   node scripts/monster-stage-sim.mjs --games 200 --days 150 --seed 7 --json
  * Needs Node 22.18 or newer (on Node 22.6 to 22.17 add --experimental-strip-types).
  *
+ * The loan is repaid from day 365 (1 Oct 2023): use --days 425 (end of Nov 2023) to see it.
  * It only reads the rules (engine.ts, phase0.ts, phase1.ts, weekly.ts); no value is changed.
  * The three styles are rough player models, not optimal play:
  *   cauteloso   - spends little: 1 teacher with paid classes, local auditions only with a full bank
@@ -17,7 +18,7 @@
  */
 
 import {
-  ATTRS, ECONOMY, acceptSuggestion, advanceDay, assignJob, canTakeJob, closeProposal, dismissAudition,
+  ATTRS, ECONOMY, JOB_PAY_SCALE, LOAN_REPAY_DAY, acceptSuggestion, advanceDay, assignJob, canTakeJob, closeProposal, dismissAudition,
   hireCandidates, hireTeacher, jobFit, monthlyCost, newGame, openAudition, auditionLocked, rollFirstAudition, setActivity,
   takeBankLoan, teacherOffers, toggleClasses,
 } from "../src/app/games/monster-stage/engine.ts";
@@ -74,7 +75,7 @@ const STYLES = {
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
     auditionKinds: ["national", "local"], auditionWhenTeamBelow: () => TEAM_GOAL_P1, auditionReserve: 30 * M, hireReserve: 0, maxHires: 5,
-    jobEnergy: 60, jobFromTraining: false, minJobPay: 2 * M,
+    jobEnergy: 60, jobFromTraining: false, minJobPay: 10 * M * JOB_PAY_SCALE, // skips small jobs (2M when JOB_PAY_SCALE was 0.2)
     eventChoice: "a", vanta: 1, loanBelow: 20 * M,
   },
 };
@@ -123,7 +124,7 @@ function manageStaff(style, g) {
   for (const role of style.teachers) {
     if (g.teachers.some((t) => t.role === role)) continue;
     const offer = teacherOffers(g).find((o) => o.role === role);
-    if (offer && g.money - ECONOMY.teacherHire >= (style.hireReserve || 0)) g = hireTeacher(g, offer);
+    if (offer && g.money - ECONOMY.teacherHire >= style.hireReserve) g = hireTeacher(g, offer);
   }
   if (style.classes) for (const t of g.teachers) if (!t.teaching) g = toggleClasses(g, t.id);
   return g;
@@ -178,7 +179,7 @@ function playGame(styleName, seed) {
   const firstPick = [...g.candidates].sort((a, b) => value(b) - value(a)).slice(0, 3).map((c) => c.id);
   g = { ...hireCandidates(g, firstPick), step: "hub" };
 
-  const out = { money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, evals: [], loans: 0, phase0Goal: false, showcase: null };
+  const out = { money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, evals: [], loans: 0, loanPaid: 0, phase0Goal: false, showcase: null };
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -230,7 +231,9 @@ function playGame(styleName, seed) {
     g = takeJobs(style, g);
 
     // One day passes, exactly like the agency clock in the UI.
-    g = phase1Tick(storyTick(advanceDay(g).state));
+    const day = advanceDay(g);
+    for (const e of day.events) if (e.key === "eventLoanPaid") out.loanPaid += e.vars.pay;
+    g = phase1Tick(storyTick(day.state));
     observe();
   }
   out.finalMoney = g.money;
@@ -239,6 +242,7 @@ function playGame(styleName, seed) {
   out.fans = g.fans;
   out.fame = g.fame;
   out.monthly = monthlyCost(g);
+  out.debt = g.loan;
   out.phase1Team = g.trainees.length >= TEAM_GOAL_P1;
   out.phase1Evals = out.evals.length >= EVAL_GOAL;
   return out;
@@ -284,6 +288,8 @@ function runStyle(styleName) {
     evalByMonth: Object.fromEntries(Object.entries(byMonth).sort().map(([m, xs]) => [m, mean(xs)])),
     evalGrades: grades,
     finalMoneyMean: mean(games.map((r) => r.finalMoney)),
+    loanPaidMean: mean(games.map((r) => r.loanPaid)),
+    debtMean: mean(games.map((r) => r.debt)),
     finalTrainees: mean(games.map((r) => r.trainees)),
     finalFans: mean(games.map((r) => r.fans)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
@@ -309,6 +315,7 @@ function print(report, seconds) {
     console.log(`  Fase 1 so far: team of ${TEAM_GOAL_P1}: ${r.phase1TeamPct.toFixed(1)}% | ${EVAL_GOAL} evaluations done: ${r.phase1EvalsPct.toFixed(1)}%`);
     console.log(`  monthly evaluation: average score ${r.evalAverage.toFixed(1)} | by month ${Object.entries(r.evalByMonth).map(([m, v]) => `${m.slice(5)}:${v.toFixed(1)}`).join(" ")}`);
     console.log(`  evaluation grades: ${Object.entries(r.evalGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")} | showcase grades: ${Object.entries(r.showcaseGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    console.log(`  loan: installments paid ${won(r.loanPaidMean)} (from day ${LOAN_REPAY_DAY}) | debt at day ${END_DAY}: ${won(r.debtMean)}`);
     console.log(`  at day ${END_DAY}: money ${won(r.finalMoneyMean)}, trainees ${r.finalTrainees.toFixed(1)}, fans ${r.finalFans.toFixed(0)}\n`);
   }
 }

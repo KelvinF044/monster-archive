@@ -25,7 +25,18 @@ type Raw = Record<string, unknown>;
 /** MIGRATIONS[n] upgrades a version-n save to version n + 1. Version 0 = saves without a version. */
 const MIGRATIONS: Record<number, (g: Raw) => Raw> = {
   0: (g) => ({ ...g, version: 1 }),
+  // R2: the loan starts being repaid (loanTaken = what was borrowed, nothing was repaid before)
+  // and the tutorial went from 15 steps to 7 (a save in the middle of it keeps its place).
+  1: (g) => ({
+    ...g,
+    version: 2,
+    loanTaken: isNum(g.loan) ? Math.max(0, g.loan) : 0,
+    tutorial: isNum(g.tutorial) ? (OLD_TUTORIAL_STEP[g.tutorial] ?? "done") : g.tutorial,
+  }),
 };
+
+/** Old 15-step tutorial index -> new 7-step index (welcome, resources, pick, activities, staff, jobs, speed). */
+const OLD_TUTORIAL_STEP: Record<number, number> = { 0: 0, 1: 1, 2: 2, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6, 12: 6, 13: 6, 14: 6 };
 
 const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -47,6 +58,8 @@ function normalize(g: Raw): GameState | null {
     agencyName: isStr(g.agencyName) ? g.agencyName.slice(0, 40) : "",
     managerName: isStr(g.managerName) ? g.managerName.slice(0, 30) : "",
     loan: isNum(g.loan) ? g.loan : 0,
+    loanTaken: isNum(g.loanTaken) ? g.loanTaken : isNum(g.loan) ? Math.max(0, g.loan) : 0,
+    helpSeen: Array.isArray(g.helpSeen) ? g.helpSeen.filter(isStr) : [],
     fame: isNum(g.fame) ? g.fame : 0,
     fans: isNum(g.fans) ? g.fans : 0,
     teachers: Array.isArray(g.teachers) ? g.teachers : [],
