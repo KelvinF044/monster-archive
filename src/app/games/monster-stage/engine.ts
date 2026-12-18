@@ -526,6 +526,11 @@ const JOB_SPECS: Record<JobKind, { attr: Attr | null; days: [number, number]; pa
 const JOB_RANK_WEIGHT: Record<Rank, number> = { D: 30, C: 30, B: 22, A: 12, S: 5, SS: 1 };
 const JOB_RANK_MIN: Record<Rank, [number, number]> = { D: [12, 22], C: [22, 34], B: [34, 46], A: [46, 58], S: [58, 70], SS: [70, 82] };
 const JOB_RANK_MULT: Record<Rank, number> = { D: 0.7, C: 1, B: 1.6, A: 2.6, S: 4.5, SS: 8 };
+/** Global pay scale for jobs: tuned so a steady player ends Fase 0 with hundreds of millions, not billions. */
+export const JOB_PAY_SCALE = 0.2;
+/** Open offers at once, and how often new ones appear (days). */
+export const JOB_SLOTS = 3;
+export const JOB_REFRESH_DAYS = 5;
 
 function rollJobRank(state: GameState): Rank {
   // Fame makes better companies notice the agency.
@@ -547,7 +552,7 @@ export function refreshJobs(state: GameState): GameState {
   const next = clone(state);
   next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
   const kinds: JobKind[] = ["model", "backing", "dancer", "cover"];
-  while (next.jobs.length < 4) {
+  while (next.jobs.length < JOB_SLOTS) {
     const kind = pick(next, kinds);
     const spec = JOB_SPECS[kind];
     const rank = rollJobRank(next);
@@ -563,7 +568,7 @@ export function refreshJobs(state: GameState): GameState {
       rank,
       client: int(next, 0, 5),
       days: int(next, spec.days[0], spec.days[1]),
-      pay: Math.round(base * mult * fameBoost * 10) / 10 * M,
+      pay: Math.round(base * mult * fameBoost * JOB_PAY_SCALE * 10) / 10 * M,
       fame: Math.round(spec.fame * Math.max(1, mult)),
       fans: Math.round(int(next, spec.fans[0], spec.fans[1]) * mult),
       need: spec.attr ? { attr: spec.attr, min } : null,
@@ -741,7 +746,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       next.log.unshift({ day: next.day, key: "logClasses", vars: { pay: classes * ECONOMY.classIncomeWeek } });
     }
   }
-  if (next.day % 3 === 0 || next.jobs.length === 0) {
+  if (next.day % JOB_REFRESH_DAYS === 0 || next.jobs.length === 0) {
     const before = new Set(next.jobs.map((j) => j.id));
     Object.assign(next, refreshJobs(next));
     // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
