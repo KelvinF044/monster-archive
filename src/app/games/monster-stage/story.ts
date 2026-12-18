@@ -2,8 +2,10 @@ import type { Locale } from "@/lib/i18n/config";
 
 /**
  * Fase 0 story scenes. Every character and company here is fictional, except the closing news,
- * which reports what YG really published (poster "YG Next Movement", 30 Dec 2022, with the reveal
- * set for 1 Jan 2023 — source: kpop.fandom.com/wiki/BABYMONSTER).
+ * which reports what YG really published: the poster "YG NEXT MOVEMENT", 30 Dec 2022 at 3 p.m. KST,
+ * with seven silhouettes and "COMING SOON 2023.01.01 0AM (KST)" (sources: soompi.com/article/1560786wpp,
+ * kpop.fandom.com/wiki/BABYMONSTER). "First new YG girl group in seven years, since BLACKPINK":
+ * starnewskorea.com/stview.php?no=2023010108011575038 and udiscovermusic.com (6 Feb 2023).
  */
 
 import type { BackdropId } from "./backdrops";
@@ -21,9 +23,9 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "narrator", text: "E por seis anos viu meninas talentosas serem cortadas numa única avaliação, sem uma segunda chance." },
       { speaker: "narrator", text: "Na semana passada, você entregou sua carta de demissão." },
       { speaker: "mentor", text: "Então é verdade. Você saiu da Halcyon." },
-      { speaker: "narrator", text: "Han Seol foi vocalista do Moonveil nos anos 2000. Hoje é dona de um estúdio de ensaio antigo em Mapo, e foi sua primeira chefe." },
+      { speaker: "narrator", text: "Han Seol foi vocalista do Moonveil nos anos 2000. Hoje é dona de um velho estúdio de ensaio em Mapo. Foi sua primeira chefe, antes da Halcyon." },
       { speaker: "mentor", text: "Eu estou me aposentando. O estúdio é velho, só uma sala funciona, mas é seu se prometer uma coisa." },
-      { speaker: "mentor", text: "Dê a essas meninas a chance que ninguém deu pra mim." },
+      { speaker: "mentor", text: "Dê a essas meninas a segunda chance que quase ninguém dá." },
       { speaker: "narrator", text: "Você junta suas economias e pega um empréstimo no banco: ₩200 milhões no total. As parcelas começam em 12 meses." },
       { speaker: "mentor", text: "Ninguém conhece sua agência. As boas candidatas vão preferir as grandes. E a Vanta Entertainment já está de olho neste bairro." },
       { speaker: "mentor", text: "Vamos começar pelo começo: dê um nome pra essa empresa." },
@@ -61,11 +63,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Até lá: treine o que a música pedir, cuide da energia e do humor delas e não chegue no dia com ninguém exausta." },
     ],
     news: () => [
-      { speaker: "narrator", text: "30 de dezembro de 2022. Fim de expediente na agência." },
+      { speaker: "narrator", text: "30 de dezembro de 2022. Três da tarde, intervalo do ensaio." },
       { speaker: "mentor", text: "Venham ver isso. Todo mundo, agora!" },
-      { speaker: "news", text: "A YG Entertainment divulga o pôster \"YG Next Movement\", com a silhueta de sete garotas. A revelação está marcada para a meia-noite de 1º de janeiro." },
-      { speaker: "narrator", text: "É o próximo girl group da YG depois do BLACKPINK. Na sala de ensaio, ninguém fala nada por alguns segundos." },
-      { speaker: "mentor", text: "Sete garotas. Anos de treino. É assim que se constrói um grupo que muda tudo." },
+      { speaker: "news", text: "A YG Entertainment divulga o pôster \"YG NEXT MOVEMENT\": sete silhuetas de garotas e um aviso. Em breve, 1º de janeiro de 2023, meia-noite." },
+      { speaker: "narrator", text: "É o primeiro girl group novo da YG em sete anos, desde o BLACKPINK. Na sala de ensaio, ninguém fala nada por alguns segundos." },
+      { speaker: "mentor", text: "Sete garotas. Aposto que tem anos de treino por trás dessa foto. É assim que nasce um grupo que muda tudo." },
       { speaker: "mentor", text: "Nós somos pequenos. Mas também vamos ter as nossas sete." },
     ],
   },
@@ -76,11 +78,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "narrator", text: "And for six years you watched talented girls get cut after a single evaluation, with no second chance." },
       { speaker: "narrator", text: "Last week, you handed in your resignation." },
       { speaker: "mentor", text: "So it's true. You left Halcyon." },
-      { speaker: "narrator", text: "Han Seol was Moonveil's lead vocalist in the 2000s. Today she owns an old rehearsal studio in Mapo, and she was your first boss." },
+      { speaker: "narrator", text: "Han Seol was Moonveil's lead vocalist in the 2000s. Today she owns an old rehearsal studio in Mapo. She was your first boss, before Halcyon." },
       { speaker: "mentor", text: "I'm retiring. The studio is old and only one room works, but it's yours if you promise me one thing." },
-      { speaker: "mentor", text: "Give these girls the chance nobody gave me." },
+      { speaker: "mentor", text: "Give these girls the second chance almost nobody gives." },
       { speaker: "narrator", text: "You pool your savings and take a bank loan: ₩200 million in total. Repayments start in 12 months." },
-      { speaker: "mentor", text: "Nobody knows your agency. Good candidates will prefer the big ones. And Vanta Entertainment already has its eye on this neighbourhood." },
+      { speaker: "mentor", text: "Nobody knows your agency. Good candidates will prefer the big ones. And Vanta Entertainment already has its eye on this neighborhood." },
       { speaker: "mentor", text: "Let's start at the start: give this company a name." },
     ],
     auditionIntro: ({ agency }) => [
@@ -116,11 +118,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Until then: train what the song needs, watch their energy and mood, and don't show up with anyone exhausted." },
     ],
     news: () => [
-      { speaker: "narrator", text: "December 30, 2022. Closing time at the agency." },
+      { speaker: "narrator", text: "December 30, 2022. Three in the afternoon, a rehearsal break." },
       { speaker: "mentor", text: "Come and see this. Everyone, now!" },
-      { speaker: "news", text: "YG Entertainment releases the \"YG Next Movement\" poster with the silhouettes of seven girls. The reveal is set for midnight on January 1." },
-      { speaker: "narrator", text: "It's YG's next girl group after BLACKPINK. In the practice room, nobody says a word for a few seconds." },
-      { speaker: "mentor", text: "Seven girls. Years of training. That's how you build a group that changes everything." },
+      { speaker: "news", text: "YG Entertainment unveils the \"YG NEXT MOVEMENT\" poster: seven girls in silhouette and a note. Coming soon, January 1, 2023, midnight." },
+      { speaker: "narrator", text: "It's YG's first new girl group in seven years, since BLACKPINK. In the practice room, nobody says a word for a few seconds." },
+      { speaker: "mentor", text: "Seven girls. I bet there are years of training behind that photo. That's how a group that changes everything is born." },
       { speaker: "mentor", text: "We're small. But we'll have our seven too." },
     ],
   },

@@ -41,7 +41,7 @@ const pt: Record<EventId, EventText> = {
     ],
   },
   solo: {
-    title: "Briga pelo solo",
+    title: "Disputa pelo solo",
     body: (n, o) => `${n} e ${o} querem a mesma parte solo do cover que estão ensaiando. O clima na sala ficou pesado.`,
     a: (n) => `Dar o solo para ${n}`,
     ah: "Ela ganha +15 humor e +1 vocal · a outra perde 12 de humor",
@@ -146,9 +146,9 @@ const pt: Record<EventId, EventText> = {
     title: "Frango à meia-noite",
     body: (n) => `${n} e as outras pediram frango frito escondido à meia-noite e foram pegas no flagra.`,
     a: () => "Sentar e comer junto (₩0,3 mi)",
-    ah: "+8 humor para todas · −₩0,3 mi, −0,5 visual para todas",
-    b: "Lembrar das regras de dieta",
-    bh: "+0,5 visual e +5 energia para todas · −5 humor para todas",
+    ah: "+8 humor para todas · −₩0,3 mi, −0,5 visual para todas (dormiram tarde)",
+    b: "Lembrar das regras da casa",
+    bh: "+0,5 visual e +5 energia para todas (cama cedo) · −5 humor para todas",
     ra: () => [
       ["narrator", "Você pega uma coxa e senta no chão com elas. Por um segundo, todo mundo trava."],
       ["t", "Espera... você não vai brigar com a gente?"],
@@ -156,7 +156,7 @@ const pt: Record<EventId, EventText> = {
     ],
     rb: (n) => [
       ["t", "Desculpa... a gente tava com muita fome."],
-      ["narrator", `A caixa vai para o lixo. ${n} e as outras sobem em silêncio.`],
+      ["narrator", `A caixa vai para a geladeira, para o almoço de amanhã. ${n} e as outras sobem em silêncio.`],
       ["mentor", "Regra é regra. Só não esqueça que elas são adolescentes."],
     ],
   },
@@ -217,7 +217,7 @@ const en: Record<EventId, EventText> = {
     ],
   },
   solo: {
-    title: "Fight over a solo",
+    title: "Battle for the solo",
     body: (n, o) => `${n} and ${o} both want the same solo part in the cover they're rehearsing. The room got tense.`,
     a: (n) => `Give the solo to ${n}`,
     ah: "She gets +15 mood and +1 vocal · the other loses 12 mood",
@@ -237,7 +237,7 @@ const en: Record<EventId, EventText> = {
   cover: {
     title: "Cover request",
     body: (n) => `${n} wants to record a cover for the agency's socials. "I promise it'll be good!"`,
-    a: () => "Allow it and pay for recording (₩1M)",
+    a: () => "Allow it and pay for the recording (₩1M)",
     ah: "+fans (Natural star: double), +10 mood, +0.5 charisma · −₩1M, −12 energy",
     b: "Not now",
     bh: "Saves money and she rests (+10 energy) · −8 mood",
@@ -254,7 +254,7 @@ const en: Record<EventId, EventText> = {
   cold: {
     title: "A cold",
     body: (n) => `${n} came in sneezing with a hoarse voice.`,
-    a: () => "Take her to the doctor (₩0.5M) and rest",
+    a: () => "Take her to the doctor (₩0.5M) and let her rest",
     ah: "+30 energy · −₩0.5M, loses today's training",
     b: "She insists on training",
     bh: "+1 in current training · −20 energy, −4 mood (Competitive: +8)",
@@ -322,9 +322,9 @@ const en: Record<EventId, EventText> = {
     title: "Midnight chicken",
     body: (n) => `${n} and the others secretly ordered fried chicken at midnight and got caught.`,
     a: () => "Sit down and eat with them (₩0.3M)",
-    ah: "+8 mood for all · −₩0.3M, −0.5 visual for all",
-    b: "Remind them of the diet rules",
-    bh: "+0.5 visual and +5 energy for all · −5 mood for all",
+    ah: "+8 mood for all · −₩0.3M, −0.5 visual for all (late night)",
+    b: "Remind them of the house rules",
+    bh: "+0.5 visual and +5 energy for all (early night) · −5 mood for all",
     ra: () => [
       ["narrator", "You grab a drumstick and sit on the floor with them. For a second, everyone freezes."],
       ["t", "Wait... you're not going to scold us?"],
@@ -332,7 +332,7 @@ const en: Record<EventId, EventText> = {
     ],
     rb: (n) => [
       ["t", "Sorry... we were really hungry."],
-      ["narrator", `The box goes in the trash. ${n} and the others go upstairs in silence.`],
+      ["narrator", `The box goes in the fridge for tomorrow's lunch. ${n} and the others go upstairs in silence.`],
       ["mentor", "Rules are rules. Just don't forget they're teenagers."],
     ],
   },
