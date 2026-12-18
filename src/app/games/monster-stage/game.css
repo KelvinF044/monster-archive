@@ -24,3 +24,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ms-idle, .ms-dance, .ms-arm-l, .ms-arm-r { animation: none; }
 }
+@keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
+.ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }

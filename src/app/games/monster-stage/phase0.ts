@@ -101,15 +101,26 @@ function rollEvent(s: GameState): GameState["event"] {
   const free = s.trainees.filter((t) => t.activity.kind !== "job");
   if (!free.length) return null;
   const last = [...s.seen].reverse().find((k) => k.startsWith("ev:"));
+  // A trainee only has one birthday a year.
+  const birthdayFree = free.filter((t) => s.day - (s.birthdays?.[t.id] ?? -999) >= 365);
   const options = RANDOM_EVENTS.filter((id) =>
-    !(id === "solo" && free.length < 2) && !(id === "fanLetter" && s.fans < 20) && last !== `ev:${id}`);
+    !(id === "solo" && free.length < 2) && !(id === "fanLetter" && s.fans < 20) && !(id === "birthday" && !birthdayFree.length) && last !== `ev:${id}`);
   const id = pick(s, options);
-  const t = pick(s, free);
+  const t = pick(s, id === "birthday" ? birthdayFree : free);
+  if (id === "birthday") s.birthdays = { ...s.birthdays, [t.id]: s.day };
   const other = id === "solo" ? pick(s, free.filter((x) => x.id !== t.id)) : undefined;
   return { id, traineeId: t.id, otherId: other?.id, day: s.day };
 }
 
-export function resolveEvent(state: GameState, choice: 0 | 1): GameState {
+/** Which follow-up version to show: a random one not shown yet; once all were shown, the cycle restarts. */
+export function nextVariant(state: GameState, key: string, count: number): number {
+  const used = state.scenesUsed?.[key] ?? [];
+  const open = Array.from({ length: count }, (_, i) => i).filter((i) => !used.includes(i));
+  const pool = open.length ? open : Array.from({ length: count }, (_, i) => i).filter((i) => i !== used[used.length - 1]);
+  return pool[Math.floor(Math.random() * pool.length)] ?? 0;
+}
+
+export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, variants = 1): GameState {
   const ev = state.event;
   if (!ev) return state;
   const next = clone(state);
@@ -118,6 +129,9 @@ export function resolveEvent(state: GameState, choice: 0 | 1): GameState {
   if (t) EVENT_CHOICES[ev.id as EventId][choice](next, t, o);
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];
+  const key = `${ev.id}:${choice}`;
+  const used = next.scenesUsed?.[key] ?? [];
+  next.scenesUsed = { ...next.scenesUsed, [key]: used.length + 1 >= variants ? [variant] : [...used, variant] };
   return next;
 }
 
@@ -134,7 +148,8 @@ export function storyTick(state: GameState): GameState {
   if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8)) {
     const next = clone(s);
     next.event = rollEvent(next);
-    next.nextEventDay = next.day + int(next, 6, 10);
+    // At most one trainee event per week.
+    next.nextEventDay = next.day + 7;
     return next;
   }
   return s;

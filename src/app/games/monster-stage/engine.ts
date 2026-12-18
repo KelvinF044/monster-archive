@@ -144,6 +144,14 @@ export type GameState = {
   /** A small story event with two choices (see phase0.ts). */
   event?: { id: string; traineeId: string; otherId?: string; day: number } | null;
   nextEventDay?: number;
+  /** Follow-up scene versions already shown, per "event:choice", so they rotate before repeating. */
+  scenesUsed?: Record<string, number[]>;
+  /** Day of each trainee's last birthday event (one per trainee per year). */
+  birthdays?: Record<string, number>;
+  /** Guided tutorial: current step index, or "done"/"skipped". */
+  tutorial?: number | "done" | "skipped";
+  /** First-time help bubbles already shown (event, proposal, tip, showcase...). */
+  helpSeen?: string[];
   showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;

@@ -18,9 +18,10 @@ import Backdrop from "./backdrops";
 import Building from "./building";
 import ProposalModal, { ConfirmModal, RankTag, TipModal } from "./proposal";
 import { getScene, type Line } from "./story";
-import { getEventCopy, type Who } from "./events-copy";
+import { getEventCopy, getFollowUps, type Who } from "./events-copy";
+import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "./tutorial";
 import {
-  INVITE_DAY, SONG_ATTRS, TEAM_GOAL, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
+  INVITE_DAY, SONG_ATTRS, TEAM_GOAL, nextVariant, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
   type EventId, type Song,
 } from "./phase0";
 
@@ -29,6 +30,7 @@ type Tab = "trainees" | "jobs" | "agency" | "auditions" | "goals";
 
 /** Real milliseconds per in-game day: normal (10 s), fast, very fast. */
 const SPEED_MS = [0, 10000, 5000, 2000];
+type HelpKey = "event" | "proposal" | "tip" | "audition";
 const TAB_ICON: Record<Tab, string> = { trainees: "👥", jobs: "💼", agency: "🏢", auditions: "🎤", goals: "🎯" };
 const ACT_ICON: Record<Attr | "rest", string> = { rest: "💤", vocal: "🎤", dance: "💃", rap: "🎧", visual: "📸", charisma: "✨", variety: "😂" };
 
@@ -106,7 +108,7 @@ export default function MonsterStageGame() {
           <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-zinc-300 sm:inline">{copy.prototype}</span>
         </span>
         {game && inHub ? (
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-3">
+          <div data-tut="resources" className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-3">
             <Resource icon="₩" label={copy.money} value={money(game.money)} warn={game.money < 0} />
             <Resource icon="★" label={copy.fame} value={String(game.fame)} />
             <Resource icon="♥" label={copy.fans} value={game.fans.toLocaleString(locale)} />
@@ -390,7 +392,13 @@ function Hub({ game, setGame, copy, locale, reset }: {
   const modalJob = proposal ?? openJob;
   const showEvent = Boolean(game.event);
   const showTip = !modalJob && !showEvent && Boolean(game.suggestion);
-  const paused = speed === 0 || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
+  // Guided tutorial on a fresh game (old saves past the first days skip it; it can be replayed in Agency).
+  const tutStep = typeof game.tutorial === "number" ? game.tutorial : game.tutorial === undefined && game.day < 3 ? 0 : null;
+  const tutorialOn = tutStep !== null && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
+  const help: HelpKey | null = tutStep !== null ? null
+    : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
+  const showHelp = help !== null && !(game.helpSeen ?? []).includes(help);
+  const paused = speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -440,8 +448,16 @@ function Hub({ game, setGame, copy, locale, reset }: {
       onDone={() => setGame({ ...game, seen: [...game.seen, "tutorialDone"] })} />;
   }
 
+  const markHelp = () => { if (help) setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), help] }); };
+  const helpCard = showHelp && help ? <FirstTimeHint text={copy.tut.help[help]} copy={copy} onClose={markHelp} /> : null;
+
   if (auditionOpen) {
-    return <Audition game={game} copy={copy} locale={locale} onHire={(ids) => setGame(hireCandidates(game, ids))} onLeave={() => setGame(dismissAudition(game))} />;
+    return (
+      <>
+        <Audition game={game} copy={copy} locale={locale} onHire={(ids) => setGame(hireCandidates(game, ids))} onLeave={() => setGame(dismissAudition(game))} />
+        {helpCard}
+      </>
+    );
   }
 
   const date = dateOf(game.day);
@@ -465,7 +481,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
           <p className="truncate font-semibold text-violet-200">{game.agencyName}</p>
           <p className="text-zinc-400">{formatDate(date, locale)} · {copy.day} {game.day + 1}</p>
         </div>
-        <div className="flex items-center gap-1" role="group" aria-label="speed">
+        <div data-tut="speed" className="flex items-center gap-1" role="group" aria-label="speed">
           {[0, 1, 2, 3].map((sp) => (
             <button key={sp} type="button" onClick={() => setSpeed(sp)} aria-pressed={speed === sp} aria-label={sp === 0 ? copy.pause : copy.speed(sp)} title={sp === 0 ? copy.pause : copy.speed(sp)}
               className={`h-8 min-w-8 rounded-lg px-1.5 text-xs font-bold ${speed === sp ? "bg-violet-600 text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
@@ -492,7 +508,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
         {/* Icon rail (bottom nav on phones) */}
         <nav className="order-last flex shrink-0 justify-around border-t border-white/10 bg-black/60 lg:order-first lg:w-[4.5rem] lg:flex-col lg:justify-start lg:gap-1 lg:border-r lg:border-t-0 lg:py-2">
           {tabs.map((t) => (
-            <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}
+            <button key={t} type="button" data-tut={`tab-${t}`} onClick={() => setTab(t)} aria-pressed={tab === t}
               className={`relative flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-[0.65rem] lg:mx-1.5 lg:flex-none lg:rounded-xl lg:py-2 ${tab === t ? "bg-violet-600/80 text-white" : "text-zinc-400 hover:bg-white/10 hover:text-zinc-100"}`}>
               <span className="text-lg leading-none" aria-hidden="true">{TAB_ICON[t]}</span>
               <span className="max-w-full truncate">{copy.tabs[t]}</span>
@@ -503,7 +519,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
         </nav>
 
         {/* Management panel (scrolls inside; the page never scrolls) */}
-        <section className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
+        <section data-tut="panel" className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
           <MentorTip game={game} copy={copy} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -517,7 +533,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
 
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
         <div className="order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
-          <div className="relative h-full w-full [container-type:size]">
+          <div data-tut="building" className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div style={{ width: "min(100cqw, 160cqh)" }}>
                 <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} />
@@ -534,10 +550,18 @@ function Hub({ game, setGame, copy, locale, reset }: {
           onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
       ) : null}
 
-      {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c) => setGame(resolveEvent(game, c))} /> : null}
+      {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c, v, n) => setGame(resolveEvent(game, c, v, n))} /> : null}
 
       {showTip ? (
         <TipModal game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
+      ) : null}
+
+      {helpCard}
+      {tutorialOn && tutStep !== null ? (
+        <TutorialOverlay step={tutStep} copy={copy} setTab={(t) => setTab(t as Tab)}
+          ctx={{ tab, selected, speed, teacherHired: game.teachers.length > 0 }}
+          onNext={() => setGame({ ...game, tutorial: tutStep + 1 >= TUT_STEPS.length ? "done" : tutStep + 1 })}
+          onSkip={() => setGame({ ...game, tutorial: "skipped" })} />
       ) : null}
 
       <div className="pointer-events-none fixed bottom-16 right-3 z-30 flex flex-col items-end gap-2 lg:bottom-14" aria-live="polite">
@@ -560,7 +584,7 @@ function MentorTip({ game, copy }: { game: GameState; copy: Copy }) {
         : game.money < monthlyCost(game) ? t.broke
           : idle ? t.idle(idle.name) : t.fine;
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-violet-950/40 px-3 py-1.5">
+    <div data-tut="mentor" className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-violet-950/40 px-3 py-1.5">
       <Portrait look="mentor" className="h-8 w-8 shrink-0 rounded-full" title="Han Seol" />
       <p className="min-w-0 text-[0.7rem] leading-snug text-zinc-200"><b className="text-[#ff7ab8]">Han Seol:</b> {text}</p>
     </div>
@@ -593,7 +617,7 @@ function TraineesTab({ game, setGame, copy, selected, onSelect }: {
             className={`rounded-full px-2.5 py-0.5 ${sort === k ? "bg-violet-600 text-white" : "bg-white/5 text-zinc-300 hover:bg-white/10"}`}>{copy.sorts[k]}</button>
         ))}
       </div>
-      <ul className="space-y-2">
+      <ul data-tut="trainee-list" className="space-y-2">
         {list.map((t) => (
           <li key={t.id}>
             <TraineeRow trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
@@ -634,7 +658,7 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity, day }: {
       {t.activity.kind === "job" ? (
         <p className="mt-2 rounded-lg bg-amber-400/15 px-3 py-1 text-xs text-amber-200">{copy.onJob(t.activity.daysLeft)}</p>
       ) : (
-        <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label={copy.activity}>
+        <div data-tut={open ? "activities" : undefined} className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label={copy.activity}>
           {(["rest", ...ATTRS] as const).map((a) => {
             const label = a === "rest" ? copy.rest : copy.train(copy.attrs[a]);
             return (
@@ -705,7 +729,7 @@ function AgencyTab({ game, setGame, copy, money, reset }: {
   const offers = useMemo(() => teacherOffers(game), [game]);
   return (
     <div className="space-y-3">
-      <section className="rounded-xl border border-white/10 bg-white/5 p-3">
+      <section data-tut="staff" className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.staffTitle}</h2>
         <ul className="mt-3 space-y-3">
           {game.teachers.map((t) => (
@@ -740,6 +764,8 @@ function AgencyTab({ game, setGame, copy, money, reset }: {
             {copy.takeLoan(money(ECONOMY.bankLoan))}
           </button>
           <p className="mt-1 text-[11px] text-zinc-500">{copy.loanHint}</p>
+          <button type="button" onClick={() => setGame({ ...game, tutorial: 0 })} title={copy.tut.replayHint}
+            className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10">🎓 {copy.tut.replay}</button>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
           <h2 className="font-semibold text-violet-200">{copy.buildingTitle}</h2>
@@ -841,8 +867,9 @@ function TraitChips({ traits, copy, className = "" }: { traits: Trait[]; copy: C
   );
 }
 
-function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: Copy; locale: Locale; onChoose: (c: 0 | 1) => void }) {
+function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: Copy; locale: Locale; onChoose: (c: 0 | 1, variant: number, variants: number) => void }) {
   const [chosen, setChosen] = useState<0 | 1 | null>(null);
+  const [variant, setVariant] = useState(0);
   const [beat, setBeat] = useState(0);
   const ev = game.event;
   const t = game.trainees.find((x) => x.id === ev?.traineeId);
@@ -850,7 +877,12 @@ function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: C
   if (!ev || !t) return null;
   const text = getEventCopy(locale)[ev.id as EventId];
   const isVanta = ev.id === "vanta";
-  const beats = chosen === null ? [] : (chosen === 0 ? text.ra : text.rb)(t.name, o?.name ?? "");
+  const versions = (c: 0 | 1) => getFollowUps(locale, ev.id as EventId, c, t.name, o?.name ?? "");
+  const beats = chosen === null ? [] : versions(chosen)[variant] ?? versions(chosen)[0];
+  const choose = (c: 0 | 1) => {
+    setVariant(nextVariant(game, `${ev.id}:${c}`, versions(c).length));
+    setChosen(c);
+  };
   const current = beats[beat];
   const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
   const speakerName = (who: Who) => (who === "t" ? t.name : who === "o" ? o?.name : who === "mentor" ? copy.mentor : who === "rival" ? copy.rival : "");
@@ -858,7 +890,7 @@ function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: C
 
   const next = () => {
     if (beat + 1 < beats.length) setBeat(beat + 1);
-    else if (chosen !== null) onChoose(chosen);
+    else if (chosen !== null) onChoose(chosen, variant, versions(chosen).length);
   };
 
   return (
@@ -892,11 +924,11 @@ function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: C
               <>
                 <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body(t.name, o?.name ?? "")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button type="button" onClick={() => setChosen(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
+                  <button type="button" onClick={() => choose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
                     <span className="block text-sm font-semibold">{text.a(t.name)}</span>
                     <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
                   </button>
-                  <button type="button" onClick={() => setChosen(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
+                  <button type="button" onClick={() => choose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
                     <span className="block text-sm font-semibold">{text.b}</span>
                     <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
                   </button>

@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { EXTRA_EN, EXTRA_PT } from "./events-extra";
 import type { EventId } from "./phase0";
 
 /**
@@ -374,4 +375,13 @@ const en: Record<EventId, EventText> = {
 
 export function getEventCopy(locale: Locale) {
   return locale === "pt-BR" ? pt : en;
+}
+
+/** Every follow-up version for one choice: the original plus the extra ones, names filled in. */
+export function getFollowUps(locale: Locale, id: EventId, choice: 0 | 1, n: string, o: string): Beat[][] {
+  const base = getEventCopy(locale)[id];
+  const first = (choice === 0 ? base.ra : base.rb)(n, o);
+  const extra = (locale === "pt-BR" ? EXTRA_PT : EXTRA_EN)[id]?.[choice] ?? [];
+  const fill = (s: string) => s.replaceAll("{n}", n).replaceAll("{o}", o);
+  return [first, ...extra.map((v) => v.map(([who, line]) => [who, fill(line)] as Beat))];
 }
