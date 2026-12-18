@@ -1,14 +1,17 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { getCopy } from "./copy";
+import { getSettingsCopy } from "./finance-copy";
 import { SAVE_KEY, newGame, type GameState } from "./engine";
 import { useFitRootFont } from "./hooks/useFitRootFont";
 import TopBar from "./hud/TopBar";
 import SaveModal from "./modals/SaveModal";
+import SettingsMenu from "./modals/SettingsMenu";
 import { ConfirmModal } from "./proposal";
 import { loadGame } from "./save";
 import ScreenRouter from "./screens/ScreenRouter";
@@ -21,11 +24,16 @@ import { SfxProvider, useSfx } from "./sfx/useSfx";
  */
 export default function MonsterStageGame() {
   return (
-    <SfxProvider>
-      <GameRoot />
-    </SfxProvider>
+    <MotionConfig reducedMotion="user">
+      <SfxProvider>
+        <GameRoot />
+      </SfxProvider>
+    </MotionConfig>
   );
 }
+
+/** The management tabs of the agency (re-exported for the HUD). */
+export type { Tab } from "./ui/shared";
 
 function GameRoot() {
   const { locale, setLocale } = useLanguage();
@@ -68,6 +76,11 @@ function GameRoot() {
     setSaveOpen(false);
   };
 
+  // ⚙ Settings menu (language, sound, save/load, new game). `onOpenSettings` is what the top bar's
+  // ⚙ button calls; the clock stops while the menu is open.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const onOpenSettings = () => setSettingsOpen(true);
+
   const [confirming, setConfirming] = useState(false);
   const reset = () => setConfirming(true);
   const doReset = () => {
@@ -92,8 +105,15 @@ function GameRoot() {
 
       <main className="relative flex min-h-0 flex-1 flex-col">
         {!game ? null : <ScreenRouter key={session} game={game} setGame={setGame} copy={copy} locale={locale} reset={reset}
-          frozen={saveOpen} openSave={() => setSaveOpen(true)} />}
+          frozen={saveOpen || settingsOpen} openSave={() => setSaveOpen(true)} />}
       </main>
+      {/* Temporary ⚙ entry until the visual pass puts it in the top bar (TopBar onOpenSettings) and removes this. */}
+      <button type="button" data-testid="settings-open" onClick={onOpenSettings} aria-label={getSettingsCopy(locale).open} title={getSettingsCopy(locale).open}
+        className="absolute bottom-2 left-2 z-20 rounded-full border border-white/15 bg-black/60 px-2 py-1 text-xs">⚙</button>
+      {settingsOpen ? (
+        <SettingsMenu locale={locale} setLocale={setLocale} hasGame={Boolean(game)} onClose={() => setSettingsOpen(false)}
+          onOpenSave={() => setSaveOpen(true)} onNewGame={reset} />
+      ) : null}
       {saveOpen && game ? (
         <SaveModal game={game} locale={locale} cancel={copy.cancel} onImport={doImport} onClose={() => setSaveOpen(false)} />
       ) : null}
