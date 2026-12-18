@@ -1,0 +1,337 @@
+/**
+ * Monster Stage playtest with Playwright: plays the opening, names the agency, hires in the first
+ * audition, goes through the whole guided tutorial and plays the first week in real time
+ * (training, a paid job, popups). Then it jumps to the first monthly evaluation: the save of the
+ * game just played is advanced with the pure rules (same flow as the agency clock) and loaded back
+ * through the Save / load window, which also tests the import. Finally it plays the evaluation.
+ * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
+ *
+ * Run with the dev server up (npx next dev -p 3101):
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390]
+ * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
+ * Needs Node 22.18 or newer (it imports the .ts rules directly).
+ */
+
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+
+import {
+  ATTRS, acceptSuggestion, advanceDay, auditionLocked, closeProposal, dismissAudition, hireCandidates, openAudition, setActivity,
+} from "../src/app/games/monster-stage/engine.ts";
+import { resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
+import { phase1Tick, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { exportCode } from "../src/app/games/monster-stage/save.ts";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const args = process.argv.slice(2);
+const arg = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+const BASE = arg("url", "http://localhost:3101").replace(/\/$/, "");
+const URL = `${BASE}/games/monster-stage`;
+const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
+const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
+const ONLY = arg("only", "");
+const SAVE_KEY = "monster-stage:v1";
+
+const VIEWPORTS = [
+  { name: "1440", viewport: { width: 1440, height: 900 } },
+  { name: "390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+].filter((v) => !ONLY || v.name === ONLY);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tid = (id) => `[data-testid="${id}"]`;
+
+/* ------------------------------------------------------------------ */
+/* Fast-forward with the pure rules (same order as the agency clock).  */
+/* ------------------------------------------------------------------ */
+
+function keepTraining(s) {
+  for (const t of s.trainees) {
+    if (t.activity.kind === "job") continue;
+    if (t.activity.kind === "train" && t.energy < 30) s = setActivity(s, t.id, { kind: "rest" });
+    else if (t.activity.kind === "rest" && t.energy >= 85) {
+      const attr = ATTRS.reduce((a, b) => (t.attrs[b] < t.attrs[a] ? b : a));
+      s = setActivity(s, t.id, { kind: "train", attr });
+    }
+  }
+  return s;
+}
+
+function fastForwardToEvaluation(start) {
+  let s = structuredClone(start);
+  for (let guard = 0; guard < 5000 && s.step !== "eval-setup"; guard += 1) {
+    switch (s.step) {
+      case "hub": break;
+      case "scene-vanta": s = startVantaOffer(s); continue;
+      case "scene-invite": s = { ...s, step: "hub", seen: [...s.seen, "invite"] }; continue;
+      case "showcase-setup": {
+        const lineup = s.trainees.filter((t) => t.activity.kind !== "job").slice(0, 3).map((t) => t.id);
+        s = runShowcase(s, lineup, "dance");
+        continue;
+      }
+      case "news": s = startPhase1({ ...s, step: "phase-done", phaseDone: true }); continue;
+      case "phase1-intro": s = { ...s, step: "hub", seen: [...s.seen, "phase1"] }; continue;
+      default: s = { ...s, step: "hub" }; continue;
+    }
+    if (s.event) { s = resolveEvent(s, s.event.id === "vanta" ? 1 : 0); continue; }
+    if (s.proposal) { s = closeProposal(s); continue; }
+    if (s.suggestion) { s = acceptSuggestion(s); continue; }
+    if (s.candidates.length) {
+      const best = [...s.candidates].sort((a, b) => b.potential - a.potential).slice(0, 2).map((c) => c.id);
+      const hired = hireCandidates(s, best);
+      s = hired.candidates.length ? dismissAudition(hired) : hired;
+      continue;
+    }
+    // A bigger group makes a better ranking: one local audition when the team is small.
+    if (s.trainees.length < 5 && !auditionLocked("local", s)) { s = openAudition(s, "local"); continue; }
+    s = keepTraining(s);
+    s = phase1Tick(storyTick(advanceDay(s).state));
+  }
+  if (s.step !== "eval-setup") throw new Error("fast-forward did not reach the monthly evaluation");
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/* Browser helpers                                                     */
+/* ------------------------------------------------------------------ */
+
+async function run(vp, browser, report) {
+  const context = await browser.newContext({
+    viewport: vp.viewport, isMobile: vp.isMobile ?? false, hasTouch: vp.hasTouch ?? false,
+    locale: LANG, acceptDownloads: true,
+  });
+  // Hide the Next.js dev indicator on every page load.
+  await context.addInitScript(() => {
+    const add = () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal{display:none!important}";
+      document.head.appendChild(style);
+    };
+    if (document.head) add(); else document.addEventListener("DOMContentLoaded", add);
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 200)}`); });
+
+  let shot = 0;
+  const snap = async (name) => {
+    shot += 1;
+    const file = `${OUT}prog-${vp.name}-${String(shot).padStart(2, "0")}-${name}.png`;
+    await sleep(350);
+    await page.screenshot({ path: file });
+    report.shots.push(file);
+    console.log(`  [${vp.name}] ${file}`);
+  };
+  const step = () => page.getAttribute(tid("monster-stage"), "data-step");
+  const visible = (id) => page.locator(`${tid(id)}:visible`).first().isVisible().catch(() => false);
+  const click = (id) => page.locator(`${tid(id)}:visible`).first().click();
+  const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
+
+  /** Clicks through a story scene. Text may type itself first: keep clicking until the step changes. */
+  const playScene = async (shotName) => {
+    const before = await step();
+    for (let i = 0; i < 60; i += 1) {
+      if (!(await visible("story-scene"))) return;
+      if ((await step()) !== before) return;
+      const next = page.locator(`${tid("scene-next")}:visible`).first();
+      await next.waitFor({ state: "visible" });
+      if (i === 1 && shotName) await snap(shotName);
+      await next.click();
+      await sleep(120);
+    }
+    await click("scene-skip");
+  };
+
+  /** Closes whatever popup is open in the agency. Returns true when it did something. */
+  const handlePopups = async () => {
+    if (await visible("help-hint")) { await click("help-hint-close"); return true; }
+    if (await visible("event-modal")) {
+      if (await visible("event-choice-a")) {
+        if (!report.eventShot) { report.eventShot = true; await snap("evento"); }
+        await click("event-choice-a");
+      }
+      for (let i = 0; i < 20 && (await visible("event-next")); i += 1) { await click("event-next"); await sleep(100); }
+      return true;
+    }
+    if (await visible("proposal-modal")) {
+      const options = page.locator(`${tid("proposal-trainee")}:visible:enabled`);
+      if (await options.count()) {
+        await options.first().click();
+        await click("proposal-accept");
+      } else if (await visible("proposal-later")) await click("proposal-later");
+      else await click("proposal-decline");
+      return true;
+    }
+    if (await visible("tip-modal")) { await click("tip-accept"); return true; }
+    if (await visible("story-scene")) { await playScene(); return true; }
+    return false;
+  };
+
+  /* 1. Opening -------------------------------------------------------- */
+  await page.goto(URL);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(URL);
+  await page.waitForSelector(tid("story-scene"));
+  // Language from the game's own switch (the site keeps it in a cookie).
+  const lang = tid(LANG === "en" ? "lang-en" : "lang-pt");
+  if ((await page.getAttribute(lang, "aria-pressed")) !== "true") {
+    await page.click(lang);
+    await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("aria-pressed") === "true", lang);
+    await sleep(800);
+  }
+  await page.locator(tid("scene-next")).waitFor({ state: "visible" });
+  await snap("abertura");
+  await playScene();
+
+  /* 2. Agency creation ------------------------------------------------ */
+  await page.waitForSelector(tid("setup-form"));
+  await page.fill(tid("setup-agency"), "Agência Lumen");
+  await page.fill(tid("setup-manager"), "Kelvin");
+  await snap("criacao-agencia");
+  await click("setup-start");
+
+  /* 3. First audition ------------------------------------------------- */
+  await playScene("cena-audicao");
+  await page.waitForSelector(tid("audition-candidate"));
+  await snap("primeira-audicao");
+  const cards = page.locator(tid("audition-candidate"));
+  for (let i = 0; i < 3; i += 1) await cards.nth(i).click();
+  await snap("audicao-escolhidas");
+  await click("audition-hire");
+  await playScene("cena-pos-audicao");
+
+  /* 4. Guided tutorial ------------------------------------------------ */
+  await page.waitForSelector(tid("tutorial-overlay"));
+  const doStep = {
+    pick: () => page.locator(`${tid("trainee-toggle")}:visible`).first().click(),
+    agencyTab: () => click("tab-agency"),
+    staff: () => page.locator(`${tid("teacher-hire-vocal")}:visible`).first().click(),
+    jobsTab: () => click("tab-jobs"),
+    auditionsTab: () => click("tab-auditions"),
+    goalsTab: () => click("tab-goals"),
+    speed: () => click("speed-1"),
+  };
+  const tutShots = new Set(["welcome", "resources", "pick", "staff", "jobs", "speed"]);
+  for (let i = 0; i < 40 && (await visible("tutorial-overlay")); i += 1) {
+    const overlay = page.locator(tid("tutorial-overlay"));
+    const id = await overlay.getAttribute("data-step-id");
+    const waiting = (await overlay.getAttribute("data-waiting")) === "true";
+    await sleep(300); // the highlight follows its target
+    if (tutShots.delete(id)) await snap(`tutorial-${id}`);
+    if (waiting) await doStep[id]?.();
+    else await click("tutorial-next");
+    await sleep(250);
+  }
+  report.steps.push("tutorial done");
+
+  /* 5. First week in real time ---------------------------------------- */
+  // Everyone trains something different, and one trainee takes a paid job (tutorial goal).
+  await click("tab-trainees");
+  const trainCards = page.locator(tid("trainee-card"));
+  const plan = ["vocal", "dance", "rap"];
+  for (let i = 0; i < (await trainCards.count()); i += 1) {
+    const button = trainCards.nth(i).locator(tid(`activity-${plan[i % plan.length]}`));
+    if (await button.count()) await button.click();
+  }
+  await click("tab-jobs");
+  const offers = page.locator(`${tid("job-offer")}:visible`);
+  for (let i = 0; i < (await offers.count()); i += 1) {
+    await offers.nth(i).click();
+    await page.waitForSelector(tid("proposal-modal"));
+    const ok = page.locator(`${tid("proposal-trainee")}:enabled`);
+    if (await ok.count()) {
+      await ok.first().click();
+      if (!report.proposalShot) { report.proposalShot = true; await snap("proposta"); }
+      await click("proposal-accept");
+      break;
+    }
+    await click("proposal-close");
+  }
+  await click("speed-3");
+  const weekStart = Date.now();
+  let lastDay = -1;
+  while (Date.now() - weekStart < 90000) {
+    if (await handlePopups()) { await sleep(150); continue; }
+    if (await visible("audition-screen")) { await click("audition-leave"); continue; }
+    if ((await step()) !== "hub") { await sleep(200); continue; }
+    if ((await page.getAttribute(tid("speed-3"), "aria-pressed").catch(() => "true")) !== "true") await click("speed-3").catch(() => {});
+    const day = (await saved())?.day ?? 0;
+    if (day !== lastDay) { lastDay = day; }
+    if (day >= 8) break;
+    await sleep(300);
+  }
+  await click("speed-0");
+  await snap("primeira-semana-agencia");
+  await click("tab-goals");
+  await page.waitForSelector(tid("weekly-goal"));
+  await snap("primeira-semana-metas");
+  report.steps.push(`first week played to day ${lastDay + 1}`);
+
+  /* 6. Jump to the monthly evaluation through Save / load ------------- */
+  const current = await saved();
+  const atEval = fastForwardToEvaluation(current);
+  const code = await exportCode(atEval);
+  if (await visible("topbar-save")) await click("topbar-save");
+  else { await click("tab-agency"); await click("agency-save"); }
+  await page.waitForSelector(tid("save-modal"));
+  await page.fill(tid("save-import-text"), code);
+  await click("save-import-apply");
+  await page.waitForSelector(tid("save-confirm"));
+  await snap("salvar-carregar");
+  await click("save-confirm-yes");
+  await page.waitForSelector(tid("eval-setup"));
+  await snap("avaliacao-preparo");
+  // Try another performance type for the first trainee, then start.
+  await page.locator(tid("eval-trainee")).first().locator(tid("eval-type-free")).click();
+  await click("eval-begin");
+  await page.waitForSelector(tid("eval-result"));
+  let reveals = 0;
+  while (await visible("eval-reveal-next")) {
+    if (reveals === 1) await snap("avaliacao-revelando");
+    await click("eval-reveal-next");
+    reveals += 1;
+    await sleep(150);
+  }
+  await page.waitForSelector(tid("eval-summary"));
+  await snap("avaliacao-resultado");
+  report.grade = await page.getAttribute(tid("eval-summary"), "data-grade");
+  await click("eval-back");
+  await page.waitForSelector(tid("hub"));
+  await handlePopups();
+  await snap("depois-da-avaliacao");
+  report.steps.push(`monthly evaluation played (${reveals} trainees, group grade ${report.grade})`);
+
+  report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
+  await context.close();
+}
+
+/* ------------------------------------------------------------------ */
+
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+const summary = [];
+let failed = false;
+for (const vp of VIEWPORTS) {
+  const report = { shots: [], steps: [], errors: [] };
+  console.log(`Playtest ${vp.name} (${vp.viewport.width}x${vp.viewport.height}, ${LANG})`);
+  try {
+    await run(vp, browser, report);
+  } catch (e) {
+    failed = true;
+    report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n")[0]}`);
+  }
+  summary.push({ viewport: vp.name, ...report });
+}
+await browser.close();
+
+for (const r of summary) {
+  console.log(`\n${r.viewport}: ${r.steps.join(" -> ") || "(no steps)"}; ${r.shots.length} screenshots`);
+  for (const e of r.errors) console.log(`  ${e}`);
+}
+process.exit(failed ? 1 : 0);
