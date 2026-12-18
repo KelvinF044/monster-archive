@@ -20,6 +20,9 @@ import ProposalModal, { ConfirmModal, RankTag, TipModal } from "./proposal";
 import { getScene, type Line } from "./story";
 import { getEventCopy, getFollowUps, type Who } from "./events-copy";
 import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "./tutorial";
+import { EvalResult, EvalSetup } from "./evaluation";
+import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, phase1Tick, runEvaluation, startPhase1 } from "./phase1";
+import { COMMENT_VERSIONS, getPhase1Copy } from "./phase1-copy";
 import {
   INVITE_DAY, SONG_ATTRS, TEAM_GOAL, nextVariant, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
   type EventId, type Song,
@@ -84,7 +87,7 @@ export default function MonsterStageGame() {
   }, [game]);
 
   const [confirming, setConfirming] = useState(false);
-  const reset = useCallback(() => setConfirming(true), []);
+  const reset = () => setConfirming(true);
   const doReset = () => {
     window.localStorage.removeItem(SAVE_KEY);
     setGame(newGame());
@@ -92,6 +95,7 @@ export default function MonsterStageGame() {
   };
 
   const inHub = game?.step === "hub";
+  const phaseLabel = game?.phase ? copy.prototype.replace(/0$/, String(game.phase)) : copy.prototype;
   const money = (n: number) => formatWon(n, locale);
 
   return (
@@ -105,7 +109,7 @@ export default function MonsterStageGame() {
         </Link>
         <span className={`items-center gap-2 ${inHub ? "hidden lg:flex" : "flex"}`}>
           <span className="font-display text-base tracking-wide text-violet-200">{copy.title}</span>
-          <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-zinc-300 sm:inline">{copy.prototype}</span>
+          <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-zinc-300 sm:inline">{phaseLabel}</span>
         </span>
         {game && inHub ? (
           <div data-tut="resources" className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-3">
@@ -178,15 +182,21 @@ function Screen({ game, setGame, copy, locale, reset }: {
       return <ShowcaseResult game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "news":
       return <Scene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame({ ...game, step: "phase-done", phaseDone: true })} />;
+    case "phase1-intro":
+      return <Scene key="p1" lines={getPhase1Copy(locale).intro(vars.agency)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "phase1"] })} />;
+    case "eval-setup":
+      return <EvalSetup game={game} locale={locale} onStart={(types) => setGame(runEvaluation(game, types, COMMENT_VERSIONS))} />;
+    case "eval-result":
+      return <EvalResult game={game} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "phase-done":
       return (
         <Centered>
           <div className="w-full max-w-md rounded-3xl border border-white/10 bg-black/50 p-6 text-center backdrop-blur">
-            <p className="font-display text-3xl text-violet-200">{copy.phaseDoneTitle}</p>
-            <p className="mt-3 text-sm text-zinc-300">{copy.phaseDoneText}</p>
+            <p className="font-display text-3xl text-violet-200">{getPhase1Copy(locale).doneTitle}</p>
+            <p className="mt-3 text-sm text-zinc-300">{getPhase1Copy(locale).doneText}</p>
             <p className="mt-4 text-xs text-zinc-400">{copy.summary(game.trainees.length, formatWon(game.money, locale), game.fans)}</p>
             <div className="mt-6 flex flex-col gap-2">
-              <button type="button" onClick={() => setGame({ ...game, step: "hub" })} className="rounded-full bg-violet-600 px-5 py-3 font-semibold hover:bg-violet-500">{copy.keepPlaying}</button>
+              <button type="button" onClick={() => setGame(startPhase1(game))} className="rounded-full bg-violet-600 px-5 py-3 font-semibold hover:bg-violet-500">{getPhase1Copy(locale).start} ▸</button>
               <button type="button" onClick={reset} className="rounded-full border border-white/15 px-5 py-3 text-sm text-zinc-300">{copy.newGame}</button>
             </div>
           </div>
@@ -430,7 +440,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
     const timer = window.setInterval(() => {
       const ticked = advanceDay(gameRef.current);
       const events = ticked.events;
-      const state = storyTick(ticked.state);
+      const state = phase1Tick(storyTick(ticked.state));
       gameRef.current = state;
       setGame(state);
       pushToasts(events);
@@ -471,7 +481,8 @@ function Hub({ game, setGame, copy, locale, reset }: {
   };
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
-  const nextGoalText = nextGoal ? copy.goals[nextGoal]
+  const nextGoalText = isPhase1(game) ? getPhase1Copy(locale).evalIn(daysToEval(game))
+    : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
 
@@ -523,13 +534,13 @@ function Hub({ game, setGame, copy, locale, reset }: {
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section data-tut="panel" className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
-          <MentorTip game={game} copy={copy} />
+          <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineesTab game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} /> : null}
             {tab === "jobs" ? <JobsTab game={game} copy={copy} money={money} onPick={setOpenJob} /> : null}
             {tab === "agency" ? <AgencyTab game={game} setGame={setGame} copy={copy} money={money} reset={reset} /> : null}
             {tab === "auditions" ? <AuditionsTab game={game} setGame={setGame} copy={copy} money={money} /> : null}
-            {tab === "goals" ? <GoalsTab game={game} copy={copy} locale={locale} money={money} /> : null}
+            {tab === "goals" ? <GoalsTab game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
           </div>
         </section>
 
@@ -575,12 +586,12 @@ function Hub({ game, setGame, copy, locale, reset }: {
   );
 }
 
-function MentorTip({ game, copy }: { game: GameState; copy: Copy }) {
+function MentorTip({ game, copy, evalTip }: { game: GameState; copy: Copy; evalTip?: string | null }) {
   const t = copy.mentorTips;
   const tired = game.trainees.find((x) => x.energy < 25 && x.activity.kind === "train");
   const idle = game.trainees.find((x) => x.energy >= 95 && x.activity.kind === "rest");
   const expiring = game.jobs.find((j) => j.expiresDay - game.day <= 1);
-  const text = tired ? t.tired(tired.name)
+  const text = evalTip ? evalTip : tired ? t.tired(tired.name)
     : !game.teachers.length ? t.teacher
       : expiring ? t.expiring(copy.clients[expiring.client % copy.clients.length])
         : game.money < monthlyCost(game) ? t.broke
@@ -807,10 +818,35 @@ function AuditionsTab({ game, setGame, copy, money }: { game: GameState; setGame
   );
 }
 
-function GoalsTab({ game, copy, locale, money }: { game: GameState; copy: Copy; locale: Locale; money: (n: number) => string }) {
+function GoalsTab({ game, setGame, copy, locale, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: (n: number) => string }) {
   const goals = ["teacher", "week", "job"] as const;
+  const p1 = getPhase1Copy(locale);
+  const evalCount = (game.evals ?? []).length;
   return (
     <div className="space-y-3">
+      {game.phaseDone && !isPhase1(game) ? (
+        <button type="button" onClick={() => setGame(startPhase1(game))} className="w-full rounded-xl bg-violet-600 p-3 text-sm font-semibold hover:bg-violet-500">{p1.start} ▸</button>
+      ) : null}
+      {isPhase1(game) ? (
+        <section className="rounded-xl border border-violet-400/30 bg-violet-950/30 p-3">
+          <h2 className="font-semibold text-violet-200">{p1.goalsTitle}</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[
+              { done: game.trainees.length >= TEAM_GOAL_P1, text: p1.goals.team(game.trainees.length) },
+              { done: evalCount >= EVAL_GOAL, text: p1.goals.evals(Math.min(evalCount, EVAL_GOAL)) },
+              { done: false, text: `${p1.goals.studio} (${p1.soon})` },
+              { done: false, text: `${p1.goals.videos} (${p1.soon})` },
+              { done: false, text: `${p1.goals.final} (${p1.soon})` },
+            ].map((g) => (
+              <li key={g.text} className="flex items-center gap-2">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
+                <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-amber-200">📋 {p1.evalIn(daysToEval(game))}</p>
+        </section>
+      ) : null}
       <section className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.goalsTitle}</h2>
         <ul className="mt-3 space-y-2 text-sm">

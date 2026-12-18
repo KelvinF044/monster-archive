@@ -52,6 +52,10 @@ export type Trainee = {
   traits?: Trait[];
   /** Teacher's advice accepted: faster gains in one attribute until this day. */
   focus?: { attr: Attr; until: number };
+  /** Won the monthly evaluation: training suffers until this day if her mood drops below 40. */
+  pressureUntil?: number;
+  /** Came last in the monthly evaluation: +30% training until this day. */
+  driveUntil?: number;
   joinedDay: number;
   batch: number;
 };
@@ -104,7 +108,10 @@ export type Step =
   | "showcase-setup"
   | "showcase-result"
   | "news"
-  | "phase-done";
+  | "phase-done"
+  | "phase1-intro"
+  | "eval-setup"
+  | "eval-result";
 
 export type Objective = "teacher" | "week" | "job";
 
@@ -152,6 +159,10 @@ export type GameState = {
   tutorial?: number | "done" | "skipped";
   /** First-time help bubbles already shown (event, proposal, tip, showcase...). */
   helpSeen?: string[];
+  /** Story Fase the save is in (0 = Abertura, 1 = Pré-Debut). */
+  phase?: number;
+  /** Monthly evaluations, newest first (see phase1.ts). */
+  evals?: import("./phase1").EvalRecord[];
   showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
@@ -400,7 +411,8 @@ export function rollFirstAudition(state: GameState): GameState {
 }
 
 export function auditionLocked(kind: AuditionKind, state: GameState): "phase" | "cooldown" | "money" | null {
-  if (kind === "global" && !state.phaseDone) return "phase";
+  // Global auditions open after Fase 1.
+  if (kind === "global" && (state.phase ?? 0) < 2) return "phase";
   if (state.auditionCooldown[kind] > state.day) return "cooldown";
   if (state.money < ECONOMY.auditionCost[kind]) return "money";
   return null;
@@ -687,7 +699,9 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       const traitGain = (tr.includes("hardworking") ? 1.2 : 1) * (tr.includes("lazy") ? 0.85 : 1) * (tr.includes("perfectionist") ? 1.25 : 1)
         * (tr.includes("competitive") && next.trainees.filter((o) => o.activity.kind === "train").length >= 3 ? 1.15 : 1)
         * (tr.includes("shy") && act.attr === "variety" ? 0.7 : 1);
-      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain;
+      const evalMood = (trainee.driveUntil ?? -1) >= next.day ? 1.3
+        : (trainee.pressureUntil ?? -1) >= next.day && trainee.mood < 40 ? 0.8 : 1;
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain * evalMood;
       if (tired) gain *= 0.4;
       trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
       trainee.energy = clamp(trainee.energy - 12 * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));

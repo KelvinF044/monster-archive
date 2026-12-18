@@ -1,0 +1,150 @@
+/**
+ * Fase 1 (Pré-Debut, Jan to Nov 2023), part 1: the move from Fase 0 and the monthly evaluation.
+ * Each month's last day the trainees perform for a panel (Han Seol and the teachers), get a score,
+ * a grade and a place in the internal ranking. Effects are balanced: the winner feels pressure,
+ * the last place gets determination.
+ */
+
+import {
+  ATTRS, RANKS, advanceDay, between, clone, dateOf, traitsOf,
+  type Attr, type GameState, type Rank, type Trainee,
+} from "./engine";
+
+export const PHASE1_START_DAY = 92; // 1 Jan 2023
+export const EVAL_GOAL = 6;
+export const TEAM_GOAL_P1 = 7;
+
+export type EvalType = "vocal" | "dance" | "rap" | "free";
+export const EVAL_ATTRS: Record<Exclude<EvalType, "free">, [Attr, Attr]> = {
+  vocal: ["vocal", "charisma"],
+  dance: ["dance", "visual"],
+  rap: ["rap", "variety"],
+};
+
+export type EvalEntry = {
+  traineeId: string;
+  type: EvalType;
+  score: number;
+  grade: Rank;
+  place: number;
+  /** Place in the previous evaluation, when she took part in it. */
+  prevPlace?: number;
+  /** Comment version, picked when the result is made. */
+  line: number;
+};
+
+export type EvalRecord = {
+  month: string; // "2023-01"
+  day: number;
+  entries: EvalEntry[];
+  average: number;
+  grade: Rank;
+  fame: number;
+  fans: number;
+};
+
+const GRADE_MIN: Record<Rank, number> = { D: 0, C: 30, B: 42, A: 54, S: 66, SS: 78 };
+export const gradeOf = (score: number): Rank => [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
+
+const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
+const monthKey = (day: number) => dateOf(day).toISOString().slice(0, 7);
+const isLastDayOfMonth = (day: number) => dateOf(day + 1).getUTCDate() === 1;
+
+/** The performance that suits her best: the type whose two attributes average highest. */
+export function bestType(t: Trainee): EvalType {
+  const types = Object.keys(EVAL_ATTRS) as Exclude<EvalType, "free">[];
+  return types.reduce((a, b) => (typeScore(t.attrs, b) > typeScore(t.attrs, a) ? b : a));
+}
+
+function typeScore(attrs: Record<Attr, number>, type: EvalType) {
+  if (type === "free") return (ATTRS.reduce((s, a) => s + attrs[a], 0) / ATTRS.length) * 1.06;
+  const [a, b] = EVAL_ATTRS[type];
+  return attrs[a] * 0.6 + attrs[b] * 0.4;
+}
+
+/** What she would score before stage luck: shown as a hint on the setup screen. */
+export function expectedScore(t: Trainee, type: EvalType) {
+  const tr = traitsOf(t);
+  const form = 0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1;
+  const nerves = tr.includes("shy") ? 0.92 : 1;
+  const shine = tr.includes("natural") ? 1.08 : 1;
+  const care = tr.includes("perfectionist") ? 1.03 : 1;
+  const fight = tr.includes("competitive") ? 1.04 : 1;
+  return typeScore(t.attrs, type) * form * nerves * shine * care * fight;
+}
+
+export const isPhase1 = (s: GameState) => (s.phase ?? 0) >= 1;
+
+/** Start Fase 1 after the Fase 0 closing news. */
+export function startPhase1(state: GameState): GameState {
+  // Play the days up to 1 January normally (bills included), then open the Fase 1 scene.
+  let next = clone(state);
+  next.step = "hub";
+  while (next.day < PHASE1_START_DAY) next = advanceDay(next).state;
+  next.phase = 1;
+  next.step = "phase1-intro";
+  next.event = null;
+  next.proposal = null;
+  next.suggestion = null;
+  return next;
+}
+
+/** Called after every day: opens the monthly evaluation on the last day of each month. */
+export function phase1Tick(state: GameState): GameState {
+  if (!isPhase1(state) || state.step !== "hub" || !state.trainees.length) return state;
+  const key = monthKey(state.day);
+  if (isLastDayOfMonth(state.day) && !(state.evals ?? []).some((e) => e.month === key)) {
+    return { ...state, step: "eval-setup", event: null, proposal: null, suggestion: null };
+  }
+  return state;
+}
+
+/** Days left until the next evaluation (0 = today). */
+export function daysToEval(state: GameState) {
+  let d = state.day;
+  while (!isLastDayOfMonth(d)) d += 1;
+  return d - state.day;
+}
+
+const PRIZE: Record<Rank, { fame: number; fans: number }> = {
+  D: { fame: 0, fans: 0 }, C: { fame: 2, fans: 10 }, B: { fame: 4, fans: 30 },
+  A: { fame: 7, fans: 60 }, S: { fame: 11, fans: 120 }, SS: { fame: 16, fans: 220 },
+};
+
+export function runEvaluation(state: GameState, types: Record<string, EvalType>, lines: number): GameState {
+  const next = clone(state);
+  const prev = (next.evals ?? [])[0];
+  const scored = next.trainees.map((t) => {
+    const type = types[t.id] ?? bestType(t);
+    const score = Math.round(clamp(expectedScore(t, type) * between(next, 0.94, 1.06)));
+    return { t, type, score };
+  }).sort((a, b) => b.score - a.score);
+
+  const entries: EvalEntry[] = scored.map(({ t, type, score }, i) => ({
+    traineeId: t.id, type, score, grade: gradeOf(score), place: i + 1,
+    prevPlace: prev?.entries.find((e) => e.traineeId === t.id)?.place,
+    line: Math.floor(between(next, 0, lines - 0.001)),
+  }));
+
+  // Balanced effects: everyone spends energy on stage; the winner shines but feels pressure,
+  // the last place is upset but comes back determined.
+  for (const { t } of scored) t.energy = clamp(t.energy - 10);
+  const n = scored.length;
+  scored.forEach(({ t }, i) => {
+    if (i === 0) { t.mood = clamp(t.mood + 10); t.pressureUntil = next.day + 7; }
+    else if (n >= 3 && i === n - 1) { t.mood = clamp(t.mood - 10); t.driveUntil = next.day + 14; }
+    else if (i < n / 2) t.mood = clamp(t.mood + 5);
+  });
+
+  const average = Math.round(scored.reduce((s, x) => s + x.score, 0) / Math.max(1, n));
+  const grade = gradeOf(average);
+  const prize = PRIZE[grade];
+  next.fame = clamp(next.fame + prize.fame, 0, 1000);
+  next.fans += prize.fans;
+
+  const record: EvalRecord = { month: monthKey(next.day), day: next.day, entries, average, grade, fame: prize.fame, fans: prize.fans };
+  next.evals = [record, ...(next.evals ?? [])];
+  next.step = "eval-result";
+  next.log.unshift({ day: next.day, key: "logEval", vars: { grade, score: average } });
+  return next;
+}
