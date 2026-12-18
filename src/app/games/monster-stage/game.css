@@ -34,3 +34,29 @@
 }
 @keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
 .ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }
+
+/* Etapa R: motion tokens shared by CSS, Motion and GSAP (values in docs/monster-stage/guia-visual.md
+   and motion-tokens.ts). Names start with --ms- so they never clash with the rest of the site. */
+:root {
+  --ms-dur-tap: 120ms;
+  --ms-dur-ui: 200ms;
+  --ms-dur-panel: 280ms;
+  --ms-dur-exit: 180ms;
+  --ms-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ms-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ms-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ms-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Gain bubble over a resource ("+2 mi"): rises a little and fades. */
+@keyframes ms-delta {
+  0% { transform: translateY(4px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(-2px); opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+.ms-delta { animation: ms-delta 1.4s var(--ms-ease-out) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the bubble just stays until the game removes it. */
+  .ms-delta, .ms-tut-ring { animation: none; }
+}

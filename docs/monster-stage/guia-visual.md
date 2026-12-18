@@ -1,0 +1,110 @@
+# Monster Stage · Guia de movimento e visual (Etapa R)
+
+Referência curta para quem mexe na interface e nas cenas do jogo. Valores em código:
+`src/app/games/monster-stage/motion-tokens.ts` (TS) e variáveis `--ms-*` em `game.css` (CSS).
+Comparação visual: `/games/monster-stage/lab` (fora de produção).
+
+## 1. Paleta usada hoje (lida do código)
+
+| Papel | Cor | Onde |
+| --- | --- | --- |
+| Fundo do jogo | `#0b0814` + brilho radial violeta (`rgba(139,92,246,.22)`) e rosa (`rgba(255,46,136,.12)`) | `game.tsx` raiz |
+| Painel / modal | `#100b1c` (90%), `#15101f`, `#160f26` (balões do tutorial) | painel, proposta, tutorial |
+| Prédio | `#120c24` base, paredes `#4a3b63`, moldura `#6b5a86`, placa `#3b2d55 → #2b2140` | `building.tsx` |
+| Ação principal | violet-600 `#7c3aed` (hover violet-500) | botões, aba ativa, velocidade |
+| Títulos | violet-200 / violet-100 | `font-display` |
+| Destaque / seleção | hot `#ff2e88`, hot-soft `#ff7ab8` | cartão escolhido, rótulos, ícones de recurso |
+| Dinheiro, metas semanais, rank S | amber-200/300/400 | Trabalhos, Objetivos |
+| Energia / concluído | emerald-400/500 | barras, check |
+| Humor | sky-400 | barra |
+| Alerta | red-300/400, orange-300/400 | caixa negativo, cansada, humor baixo |
+| Degradês | atributos `violet-500 → #ff7ab8`; dia `amber-300 → #ff7ab8`; proposta `#ff2e88 → violet-600` | barras e cabeçalhos |
+| Ranks | D zinc-700 · C sky-700 · B emerald-600 · A violet-600 · S amber-400 · SS `#ff2e88 → amber-300` | `RANK_STYLE` |
+
+Proposta de cor por recurso (barra nova): caixa âmbar, fama violeta, fãs rosa, integrantes azul-céu.
+
+## 2. Tipografia
+
+- **Anton** (`font-display`, um peso só, nunca negrito falso): títulos, placa do prédio, nota do showcase.
+- **Geist Sans** (`font-sans`): todo o resto. **Noto Sans KR** cobre Hangul.
+- Números sempre com `tabular-nums` (não "pulam" quando contam).
+- No PC a fonte raiz escala de 14 a 24 px com a janela (`useFitRootFont`); no celular fica 16 px.
+- Problema atual: muito texto de 10 a 11 px (`text-[0.62rem]` a `text-[0.7rem]`). Regra nova no celular: **texto mínimo 12 px, números importantes 14 a 16 px**.
+
+## 3. Durações e curvas
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `tap` | 120 ms | resposta ao toque (escala 0,97 já global) |
+| `ui` | 200 ms | chips, pílula da aba, troca de estado |
+| `panel` | 280 ms | cartão abrindo, troca de painel, modal entrando |
+| `exit` | 180 ms | tudo que sai (sempre mais rápido que a entrada) |
+| `count` | 600 ms | número contando na barra de recursos |
+| cenas GSAP | 1,2 a 3,5 s no total | sempre com toque para pular |
+
+Curvas: entrada `out` = `cubic-bezier(.22,1,.36,1)`; saída `in` = `cubic-bezier(.55,0,1,.45)`;
+ida e volta `inOut` = `cubic-bezier(.65,0,.35,1)`; "pop" `back` = `cubic-bezier(.34,1.56,.64,1)`.
+Molas Motion: `layout` (420/36, sem quique), `pop` (520/22), `modal` (360/32).
+GSAP: `power3.out`, `expo.out` (revelações), `back.out(2)` (carimbos).
+
+## 4. Quem faz o quê
+
+**Motion (`motion/react`)**: interface ligada ao estado do React.
+Números da barra de recursos, bolha de ganho, cartões entrando/saindo e abrindo (`AnimatePresence`,
+`layout`), pílula da aba que desliza (`layoutId`), troca de painel, modais (proposta, evento, dica,
+confirmação), toasts. Usar `LazyMotion` + `domAnimation` + `m.` para o pacote ficar leve, e
+`<MotionConfig reducedMotion="user">` na raiz do jogo.
+
+**GSAP (`gsap`, só o núcleo gratuito)**: cenas com sequência e tempo.
+Revelação da audição, resultado da avaliação mensal, showcase. Uma `timeline` por cena, criada
+dentro de `gsap.context()` num `useLayoutEffect` (ou `useGSAP` se `@gsap/react` for instalado) e
+desfeita com `ctx.revert()` ao sair. Toque em qualquer lugar = `timeline.progress(1)` (pular).
+
+**CSS (`game.css`)**: loops ambiente do prédio (idle, dança, respiração, pulo), barra do dia,
+faíscas. Continuam em CSS porque são baratos e não dependem de estado.
+
+Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
+
+## 5. Regras para celular
+
+1. Animar só `transform` e `opacity`. Nada de `width`, `height`, `top/left`, `box-shadow` ou `filter` em animação (barras crescem com `scaleX` e `transform-origin: left`).
+2. Sem `backdrop-blur` em camadas que se movem; preferir fundo sólido com opacidade (a barra de abas proposta não usa desfoque).
+3. Partículas: no máximo 12 no celular e 24 no PC (`PARTICLES`).
+4. Alvos de toque com 44 px ou mais (botões de atividade e abas propostos têm 44 e 64 px).
+5. Barra de abas com `padding-bottom: env(safe-area-inset-bottom)`.
+6. Loops só em quem está na tela; cenas pausam com a aba do navegador escondida (`document.hidden`).
+7. Testar com CPU 4x mais lenta no DevTools: precisa ficar a 60 fps sem travadas visíveis.
+8. `will-change` só durante a animação, nunca fixo.
+
+## 6. `prefers-reduced-motion`
+
+- CSS: todo loop infinito e "pop" vira `animation: none` (já vale para idle, dança, braços, pulo, respiração, pop, faíscas, anel do tutorial e bolha de ganho).
+- Motion: `MotionConfig reducedMotion="user"` (tira movimento e escala, mantém opacidade).
+- GSAP: `gsap.matchMedia()` com `REDUCED_MOTION_QUERY`; nesse caso a cena vira troca de opacidade de 150 ms e já mostra o resultado final. Sem tremer, sem zoom, sem confete, sem paralaxe.
+- Números vão direto ao valor final. Nenhuma informação pode existir só no movimento.
+
+## 7. Animações da Parte 2, por prioridade
+
+| # | Animação | Ferramenta | Prioridade |
+| --- | --- | --- | --- |
+| 1 | Barra de recursos: número conta até o novo valor + bolha "+2 mi" | Motion | Alta |
+| 2 | Barra de abas: pílula desliza entre abas, ícone dá um "pop" | Motion | Alta |
+| 3 | Troca de painel entre abas (fade + 8 px) | Motion | Alta |
+| 4 | Modais: entram com escala 0,96 → 1 e fundo escurecendo; saem mais rápido | Motion | Alta |
+| 5 | Toasts entram de baixo e se reorganizam | Motion | Alta |
+| 6 | Revelação da audição: cartões viram um a um, carimbo do rank, brilho em S/SS | GSAP | Alta |
+| 7 | Resultado da avaliação: jurados, nota contando, carimbo da nota, ranking se reordena | GSAP | Alta |
+| 8 | Showcase: luzes, entrada das integrantes, pontuação, confete conforme a nota | GSAP | Média |
+| 9 | Cartão de trainee abre/fecha com altura suave; barra de atributo cresce quando sobe | Motion | Média |
+| 10 | Botão de atividade: pílula ativa desliza, ícone pula | Motion | Média |
+| 11 | Subida de rank (D → C…): selo brilha | Motion | Média |
+| 12 | Troca de fundo nas cenas da história (fade cruzado + paralaxe leve) | CSS/Motion | Baixa |
+| 13 | Prédio: sala destravando (cadeado cai), luzes à noite | CSS | Baixa |
+| 14 | Hover no PC (cartões levantam 2 px) | CSS | Baixa |
+
+## 8. Ícones
+
+`icons.tsx`: 19 ícones próprios (grade 24, traço 1,75, `currentColor`, `duo` opcional).
+Tabelas prontas: `TAB_ICONS`, `ATTR_ICONS`, `ACTIVITY_ICONS`, `RESOURCE_ICONS`.
+Abaixo de 20 px usar `duo={false}`. Ícone sozinho num botão precisa de `title` ou `aria-label`.
+Sem texto dentro dos desenhos (o ₩ da moeda é traço, não letra).
