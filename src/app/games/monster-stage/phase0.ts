@@ -7,7 +7,7 @@
 import {
   ATTRS, M, RANKS, between, clone, int, pick, rankOf, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
-} from "./engine";
+} from "./engine.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;

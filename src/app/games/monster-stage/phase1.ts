@@ -8,7 +8,7 @@
 import {
   ATTRS, RANKS, advanceDay, between, clone, dateOf, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
-} from "./engine";
+} from "./engine.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
 export const EVAL_GOAL = 6;

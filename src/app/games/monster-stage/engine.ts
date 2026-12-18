@@ -6,7 +6,7 @@
  * design doc and are meant to be tuned during playtests.
  */
 
-import { settleWeek } from "./weekly";
+import { settleWeek } from "./weekly.ts";
 
 export const SAVE_KEY = "monster-stage:v1";
 export const SAVE_VERSION = 1;
@@ -256,7 +256,9 @@ export function rankOf(attrs: Record<Attr, number>): Rank {
 /* Names. Never the names of the real BABYMONSTER members.             */
 /* ------------------------------------------------------------------ */
 
-const NAMES: Record<Origin, { family: string[]; given: string[]; familyFirst: boolean }> = {
+export type NamePool = { family: string[]; given: string[]; familyFirst: boolean };
+
+const NAMES: Record<Origin, NamePool> = {
   kr: {
     family: ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Song", "Moon", "Baek"],
     given: ["Jiwoo", "Seoyeon", "Minji", "Yuna", "Haeun", "Dahye", "Sumin", "Yeseul", "Chaewon", "Nayeon", "Soyul", "Hayoung", "Jimin", "Eunbi", "Seulgi", "Yerin", "Dain", "Somi", "Haneul", "Bora", "Gaeun", "Yujin", "Sena", "Hyeri"],
@@ -311,15 +313,40 @@ const ORIGIN_WEIGHTS: Record<AuditionKind | "first", Partial<Record<Origin, numb
   global: { jp: 22, th: 18, br: 12, us: 12, cn: 12, ph: 10, id: 8, au: 6 },
 };
 
-function makeName(state: GameState, origin: Origin, taken: Set<string>) {
-  const pool = NAMES[origin];
-  for (let tries = 0; tries < 20; tries += 1) {
-    const family = pick(state, pool.family);
-    const given = pick(state, pool.given);
-    const name = pool.familyFirst ? `${family} ${given}` : `${given} ${family}`;
-    if (!taken.has(name)) return name;
-  }
-  return `${pick(state, pool.given)} ${int(state, 2, 9)}`;
+/**
+ * The only place that says which names a trainee can get, per origin. The story team is writing a
+ * longer list (names.ts, TRAINEE_NAMES, same shape as NAMES): to use it, return that here.
+ */
+export function traineeNamePool(origin: Origin): NamePool {
+  return NAMES[origin];
+}
+
+/** Staff names: a trainee never gets one of these, nor their given names. */
+const STAFF_NAMES = ["Han Seol", "Choi Hana", "Lee Dongmin", "Oh Taeyang"];
+
+const fullName = (pool: NamePool, family: string, given: string) => (pool.familyFirst ? `${family} ${given}` : `${given} ${family}`);
+
+/**
+ * A name nobody in the agency has (trainees and open candidates, passed in `taken`), drawn evenly
+ * from the free combinations. It also avoids a given name already in use, so the group never has
+ * two "Yujin" when there is another choice.
+ */
+export function makeName(state: GameState, origin: Origin, taken: Set<string>) {
+  const blocked = new Set([...taken, ...STAFF_NAMES]);
+  const words = new Set([...blocked].flatMap((n) => n.split(" ")));
+  const free = (pool: NamePool) => pool.family.flatMap((family) => pool.given
+    .filter((given) => !blocked.has(fullName(pool, family, given)))
+    .map((given) => ({ name: fullName(pool, family, given), given })));
+  const own = free(traineeNamePool(origin));
+  // A full pool (never in normal play) borrows from the Korean list before falling back to a number.
+  const options = own.length ? own : free(traineeNamePool("kr"));
+  const fresh = options.filter((o) => !words.has(o.given));
+  const list = fresh.length ? fresh : options;
+  if (list.length) return pick(state, list).name;
+  let n = 2;
+  const base = fullName(traineeNamePool(origin), traineeNamePool(origin).family[0], traineeNamePool(origin).given[0]);
+  while (blocked.has(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
 }
 
 /* ------------------------------------------------------------------ */
