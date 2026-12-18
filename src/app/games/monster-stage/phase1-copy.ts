@@ -2,6 +2,11 @@ import type { Locale } from "@/lib/i18n/config";
 
 import type { EvalType } from "./phase1";
 import type { Line } from "./story";
+import { getFxCopy } from "./fx-copy.ts";
+
+/** Extra judge comments (Story team, fx-copy.ts) appended to each band. */
+const ptFx = getFxCopy("pt-BR");
+const enFx = getFxCopy("en");
 
 /**
  * Fase 1 texts (PT/EN). The opening news reports what YG really did on 1 Jan 2023 at midnight KST:
@@ -59,16 +64,19 @@ const pt = {
       "{n}, isso foi de outro nível. Hoje você mostrou por que está aqui.",
       "Se o debut fosse amanhã, {n} já estaria pronta para essa parte.",
       "Controle, presença e coragem. {n}, não perca isso.",
+      ...ptFx.judgeExtra.high,
     ],
     mid: [
       "{n}, a base está lá. Falta transformar técnica em emoção.",
       "Bom, mas seguro demais. Quero ver você arriscar, {n}.",
       "Você está evoluindo, {n}. Mas ainda dá pra ver o esforço, e o público não pode ver.",
+      ...ptFx.judgeExtra.mid,
     ],
     low: [
       "{n}, hoje não foi seu dia. Vamos rever a sua rotina juntos.",
       "Nervosa, apressada, sem fôlego no final. Dá pra melhorar muito, {n}.",
       "Eu sei que você consegue mais. Este mês, foco total no básico, {n}.",
+      ...ptFx.judgeExtra.low,
     ],
   } as Record<Band, string[]>,
 };
@@ -119,20 +127,23 @@ const en: typeof pt = {
       "{n}, that was another level. Today you showed why you're here.",
       "If the debut were tomorrow, {n} would already be ready for this part.",
       "Control, presence and courage. {n}, don't lose that.",
+      ...enFx.judgeExtra.high,
     ],
     mid: [
       "{n}, the basics are there. Now turn technique into emotion.",
       "Good, but too safe. I want to see you take risks, {n}.",
       "You're improving, {n}. But I can still see the effort, and the audience shouldn't.",
+      ...enFx.judgeExtra.mid,
     ],
     low: [
       "{n}, today wasn't your day. Let's review your routine together.",
       "Nervous, rushed, out of breath at the end. Lots of room to grow, {n}.",
       "I know you can do more. This month, full focus on the basics, {n}.",
+      ...enFx.judgeExtra.low,
     ],
   },
 };
 
 export type Phase1Copy = typeof pt;
 export const getPhase1Copy = (locale: Locale): Phase1Copy => (locale === "pt-BR" ? pt : en);
-export const COMMENT_VERSIONS = 3;
+export const COMMENT_VERSIONS = 7;
