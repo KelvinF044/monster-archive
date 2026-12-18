@@ -33,7 +33,7 @@ export function PhoneMock({ kind, game, copy, words, locale }: { kind: "current"
   };
 
   return (
-    <div className="relative mx-auto flex h-[844px] w-full max-w-[390px] flex-col overflow-hidden rounded-[2rem] border border-white/15 bg-[#0b0814] text-zinc-100 shadow-2xl">
+    <div className="relative mx-auto flex h-[844px] w-full max-w-[390px] flex-col overflow-hidden border-y border-white/15 sm:rounded-[2rem] sm:border bg-[#0b0814] text-zinc-100 shadow-2xl">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
       <header className="relative z-10 flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-black/40 px-2 text-xs">

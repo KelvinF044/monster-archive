@@ -58,7 +58,7 @@ export default function Lab() {
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.10),transparent_55%)]" />
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0b0814]/95">
+      <header data-lab-header className="sticky top-0 z-20 border-b border-white/10 bg-[#0b0814]/95">
         <div className="mx-auto flex max-w-[84rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <p className="font-display text-xl tracking-wide text-violet-200">Monster Stage · Laboratório visual</p>
           <span className="rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-zinc-300">Etapa R · Parte 1</span>
@@ -80,15 +80,15 @@ export default function Lab() {
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-[84rem] space-y-12 px-4 py-6">
-        <p className="max-w-3xl text-sm text-zinc-400">
+      <main className="relative mx-auto max-w-[84rem] space-y-12 py-6 sm:px-4">
+        <p className="max-w-3xl px-3 text-sm text-zinc-400 sm:px-0">
           Página interna de comparação (não aparece no site oficial). Dados de exemplo fixos. Em cada parte: à esquerda como está hoje no jogo, à direita a proposta.
           Nesta parte tudo é só CSS e SVG; as animações de verdade entram na Parte 2 (Motion e GSAP).
         </p>
 
         {/* 1. Icons ------------------------------------------------------ */}
         <Section id="icones" title="1. Ícones próprios" note="SVG desenhados para o jogo: grade 24 × 24, traço 1,75 arredondado, cor pelo texto (currentColor) e um preenchimento suave opcional (duo). Sem texto dentro do desenho.">
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
+          <ul className="grid grid-cols-3 gap-2 px-3 sm:grid-cols-5 sm:px-0 lg:grid-cols-10">
             {ALL_ICONS.map(({ id, Icon }) => (
               <li key={id} className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-1 py-3 text-center">
                 <Icon size={32} className="text-zinc-100" />
@@ -98,7 +98,7 @@ export default function Lab() {
             ))}
           </ul>
 
-          <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          <div className="mt-4 grid gap-3 px-3 sm:px-0 lg:grid-cols-3">
             <Card title="Tamanhos (16 · 20 · 24 · 32 · 48)">
               {[IconTrainees, IconVocal, IconMoney].map((Icon, i) => (
                 <div key={i} className="flex items-end gap-4 py-1 text-zinc-100">
@@ -143,16 +143,16 @@ export default function Lab() {
             <Compare tone="current" title="Atual">
               <Bar label="Celular (390 px)"><div className="w-[390px] max-w-full"><HeaderShell><CurrentResources items={currentResources()} /></HeaderShell></div></Bar>
               <Bar label="Caixa negativo"><div className="w-[390px] max-w-full"><HeaderShell><CurrentResources items={currentResources(-12_500_000)} /></HeaderShell></div></Bar>
-              <Bar label="Computador"><HeaderShell><CurrentResources items={currentResources()} /></HeaderShell></Bar>
+              <Bar wide label="Computador"><HeaderShell><CurrentResources items={currentResources()} /></HeaderShell></Bar>
             </Compare>
             <Compare tone="proposal" title="Proposta">
               <Bar label="Celular (390 px, PT/EN sai do topo)"><div className="w-[390px] max-w-full"><HeaderShell compact><ResourceBar className="flex-1" items={resources()} /></HeaderShell></div></Bar>
               <Bar label="Caixa negativo"><div className="w-[390px] max-w-full"><HeaderShell compact><ResourceBar className="flex-1" items={resources({ money: -12_500_000 })} /></HeaderShell></div></Bar>
-              <Bar label="Computador (com nome do recurso)"><HeaderShell><ResourceBar className="flex-1" labels items={resources()} /></HeaderShell></Bar>
+              <Bar wide label="Computador (com nome do recurso)"><HeaderShell><ResourceBar className="flex-1" labels items={resources()} /></HeaderShell></Bar>
               <Bar label="Ganho (toque para simular)">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="w-[390px] max-w-full pt-3"><HeaderShell compact><ResourceBar className="flex-1" items={resources({ deltas: gain > 0 })} /></HeaderShell></div>
-                  <button type="button" onClick={() => setGain(gain + 1)} className="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-semibold hover:bg-violet-500">+ ganho</button>
+                  <button type="button" onClick={() => setGain(gain + 1)} className="mx-3 rounded-full sm:mx-0 bg-violet-600 px-4 py-1.5 text-xs font-semibold hover:bg-violet-500">+ ganho</button>
                 </div>
               </Bar>
             </Compare>
@@ -190,13 +190,13 @@ export default function Lab() {
         <Section id="abas" title="4. Barra de abas" note="Proposta para o celular: fixa embaixo, 64 px de altura mais a área segura do iPhone, ícone dentro de uma pílula violeta na aba ativa (na Parte 2 a pílula desliza), nome sempre visível, número de propostas em âmbar e ponto rosa em Objetivos. Fundo sólido, sem desfoque (mais leve em celular simples). No computador, o mesmo desenho no trilho da esquerda.">
           <div className="grid items-start gap-4 lg:grid-cols-[1fr_1fr_auto]">
             <Compare tone="current" title="Atual (celular)">
-              <div className="w-[390px] max-w-full overflow-hidden rounded-xl border border-white/10"><CurrentTabBar copy={copy} active="jobs" jobs={3} /></div>
+              <div className="w-[390px] max-w-full overflow-hidden border-y border-white/10 sm:rounded-xl sm:border"><CurrentTabBar copy={copy} active="jobs" jobs={3} /></div>
             </Compare>
             <Compare tone="proposal" title="Proposta (celular, toque nas abas)">
-              <div className="w-[390px] max-w-full overflow-hidden rounded-xl border border-white/10"><TabBar copy={copy} active={tab} onChange={setTab} jobs={3} goalsDot /></div>
+              <div className="w-[390px] max-w-full overflow-hidden border-y border-white/10 sm:rounded-xl sm:border"><TabBar copy={copy} active={tab} onChange={setTab} jobs={3} goalsDot /></div>
             </Compare>
             <Compare tone="proposal" title="Computador">
-              <div className="overflow-hidden rounded-xl border border-white/10"><TabRail copy={copy} active={tab} onChange={setTab} jobs={3} goalsDot /></div>
+              <div className="ml-3 w-fit overflow-hidden rounded-xl border border-white/10 sm:ml-0"><TabRail copy={copy} active={tab} onChange={setTab} jobs={3} goalsDot /></div>
             </Compare>
           </div>
         </Section>
@@ -216,8 +216,8 @@ export default function Lab() {
 function Section({ id, title, note, children }: { id: string; title: string; note: string; children: ReactNode }) {
   return (
     <section id={id} data-lab={id} className="scroll-mt-16">
-      <h2 className="font-display text-2xl tracking-wide text-violet-100">{title}</h2>
-      <p className="mb-4 mt-1 max-w-4xl text-sm text-zinc-400">{note}</p>
+      <h2 className="px-3 font-display text-2xl tracking-wide text-violet-100 sm:px-0">{title}</h2>
+      <p className="mb-4 mt-1 max-w-4xl px-3 text-sm text-zinc-400 sm:px-0">{note}</p>
       {children}
     </section>
   );
@@ -225,8 +225,8 @@ function Section({ id, title, note, children }: { id: string; title: string; not
 
 function Compare({ tone, title, children }: { tone: "current" | "proposal"; title: string; children: ReactNode }) {
   return (
-    <div className={`min-w-0 rounded-2xl border p-3 ${tone === "current" ? "border-white/10 bg-black/30" : "border-[#ff7ab8]/30 bg-[#ff2e88]/[0.03]"}`}>
-      <p className={`mb-3 text-xs font-bold uppercase tracking-widest ${tone === "current" ? "text-zinc-400" : "text-[#ff7ab8]"}`}>{title}</p>
+    <div className={`min-w-0 border-y py-3 sm:rounded-2xl sm:border sm:p-3 ${tone === "current" ? "border-white/10 bg-black/30" : "border-[#ff7ab8]/30 bg-[#ff2e88]/[0.03]"}`}>
+      <p className={`mb-3 px-3 sm:px-0 text-xs font-bold uppercase tracking-widest ${tone === "current" ? "text-zinc-400" : "text-[#ff7ab8]"}`}>{title}</p>
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -241,10 +241,10 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Bar({ label, children }: { label: string; children: ReactNode }) {
+function Bar({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div>
-      <p className="mb-1 text-[0.7rem] text-zinc-500">{label}</p>
+    <div className={wide ? "hidden md:block" : ""}>
+      <p className="mb-1 px-3 text-[0.7rem] text-zinc-500 sm:px-0">{label}</p>
       {children}
     </div>
   );
@@ -253,7 +253,7 @@ function Bar({ label, children }: { label: string; children: ReactNode }) {
 /** The top bar around the resources, as in the game (back button and language switch). */
 function HeaderShell({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
   return (
-    <div className="flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-black/40 px-2 text-xs">
+    <div className="flex h-11 items-center gap-2 border-y border-white/10 bg-black/40 px-2 text-xs sm:rounded-xl sm:border">
       {compact
         ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/15 text-zinc-300">←</span>
         : <span className="rounded-full border border-white/15 px-2.5 py-1 text-zinc-300">←</span>}
