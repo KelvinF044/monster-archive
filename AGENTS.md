@@ -27,3 +27,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - No novo chat, comece pelo planejamento da próxima fase. Preserve o escopo
   acordado, o português e o inglês. Valide em homologação e publique no site
   oficial depois da aprovação do responsável.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
