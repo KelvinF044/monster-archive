@@ -27,42 +27,49 @@ type Effect = (s: GameState, t: Trainee, other?: Trainee) => void;
 const add = (t: Trainee, key: "energy" | "mood", n: number) => { t[key] = Math.max(0, Math.min(100, t[key] + n)); };
 const boost = (t: Trainee, attr: Attr, n: number) => { t.attrs[attr] = Math.min(100, Math.round((t.attrs[attr] + n) * 10) / 10); };
 
+const training = (t: Trainee): Attr | null => (t.activity.kind === "train" ? t.activity.attr : null);
+const restToday = (t: Trainee) => { if (t.activity.kind === "train") t.activity = { kind: "rest" }; };
+
+/**
+ * Every choice has an upside and a cost (money, energy, mood, training time or a rival's grudge).
+ * The texts that explain them live in events-copy.ts.
+ */
 export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
   homesick: [
-    (_s, t) => { add(t, "mood", 25); add(t, "energy", 20); if (t.activity.kind === "train") t.activity = { kind: "rest" }; },
-    (_s, t) => { add(t, "mood", traitsOf(t).includes("hardworking") ? 15 : 6); },
+    (_s, t) => { add(t, "mood", 25); add(t, "energy", 20); restToday(t); },
+    (_s, t) => { add(t, "mood", traitsOf(t).includes("hardworking") ? 4 : -4); add(t, "energy", -5); boost(t, training(t) ?? weakest(t), 1); },
   ],
   solo: [
-    (_s, t, o) => { add(t, "mood", 15); if (o) add(o, "mood", -10); boost(t, "vocal", 1); },
-    (_s, t, o) => { for (const x of [t, o]) if (x) { boost(x, "vocal", 1.5); boost(x, "dance", 1.5); add(x, "energy", -10); } },
+    (_s, t, o) => { add(t, "mood", 15); boost(t, "vocal", 1); if (o) add(o, "mood", -12); },
+    (_s, t, o) => { for (const x of [t, o]) if (x) { boost(x, "vocal", 1.5); boost(x, "dance", 1.5); add(x, "energy", -12); add(x, "mood", -2); } },
   ],
   cover: [
-    (s, t) => { s.money -= 1 * M; s.fans += int(s, 40, 120) * (traitsOf(t).includes("natural") ? 2 : 1); add(t, "mood", 10); },
-    (_s, t) => { add(t, "mood", -5); },
+    (s, t) => { s.money -= 1 * M; s.fans += int(s, 40, 120) * (traitsOf(t).includes("natural") ? 2 : 1); add(t, "mood", 10); add(t, "energy", -12); boost(t, "charisma", 0.5); },
+    (_s, t) => { add(t, "mood", -8); add(t, "energy", 10); },
   ],
   cold: [
-    (s, t) => { s.money -= 0.5 * M; add(t, "energy", 30); t.activity = t.activity.kind === "job" ? t.activity : { kind: "rest" }; },
-    (_s, t) => { add(t, "energy", -20); add(t, "mood", traitsOf(t).includes("competitive") ? 8 : -4); },
+    (s, t) => { s.money -= 0.5 * M; add(t, "energy", 30); restToday(t); },
+    (_s, t) => { add(t, "energy", -20); add(t, "mood", traitsOf(t).includes("competitive") ? 8 : -4); boost(t, training(t) ?? weakest(t), 1); },
   ],
   birthday: [
-    (s) => { s.money -= 2 * M; for (const x of s.trainees) add(x, "mood", 12); },
-    (_s, t) => { add(t, "mood", 15); },
+    (s) => { s.money -= 2 * M; for (const x of s.trainees) { add(x, "mood", 12); add(x, "energy", -8); } },
+    (s, t) => { s.money -= 0.1 * M; add(t, "mood", 15); for (const x of s.trainees) if (x.id !== t.id) add(x, "mood", -2); },
   ],
   scout: [
-    (s, t) => { s.money += 3 * M; s.fans += 30; add(t, "energy", -15); boost(t, "visual", 1); },
-    (_s, t) => { add(t, "mood", -3); add(t, "energy", 5); },
+    (s, t) => { s.money += 3 * M; s.fans += 30; add(t, "energy", -15); boost(t, "visual", 1); restToday(t); },
+    (_s, t) => { add(t, "mood", -5); add(t, "energy", 5); boost(t, training(t) ?? weakest(t), 0.8); },
   ],
   lateNight: [
-    (_s, t) => { const a = weakest(t); boost(t, a, 2.5); add(t, "energy", -15); add(t, "mood", 6); },
-    (_s, t) => { add(t, "energy", 15); add(t, "mood", 3); },
+    (_s, t) => { boost(t, weakest(t), 2.5); add(t, "energy", -15); add(t, "mood", 6); },
+    (_s, t) => { add(t, "energy", 15); add(t, "mood", -3); },
   ],
   chicken: [
-    (s) => { s.money -= 0.3 * M; for (const x of s.trainees) add(x, "mood", 8); },
-    (s) => { for (const x of s.trainees) { add(x, "mood", -5); boost(x, "visual", 0.5); } },
+    (s) => { s.money -= 0.3 * M; for (const x of s.trainees) { add(x, "mood", 8); boost(x, "visual", -0.5); } },
+    (s) => { for (const x of s.trainees) { add(x, "mood", -5); add(x, "energy", 5); boost(x, "visual", 0.5); } },
   ],
   fanLetter: [
     (_s, t) => { add(t, "mood", 18); boost(t, "charisma", 1); },
-    (s, t) => { add(t, "mood", 10); s.fans += 15; },
+    (s, t) => { add(t, "mood", 8); add(t, "energy", -8); s.fans += 25; },
   ],
   vanta: [
     (s, t) => {
@@ -75,6 +82,10 @@ export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
       add(t, "mood", 25);
       for (const x of s.trainees) add(x, "mood", 6);
       s.fame += 3;
+      // Vanta takes revenge: the best offer on the table disappears.
+      const best = [...s.jobs].sort((a, b) => b.pay - a.pay)[0];
+      if (best) s.jobs = s.jobs.filter((j) => j.id !== best.id);
+      s.seen = [...s.seen, "vantaGrudge"];
       s.log.unshift({ day: s.day, key: "logVantaKept", vars: { name: t.name } });
     },
   ],

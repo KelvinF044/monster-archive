@@ -18,6 +18,7 @@ import Backdrop from "./backdrops";
 import Building from "./building";
 import ProposalModal, { ConfirmModal, RankTag, TipModal } from "./proposal";
 import { getScene, type Line } from "./story";
+import { getEventCopy, type Who } from "./events-copy";
 import {
   INVITE_DAY, SONG_ATTRS, TEAM_GOAL, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
   type EventId, type Song,
@@ -533,7 +534,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
           onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
       ) : null}
 
-      {showEvent ? <EventModal game={game} copy={copy} onChoose={(c) => setGame(resolveEvent(game, c))} /> : null}
+      {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c) => setGame(resolveEvent(game, c))} /> : null}
 
       {showTip ? (
         <TipModal game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
@@ -840,39 +841,68 @@ function TraitChips({ traits, copy, className = "" }: { traits: Trait[]; copy: C
   );
 }
 
-function EventModal({ game, copy, onChoose }: { game: GameState; copy: Copy; onChoose: (c: 0 | 1) => void }) {
+function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: Copy; locale: Locale; onChoose: (c: 0 | 1) => void }) {
+  const [chosen, setChosen] = useState<0 | 1 | null>(null);
+  const [beat, setBeat] = useState(0);
   const ev = game.event;
   const t = game.trainees.find((x) => x.id === ev?.traineeId);
   const o = game.trainees.find((x) => x.id === ev?.otherId);
   if (!ev || !t) return null;
-  const text = copy.eventTexts[ev.id as EventId];
-  const body = (text.body as (n: string, o: string) => string)(t.name, o?.name ?? "");
-  const a = typeof text.a === "function" ? (text.a as (n: string) => string)(t.name) : text.a;
+  const text = getEventCopy(locale)[ev.id as EventId];
   const isVanta = ev.id === "vanta";
+  const beats = chosen === null ? [] : (chosen === 0 ? text.ra : text.rb)(t.name, o?.name ?? "");
+  const current = beats[beat];
+  const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
+  const speakerName = (who: Who) => (who === "t" ? t.name : who === "o" ? o?.name : who === "mentor" ? copy.mentor : who === "rival" ? copy.rival : "");
+  const portraitCls = "aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]";
+
+  const next = () => {
+    if (beat + 1 < beats.length) setBeat(beat + 1);
+    else if (chosen !== null) onChoose(chosen);
+  };
+
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text.title}>
       <div className="relative flex max-h-full w-full max-w-[50rem] flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
         <Backdrop id={isVanta ? "street" : "agency"} />
         <div className="relative z-10 flex min-h-0 flex-1 items-end gap-3 overflow-y-auto p-4 pt-10">
           <div className="flex shrink-0 items-end">
-            {isVanta ? <Portrait look="rival" crop="full" className="aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" /> : null}
-            <Portrait look={t.look} crop="full" className="aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={t.name} />
-            {o ? <Portrait look={o.look} crop="full" className="-ml-6 aspect-[448/608] w-24 rounded-t-xl sm:w-32 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={o.name} /> : null}
+            {current ? (
+              speakerLook(current[0]) ? <Portrait key={current[0]} look={speakerLook(current[0])!} crop="full" className={`ms-fade ${portraitCls}`} title={speakerName(current[0])} /> : null
+            ) : (
+              <>
+                {isVanta ? <Portrait look="rival" crop="full" className={portraitCls} /> : null}
+                <Portrait look={t.look} crop="full" className={portraitCls} title={t.name} />
+                {o ? <Portrait look={o.look} crop="full" className={`-ml-6 ${portraitCls}`} title={o.name} /> : null}
+              </>
+            )}
           </div>
           <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/80 p-4 backdrop-blur">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle}</p>
-            <p className="font-display text-xl text-violet-100">{text.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-200">{body}</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <button type="button" onClick={() => onChoose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
-                <span className="block text-sm font-semibold">{a}</span>
-                <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle} · {text.title}</p>
+            {current ? (
+              <button type="button" onClick={next} className="mt-1 block w-full text-left">
+                {current[0] !== "narrator" ? <p className={`text-xs font-bold uppercase tracking-wider ${current[0] === "rival" ? "text-sky-300" : "text-violet-200"}`}>{speakerName(current[0])}</p> : null}
+                <p className={`mt-0.5 text-base leading-relaxed ${current[0] === "narrator" ? "italic text-zinc-300" : "text-zinc-50"}`}>{current[1]}</p>
+                <p className="mt-3 flex items-center justify-between text-xs text-zinc-400">
+                  <span>{beat + 1}/{beats.length}</span>
+                  <span className="rounded-full bg-violet-600 px-3 py-1 font-semibold text-white">{copy.next} ▸</span>
+                </p>
               </button>
-              <button type="button" onClick={() => onChoose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
-                <span className="block text-sm font-semibold">{text.b}</span>
-                <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
-              </button>
-            </div>
+            ) : (
+              <>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body(t.name, o?.name ?? "")}</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <button type="button" onClick={() => setChosen(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
+                    <span className="block text-sm font-semibold">{text.a(t.name)}</span>
+                    <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
+                  </button>
+                  <button type="button" onClick={() => setChosen(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
+                    <span className="block text-sm font-semibold">{text.b}</span>
+                    <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
