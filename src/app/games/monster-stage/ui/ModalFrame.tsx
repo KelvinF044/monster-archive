@@ -66,7 +66,7 @@ export default function ModalFrame({ children, onClose, onBackdrop, label, testI
   return (
     <m.div variants={overlayV} initial="hidden" animate={closing ? "exit" : "show"} exit="exit"
       onAnimationComplete={() => { if (closing) finish(); }}
-      role={role} aria-modal="true" aria-label={label} data-testid={testId} data-ms-m="" {...dataAttrs}
+      role={role} aria-modal="true" aria-label={label} data-testid={testId} data-ms-m="" data-leaving={present && !closing ? undefined : ""} {...dataAttrs}
       onClick={onBackdrop ? close : undefined}
       className={`fixed inset-0 flex items-center justify-center bg-black/75 p-3 ${z} ${present && !closing ? "" : "pointer-events-none"} ${overlayClass}`}>
       <m.div variants={cardV} onClick={onBackdrop ? (e) => e.stopPropagation() : undefined} className={cardClass}>
