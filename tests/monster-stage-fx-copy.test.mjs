@@ -23,13 +23,16 @@ test("every fx-copy key has PT and EN text", () => {
   assert.ok(pt.size > 60);
 });
 
-test("fx-copy lines fit the stamp and balloon limits", () => {
+test("fx-copy lines fit the 390 px stamp, card and balloon limits", () => {
   for (const locale of ["pt-BR", "en"]) {
     const fx = getFxCopy(locale);
-    const short = [...Object.values(fx.rankReveal).flat(), ...Object.values(fx.eventStamp).flat(), ...Object.values(fx.evalVerdict)];
-    for (const line of short) assert.ok(line.length <= 60, `${locale}: ${line}`);
+    // R3: sized for the 390 px animations (line under the card, stamp, verdict, judge balloon).
+    const short = [...Object.values(fx.rankReveal).flat(), ...Object.values(fx.evalVerdict)];
+    for (const line of short) assert.ok(line.length <= 40, `${locale}: ${line}`);
+    for (const line of Object.values(fx.eventStamp).flat()) assert.ok(line.length <= 16, `${locale}: stamp ${line}`);
+    for (const line of Object.values(fx.judgeSignature).flatMap(Object.values)) assert.ok(line.length <= 30, `${locale}: ${line}`);
     for (const line of Object.values(fx.judgeExtra).flat()) {
-      assert.ok(line.replaceAll("{n}", "X".repeat(8)).length <= 80, `${locale}: ${line}`);
+      assert.ok(line.replaceAll("{n}", "X".repeat(8)).length <= 70, `${locale}: ${line}`);
       assert.ok(line.includes("{n}"), `${locale}: missing {n}: ${line}`);
     }
   }
