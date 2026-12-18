@@ -1,0 +1,105 @@
+import type { Locale } from "@/lib/i18n/config";
+
+import { formatDate } from "../copy";
+import { dateOf, type GameState } from "../engine";
+import { TEAM_GOAL } from "../phase0";
+import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
+import { getPhase1Copy } from "../phase1-copy";
+import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
+import type { Copy, MoneyFn } from "../ui/shared";
+
+/** Goals tab: phase goals, the weekly goal with last week's report, tutorial goals and the log. */
+export default function GoalsPanel({ game, setGame, copy, locale, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn }) {
+  const goals = ["teacher", "week", "job"] as const;
+  const p1 = getPhase1Copy(locale);
+  const wk = getWeeklyCopy(locale);
+  const week = game.week ?? { index: 0, start: 0, train: 0, jobs: 0, exhausted: 0 };
+  const weekGoal = goalOfWeek(week.index);
+  const weekGoalDone = isGoalDone(weekGoal, week);
+  const weekCurrent = weekGoal === "train" ? week.train : weekGoal === "jobs" ? week.jobs : week.train;
+  const report = game.weekReport ?? null;
+  const evalCount = (game.evals ?? []).length;
+  return (
+    <div className="space-y-3">
+      {game.phaseDone && !isPhase1(game) ? (
+        <button type="button" onClick={() => setGame(startPhase1(game))} className="w-full rounded-xl bg-violet-600 p-3 text-sm font-semibold hover:bg-violet-500">{p1.start} ▸</button>
+      ) : null}
+      {isPhase1(game) ? (
+        <section className="rounded-xl border border-violet-400/30 bg-violet-950/30 p-3">
+          <h2 className="font-semibold text-violet-200">{p1.goalsTitle}</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[
+              { done: game.trainees.length >= TEAM_GOAL_P1, text: p1.goals.team(game.trainees.length) },
+              { done: evalCount >= EVAL_GOAL, text: p1.goals.evals(Math.min(evalCount, EVAL_GOAL)) },
+              { done: false, text: `${p1.goals.studio} (${p1.soon})` },
+              { done: false, text: `${p1.goals.videos} (${p1.soon})` },
+              { done: false, text: `${p1.goals.final} (${p1.soon})` },
+            ].map((g) => (
+              <li key={g.text} className="flex items-center gap-2">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
+                <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-amber-200">📋 {p1.evalIn(daysToEval(game))}</p>
+        </section>
+      ) : null}
+      <section className="rounded-xl border border-amber-300/30 bg-amber-950/20 p-3" data-testid="weekly-goal">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-amber-200">{wk.title}</h2>
+          <span className="text-xs text-zinc-400">{wk.thisWeek(week.index)} · {Math.max(0, 7 - (game.day - week.start))} d</span>
+        </div>
+        <p className="mt-2 text-sm">{wk.goal[weekGoal]}</p>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.min(100, (weekCurrent / (weekGoal === "jobs" ? WEEKLY_TARGET.jobs : weekGoal === "calm" ? WEEKLY_TARGET.calmTrain : WEEKLY_TARGET.train)) * 100)}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-zinc-300">{wk.progress[weekGoal](weekCurrent)} {weekGoalDone ? "✓" : ""}</p>
+        <p className="mt-1 text-xs text-zinc-400">{wk.reward(WEEKLY_REWARD[weekGoal].fans, WEEKLY_REWARD[weekGoal].fame)}</p>
+        {report ? (
+          <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-2 text-xs">
+            <p className="font-semibold text-zinc-200">{wk.lastWeek}: {report.done ? wk.done : wk.missed}</p>
+            <p className="mt-1 text-zinc-400">{wk.goal[report.goal]}</p>
+            <p className="mt-1 text-zinc-400">{wk.stats(report.train, report.jobs, report.exhausted)}</p>
+            <p className="mt-1 text-zinc-300">{wk.reward(report.fans, report.fame)}</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-zinc-400">{wk.none}</p>
+        )}
+      </section>
+      <section className="rounded-xl border border-white/10 bg-white/5 p-3">
+        <h2 className="font-semibold text-violet-200">{copy.goalsTitle}</h2>
+        <ul className="mt-3 space-y-2 text-sm">
+          {goals.map((g) => (
+            <li key={g} className="flex items-center gap-2">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${game.objectives[g] ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{game.objectives[g] ? "✓" : ""}</span>
+              <span className={game.objectives[g] ? "text-zinc-500 line-through" : ""}>{copy.goals[g]}</span>
+            </li>
+          ))}
+          {[
+            { done: game.trainees.length >= TEAM_GOAL, text: `${copy.goalTeam(TEAM_GOAL)} (${game.trainees.length}/${TEAM_GOAL})` },
+            { done: game.seen.includes("showcase"), text: copy.goalShowcase },
+          ].map((g) => (
+            <li key={g.text} className="flex items-center gap-2">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
+              <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}</span>
+            </li>
+          ))}
+          <li className="flex items-center gap-2">
+            <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${game.phaseDone ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{game.phaseDone ? "✓" : ""}</span>
+            <span className={game.phaseDone ? "text-zinc-500 line-through" : ""}>{copy.goalYearEnd}</span>
+          </li>
+        </ul>
+        <p className="mt-4 text-sm text-zinc-300">{copy.groupProgress(game.trainees.length)}</p>
+      </section>
+      <section className="rounded-xl border border-white/10 bg-white/5 p-3">
+        <h2 className="font-semibold text-violet-200">{copy.logTitle}</h2>
+        <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs text-zinc-400">
+          {game.log.slice(0, 40).map((entry, i) => {
+            const fn = copy.log[entry.key as keyof typeof copy.log] as (v: Record<string, string | number>, m: MoneyFn) => string;
+            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {fn ? fn(entry.vars ?? {}, money) : entry.key}</li>;
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
