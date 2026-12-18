@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -36,6 +37,7 @@ export default function ModalFrame({ children, onClose, onBackdrop, label, testI
   overlayClass?: string;
   data?: Record<string, string | undefined>;
 }) {
+  const present = useIsPresent();
   const [closing, setClosing] = useState(false);
   const finished = useRef(false);
   const finish = useCallback(() => {
@@ -58,7 +60,7 @@ export default function ModalFrame({ children, onClose, onBackdrop, label, testI
       onAnimationComplete={() => { if (closing) finish(); }}
       role={role} aria-modal="true" aria-label={label} data-testid={testId} data-ms-m="" {...dataAttrs}
       onClick={onBackdrop ? close : undefined}
-      className={`fixed inset-0 flex items-center justify-center bg-black/75 p-3 ${z} ${overlayClass}`}>
+      className={`fixed inset-0 flex items-center justify-center bg-black/75 p-3 ${z} ${present && !closing ? "" : "pointer-events-none"} ${overlayClass}`}>
       <m.div variants={cardV} onClick={onBackdrop ? (e) => e.stopPropagation() : undefined} className={cardClass}>
         {typeof children === "function" ? children(close) : children}
       </m.div>

@@ -4,7 +4,9 @@ import { useState } from "react";
 
 import { ATTRS, canTakeJob, jobFit, jobRank, type Attr, type GameState, type JobKind, type JobOffer, type Rank } from "./engine";
 import type { getCopy } from "./copy";
+import { IconClipboard, IconClose, IconEnergy, IconSparkle } from "./icons";
 import Portrait from "./portrait";
+import ModalFrame from "./ui/ModalFrame";
 
 type Copy = ReturnType<typeof getCopy>;
 
@@ -29,15 +31,15 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
   const fit = chosen ? jobFit(chosen, job) : 1;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={copy.proposalTitle} data-testid="proposal-modal" data-job-id={job.id}>
-      <div className="flex max-h-full w-full max-w-[56rem] flex-col overflow-hidden rounded-2xl border border-[#ff7ab8]/30 bg-[#15101f] shadow-2xl">
+    <ModalFrame label={copy.proposalTitle} testId="proposal-modal" data={{ "job-id": job.id }} cardClass="flex max-h-full w-full max-w-[56rem]">
+      <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[#ff7ab8]/30 bg-[#15101f] shadow-2xl">
         <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#ff2e88] to-violet-600 px-4 py-2">
           <p className="flex items-center gap-2 font-display text-lg tracking-wider text-white">
             <RankTag rank={jobRank(job)} />
             {copy.proposalTitle} · {copy.jobKinds[job.kind]}
-            {proactive ? <span className="animate-pulse rounded bg-amber-300 px-2 py-0.5 font-sans text-xs font-black uppercase text-black">⚡ {copy.urgent}</span> : null}
+            {proactive ? <span className="flex animate-pulse items-center gap-1 rounded bg-amber-300 px-2 py-0.5 font-sans text-xs font-black uppercase text-black"><IconEnergy size={14} duo={false} />{copy.urgent}</span> : null}
           </p>
-          {!proactive ? <button type="button" data-testid="proposal-close" onClick={onLater} aria-label="✕" className="rounded-full px-2 text-white/80 hover:bg-white/20">✕</button> : null}
+          {!proactive ? <button type="button" data-testid="proposal-close" onClick={onLater} aria-label={copy.cancel} title={copy.cancel} className="grid h-9 w-9 place-items-center rounded-full text-white/90 hover:bg-white/20"><IconClose size={20} duo={false} /></button> : null}
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[minmax(0,15rem)_1fr]">
@@ -87,7 +89,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
           </button>
         </footer>
       </div>
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -188,10 +190,10 @@ export function TipModal({ game, copy, onAccept, onDecline }: {
   const attr = tip.attr as Attr;
   const now = Math.floor(trainee.attrs[attr]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={copy.tipTitle} data-testid="tip-modal">
-      <div className="flex max-h-full w-full max-w-[48rem] flex-col overflow-hidden rounded-2xl border border-emerald-300/30 bg-[#0f1a1a] shadow-2xl">
+    <ModalFrame label={copy.tipTitle} testId="tip-modal" cardClass="flex max-h-full w-full max-w-[48rem]">
+      <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-emerald-300/30 bg-[#0f1a1a] shadow-2xl">
         <header className="bg-gradient-to-r from-emerald-500 to-sky-600 px-4 py-2">
-          <p className="font-display text-lg tracking-wider text-white">📋 {copy.tipTitle} · {copy.roles[teacher.role]}</p>
+          <p className="flex items-center gap-2 font-display text-lg tracking-wider text-white"><IconClipboard size={20} duo={false} />{copy.tipTitle} · {copy.roles[teacher.role]}</p>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[12rem_1fr]">
           <div className="mx-auto w-40 overflow-hidden rounded-xl bg-emerald-500/10 sm:w-full">
@@ -211,7 +213,7 @@ export function TipModal({ game, copy, onAccept, onDecline }: {
                 <p className="mt-1 text-[0.65rem] text-zinc-500">{ATTRS.map((a) => `${copy.attrs[a].slice(0, 3)} ${Math.floor(trainee.attrs[a])}`).join(" · ")}</p>
               </div>
             </div>
-            <p className="mt-3 text-xs text-emerald-200">✨ {copy.tipBonus}</p>
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-emerald-200"><IconSparkle size={14} duo={false} />{copy.tipBonus}</p>
           </div>
         </div>
         <footer className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
@@ -219,7 +221,7 @@ export function TipModal({ game, copy, onAccept, onDecline }: {
           <button type="button" data-testid="tip-accept" onClick={onAccept} className="rounded-full bg-emerald-600 px-6 py-2 text-sm font-semibold hover:bg-emerald-500">{copy.tipAccept}</button>
         </footer>
       </div>
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -228,20 +230,22 @@ export function ConfirmModal({ title, text, yes, no, onYes, onNo }: {
   title: string; text: string; yes: string; no: string; onYes: () => void; onNo: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-label={title} data-testid="confirm-modal" onClick={onNo}>
-      <div className="w-full max-w-[26rem] overflow-hidden rounded-2xl border border-white/15 bg-[#15101f] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start gap-3 p-5">
-          <Portrait look="mentor" className="h-16 w-16 shrink-0 rounded-xl" title="Han Seol" />
-          <div>
-            <p className="font-display text-xl text-violet-100">{title}</p>
-            <p className="mt-1 text-sm text-zinc-300">{text}</p>
+    <ModalFrame label={title} testId="confirm-modal" role="alertdialog" z="z-[120]" onClose={onNo} onBackdrop cardClass="w-full max-w-[26rem]">
+      {(close) => (
+        <div className="w-full overflow-hidden rounded-2xl border border-white/15 bg-[#15101f] shadow-2xl">
+          <div className="flex items-start gap-3 p-5">
+            <Portrait look="mentor" className="h-16 w-16 shrink-0 rounded-xl" title="Han Seol" />
+            <div>
+              <p className="font-display text-xl text-violet-100">{title}</p>
+              <p className="mt-1 text-sm text-zinc-300">{text}</p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
+            <button type="button" data-testid="confirm-no" autoFocus onClick={close} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">{no}</button>
+            <button type="button" data-testid="confirm-yes" onClick={onYes} className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500">{yes}</button>
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
-          <button type="button" data-testid="confirm-no" autoFocus onClick={onNo} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">{no}</button>
-          <button type="button" data-testid="confirm-yes" onClick={onYes} className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500">{yes}</button>
-        </div>
-      </div>
-    </div>
+      )}
+    </ModalFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -107,7 +108,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
     });
-    setToasts((list) => [...texts.map((text) => ({ id: Math.random(), text })), ...list].slice(0, 3));
+    setToasts((list) => [...texts.map((text) => ({ id: Math.random(), text })), ...list].slice(0, 2));
   }, [copy, money, locale, trigger]);
 
   useEffect(() => {
@@ -197,6 +198,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         </div>
       </div>
 
+      <AnimatePresence>
       {modalJob && !showEvent ? (
         <ProposalModal key={modalJob.id} job={modalJob} game={game} copy={copy} money={money} proactive={proposal !== null}
           onAccept={(traineeId) => { setGame(assignJob(game, modalJob.id, traineeId)); setOpenJob(null); }}
@@ -207,8 +209,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c, v, n) => setGame(resolveEvent(game, c, v, n))} /> : null}
 
       {showTip ? (
-        <TipModal game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
+        <TipModal key="tip" game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
       ) : null}
+      </AnimatePresence>
 
       {helpCard}
       {tutorialOn && tutStep !== null ? (
