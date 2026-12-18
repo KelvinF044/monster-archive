@@ -107,9 +107,9 @@ function GameRoot() {
         {!game ? null : <ScreenRouter key={session} game={game} setGame={setGame} copy={copy} locale={locale} reset={reset}
           frozen={saveOpen || settingsOpen} openSave={() => setSaveOpen(true)} />}
       </main>
-      {/* Temporary ⚙ entry until the visual pass puts it in the top bar (TopBar onOpenSettings) and removes this. */}
+      {/* Temporary ⚙ entry until the visual pass puts it in the top bar (TopBar onOpenSettings) and removes this. On computers it sits under the tab rail. */}
       <button type="button" data-testid="settings-open" onClick={onOpenSettings} aria-label={getSettingsCopy(locale).open} title={getSettingsCopy(locale).open}
-        className="absolute bottom-2 left-2 z-20 rounded-full border border-white/15 bg-black/60 px-2 py-1 text-xs">⚙</button>
+        className="absolute bottom-14 left-2 z-20 rounded-full border border-white/15 bg-black/60 px-2 py-1 text-xs">⚙</button>
       {settingsOpen ? (
         <SettingsMenu locale={locale} setLocale={setLocale} hasGame={Boolean(game)} onClose={() => setSettingsOpen(false)}
           onOpenSave={() => setSaveOpen(true)} onNewGame={reset} />

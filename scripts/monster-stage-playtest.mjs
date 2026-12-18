@@ -4,10 +4,12 @@
  * (training, a paid job, popups). Then it jumps to the first monthly evaluation: the save of the
  * game just played is advanced with the pure rules (same flow as the agency clock) and loaded back
  * through the Save / load window, which also tests the import. Finally it plays the evaluation.
+ * R2: the 7-step tutorial, the one-time hints (a screenshot of each new one), the ⚙ settings menu
+ * and a last jump to 1 Sep 2023 for the loan warning and the installment in the Agency tab.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix r2-prog-]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -19,7 +21,8 @@ import {
   ATTRS, acceptSuggestion, advanceDay, auditionLocked, closeProposal, dismissAudition, hireCandidates, openAudition, setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
 import { resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
-import { phase1Tick, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
 
 const require = createRequire(import.meta.url);
@@ -35,6 +38,7 @@ const URL = `${BASE}/games/monster-stage`;
 const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
 const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
 const ONLY = arg("only", "");
+const PREFIX = arg("prefix", "r2-prog-");
 const SAVE_KEY = "monster-stage:v1";
 
 const VIEWPORTS = [
@@ -62,9 +66,21 @@ function keepTraining(s) {
 }
 
 function fastForwardToEvaluation(start) {
+  return fastForward(start, (s) => s.step === "eval-setup");
+}
+
+/** Plays on (evaluations included) until the given day, back in the agency. */
+function fastForwardToDay(start, day) {
+  return fastForward(start, (s) => s.day >= day && s.step === "hub" && !s.event && !s.proposal && !s.suggestion, true);
+}
+
+function fastForward(start, done, playEvals = false) {
   let s = structuredClone(start);
-  for (let guard = 0; guard < 5000 && s.step !== "eval-setup"; guard += 1) {
+  for (let guard = 0; guard < 20000 && !done(s); guard += 1) {
     switch (s.step) {
+      case "eval-setup":
+        if (playEvals) { s = runEvaluation(s, Object.fromEntries(s.trainees.map((t) => [t.id, bestType(t)])), 3); continue; }
+        break;
       case "hub": break;
       case "scene-vanta": s = startVantaOffer(s); continue;
       case "scene-invite": s = { ...s, step: "hub", seen: [...s.seen, "invite"] }; continue;
@@ -91,8 +107,9 @@ function fastForwardToEvaluation(start) {
     s = keepTraining(s);
     s = phase1Tick(storyTick(advanceDay(s).state));
   }
-  if (s.step !== "eval-setup") throw new Error("fast-forward did not reach the monthly evaluation");
-  return s;
+  if (!done(s)) throw new Error("fast-forward did not reach its target");
+  // Money for the long jump: the test is about the screens, not about surviving.
+  return { ...s, money: Math.max(s.money, 50_000_000) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -122,7 +139,7 @@ async function run(vp, browser, report) {
   let shot = 0;
   const snap = async (name) => {
     shot += 1;
-    const file = `${OUT}prog-${vp.name}-${String(shot).padStart(2, "0")}-${name}.png`;
+    const file = `${OUT}${PREFIX}${vp.name}-${String(shot).padStart(2, "0")}-${name}.png`;
     await sleep(350);
     await page.screenshot({ path: file });
     report.shots.push(file);
@@ -150,7 +167,12 @@ async function run(vp, browser, report) {
 
   /** Closes whatever popup is open in the agency. Returns true when it did something. */
   const handlePopups = async () => {
-    if (await visible("help-hint")) { await click("help-hint-close"); return true; }
+    if (await visible("help-hint")) {
+      const hint = await page.locator(`${tid("help-hint")}:visible`).first().getAttribute("data-hint");
+      if (hint && !report.hints.includes(hint)) { report.hints.push(hint); await snap(`dica-${hint}`); }
+      await click("help-hint-close");
+      return true;
+    }
     if (await visible("event-modal")) {
       if (await visible("event-choice-a")) {
         if (!report.eventShot) { report.eventShot = true; await snap("evento"); }
@@ -210,25 +232,30 @@ async function run(vp, browser, report) {
   await page.waitForSelector(tid("tutorial-overlay"));
   const doStep = {
     pick: () => page.locator(`${tid("trainee-toggle")}:visible`).first().click(),
-    agencyTab: () => click("tab-agency"),
     staff: () => page.locator(`${tid("teacher-hire-vocal")}:visible`).first().click(),
-    jobsTab: () => click("tab-jobs"),
-    auditionsTab: () => click("tab-auditions"),
-    goalsTab: () => click("tab-goals"),
     speed: () => click("speed-1"),
   };
+  const stepsSeen = [];
   const tutShots = new Set(["welcome", "resources", "pick", "staff", "jobs", "speed"]);
   for (let i = 0; i < 40 && (await visible("tutorial-overlay")); i += 1) {
     const overlay = page.locator(tid("tutorial-overlay"));
     const id = await overlay.getAttribute("data-step-id");
     const waiting = (await overlay.getAttribute("data-waiting")) === "true";
+    if (!stepsSeen.includes(id)) stepsSeen.push(id);
     await sleep(300); // the highlight follows its target
     if (tutShots.delete(id)) await snap(`tutorial-${id}`);
     if (waiting) await doStep[id]?.();
     else await click("tutorial-next");
     await sleep(250);
   }
-  report.steps.push("tutorial done");
+  if (stepsSeen.join() !== TUT_STEP_IDS.join()) throw new Error(`tutorial steps: ${stepsSeen.join()}`);
+  report.steps.push(`tutorial done (${stepsSeen.length} steps)`);
+
+  /* 4b. Settings menu ------------------------------------------------- */
+  await click("settings-open");
+  await page.waitForSelector(tid("settings-menu"));
+  await snap("ajustes");
+  await click("settings-close");
 
   /* 5. First week in real time ---------------------------------------- */
   // Everyone trains something different, and one trainee takes a paid job (tutorial goal).
@@ -253,6 +280,8 @@ async function run(vp, browser, report) {
     }
     await click("proposal-close");
   }
+  // One-time hints pause the clock and sit over the time bar on phones: close them first.
+  for (let i = 0; i < 5 && (await handlePopups()); i += 1) await sleep(150);
   await click("speed-3");
   const weekStart = Date.now();
   let lastDay = -1;
@@ -307,6 +336,26 @@ async function run(vp, browser, report) {
   await snap("depois-da-avaliacao");
   report.steps.push(`monthly evaluation played (${reveals} trainees, group grade ${report.grade})`);
 
+  /* 7. Loan warning (1 Sep 2023) and the installment --------------------- */
+  const atWarning = fastForwardToDay(await saved(), 334);
+  await click("settings-open");
+  await click("settings-save");
+  await page.waitForSelector(tid("save-modal"));
+  await page.fill(tid("save-import-text"), await exportCode(atWarning));
+  await click("save-import-apply");
+  await page.waitForSelector(tid("save-confirm"));
+  await click("save-confirm-yes");
+  await page.waitForSelector(tid("hub"));
+  await click("speed-1");
+  for (let i = 0; i < 80 && !report.hints.includes("loanSoon"); i += 1) {
+    if (!(await handlePopups())) await sleep(250);
+  }
+  if (!report.hints.includes("loanSoon")) throw new Error("no loan warning hint");
+  await click("speed-0").catch(() => {});
+  await click("tab-agency");
+  await snap("financas-parcela");
+  report.steps.push("loan warning shown");
+
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();
 }
@@ -318,20 +367,20 @@ const browser = await chromium.launch();
 const summary = [];
 let failed = false;
 for (const vp of VIEWPORTS) {
-  const report = { shots: [], steps: [], errors: [] };
+  const report = { shots: [], steps: [], errors: [], hints: [] };
   console.log(`Playtest ${vp.name} (${vp.viewport.width}x${vp.viewport.height}, ${LANG})`);
   try {
     await run(vp, browser, report);
   } catch (e) {
     failed = true;
-    report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n")[0]}`);
+    report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n").filter((l) => /Timeout|locator|intercepts/.test(l)).slice(0, 3).join(" / ")} ${(e.stack ?? "").split("\n").find((l) => l.includes("playtest.mjs:")) ?? ""}`);
   }
   summary.push({ viewport: vp.name, ...report });
 }
 await browser.close();
 
 for (const r of summary) {
-  console.log(`\n${r.viewport}: ${r.steps.join(" -> ") || "(no steps)"}; ${r.shots.length} screenshots`);
+  console.log(`\n${r.viewport}: ${r.steps.join(" -> ") || "(no steps)"}; ${r.shots.length} screenshots; hints: ${r.hints.join(", ")}`);
   for (const e of r.errors) console.log(`  ${e}`);
 }
 process.exit(failed ? 1 : 0);
