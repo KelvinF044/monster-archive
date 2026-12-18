@@ -13,7 +13,7 @@ import {
   setActivity, takeBankLoan, teacherOffers, toggleClasses,
   type Activity, type Attr, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
 } from "./engine";
-import Portrait, { MENTOR_LOOK } from "./portrait";
+import Portrait from "./portrait";
 import Backdrop from "./backdrops";
 import Building from "./building";
 import ProposalModal from "./proposal";
@@ -22,7 +22,8 @@ import { getScene, type Line } from "./story";
 type Copy = ReturnType<typeof getCopy>;
 type Tab = "trainees" | "jobs" | "agency" | "auditions" | "goals";
 
-const SPEED_MS = [0, 4000, 2000, 900];
+/** Real milliseconds per in-game day: normal (10 s), fast, very fast. */
+const SPEED_MS = [0, 10000, 5000, 2000];
 const TAB_ICON: Record<Tab, string> = { trainees: "👥", jobs: "💼", agency: "🏢", auditions: "🎤", goals: "🎯" };
 const ACT_ICON: Record<Attr | "rest", string> = { rest: "💤", vocal: "🎤", dance: "💃", rap: "🎧", visual: "📸", charisma: "✨", variety: "😂" };
 
@@ -208,7 +209,7 @@ function Scene({ lines, copy, onDone }: { lines: Line[]; copy: Copy; onDone: () 
 
       <div className="relative z-10 mx-auto w-full max-w-[64rem] px-3 pb-3 lg:px-6 lg:pb-6">
         {line.speaker === "mentor" ? (
-          <Portrait look={MENTOR_LOOK} className="pointer-events-none mb-[-0.75rem] ml-2 h-[min(32dvh,15rem)] w-[min(32dvh,15rem)] drop-shadow-2xl" title={copy.mentor} />
+          <Portrait look="mentor" crop="full" className="pointer-events-none mb-[-1px] ml-4 aspect-[448/608] h-[min(42dvh,24rem)] w-auto rounded-t-2xl drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={copy.mentor} />
         ) : null}
         <button type="button" onClick={advance}
           className="relative block w-full rounded-2xl border border-white/15 bg-black/75 px-5 py-4 text-left shadow-xl backdrop-blur hover:border-violet-400/60 lg:px-7 lg:py-5">
@@ -267,12 +268,12 @@ function RankBadge({ rank }: { rank: Rank }) {
   return <span className={`inline-flex min-w-7 justify-center rounded-md px-1.5 py-0.5 text-xs font-black ${RANK_STYLE[rank]}`}>{rank}</span>;
 }
 
-function AttrBars({ attrs, copy }: { attrs: Record<string, number>; copy: Copy }) {
+function AttrBars({ attrs, copy, highlight }: { attrs: Record<string, number>; copy: Copy; highlight?: { low: Attr; high: Attr } }) {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[0.7rem]">
       {ATTRS.map((attr) => (
         <li key={attr}>
-          <div className="flex justify-between text-zinc-400"><span>{copy.attrs[attr]}</span><span className="tabular-nums text-zinc-200">{Math.floor(attrs[attr])}</span></div>
+          <div className={`flex justify-between ${highlight?.high === attr ? "text-emerald-300" : highlight?.low === attr ? "text-orange-300" : "text-zinc-400"}`}><span>{ACT_ICON[attr]} {copy.attrs[attr]}</span><span className="tabular-nums text-zinc-200">{Math.floor(attrs[attr])}</span></div>
           <div className="mt-0.5 h-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-[#ff7ab8]" style={{ width: `${attrs[attr]}%` }} /></div>
         </li>
       ))}
@@ -316,7 +317,7 @@ function Audition({ game, copy, locale, pickExactly, onHire, onLeave }: {
               <button key={c.id} type="button" onClick={() => toggle(c)} aria-pressed={on}
                 className={`flex min-h-0 flex-col rounded-2xl border p-3 text-left backdrop-blur transition max-lg:min-h-[22rem] ${on ? "border-[#ff2e88] bg-[#2a0f22]/85 ring-2 ring-[#ff2e88]/60" : "border-white/15 bg-black/65 hover:border-violet-400/70"}`}>
                 <div className="relative min-h-[5rem] flex-1 overflow-hidden rounded-xl bg-gradient-to-b from-violet-500/30 to-transparent">
-                  <Portrait look={c.look} className="absolute inset-0 h-full w-full" title={c.name} />
+                  <Portrait look={c.look} crop="full" className="absolute inset-0 h-full w-full" title={c.name} />
                   <span className="absolute left-2 top-2"><RankBadge rank={c.rank} /></span>
                   {on ? <span className="absolute right-2 top-2 rounded-full bg-[#ff2e88] px-2 text-xs font-bold">✓</span> : null}
                 </div>
@@ -528,11 +529,13 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity }: {
     if (open) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [open]);
   const current = t.activity.kind === "train" ? t.activity.attr : t.activity.kind;
+  const strongest = ATTRS.reduce((a, b) => (t.attrs[b] > t.attrs[a] ? b : a));
+  const weakest = ATTRS.reduce((a, b) => (t.attrs[b] < t.attrs[a] ? b : a));
 
   return (
     <article ref={ref} className={`rounded-xl border p-2 ${open ? "border-[#ff2e88]/70 bg-[#ff2e88]/10" : "border-white/10 bg-white/5"}`}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
-        <Portrait look={t.look} className="h-11 w-11 shrink-0 rounded-lg bg-gradient-to-b from-violet-500/25 to-transparent" title={t.name} />
+        <Portrait look={t.look} className="h-14 w-14 shrink-0 rounded-lg bg-violet-500/20" title={t.name} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5"><RankBadge rank={rank} /><span className="truncate text-sm font-semibold">{t.name}</span></span>
           <span className="mt-1 grid grid-cols-2 gap-2">
@@ -557,12 +560,13 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity }: {
           })}
         </div>
       )}
-      {open ? (
-        <div className="mt-2 border-t border-white/10 pt-2">
-          <p className="mb-2 text-xs text-zinc-400">{copy.age(t.age)} · {copy.origins[t.origin]} · {copy.potential} {t.potential}</p>
-          <AttrBars attrs={t.attrs} copy={copy} />
-        </div>
-      ) : null}
+      <div className="mt-2 border-t border-white/10 pt-2">
+        <AttrBars attrs={t.attrs} copy={copy} highlight={{ low: weakest, high: strongest }} />
+        <p className="mt-1.5 text-[0.7rem] text-zinc-400">
+          <span className="text-emerald-300">▲ {copy.attrs[strongest]}</span> · <span className="text-orange-300">▼ {copy.attrs[weakest]}</span>
+          {open ? <> · {copy.age(t.age)} · {copy.origins[t.origin]} · {copy.potential} {t.potential}</> : null}
+        </p>
+      </div>
     </article>
   );
 }

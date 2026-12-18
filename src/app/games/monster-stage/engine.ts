@@ -29,6 +29,8 @@ export type Look = {
   eyes: number;
   outfit: number;
   accessory: number;
+  /** Index of the anime portrait illustration (public/games/monster-stage/faces/fNN.webp). */
+  face?: number;
 };
 
 export type Activity =
@@ -277,6 +279,16 @@ function makeName(state: GameState, origin: Origin, taken: Set<string>) {
 /* Candidates and auditions.                                          */
 /* ------------------------------------------------------------------ */
 
+export const FACE_COUNT = 33;
+
+/** A portrait nobody in the agency (or in this audition) is using yet. */
+function pickFace(state: GameState, taken: Set<string>) {
+  const used = new Set([...state.trainees, ...state.candidates].map((p) => p.look.face));
+  for (const key of taken) if (key.startsWith("face:")) used.add(Number(key.slice(5)));
+  const free = Array.from({ length: FACE_COUNT }, (_, i) => i).filter((i) => !used.has(i));
+  return free.length ? free[int(state, 0, free.length - 1)] : int(state, 0, FACE_COUNT - 1);
+}
+
 function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<string>): Candidate {
   const mean = RANK_MEAN[rank];
   const strength = pick(state, ATTRS);
@@ -296,6 +308,8 @@ function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<
   const avg = ATTRS.reduce((sum, a) => sum + attrs[a], 0) / ATTRS.length;
   const name = makeName(state, origin, taken);
   taken.add(name);
+  const face = pickFace(state, taken);
+  taken.add(`face:${face}`);
 
   return {
     id: `c${(state.nextId += 1)}`,
@@ -312,6 +326,7 @@ function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<
       eyes: int(state, 0, 5),
       outfit: int(state, 0, 7),
       accessory: int(state, 0, 5),
+      face,
     },
     rank,
     cost: ECONOMY.contractCost[rank],
@@ -398,15 +413,15 @@ export function dismissAudition(state: GameState): GameState {
 /* Teachers.                                                           */
 /* ------------------------------------------------------------------ */
 
-const TEACHER_NAMES = ["Choi Hana", "Lee Dongmin", "Park Sunhee", "Yoon Jaehyuk", "Kang Mirae", "Oh Taeyang", "Jang Eunsoo", "Seo Minho"];
+const TEACHER_NAMES: Record<TeacherRole, string> = { vocal: "Choi Hana", dance: "Lee Dongmin", rap: "Oh Taeyang" };
 
 export function teacherOffers(state: GameState): Teacher[] {
   const roles: TeacherRole[] = ["vocal", "dance", "rap"];
   return roles
     .filter((role) => !state.teachers.some((t) => t.role === role))
-    .map((role, index) => ({
+    .map((role) => ({
       id: `offer-${role}`,
-      name: TEACHER_NAMES[(state.seed + index * 3 + roles.indexOf(role)) % TEACHER_NAMES.length],
+      name: TEACHER_NAMES[role],
       role,
       level: 1,
       salary: ECONOMY.teacherSalary,
