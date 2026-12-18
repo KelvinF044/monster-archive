@@ -112,11 +112,17 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
         try {
           items = (await readFeed(feed)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
         } catch (feedError) {
+          // Report every failure: the search usually holds the real reason.
+          const reason = (value: unknown) => value instanceof Error ? value.message : String(value);
+          if (provider !== "billboard-br") throw new Error(`Search: ${reason(error)} · Feed: ${reason(feedError)}`);
           // The publisher blocks the server entirely: find its articles
           // through Bing News, which still links to the original pages.
-          if (provider !== "billboard-br") throw feedError;
-          console.warn("Billboard Brasil feed failed, using Bing News:", feedError instanceof Error ? feedError.message : feedError);
-          items = await readBillboardViaBing();
+          console.warn("Billboard Brasil feed failed, using Bing News:", reason(feedError));
+          try {
+            items = await readBillboardViaBing();
+          } catch (bingError) {
+            throw new Error(`Search: ${reason(error)} · Feed: ${reason(feedError)} · Bing: ${reason(bingError)}`);
+          }
         }
         scope = "feed";
       }
