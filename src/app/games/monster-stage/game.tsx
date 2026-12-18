@@ -11,13 +11,17 @@ import {
   ATTRS, ECONOMY, RANKS, SAVE_KEY, acceptSuggestion, advanceDay, dismissSuggestion, jobRank, togglePopups, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
   hireCandidates, hireTeacher, loadGame, monthlyCost, newGame, openAudition, rankOf, rollFirstAudition,
   setActivity, takeBankLoan, teacherOffers, toggleClasses,
-  type Activity, type Attr, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
+  traitsOf, type Activity, type Attr, type Trait, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
 } from "./engine";
 import Portrait from "./portrait";
 import Backdrop from "./backdrops";
 import Building from "./building";
 import ProposalModal, { ConfirmModal, RankTag, TipModal } from "./proposal";
 import { getScene, type Line } from "./story";
+import {
+  INVITE_DAY, SONG_ATTRS, TEAM_GOAL, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick,
+  type EventId, type Song,
+} from "./phase0";
 
 type Copy = ReturnType<typeof getCopy>;
 type Tab = "trainees" | "jobs" | "agency" | "auditions" | "goals";
@@ -161,6 +165,14 @@ function Screen({ game, setGame, copy, locale, reset }: {
         onHire={(ids) => setGame({ ...hireCandidates(game, ids), step: "after-audition" })} />;
     case "after-audition":
       return <Scene lines={getScene(locale, "afterAudition", vars)} copy={copy} onDone={() => setGame({ ...game, step: "hub" })} />;
+    case "scene-vanta":
+      return <Scene key="vanta" lines={getScene(locale, "vanta", vars)} copy={copy} onDone={() => setGame(startVantaOffer(game))} />;
+    case "scene-invite":
+      return <Scene key="invite" lines={getScene(locale, "invite", vars)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "invite"] })} />;
+    case "showcase-setup":
+      return <ShowcaseSetup game={game} copy={copy} onStart={(lineup, song) => setGame(runShowcase(game, lineup, song))} />;
+    case "showcase-result":
+      return <ShowcaseResult game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "news":
       return <Scene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame({ ...game, step: "phase-done", phaseDone: true })} />;
     case "phase-done":
@@ -214,12 +226,16 @@ function Scene({ lines, copy, onDone }: { lines: Line[]; copy: Copy; onDone: () 
       ) : <div className="flex-1" />}
 
       <div className="relative z-10 mx-auto w-full max-w-[64rem] px-3 pb-3 lg:px-6 lg:pb-6">
+        {line.speaker === "rival" ? (
+          <Portrait look="rival" crop="full" className="pointer-events-none mb-[-1px] ml-4 aspect-[448/608] h-[min(42dvh,24rem)] w-auto rounded-t-2xl drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={copy.rival} />
+        ) : null}
         {line.speaker === "mentor" ? (
           <Portrait look="mentor" crop="full" className="pointer-events-none mb-[-1px] ml-4 aspect-[448/608] h-[min(42dvh,24rem)] w-auto rounded-t-2xl drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={copy.mentor} />
         ) : null}
         <button type="button" onClick={advance}
           className="relative block w-full rounded-2xl border border-white/15 bg-black/75 px-5 py-4 text-left shadow-xl backdrop-blur hover:border-violet-400/60 lg:px-7 lg:py-5">
           {line.speaker === "mentor" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.mentor}</p> : null}
+          {line.speaker === "rival" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-sky-300">{copy.rival} · Vanta Entertainment</p> : null}
           {line.speaker !== "news" ? (
             <p className={`text-base leading-relaxed lg:text-lg ${line.speaker === "narrator" ? "italic text-zinc-200" : "text-zinc-50"}`}>{line.text}</p>
           ) : null}
@@ -329,7 +345,8 @@ function Audition({ game, copy, locale, pickExactly, onHire, onLeave }: {
                 </div>
                 <p className="mt-2 truncate font-semibold">{c.name}</p>
                 <p className="text-xs text-zinc-400">{copy.age(c.age)} · {copy.origins[c.origin]} · {copy.potential} <span className="text-zinc-200">{c.potential}</span></p>
-                <p className="mb-2 text-xs font-semibold text-amber-200">{c.cost === 0 ? copy.free : formatWon(c.cost, locale)}</p>
+                <p className="text-xs font-semibold text-amber-200">{c.cost === 0 ? copy.free : formatWon(c.cost, locale)}</p>
+                <TraitChips traits={traitsOf(c)} copy={copy} className="my-1.5" />
                 <AttrBars attrs={c.attrs} copy={copy} />
               </button>
             );
@@ -370,8 +387,9 @@ function Hub({ game, setGame, copy, locale, reset }: {
   const auditionOpen = game.candidates.length > 0 && game.auditionKind !== "first";
   const proposal = game.proposal ? game.jobs.find((j) => j.id === game.proposal) ?? null : null;
   const modalJob = proposal ?? openJob;
-  const showTip = !modalJob && Boolean(game.suggestion);
-  const paused = speed === 0 || showTutorialScene || auditionOpen || modalJob !== null || showTip;
+  const showEvent = Boolean(game.event);
+  const showTip = !modalJob && !showEvent && Boolean(game.suggestion);
+  const paused = speed === 0 || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -399,7 +417,9 @@ function Hub({ game, setGame, copy, locale, reset }: {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      const { state, events } = advanceDay(gameRef.current);
+      const ticked = advanceDay(gameRef.current);
+      const events = ticked.events;
+      const state = storyTick(ticked.state);
       gameRef.current = state;
       setGame(state);
       pushToasts(events);
@@ -432,6 +452,9 @@ function Hub({ game, setGame, copy, locale, reset }: {
   };
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
+  const nextGoalText = nextGoal ? copy.goals[nextGoal]
+    : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
+      : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -459,7 +482,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
         </button>
         <span className="hidden text-[0.65rem] text-zinc-500 2xl:inline">⌨ {copy.shortcuts}</span>
         <p className="ml-auto hidden min-w-0 truncate text-zinc-300 md:block">
-          🎯 {nextGoal ? copy.goals[nextGoal] : copy.goalYearEnd}
+          🎯 {nextGoalText}
         </p>
         {game.money < 0 ? <p className="hidden rounded bg-red-500/20 px-2 py-0.5 text-red-200 xl:block">{copy.bankrupt}</p> : null}
       </div>
@@ -503,12 +526,14 @@ function Hub({ game, setGame, copy, locale, reset }: {
         </div>
       </div>
 
-      {modalJob ? (
+      {modalJob && !showEvent ? (
         <ProposalModal key={modalJob.id} job={modalJob} game={game} copy={copy} money={money} proactive={proposal !== null}
           onAccept={(traineeId) => { setGame(assignJob(game, modalJob.id, traineeId)); setOpenJob(null); }}
           onDecline={() => { setGame(declineJob(game, modalJob.id)); setOpenJob(null); }}
           onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
       ) : null}
+
+      {showEvent ? <EventModal game={game} copy={copy} onChoose={(c) => setGame(resolveEvent(game, c))} /> : null}
 
       {showTip ? (
         <TipModal game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
@@ -622,6 +647,7 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity, day }: {
         </div>
       )}
       <div className="mt-2 border-t border-white/10 pt-2">
+        <TraitChips traits={traitsOf(t)} copy={copy} className="mb-1.5" />
         <AttrBars attrs={t.attrs} copy={copy} highlight={{ low: weakest, high: strongest }} />
         <p className="mt-1.5 text-[0.7rem] text-zinc-400">
           <span className="text-emerald-300">▲ {copy.attrs[strongest]}</span> · <span className="text-orange-300">▼ {copy.attrs[weakest]}</span>
@@ -765,6 +791,15 @@ function GoalsTab({ game, copy, locale, money }: { game: GameState; copy: Copy; 
               <span className={game.objectives[g] ? "text-zinc-500 line-through" : ""}>{copy.goals[g]}</span>
             </li>
           ))}
+          {[
+            { done: game.trainees.length >= TEAM_GOAL, text: `${copy.goalTeam(TEAM_GOAL)} (${game.trainees.length}/${TEAM_GOAL})` },
+            { done: game.seen.includes("showcase"), text: copy.goalShowcase },
+          ].map((g) => (
+            <li key={g.text} className="flex items-center gap-2">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
+              <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}</span>
+            </li>
+          ))}
           <li className="flex items-center gap-2">
             <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${game.phaseDone ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{game.phaseDone ? "✓" : ""}</span>
             <span className={game.phaseDone ? "text-zinc-500 line-through" : ""}>{copy.goalYearEnd}</span>
@@ -782,5 +817,148 @@ function GoalsTab({ game, copy, locale, money }: { game: GameState; copy: Copy; 
         </ul>
       </section>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Personality, events and showcase                                    */
+/* ------------------------------------------------------------------ */
+
+const TRAIT_STYLE: Record<Trait, string> = {
+  hardworking: "bg-emerald-500/20 text-emerald-200", lazy: "bg-zinc-500/25 text-zinc-300", shy: "bg-sky-500/20 text-sky-200",
+  competitive: "bg-red-500/20 text-red-200", cheerful: "bg-amber-400/20 text-amber-200", perfectionist: "bg-violet-500/25 text-violet-200",
+  natural: "bg-pink-500/25 text-pink-200", sensitive: "bg-indigo-500/25 text-indigo-200",
+};
+
+function TraitChips({ traits, copy, className = "" }: { traits: Trait[]; copy: Copy; className?: string }) {
+  return (
+    <span className={`flex flex-wrap gap-1 ${className}`}>
+      {traits.map((t) => (
+        <span key={t} title={copy.traitHints[t]} className={`cursor-help rounded-full px-2 py-0.5 text-[0.62rem] font-semibold ${TRAIT_STYLE[t]}`}>{copy.traitNames[t]}</span>
+      ))}
+    </span>
+  );
+}
+
+function EventModal({ game, copy, onChoose }: { game: GameState; copy: Copy; onChoose: (c: 0 | 1) => void }) {
+  const ev = game.event;
+  const t = game.trainees.find((x) => x.id === ev?.traineeId);
+  const o = game.trainees.find((x) => x.id === ev?.otherId);
+  if (!ev || !t) return null;
+  const text = copy.eventTexts[ev.id as EventId];
+  const body = (text.body as (n: string, o: string) => string)(t.name, o?.name ?? "");
+  const a = typeof text.a === "function" ? (text.a as (n: string) => string)(t.name) : text.a;
+  const isVanta = ev.id === "vanta";
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text.title}>
+      <div className="relative flex max-h-full w-full max-w-[50rem] flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
+        <Backdrop id={isVanta ? "street" : "agency"} />
+        <div className="relative z-10 flex min-h-0 flex-1 items-end gap-3 overflow-y-auto p-4 pt-10">
+          <div className="flex shrink-0 items-end">
+            {isVanta ? <Portrait look="rival" crop="full" className="aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" /> : null}
+            <Portrait look={t.look} crop="full" className="aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={t.name} />
+            {o ? <Portrait look={o.look} crop="full" className="-ml-6 aspect-[448/608] w-24 rounded-t-xl sm:w-32 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={o.name} /> : null}
+          </div>
+          <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/80 p-4 backdrop-blur">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle}</p>
+            <p className="font-display text-xl text-violet-100">{text.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-200">{body}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => onChoose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
+                <span className="block text-sm font-semibold">{a}</span>
+                <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
+              </button>
+              <button type="button" onClick={() => onChoose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
+                <span className="block text-sm font-semibold">{text.b}</span>
+                <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ShowcaseSetup({ game, copy, onStart }: { game: GameState; copy: Copy; onStart: (lineup: string[], song: Song) => void }) {
+  const [song, setSong] = useState<Song>("dance");
+  const [picked, setPicked] = useState<string[]>([]);
+  const available = game.trainees.filter((t) => t.activity.kind !== "job");
+  const need = Math.min(3, available.length);
+  const toggle = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= need ? l : [...l, id]));
+  const power = picked.length ? Math.round(picked.reduce((s, id) => s + stageScore(game.trainees.find((t) => t.id === id)!, song), 0) / picked.length) : 0;
+
+  return (
+    <section className="relative flex min-h-0 flex-1 flex-col">
+      <Backdrop id="showcase" />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
+        <div>
+          <h1 className="font-display text-2xl text-violet-100 drop-shadow lg:text-3xl">🎤 {copy.showcaseTitle}</h1>
+          <p className="text-sm text-zinc-200 drop-shadow">{copy.showcaseHint}</p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group">
+          {(["ballad", "dance", "hiphop"] as const).map((sg) => (
+            <button key={sg} type="button" onClick={() => setSong(sg)} aria-pressed={song === sg}
+              className={`rounded-xl border px-4 py-2 text-left backdrop-blur ${song === sg ? "border-[#ff2e88] bg-[#ff2e88]/25" : "border-white/15 bg-black/60 hover:border-violet-400"}`}>
+              <span className="block font-semibold">{copy.songs[sg]}</span>
+              <span className="block text-xs text-zinc-300">{copy.songAttrs[sg]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-5">
+          {available.map((t) => {
+            const on = picked.includes(t.id);
+            const [a, b] = SONG_ATTRS[song];
+            return (
+              <button key={t.id} type="button" onClick={() => toggle(t.id)} aria-pressed={on}
+                className={`flex gap-2 rounded-xl border p-2 text-left backdrop-blur ${on ? "border-[#ff2e88] bg-[#2a0f22]/85" : "border-white/15 bg-black/65 hover:border-violet-400"}`}>
+                <Portrait look={t.look} className="h-16 w-16 shrink-0 rounded-lg" title={t.name} />
+                <span className="min-w-0 text-xs">
+                  <span className="block truncate text-sm font-semibold">{t.name}</span>
+                  <span className="block text-zinc-300">{copy.attrs[a]} {Math.floor(t.attrs[a])} · {copy.attrs[b]} {Math.floor(t.attrs[b])}</span>
+                  <span className="block text-zinc-400">{copy.energy} {Math.round(t.energy)} · {copy.mood} {Math.round(t.mood)}</span>
+                  <span className="block font-semibold text-amber-200">{copy.stagePower}: {Math.round(stageScore(t, song))}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <span className="rounded-full bg-black/60 px-3 py-1 text-sm">{copy.pickThree(picked.length + (3 - need))}{picked.length ? ` · ${copy.stagePower} ${power}` : ""}</span>
+          <button type="button" disabled={picked.length < need || need === 0} onClick={() => onStart(picked, song)}
+            className="rounded-full bg-[#ff2e88] px-8 py-2.5 font-semibold text-white enabled:hover:bg-[#ff4d9b] disabled:opacity-50">{copy.goOnStage}</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ShowcaseResult({ game, copy, locale, onDone }: { game: GameState; copy: Copy; locale: Locale; onDone: () => void }) {
+  const r = game.showcase;
+  if (!r) return null;
+  const members = game.trainees.filter((t) => r.lineup.includes(t.id));
+  return (
+    <section className="relative flex min-h-0 flex-1 flex-col">
+      <Backdrop id="showcase" />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-end gap-4 overflow-y-auto p-4">
+        <div className="flex items-end justify-center">
+          {members.map((t, i) => (
+            <Portrait key={t.id} look={t.look} crop="full" cutout title={t.name}
+              className={`ms-dance aspect-[448/608] w-[min(22vw,13rem)] object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_75%,transparent)] ${i === 1 ? "z-10 -mx-4 scale-110" : ""}`} />
+          ))}
+        </div>
+        <div className="ms-fade w-full max-w-[40rem] rounded-2xl border border-white/15 bg-black/80 p-5 text-center backdrop-blur">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.showcaseResult} · {copy.songs[r.song]}</p>
+          <p className="mt-2 flex items-center justify-center gap-3">
+            <span className="font-display text-5xl text-amber-200">{r.score}</span>
+            <RankBadge rank={r.grade} />
+          </p>
+          <p className="mt-2 text-sm text-zinc-200">{copy.showcaseLines[r.grade]}</p>
+          <p className="mt-3 text-xs text-zinc-400">{copy.showcasePrize}</p>
+          <p className="text-sm font-semibold">+{formatWon(r.money, locale)} · +{r.fans} {copy.fans.toLowerCase()} · +{r.fame} {copy.fame.toLowerCase()}</p>
+          <button type="button" onClick={onDone} className="mt-4 rounded-full bg-violet-600 px-6 py-2.5 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>
+        </div>
+      </div>
+    </section>
   );
 }

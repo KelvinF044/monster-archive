@@ -8,8 +8,8 @@ import type { Locale } from "@/lib/i18n/config";
 
 import type { BackdropId } from "./backdrops";
 
-export type Line = { speaker: "narrator" | "mentor" | "news"; text: string; bg?: BackdropId };
-export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "news";
+export type Line = { speaker: "narrator" | "mentor" | "news" | "rival"; text: string; bg?: BackdropId };
+export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "vanta" | "invite" | "news";
 
 type Vars = { agency: string; manager: string };
 
@@ -45,6 +45,20 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Professor contratado, uma semana de treino e o primeiro cachê. Nada mal para quem começou do zero." },
       { speaker: "mentor", text: "Continue assim até o fim do ano. Treine, aceite trabalhos e, se puder pagar, faça uma nova audição." },
       { speaker: "mentor", text: "Lembre: um grupo só debuta com sete integrantes." },
+    ],
+    vanta: (v) => [
+      { speaker: "narrator", text: "Fim de outubro. Chove em Mapo, e um carro preto está parado em frente à agência há uma hora." },
+      { speaker: "rival", text: `Então esta é a famosa ${v.agency}. Um estúdio velho e muito entusiasmo.` },
+      { speaker: "narrator", text: "Baek Jinho, diretor de talentos da Vanta Entertainment. Ele não tira o casaco." },
+      { speaker: "rival", text: "Vou ser direto. Uma das suas trainees tem futuro. Na Vanta, ela teria estrutura de verdade." },
+      { speaker: "mentor", text: "Ele faz isso com toda agência pequena. Compra as melhores antes que a gente cresça." },
+      { speaker: "rival", text: "A oferta é boa. Pense com carinho. Ou com a calculadora." },
+    ],
+    invite: () => [
+      { speaker: "mentor", text: "Tenho uma notícia. Um velho amigo meu agora investe em agências novas." },
+      { speaker: "mentor", text: "Ele topou vir ver as meninas num showcase pequeno, aqui no estúdio, em 20 de dezembro." },
+      { speaker: "mentor", text: "Três trainees, uma música. Se ele gostar, o dinheiro do ano que vem está garantido." },
+      { speaker: "mentor", text: "Até lá: treine o que a música pedir, cuide da energia e do humor delas e não chegue no dia com ninguém exausta." },
     ],
     news: () => [
       { speaker: "narrator", text: "30 de dezembro de 2022. Fim de expediente na agência." },
@@ -87,6 +101,20 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Keep going until the end of the year. Train, take jobs and, if you can afford it, hold a new audition." },
       { speaker: "mentor", text: "Remember: a group only debuts with seven members." },
     ],
+    vanta: (v) => [
+      { speaker: "narrator", text: "Late October. It's raining in Mapo, and a black car has been parked outside the agency for an hour." },
+      { speaker: "rival", text: `So this is the famous ${v.agency}. An old studio and a lot of enthusiasm.` },
+      { speaker: "narrator", text: "Baek Jinho, talent director at Vanta Entertainment. He doesn't take off his coat." },
+      { speaker: "rival", text: "I'll be direct. One of your trainees has a future. At Vanta, she'd have real support." },
+      { speaker: "mentor", text: "He does this to every small agency. Buys the best ones before we can grow." },
+      { speaker: "rival", text: "It's a good offer. Think it over carefully. Or with a calculator." },
+    ],
+    invite: () => [
+      { speaker: "mentor", text: "I have news. An old friend of mine now invests in new agencies." },
+      { speaker: "mentor", text: "He agreed to see the girls at a small showcase, here in the studio, on December 20." },
+      { speaker: "mentor", text: "Three trainees, one song. If he likes it, next year's money is secured." },
+      { speaker: "mentor", text: "Until then: train what the song needs, watch their energy and mood, and don't show up with anyone exhausted." },
+    ],
     news: () => [
       { speaker: "narrator", text: "December 30, 2022. Closing time at the agency." },
       { speaker: "mentor", text: "Come and see this. Everyone, now!" },
@@ -103,6 +131,8 @@ const BACKDROPS: Record<SceneId, BackdropId[]> = {
   auditionIntro: ["hall"],
   afterAudition: ["agency"],
   tutorialDone: ["agency"],
+  vanta: ["street", "street", "street", "street", "agency", "street"],
+  invite: ["studio", "showcase", "showcase", "agency"],
   news: ["agency", "agency", "phone", "phone", "agency", "agency"],
 };
 

@@ -49,6 +49,7 @@ export type Trainee = {
   mood: number;
   look: Look;
   activity: Activity;
+  traits?: Trait[];
   /** Teacher's advice accepted: faster gains in one attribute until this day. */
   focus?: { attr: Attr; until: number };
   joinedDay: number;
@@ -98,10 +99,18 @@ export type Step =
   | "first-audition"
   | "after-audition"
   | "hub"
+  | "scene-vanta"
+  | "scene-invite"
+  | "showcase-setup"
+  | "showcase-result"
   | "news"
   | "phase-done";
 
 export type Objective = "teacher" | "week" | "job";
+
+/** Personality: changes how a trainee trains, rests and works. */
+export const TRAITS = ["hardworking", "lazy", "shy", "competitive", "cheerful", "perfectionist", "natural", "sensitive"] as const;
+export type Trait = (typeof TRAITS)[number];
 
 export type GameState = {
   version: number;
@@ -132,6 +141,10 @@ export type GameState = {
   suggestion?: { teacherId: string; traineeId: string; attr: Attr; day: number } | null;
   lastSuggestionDay?: number;
   lastSuggestionTrainee?: string;
+  /** A small story event with two choices (see phase0.ts). */
+  event?: { id: string; traineeId: string; otherId?: string; day: number } | null;
+  nextEventDay?: number;
+  showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;
@@ -151,15 +164,15 @@ export function rng(state: GameState) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-function between(state: GameState, min: number, max: number) {
+export function between(state: GameState, min: number, max: number) {
   return min + rng(state) * (max - min);
 }
 
-function int(state: GameState, min: number, max: number) {
+export function int(state: GameState, min: number, max: number) {
   return Math.floor(between(state, min, max + 1));
 }
 
-function pick<T>(state: GameState, list: readonly T[]): T {
+export function pick<T>(state: GameState, list: readonly T[]): T {
   return list[Math.floor(rng(state) * list.length)];
 }
 
@@ -299,6 +312,17 @@ function pickFace(state: GameState, taken: Set<string>) {
   return free.length ? free[int(state, 0, free.length - 1)] : int(state, 0, FACE_COUNT - 1);
 }
 
+const CLASH: Partial<Record<Trait, Trait[]>> = {
+  hardworking: ["lazy"], lazy: ["hardworking", "perfectionist"], perfectionist: ["lazy"], shy: ["natural"], natural: ["shy"], cheerful: ["sensitive"], sensitive: ["cheerful"],
+};
+
+/** Old saves had no personality: give each trainee a stable one from her id. */
+export function traitsOf(t: { id: string; traits?: Trait[] }): Trait[] {
+  if (t.traits?.length) return t.traits;
+  const n = [...t.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return [TRAITS[n % TRAITS.length]];
+}
+
 function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<string>): Candidate {
   const mean = RANK_MEAN[rank];
   const strength = pick(state, ATTRS);
@@ -320,6 +344,8 @@ function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<
   taken.add(name);
   const face = pickFace(state, taken);
   taken.add(`face:${face}`);
+  const first = pick(state, TRAITS);
+  const traits: Trait[] = between(state, 0, 1) < 0.45 ? [first, pick(state, TRAITS.filter((t) => t !== first && !CLASH[first]?.includes(t)))] : [first];
 
   return {
     id: `c${(state.nextId += 1)}`,
@@ -328,6 +354,7 @@ function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<
     age: int(state, 14, 19),
     attrs,
     potential: Math.round(clamp(avg + between(state, 14, 34), 40, 100)),
+    traits,
     look: {
       skin: int(state, 0, 4),
       hair: int(state, 0, 9),
@@ -402,6 +429,7 @@ export function hireCandidates(state: GameState, ids: string[]): GameState {
       attrs: { ...c.attrs },
       potential: c.potential,
       look: c.look,
+      traits: c.traits,
       energy: 100,
       mood: 75,
       activity: { kind: "rest" },
@@ -647,11 +675,15 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       const room = trainee.potential - trainee.attrs[act.attr];
       const ceiling = room <= 0 ? 0 : Math.min(1, room / 15 + 0.2);
       const focused = trainee.focus && trainee.focus.attr === act.attr && trainee.focus.until >= next.day;
-      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1);
+      const tr = traitsOf(trainee);
+      const traitGain = (tr.includes("hardworking") ? 1.2 : 1) * (tr.includes("lazy") ? 0.85 : 1) * (tr.includes("perfectionist") ? 1.25 : 1)
+        * (tr.includes("competitive") && next.trainees.filter((o) => o.activity.kind === "train").length >= 3 ? 1.15 : 1)
+        * (tr.includes("shy") && act.attr === "variety" ? 0.7 : 1);
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain;
       if (tired) gain *= 0.4;
       trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
-      trainee.energy = clamp(trainee.energy - 12);
-      trainee.mood = clamp(trainee.mood - (tired ? 4 : 0.5));
+      trainee.energy = clamp(trainee.energy - 12 * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));
+      trainee.mood = clamp(trainee.mood - (tired ? 4 : 0.5) * (tr.includes("sensitive") ? 1.6 : 1));
     } else if (act.kind === "job") {
       trainee.energy = clamp(trainee.energy - 18);
       trainee.mood = clamp(trainee.mood + 0.5);
@@ -661,7 +693,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
         if (job) {
           next.money += job.pay;
           next.fame = clamp(next.fame + job.fame, 0, 1000);
-          next.fans += job.fans;
+          const jt = traitsOf(trainee);
+          next.fans += Math.round(job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
           next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
           next.objectives.job = true;
           events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
@@ -671,6 +704,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       }
     }
     if (trainee.energy < 30) trainee.mood = clamp(trainee.mood - 2);
+    if (traitsOf(trainee).includes("cheerful")) trainee.mood = clamp(Math.max(40, trainee.mood + 1));
     if (trainee.energy <= 0 && act.kind === "train") {
       trainee.activity = { kind: "rest" };
       events.push({ key: "eventExhausted", vars: { name: trainee.name } });
@@ -777,7 +811,7 @@ export function loadGame(raw: string | null): GameState | null {
   }
 }
 
-function clone<T>(value: T): T {
+export function clone<T>(value: T): T {
   return structuredClone(value);
 }
 

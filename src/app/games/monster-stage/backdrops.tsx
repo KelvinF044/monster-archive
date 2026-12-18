@@ -4,9 +4,9 @@ import Image from "next/image";
  * Story backgrounds: original anime-style illustrations generated for this game (no people,
  * logos or real places' branding). Files live in /public/games/monster-stage/bg.
  */
-export type BackdropId = "city" | "office" | "studio" | "bank" | "hall" | "agency" | "phone";
+export type BackdropId = "city" | "office" | "studio" | "bank" | "hall" | "agency" | "phone" | "street" | "showcase";
 
-export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone"];
+export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone", "street", "showcase"];
 
 export default function Backdrop({ id }: { id: BackdropId }) {
   return (

@@ -18,15 +18,16 @@ export function faceOf(look: Look) {
   return (look.skin * 131 + look.hair * 31 + look.hairStyle * 7 + look.outfit * 3 + look.eyes) % FACE_COUNT;
 }
 
-export function portraitSrc(look: Look | "mentor" | TeacherRole, cutout = false) {
+export function portraitSrc(look: Look | "mentor" | "rival" | TeacherRole, cutout = false) {
   const dir = `/games/monster-stage/${cutout ? "cutouts" : "faces"}`;
   if (look === "mentor") return `${dir}/mentor.webp`;
+  if (look === "rival") return "/games/monster-stage/faces/rival.webp";
   if (typeof look === "string") return `${dir}/t-${look}.webp`;
   return `${dir}/f${String(faceOf(look) + 1).padStart(2, "0")}.webp`;
 }
 
 type Props = {
-  look: Look | "mentor" | TeacherRole;
+  look: Look | "mentor" | "rival" | TeacherRole;
   className?: string;
   title?: string;
   /** "bust" crops to head and shoulders (lists); "full" shows the whole picture (cards, scenes). */
