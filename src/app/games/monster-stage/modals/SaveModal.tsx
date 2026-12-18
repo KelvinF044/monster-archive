@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import type { GameState } from "../engine";
+import { IconClose, IconCopy, IconDownload, IconFolder, IconSave } from "../icons";
+import ModalFrame from "../ui/ModalFrame";
 import { exportCode, importSave, saveFileName, toSaveFile, type SaveError } from "../save";
 import { getSystemCopy } from "../system-copy";
 
@@ -29,12 +31,6 @@ export default function SaveModal({ game, locale, cancel, onImport, onClose }: {
     void exportCode(snapshot).then((c) => { if (alive) setCode(c); });
     return () => { alive = false; };
   }, [snapshot]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const copy = async () => {
     if (!code) return;
@@ -77,14 +73,15 @@ export default function SaveModal({ game, locale, cancel, onImport, onClose }: {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const button = "rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10 disabled:opacity-40";
+  const button = "flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10 disabled:opacity-40";
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={t.title} data-testid="save-modal">
-      <div className="flex max-h-full w-full max-w-[34rem] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#15101f] shadow-2xl">
+    <ModalFrame label={t.title} testId="save-modal" z="z-[110]" onClose={onClose} cardClass="flex max-h-full w-full max-w-[34rem]">
+      {(close) => (
+      <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#15101f] shadow-2xl">
         <header className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
-          <h2 className="font-display text-lg tracking-wide text-violet-100">💾 {t.title}</h2>
-          <button type="button" data-testid="save-close" onClick={onClose} aria-label={t.close} title={t.close} className="rounded-full px-2 text-zinc-300 hover:bg-white/10">✕</button>
+          <h2 className="flex items-center gap-2 font-display text-lg tracking-wide text-violet-100"><IconSave size={20} duo={false} />{t.title}</h2>
+          <button type="button" data-testid="save-close" onClick={close} aria-label={t.close} title={t.close} className="grid h-9 w-9 place-items-center rounded-full text-zinc-300 hover:bg-white/10"><IconClose size={18} duo={false} /></button>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-sm">
@@ -94,8 +91,8 @@ export default function SaveModal({ game, locale, cancel, onImport, onClose }: {
             <textarea ref={codeRef} data-testid="save-code" readOnly value={code ?? "…"} rows={3} onFocus={(e) => e.currentTarget.select()}
               className="mt-2 w-full resize-none break-all rounded-xl border border-white/15 bg-black/40 px-3 py-2 font-mono text-[0.65rem] text-zinc-300 outline-none" />
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" data-testid="save-copy" disabled={!code} onClick={() => void copy()} className={button}>📋 {t.copyCode}</button>
-              <button type="button" data-testid="save-download" onClick={download} className={button}>⬇ {t.download}</button>
+              <button type="button" data-testid="save-copy" disabled={!code} onClick={() => void copy()} className={button}><IconCopy size={14} duo={false} />{t.copyCode}</button>
+              <button type="button" data-testid="save-download" onClick={download} className={button}><IconDownload size={14} duo={false} />{t.download}</button>
             </div>
             {status ? <p data-testid="save-status" className="mt-1 text-xs text-emerald-300" aria-live="polite">{status}</p> : null}
           </section>
@@ -107,7 +104,7 @@ export default function SaveModal({ game, locale, cancel, onImport, onClose }: {
               className="mt-2 w-full resize-none rounded-xl border border-white/15 bg-black/40 px-3 py-2 font-mono text-[0.65rem] outline-none focus:border-violet-400" />
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" data-testid="save-import-apply" onClick={() => void tryImport(pasted)} className={button}>{t.importCode}</button>
-              <button type="button" data-testid="save-import-file-button" onClick={() => fileRef.current?.click()} className={button}>📂 {t.importFile}</button>
+              <button type="button" data-testid="save-import-file-button" onClick={() => fileRef.current?.click()} className={button}><IconFolder size={14} duo={false} />{t.importFile}</button>
               <input ref={fileRef} data-testid="save-import-file" type="file" accept=".json,application/json" className="hidden"
                 onChange={(e) => void onFile(e.target.files?.[0])} />
             </div>
@@ -126,6 +123,7 @@ export default function SaveModal({ game, locale, cancel, onImport, onClose }: {
           </section>
         </div>
       </div>
-    </div>
+      )}
+    </ModalFrame>
   );
 }

@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { useLoanInfo } from "../hooks/useLoanInfo";
 import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleClasses, type GameState } from "../engine";
+import { IconCalendar, IconCap } from "../icons";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
@@ -47,14 +48,20 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
           <h2 className="font-semibold text-violet-200">{copy.financeTitle}</h2>
           <p className="mt-2 flex justify-between"><span className="text-zinc-400">{copy.monthly}</span><span>{money(monthlyCost(game))}</span></p>
           <p className="flex justify-between"><span className="text-zinc-400">{copy.loan}</span><span>{money(game.loan)}</span></p>
-          <p data-testid="loan-installment" className="flex justify-between"><span className="text-zinc-400">{loanInfo.label}</span><span className={loanInfo.warn ? "text-amber-300" : undefined}>{loanInfo.value}</span></p>
-          <p className={`text-xs ${loanInfo.warn ? "text-amber-300" : "text-zinc-500"}`}>{loanInfo.note}</p>
+          <div data-testid="loan-installment" data-warn={loanInfo.warn ? "true" : undefined}
+            className={`mt-2 rounded-xl border px-3 py-2 ${loanInfo.warn ? "border-amber-300/50 bg-amber-400/10" : "border-white/10 bg-black/30"}`}>
+            <p className="flex items-center justify-between gap-2">
+              <span className={`flex items-center gap-2 ${loanInfo.warn ? "text-amber-200" : "text-zinc-300"}`}><IconCalendar size={18} duo={false} />{loanInfo.label}</span>
+              <span className={`font-semibold tabular-nums ${loanInfo.warn ? "text-amber-200" : "text-zinc-100"}`}>{loanInfo.value}</span>
+            </p>
+            <p className={`mt-1 text-xs ${loanInfo.warn ? "text-amber-200/90" : "text-zinc-400"}`}>{loanInfo.note}</p>
+          </div>
           <button type="button" data-testid="take-loan" onClick={() => setGame(takeBankLoan(game))} className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10">
             {copy.takeLoan(money(ECONOMY.bankLoan))}
           </button>
           <p className="mt-1 text-[11px] text-zinc-500">{copy.loanHint}</p>
           <button type="button" data-testid="tutorial-replay" onClick={() => setGame({ ...game, tutorial: 0 })} title={copy.tut.replayHint}
-            className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10">🎓 {copy.tut.replay}</button>
+            className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10"><span className="inline-flex items-center gap-1.5"><IconCap size={14} duo={false} />{copy.tut.replay}</span></button>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
           <h2 className="font-semibold text-violet-200">{copy.buildingTitle}</h2>

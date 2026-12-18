@@ -47,6 +47,14 @@ export default function ModalFrame({ children, onClose, onBackdrop, label, testI
   }, [onClose]);
   const close = useCallback(() => setClosing(true), []);
 
+  // Escape closes windows that close themselves (Save, Settings, Confirm).
+  useEffect(() => {
+    if (!onClose) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setClosing(true); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   // Safety net: if the animation never reports back, close anyway.
   useEffect(() => {
     if (!closing) return;

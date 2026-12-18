@@ -1,3 +1,4 @@
+import { IconLock } from "../icons";
 import { ECONOMY, auditionLocked, openAudition, type AuditionKind, type GameState } from "../engine";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
@@ -18,7 +19,7 @@ export default function AuditionsPanel({ game, setGame, copy, money }: { game: G
               <p className="mt-1 text-xs text-zinc-400">{copy.auditionDesc[kind]}</p>
               <button type="button" data-testid={`audition-open-${kind}`} disabled={Boolean(lock)} onClick={() => setGame(openAudition(game, kind))}
                 className="mt-3 w-full rounded-full bg-violet-600 py-2 text-sm font-semibold enabled:hover:bg-violet-500 disabled:bg-white/10 disabled:text-zinc-400">
-                {lock === "phase" ? `🔒 ${copy.lockedPhase}`
+                {lock === "phase" ? <span className="inline-flex items-center justify-center gap-1.5"><IconLock size={16} duo={false} />{copy.lockedPhase}</span>
                   : lock === "cooldown" ? copy.lockedCooldown(game.auditionCooldown[kind] - game.day)
                     : lock === "money" ? copy.lockedMoney
                       : copy.open(money(ECONOMY.auditionCost[kind]))}
