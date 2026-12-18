@@ -7,6 +7,7 @@
  */
 
 import { settleWeek } from "./weekly.ts";
+import { TRAINEE_NAMES } from "./names.ts";
 
 export const SAVE_KEY = "monster-stage:v1";
 export const SAVE_VERSION = 1;
@@ -258,53 +259,7 @@ export function rankOf(attrs: Record<Attr, number>): Rank {
 
 export type NamePool = { family: string[]; given: string[]; familyFirst: boolean };
 
-const NAMES: Record<Origin, NamePool> = {
-  kr: {
-    family: ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Song", "Moon", "Baek"],
-    given: ["Jiwoo", "Seoyeon", "Minji", "Yuna", "Haeun", "Dahye", "Sumin", "Yeseul", "Chaewon", "Nayeon", "Soyul", "Hayoung", "Jimin", "Eunbi", "Seulgi", "Yerin", "Dain", "Somi", "Haneul", "Bora", "Gaeun", "Yujin", "Sena", "Hyeri"],
-    familyFirst: true,
-  },
-  jp: {
-    family: ["Sato", "Suzuki", "Takahashi", "Tanaka", "Ito", "Nakamura", "Kobayashi", "Yamamoto", "Mori", "Ishii"],
-    given: ["Hina", "Yui", "Mio", "Sakura", "Aoi", "Rin", "Koharu", "Mei", "Nana", "Yuzuki", "Hikari", "Mana"],
-    familyFirst: false,
-  },
-  th: {
-    family: ["Srisuk", "Chaiyaporn", "Wongsa", "Thongdee", "Kittisak", "Boonmee"],
-    given: ["Ploy", "Fah", "Mint", "Praew", "Kaimook", "Namwan", "Pim", "Jasmine"],
-    familyFirst: false,
-  },
-  br: {
-    family: ["Silva", "Souza", "Oliveira", "Costa", "Almeida", "Ribeiro", "Carvalho", "Lima"],
-    given: ["Beatriz", "Larissa", "Giovanna", "Manuela", "Isabela", "Luana", "Yasmin", "Clara"],
-    familyFirst: false,
-  },
-  us: {
-    family: ["Carter", "Brooks", "Rivera", "Nguyen", "Bennett", "Hayes"],
-    given: ["Chloe", "Madison", "Ava", "Leah", "Natalie", "Emily", "Grace"],
-    familyFirst: false,
-  },
-  cn: {
-    family: ["Wang", "Zhang", "Liu", "Chen", "Zhou", "Huang"],
-    given: ["Xinyi", "Yutong", "Ruoxi", "Meiling", "Jiayi", "Shuyan"],
-    familyFirst: true,
-  },
-  ph: {
-    family: ["Santos", "Reyes", "Cruz", "Bautista", "Garcia"],
-    given: ["Bea", "Kyla", "Andrea", "Nicole", "Trixie"],
-    familyFirst: false,
-  },
-  id: {
-    family: ["Wijaya", "Santoso", "Pratama", "Lestari"],
-    given: ["Putri", "Ayu", "Nadia", "Kirana", "Dewi"],
-    familyFirst: false,
-  },
-  au: {
-    family: ["Mitchell", "Walker", "Harris", "Kelly"],
-    given: ["Sienna", "Ruby", "Matilda", "Isla"],
-    familyFirst: false,
-  },
-};
+/** Trainee names live in names.ts (written by the story team, checked against real idols). */
 
 const ORIGIN_WEIGHTS: Record<AuditionKind | "first", Partial<Record<Origin, number>>> = {
   first: { kr: 1 },
@@ -318,7 +273,7 @@ const ORIGIN_WEIGHTS: Record<AuditionKind | "first", Partial<Record<Origin, numb
  * longer list (names.ts, TRAINEE_NAMES, same shape as NAMES): to use it, return that here.
  */
 export function traineeNamePool(origin: Origin): NamePool {
-  return NAMES[origin];
+  return TRAINEE_NAMES[origin];
 }
 
 /** Staff names: a trainee never gets one of these, nor their given names. */
