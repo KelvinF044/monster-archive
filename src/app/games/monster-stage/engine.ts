@@ -840,7 +840,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
 }
 
 /* ------------------------------------------------------------------ */
-/* New game and save handling.                                         */
+/* New game (loading, export and import live in save.ts).              */
 /* ------------------------------------------------------------------ */
 
 export function newGame(): GameState {
@@ -872,17 +872,6 @@ export function newGame(): GameState {
     seed: Math.floor(Math.random() * 2 ** 31),
   };
   return refreshJobs(base);
-}
-
-export function loadGame(raw: string | null): GameState | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as GameState;
-    if (parsed?.version !== SAVE_VERSION) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
 }
 
 export function clone<T>(value: T): T {

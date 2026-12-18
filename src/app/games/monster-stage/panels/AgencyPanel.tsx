@@ -1,11 +1,14 @@
 import { useMemo } from "react";
 
+import type { Locale } from "@/lib/i18n/config";
+
 import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleClasses, type GameState } from "../engine";
+import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 
-/** Agency tab: staff (hire teachers, open classes), finances, tutorial replay. */
-export default function AgencyPanel({ game, setGame, copy, money, reset }: {
-  game: GameState; setGame: (g: GameState) => void; copy: Copy; money: MoneyFn; reset: () => void;
+/** Agency tab: staff (hire teachers, open classes), finances, tutorial replay; save/load and new game on phones. */
+export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave }: {
+  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn; reset: () => void; openSave?: () => void;
 }) {
   const offers = useMemo(() => teacherOffers(game), [game]);
   return (
@@ -52,6 +55,9 @@ export default function AgencyPanel({ game, setGame, copy, money, reset }: {
           <h2 className="font-semibold text-violet-200">{copy.buildingTitle}</h2>
           <p className="mt-2 text-zinc-400">{copy.buildingText}</p>
         </div>
+        {openSave ? (
+          <button type="button" data-testid="agency-save" onClick={openSave} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-300 lg:hidden">💾 {getSystemCopy(locale).save.open}</button>
+        ) : null}
         <button type="button" data-testid="agency-new-game" onClick={reset} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-400 lg:hidden">{copy.newGame}</button>
       </section>
     </div>

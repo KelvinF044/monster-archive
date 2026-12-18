@@ -3,14 +3,16 @@ import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 
 import type { GameState } from "../engine";
+import { getSystemCopy } from "../system-copy";
 import type { Copy } from "../ui/shared";
 import ResourceBar from "./ResourceBar";
 import SoundButton from "./SoundButton";
 
-/** Top bar: back, title, resources (in the agency), sound, language, new game. */
-export default function TopBar({ game, copy, locale, setLocale, onReset }: {
-  game: GameState | null; copy: Copy; locale: Locale; setLocale: (l: Locale) => void; onReset: () => void;
+/** Top bar: back, title, resources (in the agency), sound, language, save/load, new game. */
+export default function TopBar({ game, copy, locale, setLocale, onReset, onOpenSave }: {
+  game: GameState | null; copy: Copy; locale: Locale; setLocale: (l: Locale) => void; onReset: () => void; onOpenSave: () => void;
 }) {
+  const saveLabel = getSystemCopy(locale).save.open;
   const inHub = game?.step === "hub";
   const phaseLabel = game?.phase ? copy.prototype.replace(/0$/, String(game.phase)) : copy.prototype;
 
@@ -33,6 +35,12 @@ export default function TopBar({ game, copy, locale, setLocale, onReset }: {
           </button>
         ))}
       </div>
+      {game ? (
+        <button type="button" data-testid="topbar-save" onClick={onOpenSave} aria-label={saveLabel} title={saveLabel}
+          className={`shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-zinc-400 hover:bg-white/10 ${inHub ? "hidden lg:block" : ""}`}>
+          💾<span className="hidden xl:inline"> {saveLabel}</span>
+        </button>
+      ) : null}
       {game && game.step !== "intro" ? (
         <button type="button" data-testid="topbar-new-game" onClick={onReset} className="hidden shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-zinc-400 hover:bg-white/10 lg:block">
           {copy.newGame}

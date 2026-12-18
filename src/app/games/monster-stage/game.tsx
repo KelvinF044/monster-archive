@@ -5,10 +5,12 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { getCopy } from "./copy";
-import { SAVE_KEY, loadGame, newGame, type GameState } from "./engine";
+import { SAVE_KEY, newGame, type GameState } from "./engine";
 import { useFitRootFont } from "./hooks/useFitRootFont";
 import TopBar from "./hud/TopBar";
+import SaveModal from "./modals/SaveModal";
 import { ConfirmModal } from "./proposal";
+import { loadGame } from "./save";
 import ScreenRouter from "./screens/ScreenRouter";
 import { SfxProvider, useSfx } from "./sfx/useSfx";
 
@@ -56,6 +58,16 @@ function GameRoot() {
     if (money !== prev) playMoney(money - prev);
   }, [money, playMoney]);
 
+  // Save / load window. Importing swaps the whole game and remounts the screens.
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [session, setSession] = useState(0);
+  const doImport = (imported: GameState) => {
+    skipMoney.current = true;
+    setGame(imported);
+    setSession((n) => n + 1);
+    setSaveOpen(false);
+  };
+
   const [confirming, setConfirming] = useState(false);
   const reset = () => setConfirming(true);
   const doReset = () => {
@@ -76,11 +88,15 @@ function GameRoot() {
     <div data-testid="monster-stage" data-step={game?.step} onClickCapture={onClickCapture} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
-      <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} />
+      <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} onOpenSave={() => setSaveOpen(true)} />
 
       <main className="relative flex min-h-0 flex-1 flex-col">
-        {!game ? null : <ScreenRouter game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />}
+        {!game ? null : <ScreenRouter key={session} game={game} setGame={setGame} copy={copy} locale={locale} reset={reset}
+          frozen={saveOpen} openSave={() => setSaveOpen(true)} />}
       </main>
+      {saveOpen && game ? (
+        <SaveModal game={game} locale={locale} cancel={copy.cancel} onImport={doImport} onClose={() => setSaveOpen(false)} />
+      ) : null}
       {confirming ? (
         <ConfirmModal title={copy.confirmTitle} text={copy.confirmText} yes={copy.confirmYes} no={copy.cancel}
           onYes={doReset} onNo={() => setConfirming(false)} />

@@ -16,8 +16,11 @@ import ShowcaseSetupScreen from "./ShowcaseSetupScreen";
 import StoryScene from "./StoryScene";
 
 /** Picks the screen for the current step of the game. */
-export default function ScreenRouter({ game, setGame, copy, locale, reset }: {
+export default function ScreenRouter({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void;
+  /** True while a window outside the agency (save/load) is open: the clock stops. */
+  frozen?: boolean;
+  openSave?: () => void;
 }) {
   const vars = { agency: game.agencyName || "…", manager: game.managerName || "…" };
   switch (game.step) {
@@ -52,6 +55,6 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset }: {
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
     default:
-      return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
+      return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} frozen={frozen} openSave={openSave} />;
   }
 }

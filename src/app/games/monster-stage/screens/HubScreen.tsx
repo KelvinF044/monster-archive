@@ -30,8 +30,8 @@ import AuditionScreen from "./AuditionScreen";
 import StoryScene from "./StoryScene";
 
 /** The agency: time controls, tabs, management panel, building and the popups on top. */
-export default function HubScreen({ game, setGame, copy, locale, reset }: {
-  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void;
+export default function HubScreen({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
+  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void; frozen?: boolean; openSave?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("trainees");
   const [speed, setSpeed] = useState(0);
@@ -57,7 +57,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
   const help: HelpKey | null = tutStep !== null ? null
     : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
   const showHelp = help !== null && !(game.helpSeen ?? []).includes(help);
-  const paused = speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
+  const paused = frozen || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -149,7 +149,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} /> : null}
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} money={money} onPick={setOpenJob} /> : null}
-            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} money={money} reset={reset} /> : null}
+            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
             {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
           </div>
