@@ -92,6 +92,7 @@ const pt = {
   backToSite: "Voltar ao site",
   summary: (trainees: number, money: string, fans: number) => `${trainees} trainees · caixa ${money} · ${fans} fãs`,
   bankrupt: "O caixa está negativo. Aceite trabalhos ou pegue um empréstimo.",
+  traitRevealIn: (n: number) => `Revela em ${n} dia(s) de convivência`,
   traitNames: {
     hardworking: "Esforçada", lazy: "Preguiçosa", shy: "Tímida", competitive: "Competitiva",
     cheerful: "Alto-astral", perfectionist: "Perfeccionista", natural: "Estrela nata", sensitive: "Sensível",
@@ -324,6 +325,7 @@ const en: Copy = {
   backToSite: "Back to site",
   summary: (trainees, money, fans) => `${trainees} trainees · cash ${money} · ${fans} fans`,
   bankrupt: "Cash is negative. Take jobs or a loan.",
+  traitRevealIn: (n: number) => `Revealed in ${n} day(s) together`,
   traitNames: {
     hardworking: "Hardworking", lazy: "Lazy", shy: "Shy", competitive: "Competitive",
     cheerful: "Cheerful", perfectionist: "Perfectionist", natural: "Natural star", sensitive: "Sensitive",

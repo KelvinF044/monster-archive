@@ -35,6 +35,9 @@ type Person = {
   id?: string;
   bubble?: string;
   dancing?: boolean;
+  /** Training in a non-dance room: a small hop. Resting: slow breathing. */
+  training?: boolean;
+  resting?: boolean;
   tired?: boolean;
   staff?: boolean;
 };
@@ -50,6 +53,8 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs }: 
     key: t.id, id: t.id, look: t.look, name: t.name, tired: t.energy < 30,
     bubble: t.activity.kind === "rest" ? "💤" : train(t) ? ATTR_ICON[train(t)!] : undefined,
     dancing: train(t) === "dance",
+    training: !!train(t) && train(t) !== "dance",
+    resting: t.activity.kind === "rest",
   });
   // Teachers always stay in their own room.
   const roomPeople = (role: TeacherRole) => {
@@ -157,7 +162,8 @@ function People({ list, selectedId, onSelect }: { list: Person[]; selectedId: st
             {selected ? <span className="absolute inset-x-[10%] bottom-[2%] h-[3%] rounded-full bg-[#ff2e88] shadow-[0_0_1cqw_#ff2e88]" /> : null}
           </>
         );
-        const cls = `relative aspect-[448/608] max-h-full shrink-0 ${p.dancing ? "ms-dance" : "ms-idle"}`;
+        const motion = p.dancing ? "ms-dance" : p.training ? "ms-hop" : p.resting ? "ms-breathe" : "ms-idle";
+        const cls = `relative aspect-[448/608] max-h-full shrink-0 ${motion}`;
         return p.id ? (
           <button key={p.key} type="button" onClick={() => onSelect(p.id!)} aria-label={p.name} className={`${cls} cursor-pointer transition hover:brightness-110`} style={style}>{body}</button>
         ) : (
