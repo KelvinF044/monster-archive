@@ -6,10 +6,12 @@
  * through the Save / load window, which also tests the import. Finally it plays the evaluation.
  * R2: the 7-step tutorial, the one-time hints (a screenshot of each new one), the ⚙ settings menu
  * and a last jump to 1 Sep 2023 for the loan warning and the installment in the Agency tab.
+ * R3: a jump to 30 Sep 2023 with cash for the bills but not for the installment: the late installment
+ * (fine on the debt, fame lost) must reach the save, the toast and the game log.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix r2-prog-]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix r3-prog-]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -18,7 +20,8 @@ import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import {
-  ATTRS, acceptSuggestion, advanceDay, auditionLocked, closeProposal, dismissAudition, hireCandidates, openAudition, setActivity,
+  ATTRS, LOAN_REPAY_DAY, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
+  setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
 import { resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
@@ -38,7 +41,7 @@ const URL = `${BASE}/games/monster-stage`;
 const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
 const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
 const ONLY = arg("only", "");
-const PREFIX = arg("prefix", "r2-prog-");
+const PREFIX = arg("prefix", "r3-prog-");
 const SAVE_KEY = "monster-stage:v1";
 
 const VIEWPORTS = [
@@ -359,6 +362,35 @@ async function run(vp, browser, report) {
   await click("tab-agency");
   await snap("financas-parcela");
   report.steps.push("loan warning shown");
+
+  /* 8. R3: a late installment (1 Oct 2023 without cash for it) ----------- */
+  const beforeLate = fastForwardToDay(await saved(), LOAN_REPAY_DAY - 1);
+  // Cash for the bills of the 1st, but not for the installment.
+  const broke = { ...beforeLate, money: billsCost(beforeLate) + Math.floor(loanInstallment(beforeLate, LOAN_REPAY_DAY) / 2) };
+  await click("topbar-settings");
+  await click("settings-save");
+  await page.waitForSelector(tid("save-modal"));
+  await page.fill(tid("save-import-text"), await exportCode(broke));
+  await click("save-import-apply");
+  await page.waitForSelector(tid("save-confirm"));
+  await click("save-confirm-yes");
+  await page.waitForSelector(tid("hub"));
+  await click("speed-1");
+  for (let i = 0; i < 80 && ((await saved())?.day ?? 0) < LOAN_REPAY_DAY; i += 1) {
+    if (!(await handlePopups())) await sleep(200);
+  }
+  await click("speed-0").catch(() => {});
+  const late = await saved();
+  const lateEntry = late.log.find((e) => e.key === "logLoanLate");
+  if (!lateEntry) throw new Error("no late installment in the log");
+  if (late.loan !== broke.loan + lateEntry.vars.fine) throw new Error(`debt ${late.loan} should be ${broke.loan} + fine ${lateEntry.vars.fine}`);
+  const toastText = (await page.locator(tid("toast")).allTextContents().catch(() => [])).join(" | ");
+  await snap("parcela-atrasada-aviso");
+  await click("tab-goals");
+  const logText = await page.locator("li", { hasText: /Multa|Fine|logLoanLate/ }).first().textContent().catch(() => "");
+  await snap("parcela-atrasada-registro");
+  const wired = /Multa|Fine/.test(toastText) && /Multa|Fine/.test(logText ?? "");
+  report.steps.push(`late installment: fine ₩${lateEntry.vars.fine / 1e6} mi, −${lateEntry.vars.fame} fame (${wired ? "toast and log text shown" : "text not wired in HubScreen/GoalsPanel yet: financeText()"})`);
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();
