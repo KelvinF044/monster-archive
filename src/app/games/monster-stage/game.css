@@ -60,3 +60,20 @@
   /* No movement: the bubble just stays until the game removes it. */
   .ms-delta, .ms-tut-ring { animation: none; }
 }
+
+/* Building time of day: tint layers follow the day bar (dawn, day, dusk, night). Opacity only. */
+@keyframes ms-night { 0% { opacity: 0.22; } 20% { opacity: 0; } 62% { opacity: 0; } 85% { opacity: 0.3; } 100% { opacity: 0.22; } }
+@keyframes ms-dusk { 0%, 50% { opacity: 0; } 72% { opacity: 0.14; } 92%, 100% { opacity: 0; } }
+.ms-night { animation: ms-night linear forwards; }
+.ms-dusk { animation: ms-dusk linear forwards; }
+
+/* Popups: the dialog overlay fades in and its card rises from 0.96 (entering only; the popups are not owned by this file). */
+@keyframes ms-modal-bg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-modal-card { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+[data-testid="monster-stage"] [role="dialog"], [data-testid="monster-stage"] [role="alertdialog"] { animation: ms-modal-bg var(--ms-dur-ui) var(--ms-ease-out) both; }
+[data-testid="monster-stage"] [role="dialog"] > :first-child, [data-testid="monster-stage"] [role="alertdialog"] > :first-child { animation: ms-modal-card var(--ms-dur-panel) var(--ms-ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-night, .ms-dusk { animation: none; opacity: 0; }
+  [data-testid="monster-stage"] [role="dialog"] > :first-child, [data-testid="monster-stage"] [role="alertdialog"] > :first-child { animation: none; }
+  [data-testid="monster-stage"] [role="dialog"], [data-testid="monster-stage"] [role="alertdialog"] { animation-duration: 150ms; }
+}
