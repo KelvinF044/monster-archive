@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { GSAP_EASE } from "../motion-tokens";
 import { prefersReducedMotion } from "./reduced";
+import { useSfx } from "../sfx/useSfx";
 
 const TONES = {
   hot: "border-[#ff2e88] text-[#ff7ab8] bg-[#2a0f22]/80",
@@ -19,7 +20,9 @@ export default function Stamp({ children, tone = "hot", rotate = -6, delay = 0, 
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const land = useRef(onLand);
-  useLayoutEffect(() => { land.current = onLand; });
+  const { play } = useSfx();
+  const sound = useRef(play);
+  useLayoutEffect(() => { land.current = onLand; sound.current = play; });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -31,7 +34,7 @@ export default function Stamp({ children, tone = "hot", rotate = -6, delay = 0, 
     }
     const tween = gsap.fromTo(el, { autoAlpha: 0, scale: 2.4, rotation: rotate - 10 }, {
       autoAlpha: 1, scale: 1, rotation: rotate, duration: 0.42, delay, ease: GSAP_EASE.stamp,
-      onStart: () => { land.current?.(); }, // SFX: stamp
+      onStart: () => { land.current?.(); sound.current("stamp"); },
     });
     return () => { tween.kill(); };
   }, [rotate, delay, instant]);

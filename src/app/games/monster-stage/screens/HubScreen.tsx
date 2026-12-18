@@ -25,7 +25,7 @@ import { getPhase1Copy } from "../phase1-copy";
 import ProposalModal, { TipModal } from "../proposal";
 import { useSfx } from "../sfx/useSfx";
 import { getScene } from "../story";
-import { getFinanceCopy } from "../finance-copy";
+import { financeText } from "../finance-copy";
 import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "../tutorial";
 import { getTutorialCopy, type HintId } from "../tutorial-copy";
 import { SPEED_MS, TAB_ICON, type Copy, type HelpKey, type Tab } from "../ui/shared";
@@ -100,11 +100,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const pushToasts = useCallback((events: DayEvent[]) => {
     if (!events.length) return;
     if (events.some((e) => e.key === "eventExhausted")) trigger("tired");
-    const fin = getFinanceCopy(locale).events;
     const texts = events.map((e) => {
-      const v = e.vars ?? {};
-      if (e.key === "eventLoanSoon") return fin.eventLoanSoon(money(Number(v.pay)), Number(v.days));
-      if (e.key === "eventLoanPaid") return fin.eventLoanPaid(money(Number(v.pay)), money(Number(v.debt)));
+      const fin = financeText(locale, e, money);
+      if (fin) return fin;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
     });

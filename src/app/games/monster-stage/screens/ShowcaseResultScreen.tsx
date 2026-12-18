@@ -12,6 +12,7 @@ import CountUp from "../fx/CountUp";
 import { prefersReducedMotion } from "../fx/reduced";
 import { getFxUiCopy } from "../fx/ui-copy";
 import { IconSkip } from "../icons";
+import { useSfx } from "../sfx/useSfx";
 import { GSAP_EASE, SPRING } from "../motion-tokens";
 import Portrait from "../portrait";
 import { renderShowcaseCard, shareButton, shareOrDownload } from "../share-card";
@@ -20,6 +21,9 @@ import type { Copy } from "../ui/shared";
 
 /** Showcase result: score, grade, prize and the share card. */
 export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { game: GameState; copy: Copy; locale: Locale; onDone: () => void }) {
+  const { play } = useSfx();
+  const sound = useRef(play);
+  useLayoutEffect(() => { sound.current = play; });
   const [sharing, setSharing] = useState(false);
   const r = game.showcase;
   const root = useRef<HTMLElement>(null);
@@ -41,12 +45,12 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
       tlRef.current = tl;
       tl.fromTo("[data-fx=beam-l]", { autoAlpha: 0, rotation: -34 }, { autoAlpha: 0.55, rotation: -14, duration: 0.9, ease: GSAP_EASE.reveal }, 0)
         .fromTo("[data-fx=beam-r]", { autoAlpha: 0, rotation: 34 }, { autoAlpha: 0.55, rotation: 14, duration: 0.9, ease: GSAP_EASE.reveal }, 0.1)
-        .add(() => { /* SFX: reveal */ }, 0.3)
+        .add(() => { sound.current("reveal"); }, 0.3)
         .fromTo("[data-fx=member]", { autoAlpha: 0, y: 90 }, { autoAlpha: 1, y: 0, duration: 0.55, stagger: 0.25, ease: "back.out(1.4)" }, 0.3)
         .fromTo("[data-fx=panel]", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: GSAP_EASE.out }, 1.1)
-        .add(() => { /* SFX: tick */ }, 1.5)
-        .add(() => { /* SFX: stamp */ }, 2.5)
-        .add(() => { /* SFX: fanfare */ }, 2.6)
+        .add(() => {   }, 1.5)
+        .add(() => { sound.current("stamp"); }, 2.5)
+        .add(() => { sound.current("fanfare"); }, 2.6)
         .to({}, { duration: 0.6 }); // hold so the grade is seen before the skip button goes away
     }, el);
     return () => { ctx.revert(); tlRef.current = null; };

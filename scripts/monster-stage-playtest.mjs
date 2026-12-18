@@ -388,6 +388,8 @@ async function run(vp, browser, report) {
   if (late.loan !== broke.loan + lateEntry.vars.fine) throw new Error(`debt ${late.loan} should be ${broke.loan} + fine ${lateEntry.vars.fine}`);
   const toastText = (await page.locator(tid("toast")).allTextContents().catch(() => [])).join(" | ");
   await snap("parcela-atrasada-aviso");
+  // Clear any popup (proposal, first-time hint) that may cover the tabs.
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(300);
   await click("tab-goals");
   const logText = await page.locator("li", { hasText: /Multa|Fine|logLoanLate/ }).first().textContent().catch(() => "");
   await snap("parcela-atrasada-registro");

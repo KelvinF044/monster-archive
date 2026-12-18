@@ -2,7 +2,8 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
-import { TEAM_GOAL } from "../phase0";
+import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
+import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
@@ -79,6 +80,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
           ))}
           {[
             { done: game.trainees.length >= TEAM_GOAL, text: `${copy.goalTeam(TEAM_GOAL)} (${game.trainees.length}/${TEAM_GOAL})` },
+            { done: game.fans >= PHASE0_FANS_GOAL, text: `${copy.goalFans(PHASE0_FANS_GOAL.toLocaleString(locale))} (${game.fans.toLocaleString(locale)}/${PHASE0_FANS_GOAL.toLocaleString(locale)})` },
             { done: game.seen.includes("showcase"), text: copy.goalShowcase },
           ].map((g) => (
             <li key={g.text} className="flex items-center gap-2">
@@ -98,7 +100,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
         <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs text-zinc-400">
           {game.log.slice(0, 40).map((entry, i) => {
             const fn = copy.log[entry.key as keyof typeof copy.log] as (v: Record<string, string | number>, m: MoneyFn) => string;
-            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {fn ? fn(entry.vars ?? {}, money) : entry.key}</li>;
+            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {financeText(locale, entry, money) ?? (fn ? fn(entry.vars ?? {}, money) : entry.key)}</li>;
           })}
         </ul>
       </section>

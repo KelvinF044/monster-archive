@@ -88,21 +88,18 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
 
   // The group result is revealed: a cheer for B or better, a softer sound below.
   useEffect(() => {
-    if (allShown) play(good ? "evalGood" : "evalBad"); // SFX: fanfare (replaces evalGood when the grade is S or SS)
-  }, [allShown, good, play]);
+    if (allShown) play(record && (record.grade === "S" || record.grade === "SS") ? "fanfare" : good ? "evalGood" : "evalBad");
+  }, [allShown, good, play, record]);
 
   // The grade stamp lands 1 s after each reveal (after the number has counted).
   const revealing = record && !allShown ? record.entries[record.entries.length - 1 - shown] : undefined;
   useEffect(() => {
     if (!revealing || skipped) return;
     const id = window.setTimeout(() => {
-      // SFX: stamp
-      if (revealing.grade === "S" || revealing.grade === "SS") {
-        // SFX: rankHigh
-      }
+      if (revealing.grade === "S" || revealing.grade === "SS") play("rankHigh");
     }, 1000);
     return () => window.clearTimeout(id);
-  }, [revealing, skipped]);
+  }, [revealing, skipped, play]);
 
   if (!record) return null;
   const entries = [...record.entries].reverse(); // reveal from last place to first
