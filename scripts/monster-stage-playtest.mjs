@@ -149,8 +149,10 @@ async function run(vp, browser, report) {
     console.log(`  [${vp.name}] ${file}`);
   };
   const step = () => page.getAttribute(tid("monster-stage"), "data-step");
-  const visible = (id) => page.locator(`${tid(id)}:visible`).first().isVisible().catch(() => false);
-  const click = (id) => page.locator(`${tid(id)}:visible`).first().click();
+  // R3: windows now fade out for ~180 ms; ignore the ones already leaving (data-leaving) so a click never hits a closing window.
+  const live = (id) => `${tid(id)}:not([data-leaving]):not([data-leaving] *)`;
+  const visible = (id) => page.locator(`${live(id)}:visible`).first().isVisible().catch(() => false);
+  const click = (id) => page.locator(`${live(id)}:visible`).first().click();
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
 
   /** Clicks through a story scene. Text may type itself first: keep clicking until the step changes. */
@@ -185,7 +187,7 @@ async function run(vp, browser, report) {
       return true;
     }
     if (await visible("proposal-modal")) {
-      const options = page.locator(`${tid("proposal-trainee")}:visible:enabled`);
+      const options = page.locator(`${live("proposal-trainee")}:visible:enabled`);
       if (await options.count()) {
         await options.first().click();
         await click("proposal-accept");
@@ -278,7 +280,7 @@ async function run(vp, browser, report) {
   for (let i = 0; i < (await offers.count()); i += 1) {
     await offers.nth(i).click();
     await page.waitForSelector(tid("proposal-modal"));
-    const ok = page.locator(`${tid("proposal-trainee")}:enabled`);
+    const ok = page.locator(`${live("proposal-trainee")}:enabled`);
     if (await ok.count()) {
       await ok.first().click();
       if (!report.proposalShot) { report.proposalShot = true; await snap("proposta"); }

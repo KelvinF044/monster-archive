@@ -1,3 +1,4 @@
+import { IconLock } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
 import { RankTag } from "../proposal";
 import type { Copy, MoneyFn } from "../ui/shared";
@@ -37,7 +38,7 @@ export default function JobsPanel({ game, copy, money, onPick }: { game: GameSta
         </div>
       ) : null}
       <div className="mt-4 rounded-xl border border-dashed border-white/15 p-3 text-xs text-zinc-500">
-        <p className="font-semibold text-zinc-400">🔒 {copy.lockedJobs}</p>
+        <p className="flex items-center gap-1.5 font-semibold text-zinc-400"><IconLock size={14} duo={false} />{copy.lockedJobs}</p>
         <p className="mt-1">{copy.lockedJobList}</p>
       </div>
     </PanelFade>

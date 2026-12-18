@@ -1,3 +1,4 @@
+import * as m from "motion/react-m";
 import { useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -5,8 +6,14 @@ import type { Locale } from "@/lib/i18n/config";
 import Backdrop from "../backdrops";
 import type { GameState } from "../engine";
 import { getEventCopy, getFollowUps, type Who } from "../events-copy";
-import { nextVariant, type EventId } from "../phase0";
+import Stamp from "../fx/Stamp";
+import { getFxUiCopy } from "../fx/ui-copy";
+import { getFxCopy } from "../fx-copy";
+import { IconEnergy, IconFame, IconFans, IconMoney, IconMood } from "../icons";
+import { DUR, EASE } from "../motion-tokens";
+import { nextVariant, resolveEvent, type EventId } from "../phase0";
 import Portrait from "../portrait";
+import ModalFrame from "../ui/ModalFrame";
 import type { Copy } from "../ui/shared";
 
 /** A small story event with two choices, then a short follow-up scene. */
@@ -27,6 +34,20 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
     setChosen(c);
   };
   const current = beats[beat];
+  // Effects of the chosen answer, read from the same pure rule the game applies afterwards (nothing is changed here).
+  const effects = (() => {
+    if (chosen === null) return [];
+    const after = resolveEvent(game, chosen, variant, 1);
+    const t2 = after.trainees.find((x) => x.id === ev.traineeId);
+    const list: { key: "money" | "fame" | "fans" | "mood" | "energy"; delta: number }[] = [
+      { key: "money", delta: after.money - game.money }, { key: "fame", delta: after.fame - game.fame }, { key: "fans", delta: after.fans - game.fans },
+      { key: "mood", delta: t2 ? Math.round(t2.mood - t.mood) : 0 }, { key: "energy", delta: t2 ? Math.round(t2.energy - t.energy) : 0 },
+    ];
+    return list.filter((e) => e.delta !== 0);
+  })();
+  const stampText = chosen !== null ? getFxCopy(locale).eventStamp[ev.id as EventId][chosen] : "";
+  const ui = getFxUiCopy(locale);
+  const EFFECT_ICON = { money: IconMoney, fame: IconFame, fans: IconFans, mood: IconMood, energy: IconEnergy } as const;
   const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
   const speakerName = (who: Who) => (who === "t" ? t.name : who === "o" ? o?.name : who === "mentor" ? copy.mentor : who === "rival" ? copy.rival : "");
   const portraitCls = "aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]";
@@ -37,22 +58,38 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text.title} data-testid="event-modal" data-event-id={ev.id}>
-      <div className="relative flex max-h-full w-full max-w-[50rem] flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
+    <ModalFrame label={text.title} testId="event-modal" data={{ "event-id": ev.id }} cardClass="w-full max-w-[50rem] max-h-full">
+      <div className="relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
         <Backdrop id={isVanta ? "street" : "agency"} />
         <div className="relative z-10 flex min-h-0 flex-1 items-end gap-3 overflow-y-auto p-4 pt-10">
           <div className="flex shrink-0 items-end">
             {current ? (
-              speakerLook(current[0]) ? <Portrait key={current[0]} look={speakerLook(current[0])!} crop="full" className={`ms-fade ${portraitCls}`} title={speakerName(current[0])} /> : null
+              speakerLook(current[0]) ? (
+                <m.div key={current[0]} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel, ease: EASE.out } }}>
+                  <Portrait look={speakerLook(current[0])!} crop="full" className={portraitCls} title={speakerName(current[0])} />
+                </m.div>
+              ) : null
             ) : (
-              <>
+              <m.div className="flex items-end" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel * 1.4, ease: EASE.out, delay: 0.08 } }}>
                 {isVanta ? <Portrait look="rival" crop="full" className={portraitCls} /> : null}
                 <Portrait look={t.look} crop="full" className={portraitCls} title={t.name} />
                 {o ? <Portrait look={o.look} crop="full" className={`-ml-6 ${portraitCls}`} title={o.name} /> : null}
-              </>
+              </m.div>
             )}
           </div>
-          <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/80 p-4 backdrop-blur">
+          <div className="relative min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/85 p-4">
+            {chosen !== null ? (
+              <div className="absolute -top-5 right-3 z-20 flex flex-col items-end gap-1" data-testid="event-stamp">
+                <Stamp tone={chosen === 0 ? "hot" : "violet"}>{stampText}</Stamp>
+                <div className="flex flex-wrap justify-end gap-1">
+                  {effects.map((e, i) => { const I = EFFECT_ICON[e.key]; return (
+                    <m.span key={e.key} title={ui.effects[e.key]} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.45 + i * 0.08, duration: DUR.panel, ease: EASE.out } }}
+                      className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${e.delta > 0 ? "bg-emerald-500/20 text-emerald-200" : "bg-red-500/20 text-red-200"}`}>
+                      <I size={14} duo={false} />{e.delta > 0 ? "+" : "−"}{e.key === "money" ? Math.abs(e.delta).toLocaleString(locale) : Math.abs(e.delta)}
+                    </m.span>); })}
+                </div>
+              </div>
+            ) : null}
             <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle} · {text.title}</p>
             {current ? (
               <button type="button" data-testid="event-next" onClick={next} className="mt-1 block w-full text-left">
@@ -67,20 +104,22 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
               <>
                 <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body(t.name, o?.name ?? "")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button type="button" data-testid="event-choice-a" onClick={() => choose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
+                  <m.button type="button" data-testid="event-choice-a" onClick={() => choose(0)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
+                    className="rounded-xl border border-[#ff2e88]/70 bg-gradient-to-br from-[#ff2e88]/25 to-violet-600/30 p-3 text-left hover:from-[#ff2e88]/35 hover:to-violet-600/45">
                     <span className="block text-sm font-semibold">{text.a(t.name)}</span>
-                    <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
-                  </button>
-                  <button type="button" data-testid="event-choice-b" onClick={() => choose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
+                    <span className="block text-xs text-zinc-200">{text.ah}</span>
+                  </m.button>
+                  <m.button type="button" data-testid="event-choice-b" onClick={() => choose(1)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.25, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
+                    className="rounded-xl border border-violet-300/40 bg-white/5 p-3 text-left hover:bg-white/10">
                     <span className="block text-sm font-semibold">{text.b}</span>
-                    <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
-                  </button>
+                    <span className="block text-xs text-zinc-300">{text.bh}</span>
+                  </m.button>
                 </div>
               </>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 }
