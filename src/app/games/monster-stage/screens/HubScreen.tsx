@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import Building from "../building";
 import { formatWon } from "../copy";
 import {
-  acceptSuggestion, advanceDay, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates, togglePopups,
+  M, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates, togglePopups,
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import TabRail from "../hud/TabRail";
@@ -24,7 +24,9 @@ import { getPhase1Copy } from "../phase1-copy";
 import ProposalModal, { TipModal } from "../proposal";
 import { useSfx } from "../sfx/useSfx";
 import { getScene } from "../story";
+import { getFinanceCopy } from "../finance-copy";
 import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "../tutorial";
+import { getTutorialCopy, type HintId } from "../tutorial-copy";
 import { SPEED_MS, TAB_ICON, type Copy, type HelpKey, type Tab } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
 import StoryScene from "./StoryScene";
@@ -38,6 +40,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [openJob, setOpenJob] = useState<JobOffer | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** One-time hints set off by something the player did (clicked the building, a trainee got exhausted). */
+  const [triggered, setTriggered] = useState<HintId[]>([]);
+  const trigger = useCallback((id: HintId) => setTriggered((list) => (list.includes(id) ? list : [...list, id])), []);
   const gameRef = useRef(game);
   const money = useCallback((n: number) => formatWon(n, locale), [locale]);
   const { play } = useSfx();
@@ -54,10 +59,28 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   // Guided tutorial on a fresh game (old saves past the first days skip it; it can be replayed in Agency).
   const tutStep = typeof game.tutorial === "number" ? game.tutorial : game.tutorial === undefined && game.day < 3 ? 0 : null;
   const tutorialOn = tutStep !== null && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
-  const help: HelpKey | null = tutStep !== null ? null
+  const helpSeen = game.helpSeen ?? [];
+  const popupHelp: HelpKey | null = tutStep !== null ? null
     : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
-  const showHelp = help !== null && !(game.helpSeen ?? []).includes(help);
-  const paused = frozen || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent;
+  // One-time hints of the short tutorial, when nothing else is on screen (first match wins).
+  const mentorWarns = game.trainees.some((x) => x.energy < 25 && x.activity.kind === "train")
+    || game.jobs.some((j) => j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
+  const hintWhen: [HintId, boolean][] = [
+    ["loanSoon", loanStatus(game).stage === "soon"],
+    ["tired", triggered.includes("tired")],
+    ["money", game.money < 20 * M],
+    ["building", triggered.includes("building")],
+    ["jobsRank", tab === "jobs"],
+    ["auditionsTab", tab === "auditions"],
+    ["goalsTab", tab === "goals"],
+    ["speedKeys", speed >= 2],
+    ["mentor", mentorWarns],
+  ];
+  const quiet = tutStep === null && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
+  const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
+  const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : contextHint;
+  const showHelp = help !== null;
+  const paused = frozen || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -75,12 +98,17 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
 
   const pushToasts = useCallback((events: DayEvent[]) => {
     if (!events.length) return;
+    if (events.some((e) => e.key === "eventExhausted")) trigger("tired");
+    const fin = getFinanceCopy(locale).events;
     const texts = events.map((e) => {
+      const v = e.vars ?? {};
+      if (e.key === "eventLoanSoon") return fin.eventLoanSoon(money(Number(v.pay)), Number(v.days));
+      if (e.key === "eventLoanPaid") return fin.eventLoanPaid(money(Number(v.pay)), money(Number(v.debt)));
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
     });
     setToasts((list) => [...texts.map((text) => ({ id: Math.random(), text })), ...list].slice(0, 3));
-  }, [copy, money]);
+  }, [copy, money, locale, trigger]);
 
   useEffect(() => {
     if (paused) return;
@@ -110,8 +138,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       onDone={() => setGame({ ...game, seen: [...game.seen, "tutorialDone"] })} />;
   }
 
-  const markHelp = () => { if (help) setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), help] }); };
-  const helpCard = showHelp && help ? <FirstTimeHint text={copy.tut.help[help]} copy={copy} onClose={markHelp} /> : null;
+  const markHelp = () => { if (help) setGame({ ...game, helpSeen: [...helpSeen, help] }); };
+  const helpText = help === popupHelp && popupHelp ? copy.tut.help[popupHelp] : contextHint ? getTutorialCopy(locale).hints[contextHint] : "";
+  const helpCard = showHelp && help ? <FirstTimeHint id={help} text={helpText} copy={copy} onClose={markHelp} /> : null;
 
   if (auditionOpen) {
     return (
@@ -128,6 +157,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     dorm: copy.rooms.dorm, cafe: copy.rooms.cafe, attrs: copy.attrs,
   };
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
+  const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
   const nextGoalText = isPhase1(game) ? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
@@ -157,7 +187,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
 
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
         <div className="order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
-          <div data-tut="building" data-testid="building" className="relative h-full w-full [container-type:size]">
+          <div data-tut="building" data-testid="building" onClickCapture={onBuildingClick} className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div style={{ width: "min(100cqw, 160cqh)" }}>
                 <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} />
@@ -182,7 +212,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
 
       {helpCard}
       {tutorialOn && tutStep !== null ? (
-        <TutorialOverlay step={tutStep} copy={copy} setTab={(t) => setTab(t as Tab)}
+        <TutorialOverlay step={tutStep} copy={copy} locale={locale} setTab={(t) => setTab(t as Tab)}
           ctx={{ tab, selected, speed, teacherHired: game.teachers.length > 0 }}
           onNext={() => setGame({ ...game, tutorial: tutStep + 1 >= TUT_STEPS.length ? "done" : tutStep + 1 })}
           onSkip={() => setGame({ ...game, tutorial: "skipped" })} />

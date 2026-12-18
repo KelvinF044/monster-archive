@@ -6,6 +6,8 @@ import { runShowcase, startVantaOffer } from "../phase0";
 import { runEvaluation } from "../phase1";
 import { COMMENT_VERSIONS, getPhase1Copy } from "../phase1-copy";
 import { getScene } from "../story";
+import { FirstTimeHint } from "../tutorial";
+import { getTutorialCopy } from "../tutorial-copy";
 import type { Copy } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
 import HubScreen from "./HubScreen";
@@ -49,7 +51,16 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "phase1-intro":
       return <StoryScene key="p1" lines={getPhase1Copy(locale).intro(vars.agency)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "phase1"] })} />;
     case "eval-setup":
-      return <EvalSetup game={game} locale={locale} onStart={(types) => setGame(runEvaluation(game, types, COMMENT_VERSIONS))} />;
+      return (
+        <>
+          <EvalSetup game={game} locale={locale} onStart={(types) => setGame(runEvaluation(game, types, COMMENT_VERSIONS))} />
+          {/* One-time hint on the first monthly evaluation. */}
+          {!(game.helpSeen ?? []).includes("evaluation") ? (
+            <FirstTimeHint id="evaluation" text={getTutorialCopy(locale).hints.evaluation} copy={copy}
+              onClose={() => setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), "evaluation"] })} />
+          ) : null}
+        </>
+      );
     case "eval-result":
       return <EvalResult game={game} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "phase-done":

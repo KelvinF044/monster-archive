@@ -119,7 +119,7 @@ const pt: WeeklyCopy = {
   missed: "Meta não cumprida",
   reward: (fans, fame) => (fans || fame ? `Prêmio: +${fans} fãs, +${fame} fama` : "Sem prêmio desta vez"),
   stats: (train, jobs, exhausted) => `${train} dias de treino · ${jobs} trabalhos · ${exhausted} exaustões`,
-  none: "Seu primeiro relatório chega na próxima segunda-feira (a cada 7 dias).",
+  none: "Seu primeiro relatório chega em 7 dias.",
 };
 
 const en: WeeklyCopy = {
@@ -140,7 +140,7 @@ const en: WeeklyCopy = {
   missed: "Goal missed",
   reward: (fans, fame) => (fans || fame ? `Reward: +${fans} fans, +${fame} fame` : "No reward this time"),
   stats: (train, jobs, exhausted) => `${train} training days · ${jobs} jobs · ${exhausted} exhaustions`,
-  none: "Your first report arrives after 7 days.",
+  none: "Your first report arrives in 7 days.",
 };
 
 export const getWeeklyCopy = (locale: Locale): WeeklyCopy => (locale === "pt-BR" ? pt : en);
