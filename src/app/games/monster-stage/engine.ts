@@ -131,6 +131,9 @@ export type GameState = {
   /** Today's training tip from a teacher, shown as a popup. */
   suggestion?: { teacherId: string; traineeId: string; attr: Attr; day: number } | null;
   lastSuggestionDay?: number;
+  lastSuggestionTrainee?: string;
+  /** Player setting: false = no popups for urgent offers or training tips. */
+  popups?: boolean;
   nextId: number;
   batches: number;
   seed: number;
@@ -559,15 +562,28 @@ export function assignJob(state: GameState, jobId: string, traineeId: string): G
   return next;
 }
 
+/**
+ * The teacher whose subject has the weakest trainee speaks up: e.g. the lowest Dance in the
+ * agency gets a Dance tip from the dance teacher. Avoids repeating last week's trainee.
+ */
 function makeSuggestion(state: GameState): GameState["suggestion"] {
-  const teacher = state.teachers[int(state, 0, state.teachers.length - 1)];
-  const attr = teacher.role as Attr;
-  const options = state.trainees
-    .filter((t) => t.activity.kind !== "job" && !(t.activity.kind === "train" && t.activity.attr === attr) && t.potential - t.attrs[attr] > 5)
-    .sort((a, b) => (b.potential - b.attrs[attr]) - (a.potential - a.attrs[attr]));
-  if (!options.length) return null;
-  const trainee = options[int(state, 0, Math.min(2, options.length - 1))];
-  return { teacherId: teacher.id, traineeId: trainee.id, attr, day: state.day };
+  let best: { teacherId: string; traineeId: string; attr: Attr; score: number } | null = null;
+  for (const teacher of state.teachers) {
+    const attr = teacher.role as Attr;
+    for (const t of state.trainees) {
+      if (t.activity.kind === "job" || (t.activity.kind === "train" && t.activity.attr === attr)) continue;
+      if (t.potential - t.attrs[attr] <= 5) continue;
+      // Lower value = more urgent; a little noise so ties rotate.
+      const score = t.attrs[attr] + (t.id === state.lastSuggestionTrainee ? 25 : 0) + between(state, 0, 4);
+      if (!best || score < best.score) best = { teacherId: teacher.id, traineeId: t.id, attr, score };
+    }
+  }
+  return best ? { teacherId: best.teacherId, traineeId: best.traineeId, attr: best.attr, day: state.day } : null;
+}
+
+export function togglePopups(state: GameState): GameState {
+  const on = state.popups === false;
+  return { ...state, popups: on, ...(on ? {} : { suggestion: null, proposal: null }) };
 }
 
 /** Accept the tip: she starts that training with +50% gains for 3 days. */
@@ -675,7 +691,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
     const urgent = next.jobs.filter((j) => !before.has(j.id) && (j.rank === "S" || j.rank === "SS")
       && next.trainees.some((t) => canTakeJob(t, j)));
-    if (urgent.length && !next.proposal) {
+    if (urgent.length && !next.proposal && next.popups !== false) {
       next.proposal = urgent[0].id;
       next.lastProposalDay = next.day;
     }
@@ -698,12 +714,13 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     events.push({ key: "eventWeekDone" });
   }
 
-  // One teacher a day gives a training tip.
-  if (!next.suggestion && next.teachers.length && next.lastSuggestionDay !== next.day) {
+  // Once a week a teacher gives a training tip (only with popups on).
+  if (next.popups !== false && !next.suggestion && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
     const tip = makeSuggestion(next);
     if (tip) {
       next.suggestion = tip;
       next.lastSuggestionDay = next.day;
+      next.lastSuggestionTrainee = tip.traineeId;
     }
   } else if (next.suggestion && next.suggestion.day < next.day - 1) {
     next.suggestion = null;

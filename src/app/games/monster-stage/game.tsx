@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { formatDate, formatWon, getCopy } from "./copy";
 import {
-  ATTRS, ECONOMY, RANKS, SAVE_KEY, acceptSuggestion, advanceDay, dismissSuggestion, jobRank, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
+  ATTRS, ECONOMY, RANKS, SAVE_KEY, acceptSuggestion, advanceDay, dismissSuggestion, jobRank, togglePopups, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
   hireCandidates, hireTeacher, loadGame, monthlyCost, newGame, openAudition, rankOf, rollFirstAudition,
   setActivity, takeBankLoan, teacherOffers, toggleClasses,
   type Activity, type Attr, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
@@ -453,7 +453,11 @@ function Hub({ game, setGame, copy, locale, reset }: {
           {!paused ? <div key={game.day} className="ms-day h-full bg-gradient-to-r from-amber-300 to-[#ff7ab8]" style={{ animationDuration: `${SPEED_MS[speed]}ms` }} /> : null}
         </div>
         {paused ? <span className="hidden rounded bg-white/10 px-2 py-0.5 text-zinc-300 sm:inline">{copy.paused}</span> : null}
-        <span className="hidden text-[0.65rem] text-zinc-500 xl:inline">⌨ {copy.shortcuts}</span>
+        <button type="button" onClick={() => setGame(togglePopups(game))} aria-pressed={game.popups !== false} title={copy.popupsHint}
+          className={`shrink-0 rounded-full border px-2.5 py-1 ${game.popups !== false ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-white/15 text-zinc-400"}`}>
+          {game.popups !== false ? "🔔" : "🔕"}<span className="hidden sm:inline"> {game.popups !== false ? copy.popupsOn : copy.popupsOff}</span>
+        </button>
+        <span className="hidden text-[0.65rem] text-zinc-500 2xl:inline">⌨ {copy.shortcuts}</span>
         <p className="ml-auto hidden min-w-0 truncate text-zinc-300 md:block">
           🎯 {nextGoal ? copy.goals[nextGoal] : copy.goalYearEnd}
         </p>
