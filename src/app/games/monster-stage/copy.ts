@@ -4,7 +4,7 @@ import type { AuditionKind, Attr, JobKind, Origin, TeacherRole } from "./engine"
 
 const pt = {
   title: "Monster Stage",
-  prototype: "Protótipo · Fase 0",
+  prototype: "Versão de teste · Fase 0",
   next: "Continuar",
   skip: "Pular cena",
   mentor: "Han Seol",
@@ -237,7 +237,7 @@ type Copy = typeof pt;
 
 const en: Copy = {
   ...pt,
-  prototype: "Prototype · Phase 0",
+  prototype: "Test version · Phase 0",
   next: "Continue",
   skip: "Skip scene",
   news: "Breaking news",
