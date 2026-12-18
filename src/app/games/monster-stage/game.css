@@ -70,10 +70,10 @@
 /* Popups: the dialog overlay fades in and its card rises from 0.96 (entering only; the popups are not owned by this file). */
 @keyframes ms-modal-bg { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ms-modal-card { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
-[data-testid="monster-stage"] [role="dialog"], [data-testid="monster-stage"] [role="alertdialog"] { animation: ms-modal-bg var(--ms-dur-ui) var(--ms-ease-out) both; }
-[data-testid="monster-stage"] [role="dialog"] > :first-child, [data-testid="monster-stage"] [role="alertdialog"] > :first-child { animation: ms-modal-card var(--ms-dur-panel) var(--ms-ease-out) both; }
+[data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation: ms-modal-bg var(--ms-dur-ui) var(--ms-ease-out) both; }
+[data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: ms-modal-card var(--ms-dur-panel) var(--ms-ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
   .ms-night, .ms-dusk { animation: none; opacity: 0; }
-  [data-testid="monster-stage"] [role="dialog"] > :first-child, [data-testid="monster-stage"] [role="alertdialog"] > :first-child { animation: none; }
-  [data-testid="monster-stage"] [role="dialog"], [data-testid="monster-stage"] [role="alertdialog"] { animation-duration: 150ms; }
+  [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: none; }
+  [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation-duration: 150ms; }
 }
