@@ -49,6 +49,8 @@ export type Trainee = {
   mood: number;
   look: Look;
   activity: Activity;
+  /** Teacher's advice accepted: faster gains in one attribute until this day. */
+  focus?: { attr: Attr; until: number };
   joinedDay: number;
   batch: number;
 };
@@ -81,6 +83,8 @@ export type JobOffer = {
   fans: number;
   need: { attr: Attr; min: number } | null;
   expiresDay: number;
+  /** D..SS: higher ranks pay more, bring more fans and ask for stronger trainees. */
+  rank?: Rank;
 };
 
 export type AuditionKind = "local" | "national" | "global";
@@ -124,6 +128,9 @@ export type GameState = {
   /** A company "came to us": job id shown as a business-proposal popup. */
   proposal?: string | null;
   lastProposalDay?: number;
+  /** Today's training tip from a teacher, shown as a popup. */
+  suggestion?: { teacherId: string; traineeId: string; attr: Attr; day: number } | null;
+  lastSuggestionDay?: number;
   nextId: number;
   batches: number;
   seed: number;
@@ -465,6 +472,26 @@ const JOB_SPECS: Record<JobKind, { attr: Attr | null; days: [number, number]; pa
   cover: { attr: null, days: [1, 1], pay: [0.2, 0.8], fame: 1, fans: [20, 80] },
 };
 
+const JOB_RANK_WEIGHT: Record<Rank, number> = { D: 30, C: 30, B: 22, A: 12, S: 5, SS: 1 };
+const JOB_RANK_MIN: Record<Rank, [number, number]> = { D: [12, 22], C: [22, 34], B: [34, 46], A: [46, 58], S: [58, 70], SS: [70, 82] };
+const JOB_RANK_MULT: Record<Rank, number> = { D: 0.7, C: 1, B: 1.6, A: 2.6, S: 4.5, SS: 8 };
+
+function rollJobRank(state: GameState): Rank {
+  // Fame makes better companies notice the agency.
+  const boost = Math.min(3, state.fame / 40);
+  const weights = RANKS.map((r, i) => JOB_RANK_WEIGHT[r] * (i >= 3 ? 1 + boost : 1));
+  let roll = between(state, 0, weights.reduce((a, b) => a + b, 0));
+  for (let i = 0; i < RANKS.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) return RANKS[i];
+  }
+  return "D";
+}
+
+export function jobRank(job: JobOffer): Rank {
+  return job.rank ?? "C";
+}
+
 export function refreshJobs(state: GameState): GameState {
   const next = clone(state);
   next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
@@ -472,19 +499,24 @@ export function refreshJobs(state: GameState): GameState {
   while (next.jobs.length < 4) {
     const kind = pick(next, kinds);
     const spec = JOB_SPECS[kind];
+    const rank = rollJobRank(next);
+    const mult = JOB_RANK_MULT[rank];
     const fameBoost = 1 + next.fame / 200;
-    const min = spec.attr ? int(next, 20, 55) : 0;
-    const quality = spec.attr ? (min - 20) / 35 : 0.5;
+    const [lo, hi] = JOB_RANK_MIN[rank];
+    const min = spec.attr ? int(next, lo, hi) : 0;
+    const base = spec.pay[0] + (spec.pay[1] - spec.pay[0]) * between(next, 0.3, 0.7);
+    const urgent = rank === "S" || rank === "SS";
     next.jobs.push({
       id: `j${(next.nextId += 1)}`,
       kind,
+      rank,
       client: int(next, 0, 5),
       days: int(next, spec.days[0], spec.days[1]),
-      pay: Math.round((spec.pay[0] + (spec.pay[1] - spec.pay[0]) * quality) * fameBoost * 10) / 10 * M,
-      fame: spec.fame,
-      fans: int(next, spec.fans[0], spec.fans[1]),
+      pay: Math.round(base * mult * fameBoost * 10) / 10 * M,
+      fame: Math.round(spec.fame * Math.max(1, mult)),
+      fans: Math.round(int(next, spec.fans[0], spec.fans[1]) * mult),
       need: spec.attr ? { attr: spec.attr, min } : null,
-      expiresDay: next.day + int(next, 5, 9),
+      expiresDay: next.day + (urgent ? int(next, 2, 3) : int(next, 5, 9)),
     });
   }
   return next;
@@ -525,6 +557,32 @@ export function assignJob(state: GameState, jobId: string, traineeId: string): G
   next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job)) }];
   if (next.proposal === jobId) next.proposal = null;
   return next;
+}
+
+function makeSuggestion(state: GameState): GameState["suggestion"] {
+  const teacher = state.teachers[int(state, 0, state.teachers.length - 1)];
+  const attr = teacher.role as Attr;
+  const options = state.trainees
+    .filter((t) => t.activity.kind !== "job" && !(t.activity.kind === "train" && t.activity.attr === attr) && t.potential - t.attrs[attr] > 5)
+    .sort((a, b) => (b.potential - b.attrs[attr]) - (a.potential - a.attrs[attr]));
+  if (!options.length) return null;
+  const trainee = options[int(state, 0, Math.min(2, options.length - 1))];
+  return { teacherId: teacher.id, traineeId: trainee.id, attr, day: state.day };
+}
+
+/** Accept the tip: she starts that training with +50% gains for 3 days. */
+export function acceptSuggestion(state: GameState): GameState {
+  const tip = state.suggestion;
+  if (!tip) return state;
+  const next = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr });
+  const trainee = next.trainees.find((t) => t.id === tip.traineeId);
+  if (trainee) trainee.focus = { attr: tip.attr, until: next.day + 3 };
+  next.suggestion = null;
+  return next;
+}
+
+export function dismissSuggestion(state: GameState): GameState {
+  return { ...state, suggestion: null };
 }
 
 export function setActivity(state: GameState, traineeId: string, activity: Activity): GameState {
@@ -572,7 +630,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       const moodFactor = 0.6 + trainee.mood / 200; // 0.6 .. 1.1
       const room = trainee.potential - trainee.attrs[act.attr];
       const ceiling = room <= 0 ? 0 : Math.min(1, room / 15 + 0.2);
-      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3);
+      const focused = trainee.focus && trainee.focus.attr === act.attr && trainee.focus.until >= next.day;
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1);
       if (tired) gain *= 0.4;
       trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
       trainee.energy = clamp(trainee.energy - 12);
@@ -613,12 +672,11 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   if (next.day % 3 === 0 || next.jobs.length === 0) {
     const before = new Set(next.jobs.map((j) => j.id));
     Object.assign(next, refreshJobs(next));
-    // Every few days one company reaches out directly (popup), like a real business proposal.
-    const fresh = next.jobs.filter((j) => !before.has(j.id));
-    const free = next.trainees.some((t) => t.activity.kind !== "job");
-    if (fresh.length && free && !next.proposal && next.day - (next.lastProposalDay ?? -99) >= 6) {
-      const best = fresh.reduce((a, b) => (b.pay > a.pay ? b : a));
-      next.proposal = best.id;
+    // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
+    const urgent = next.jobs.filter((j) => !before.has(j.id) && (j.rank === "S" || j.rank === "SS")
+      && next.trainees.some((t) => canTakeJob(t, j)));
+    if (urgent.length && !next.proposal) {
+      next.proposal = urgent[0].id;
       next.lastProposalDay = next.day;
     }
   } else {
@@ -638,6 +696,17 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   if (next.weekStartDay !== null && !next.objectives.week && next.day - next.weekStartDay >= 7) {
     next.objectives.week = true;
     events.push({ key: "eventWeekDone" });
+  }
+
+  // One teacher a day gives a training tip.
+  if (!next.suggestion && next.teachers.length && next.lastSuggestionDay !== next.day) {
+    const tip = makeSuggestion(next);
+    if (tip) {
+      next.suggestion = tip;
+      next.lastSuggestionDay = next.day;
+    }
+  } else if (next.suggestion && next.suggestion.day < next.day - 1) {
+    next.suggestion = null;
   }
 
   if (next.day >= NEWS_DAY && !next.phaseDone && next.step === "hub") {

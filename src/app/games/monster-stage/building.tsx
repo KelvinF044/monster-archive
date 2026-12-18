@@ -20,6 +20,7 @@ type Labels = {
   locked: string;
   away: string;
   vocalRoom: string;
+  rapRoom: string;
   dorm: string;
   cafe: string;
   attrs: Record<Attr, string>;
@@ -42,36 +43,27 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs }: 
   game: GameState; labels: Labels; selectedId: string | null; onSelect: (id: string) => void; dayMs: number;
 }) {
   const train = (t: GameState["trainees"][number]) => (t.activity.kind === "train" ? t.activity.attr : null);
-  const isBooth = (a: Attr | null) => a === "vocal" || a === "rap";
-  const teachingNow = new Set(game.trainees.map(train).filter(Boolean) as Attr[]);
+  // Which room each kind of training happens in.
+  const ROOM_OF: Record<Attr, TeacherRole> = { dance: "dance", visual: "dance", vocal: "vocal", charisma: "vocal", rap: "rap", variety: "rap" };
 
   const trainee = (t: GameState["trainees"][number]): Person => ({
     key: t.id, id: t.id, look: t.look, name: t.name, tired: t.energy < 30,
     bubble: t.activity.kind === "rest" ? "💤" : train(t) ? ATTR_ICON[train(t)!] : undefined,
     dancing: train(t) === "dance",
   });
-  const teacher = (role: TeacherRole) => {
+  // Teachers always stay in their own room.
+  const roomPeople = (role: TeacherRole) => {
     const t = game.teachers.find((x) => x.role === role);
-    return t ? [{ key: t.id, look: role, name: t.name, staff: true } as Person] : [];
+    return [
+      ...(t ? [{ key: t.id, look: role, name: t.name, staff: true } as Person] : []),
+      ...game.trainees.filter((tr) => train(tr) && ROOM_OF[train(tr)!] === role).map(trainee),
+    ];
   };
-
-  const practice = [
-    ...game.trainees.filter((t) => train(t) && !isBooth(train(t))).map(trainee),
-    ...(teachingNow.has("dance") ? teacher("dance") : []),
-  ];
-  const booth = [
-    ...game.trainees.filter((t) => isBooth(train(t))).map(trainee),
-    ...(teachingNow.has("vocal") ? teacher("vocal") : []),
-    ...(teachingNow.has("rap") ? teacher("rap") : []),
-  ];
   const rest = game.trainees.filter((t) => t.activity.kind === "rest").map(trainee);
-  const office: Person[] = [
-    { key: "mentor", look: "mentor", name: "Han Seol", staff: true },
-    ...game.teachers.filter((t) => !teachingNow.has(t.role)).map((t) => ({ key: t.id, look: t.role, name: t.name, staff: true }) as Person),
-  ];
+  const office: Person[] = [{ key: "mentor", look: "mentor", name: "Han Seol", staff: true }];
   const away = game.trainees.filter((t) => t.activity.kind === "job");
 
-  const people = (list: Person[], wide?: boolean) => <People list={list} selectedId={selectedId} onSelect={onSelect} wide={wide} />;
+  const people = (list: Person[]) => <People list={list} selectedId={selectedId} onSelect={onSelect} />;
 
   return (
     <div className="@container relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[#120c24] shadow-2xl" style={{ aspectRatio: "16 / 10" }}>
@@ -98,8 +90,9 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs }: 
         <Room label={labels.studio} img="studio" locked={labels.locked} />
         <Room label={labels.dorm} img="dorm" locked={labels.locked} />
 
-        <Room label={labels.practice} img="practice" className="col-span-2">{people(practice, true)}</Room>
-        <Room label={labels.vocalRoom} img="vocal">{people(booth)}</Room>
+        <Room label={labels.practice} img="practice">{people(roomPeople("dance"))}</Room>
+        <Room label={labels.rapRoom} img="rap">{people(roomPeople("rap"))}</Room>
+        <Room label={labels.vocalRoom} img="vocal">{people(roomPeople("vocal"))}</Room>
 
         <Room label={labels.office} img="office">{people(office)}</Room>
         <Room label={labels.entrance} img="lobby">
@@ -140,10 +133,10 @@ function Room({ label, img, children, className = "", locked }: {
 }
 
 /** Standees along the floor of a room. They shrink and overlap as more people come in. */
-function People({ list, selectedId, onSelect, wide }: { list: Person[]; selectedId: string | null; onSelect: (id: string) => void; wide?: boolean }) {
+function People({ list, selectedId, onSelect }: { list: Person[]; selectedId: string | null; onSelect: (id: string) => void }) {
   if (!list.length) return null;
   const n = list.length;
-  const width = Math.min(wide ? 15 : 30, (wide ? 48 : 96) / n + (n > 3 ? 4 : 0)); // % of the room width
+  const width = Math.min(30, 96 / n + (n > 3 ? 4 : 0)); // % of the room width
   return (
     <div className="absolute inset-x-[3%] bottom-0 top-[18%] z-10 flex items-end justify-center">
       {list.map((p, i) => {

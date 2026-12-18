@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { formatDate, formatWon, getCopy } from "./copy";
 import {
-  ATTRS, ECONOMY, SAVE_KEY, advanceDay, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
+  ATTRS, ECONOMY, RANKS, SAVE_KEY, acceptSuggestion, advanceDay, dismissSuggestion, jobRank, assignJob, auditionLocked, closeProposal, dateOf, declineJob, dismissAudition,
   hireCandidates, hireTeacher, loadGame, monthlyCost, newGame, openAudition, rankOf, rollFirstAudition,
   setActivity, takeBankLoan, teacherOffers, toggleClasses,
   type Activity, type Attr, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
@@ -16,7 +16,7 @@ import {
 import Portrait from "./portrait";
 import Backdrop from "./backdrops";
 import Building from "./building";
-import ProposalModal from "./proposal";
+import ProposalModal, { ConfirmModal, RankTag, TipModal } from "./proposal";
 import { getScene, type Line } from "./story";
 
 type Copy = ReturnType<typeof getCopy>;
@@ -76,11 +76,13 @@ export default function MonsterStageGame() {
     if (game) window.localStorage.setItem(SAVE_KEY, JSON.stringify(game));
   }, [game]);
 
-  const reset = useCallback(() => {
-    if (!window.confirm(copy.confirmReset)) return;
+  const [confirming, setConfirming] = useState(false);
+  const reset = useCallback(() => setConfirming(true), []);
+  const doReset = () => {
     window.localStorage.removeItem(SAVE_KEY);
     setGame(newGame());
-  }, [copy.confirmReset]);
+    setConfirming(false);
+  };
 
   const inHub = game?.step === "hub";
   const money = (n: number) => formatWon(n, locale);
@@ -124,6 +126,10 @@ export default function MonsterStageGame() {
       <main className="relative flex min-h-0 flex-1 flex-col">
         {!game ? null : <Screen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />}
       </main>
+      {confirming ? (
+        <ConfirmModal title={copy.confirmTitle} text={copy.confirmText} yes={copy.confirmYes} no={copy.cancel}
+          onYes={doReset} onNo={() => setConfirming(false)} />
+      ) : null}
     </div>
   );
 }
@@ -364,7 +370,22 @@ function Hub({ game, setGame, copy, locale, reset }: {
   const auditionOpen = game.candidates.length > 0 && game.auditionKind !== "first";
   const proposal = game.proposal ? game.jobs.find((j) => j.id === game.proposal) ?? null : null;
   const modalJob = proposal ?? openJob;
-  const paused = speed === 0 || showTutorialScene || auditionOpen || modalJob !== null;
+  const showTip = !modalJob && Boolean(game.suggestion);
+  const paused = speed === 0 || showTutorialScene || auditionOpen || modalJob !== null || showTip;
+  const lastSpeed = useRef(1);
+  useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
+
+  // Keyboard: space pauses/resumes, 1-3 pick a speed.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, select, [role=dialog], [role=alertdialog]")) return;
+      if (e.code === "Space") { e.preventDefault(); setSpeed((sp) => (sp ? 0 : lastSpeed.current)); }
+      if (e.key === "1" || e.key === "2" || e.key === "3") setSpeed(Number(e.key));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const pushToasts = useCallback((events: DayEvent[]) => {
     if (!events.length) return;
@@ -406,7 +427,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
   const tabs: Tab[] = ["trainees", "jobs", "agency", "auditions", "goals"];
   const labels = {
     office: copy.rooms.office, practice: copy.rooms.practice, rest: copy.rooms.rest, studio: copy.rooms.studio,
-    entrance: copy.rooms.entrance, locked: copy.rooms.locked, away: copy.rooms.away, vocalRoom: copy.rooms.vocalRoom,
+    entrance: copy.rooms.entrance, locked: copy.rooms.locked, away: copy.rooms.away, vocalRoom: copy.rooms.vocalRoom, rapRoom: copy.rooms.rapRoom,
     dorm: copy.rooms.dorm, cafe: copy.rooms.cafe, attrs: copy.attrs,
   };
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
@@ -432,6 +453,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
           {!paused ? <div key={game.day} className="ms-day h-full bg-gradient-to-r from-amber-300 to-[#ff7ab8]" style={{ animationDuration: `${SPEED_MS[speed]}ms` }} /> : null}
         </div>
         {paused ? <span className="hidden rounded bg-white/10 px-2 py-0.5 text-zinc-300 sm:inline">{copy.paused}</span> : null}
+        <span className="hidden text-[0.65rem] text-zinc-500 xl:inline">⌨ {copy.shortcuts}</span>
         <p className="ml-auto hidden min-w-0 truncate text-zinc-300 md:block">
           🎯 {nextGoal ? copy.goals[nextGoal] : copy.goalYearEnd}
         </p>
@@ -455,6 +477,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
+          <MentorTip game={game} copy={copy} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineesTab game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} /> : null}
             {tab === "jobs" ? <JobsTab game={game} copy={copy} money={money} onPick={setOpenJob} /> : null}
@@ -483,11 +506,33 @@ function Hub({ game, setGame, copy, locale, reset }: {
           onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
       ) : null}
 
+      {showTip ? (
+        <TipModal game={game} copy={copy} onAccept={() => setGame(acceptSuggestion(game))} onDecline={() => setGame(dismissSuggestion(game))} />
+      ) : null}
+
       <div className="pointer-events-none fixed bottom-16 right-3 z-30 flex flex-col items-end gap-2 lg:bottom-14" aria-live="polite">
         {toasts.map((t) => (
           <p key={t.id} className="max-w-sm rounded-xl border border-white/10 bg-black/85 px-4 py-2 text-xs text-zinc-100 shadow-lg">{t.text}</p>
         ))}
       </div>
+    </div>
+  );
+}
+
+function MentorTip({ game, copy }: { game: GameState; copy: Copy }) {
+  const t = copy.mentorTips;
+  const tired = game.trainees.find((x) => x.energy < 25 && x.activity.kind === "train");
+  const idle = game.trainees.find((x) => x.energy >= 95 && x.activity.kind === "rest");
+  const expiring = game.jobs.find((j) => j.expiresDay - game.day <= 1);
+  const text = tired ? t.tired(tired.name)
+    : !game.teachers.length ? t.teacher
+      : expiring ? t.expiring(copy.clients[expiring.client % copy.clients.length])
+        : game.money < monthlyCost(game) ? t.broke
+          : idle ? t.idle(idle.name) : t.fine;
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-violet-950/40 px-3 py-1.5">
+      <Portrait look="mentor" className="h-8 w-8 shrink-0 rounded-full" title="Han Seol" />
+      <p className="min-w-0 text-[0.7rem] leading-snug text-zinc-200"><b className="text-[#ff7ab8]">Han Seol:</b> {text}</p>
     </div>
   );
 }
@@ -504,15 +549,25 @@ function Meter({ label, value, color }: { label: string; value: number; color: s
 function TraineesTab({ game, setGame, copy, selected, onSelect }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; selected: string | null; onSelect: (id: string | null) => void;
 }) {
+  const [sort, setSort] = useState<"default" | "rank" | "energy">("default");
   if (!game.trainees.length) return <p className="text-sm text-zinc-400">{copy.noTrainees}</p>;
+  const avg = (t: Trainee) => ATTRS.reduce((sum, a) => sum + t.attrs[a], 0);
+  const list = [...game.trainees].sort((a, b) => (sort === "rank" ? avg(b) - avg(a) : sort === "energy" ? a.energy - b.energy : 0));
   return (
     <div>
       <p className="mb-2 text-xs text-zinc-400">{copy.buildingHint}</p>
+      <div className="mb-2 flex items-center gap-1 text-xs" role="group" aria-label={copy.sortBy}>
+        <span className="mr-1 text-zinc-500">{copy.sortBy}:</span>
+        {(["default", "rank", "energy"] as const).map((k) => (
+          <button key={k} type="button" onClick={() => setSort(k)} aria-pressed={sort === k}
+            className={`rounded-full px-2.5 py-0.5 ${sort === k ? "bg-violet-600 text-white" : "bg-white/5 text-zinc-300 hover:bg-white/10"}`}>{copy.sorts[k]}</button>
+        ))}
+      </div>
       <ul className="space-y-2">
-        {game.trainees.map((t) => (
+        {list.map((t) => (
           <li key={t.id}>
             <TraineeRow trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
-              onActivity={(a) => setGame(setActivity(game, t.id, a))} />
+              onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day} />
           </li>
         ))}
       </ul>
@@ -520,9 +575,10 @@ function TraineesTab({ game, setGame, copy, selected, onSelect }: {
   );
 }
 
-function TraineeRow({ trainee: t, copy, open, onToggle, onActivity }: {
-  trainee: Trainee; copy: Copy; open: boolean; onToggle: () => void; onActivity: (a: Activity) => void;
+function TraineeRow({ trainee: t, copy, open, onToggle, onActivity, day }: {
+  trainee: Trainee; copy: Copy; open: boolean; onToggle: () => void; onActivity: (a: Activity) => void; day: number;
 }) {
+  const focusLeft = t.focus && t.focus.until >= day ? t.focus.until - day + 1 : 0;
   const rank = rankOf(t.attrs);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -537,7 +593,8 @@ function TraineeRow({ trainee: t, copy, open, onToggle, onActivity }: {
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
         <Portrait look={t.look} className="h-14 w-14 shrink-0 rounded-lg bg-violet-500/20" title={t.name} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5"><RankBadge rank={rank} /><span className="truncate text-sm font-semibold">{t.name}</span></span>
+          <span className="flex items-center gap-1.5"><RankBadge rank={rank} /><span className="truncate text-sm font-semibold">{t.name}</span>
+            {focusLeft && t.focus ? <span className="ml-auto shrink-0 rounded bg-emerald-500/20 px-1.5 text-[0.6rem] text-emerald-200">{ACT_ICON[t.focus.attr]} {copy.focusBadge(focusLeft)}</span> : null}</span>
           <span className="mt-1 grid grid-cols-2 gap-2">
             <Meter label={copy.energy} value={t.energy} color={t.energy < 30 ? "bg-red-400" : "bg-emerald-400"} />
             <Meter label={copy.mood} value={t.mood} color={t.mood < 35 ? "bg-orange-400" : "bg-sky-400"} />
@@ -578,11 +635,11 @@ function JobsTab({ game, copy, money, onPick }: { game: GameState; copy: Copy; m
       <p className="mb-3 text-xs text-zinc-400">{copy.jobsIntro}</p>
       {game.jobs.length === 0 ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
       <ul className="space-y-2">
-        {game.jobs.map((job) => (
+        {[...game.jobs].sort((a, b) => RANKS.indexOf(jobRank(b)) - RANKS.indexOf(jobRank(a))).map((job) => (
           <li key={job.id}>
             <button type="button" onClick={() => onPick(job)} className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-violet-400/70">
               <span className="flex items-baseline justify-between gap-2">
-                <span className="text-[0.65rem] uppercase tracking-wider text-[#ff7ab8]">{copy.jobKinds[job.kind]}</span>
+                <span className="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-wider text-[#ff7ab8]"><RankTag rank={jobRank(job)} />{copy.jobKinds[job.kind]}</span>
                 <span className="font-bold text-amber-200">{money(job.pay)}</span>
               </span>
               <span className="block text-sm font-semibold">{copy.clients[job.client % copy.clients.length]}</span>

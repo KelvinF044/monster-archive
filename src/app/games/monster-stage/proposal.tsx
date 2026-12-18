@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { canTakeJob, jobFit, type GameState, type JobKind, type JobOffer } from "./engine";
+import { ATTRS, canTakeJob, jobFit, jobRank, type Attr, type GameState, type JobKind, type JobOffer, type Rank } from "./engine";
 import type { getCopy } from "./copy";
 import Portrait from "./portrait";
 
@@ -31,8 +31,12 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={copy.proposalTitle}>
       <div className="flex max-h-full w-full max-w-[56rem] flex-col overflow-hidden rounded-2xl border border-[#ff7ab8]/30 bg-[#15101f] shadow-2xl">
-        <header className="flex items-center justify-between bg-gradient-to-r from-[#ff2e88] to-violet-600 px-4 py-2">
-          <p className="font-display text-lg tracking-wider text-white">{copy.proposalTitle} · {copy.jobKinds[job.kind]}</p>
+        <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#ff2e88] to-violet-600 px-4 py-2">
+          <p className="flex items-center gap-2 font-display text-lg tracking-wider text-white">
+            <RankTag rank={jobRank(job)} />
+            {copy.proposalTitle} · {copy.jobKinds[job.kind]}
+            {proactive ? <span className="animate-pulse rounded bg-amber-300 px-2 py-0.5 font-sans text-xs font-black uppercase text-black">⚡ {copy.urgent}</span> : null}
+          </p>
           {!proactive ? <button type="button" onClick={onLater} aria-label="✕" className="rounded-full px-2 text-white/80 hover:bg-white/20">✕</button> : null}
         </header>
 
@@ -157,5 +161,87 @@ function JobArt({ kind, client }: { kind: JobKind; client: string }) {
         </g>
       ) : null}
     </svg>
+  );
+}
+
+const RANK_TAG: Record<Rank, string> = {
+  D: "bg-zinc-700 text-zinc-100",
+  C: "bg-sky-700 text-white",
+  B: "bg-emerald-600 text-white",
+  A: "bg-violet-700 text-white",
+  S: "bg-amber-400 text-black",
+  SS: "bg-gradient-to-r from-[#ff2e88] to-amber-300 text-black",
+};
+
+export function RankTag({ rank }: { rank: Rank }) {
+  return <span className={`inline-flex min-w-7 justify-center rounded-md px-1.5 py-0.5 font-sans text-xs font-black ${RANK_TAG[rank]}`}>{rank}</span>;
+}
+
+/** A teacher's daily training tip, in the same card style as the business proposals. */
+export function TipModal({ game, copy, onAccept, onDecline }: {
+  game: GameState; copy: Copy; onAccept: () => void; onDecline: () => void;
+}) {
+  const tip = game.suggestion;
+  const teacher = game.teachers.find((t) => t.id === tip?.teacherId);
+  const trainee = game.trainees.find((t) => t.id === tip?.traineeId);
+  if (!tip || !teacher || !trainee) return null;
+  const attr = tip.attr as Attr;
+  const now = Math.floor(trainee.attrs[attr]);
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={copy.tipTitle}>
+      <div className="flex max-h-full w-full max-w-[48rem] flex-col overflow-hidden rounded-2xl border border-emerald-300/30 bg-[#0f1a1a] shadow-2xl">
+        <header className="bg-gradient-to-r from-emerald-500 to-sky-600 px-4 py-2">
+          <p className="font-display text-lg tracking-wider text-white">📋 {copy.tipTitle} · {copy.roles[teacher.role]}</p>
+        </header>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[12rem_1fr]">
+          <div className="mx-auto w-40 overflow-hidden rounded-xl bg-emerald-500/10 sm:w-full">
+            <Portrait look={teacher.role} crop="full" className="aspect-[448/608] w-full" title={teacher.name} />
+            <p className="bg-black/50 px-2 py-1 text-center text-xs font-semibold">{teacher.name}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="rounded-xl bg-white/5 p-3 text-sm italic leading-relaxed text-zinc-100">{copy.tipSpeech(teacher.name, trainee.name, copy.attrs[attr])}</p>
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2">
+              <Portrait look={trainee.look} className="h-16 w-16 shrink-0 rounded-lg" title={trainee.name} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold">{trainee.name}</p>
+                <p className="text-xs text-zinc-400">{copy.attrs[attr]}: {copy.tipNow} <b className="text-zinc-100">{now}</b> · {copy.tipPotential} <b className="text-emerald-300">{trainee.potential}</b></p>
+                <div className="mt-1 h-1.5 rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-emerald-400" style={{ width: `${now}%` }} />
+                </div>
+                <p className="mt-1 text-[0.65rem] text-zinc-500">{ATTRS.map((a) => `${copy.attrs[a].slice(0, 3)} ${Math.floor(trainee.attrs[a])}`).join(" · ")}</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-emerald-200">✨ {copy.tipBonus}</p>
+          </div>
+        </div>
+        <footer className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
+          <button type="button" onClick={onDecline} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10">{copy.tipDecline}</button>
+          <button type="button" onClick={onAccept} className="rounded-full bg-emerald-600 px-6 py-2 text-sm font-semibold hover:bg-emerald-500">{copy.tipAccept}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** Styled confirmation instead of the browser's grey dialog. */
+export function ConfirmModal({ title, text, yes, no, onYes, onNo }: {
+  title: string; text: string; yes: string; no: string; onYes: () => void; onNo: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-label={title} onClick={onNo}>
+      <div className="w-full max-w-[26rem] overflow-hidden rounded-2xl border border-white/15 bg-[#15101f] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3 p-5">
+          <Portrait look="mentor" className="h-16 w-16 shrink-0 rounded-xl" title="Han Seol" />
+          <div>
+            <p className="font-display text-xl text-violet-100">{title}</p>
+            <p className="mt-1 text-sm text-zinc-300">{text}</p>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
+          <button type="button" autoFocus onClick={onNo} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">{no}</button>
+          <button type="button" onClick={onYes} className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500">{yes}</button>
+        </div>
+      </div>
+    </div>
   );
 }
