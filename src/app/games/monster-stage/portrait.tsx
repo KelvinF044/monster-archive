@@ -5,13 +5,13 @@ import type { Look } from "./engine";
  * outfit, accessory). Every trainee gets her own mix, so no two audition rounds look alike.
  */
 
-const SKIN = ["#fde3d0", "#f6d1b5", "#eebf9c", "#d9a27c", "#b97c58"];
-const SKIN_SHADE = ["#f2c7ad", "#e8b493", "#dba37f", "#c3865f", "#9e6544"];
-const HAIR = ["#1c1820", "#3a2a24", "#6b4630", "#a8714a", "#e7c27d", "#f1e3c8", "#7d4ca8", "#d75a8e", "#3f6fb5", "#c2343c"];
-const HAIR_LIGHT = ["#3b3442", "#5b4339", "#8c6346", "#c99167", "#f6dca1", "#fffaf0", "#a678cc", "#f08ab3", "#6c97d6", "#e2616a"];
+export const SKIN = ["#fde3d0", "#f6d1b5", "#eebf9c", "#d9a27c", "#b97c58"];
+export const SKIN_SHADE = ["#f2c7ad", "#e8b493", "#dba37f", "#c3865f", "#9e6544"];
+export const HAIR = ["#1c1820", "#3a2a24", "#6b4630", "#a8714a", "#e7c27d", "#f1e3c8", "#7d4ca8", "#d75a8e", "#3f6fb5", "#c2343c"];
+export const HAIR_LIGHT = ["#3b3442", "#5b4339", "#8c6346", "#c99167", "#f6dca1", "#fffaf0", "#a678cc", "#f08ab3", "#6c97d6", "#e2616a"];
 const EYES = ["#3a2618", "#5b3a1f", "#2f4f7a", "#3e6b45", "#7a3a66", "#8a5a2a"];
-const OUTFIT = ["#8b5cf6", "#ff2e88", "#111827", "#f4f4f5", "#22c55e", "#0ea5e9", "#f59e0b", "#ef4444"];
-const OUTFIT_TRIM = ["#c4b5fd", "#ff9cc8", "#4b5563", "#a1a1aa", "#86efac", "#7dd3fc", "#fcd34d", "#fca5a5"];
+export const OUTFIT = ["#8b5cf6", "#ff2e88", "#111827", "#f4f4f5", "#22c55e", "#0ea5e9", "#f59e0b", "#ef4444"];
+export const OUTFIT_TRIM = ["#c4b5fd", "#ff9cc8", "#4b5563", "#a1a1aa", "#86efac", "#7dd3fc", "#fcd34d", "#fca5a5"];
 
 type Props = { look: Look; size?: number; className?: string; title?: string };
 

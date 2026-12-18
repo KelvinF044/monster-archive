@@ -6,7 +6,9 @@ import type { Locale } from "@/lib/i18n/config";
  * set for 1 Jan 2023 — source: kpop.fandom.com/wiki/BABYMONSTER).
  */
 
-export type Line = { speaker: "narrator" | "mentor" | "news"; text: string };
+import type { BackdropId } from "./backdrops";
+
+export type Line = { speaker: "narrator" | "mentor" | "news"; text: string; bg?: BackdropId };
 export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "news";
 
 type Vars = { agency: string; manager: string };
@@ -96,6 +98,15 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
   },
 };
 
+const BACKDROPS: Record<SceneId, BackdropId[]> = {
+  intro: ["city", "office", "office", "office", "studio", "studio", "studio", "studio", "bank", "studio", "studio"],
+  auditionIntro: ["hall"],
+  afterAudition: ["agency"],
+  tutorialDone: ["agency"],
+  news: ["agency", "agency", "phone", "phone", "agency", "agency"],
+};
+
 export function getScene(locale: Locale, id: SceneId, vars: Vars): Line[] {
-  return scenes[locale][id](vars);
+  const list = BACKDROPS[id];
+  return scenes[locale][id](vars).map((line, i) => ({ ...line, bg: list[Math.min(i, list.length - 1)] }));
 }

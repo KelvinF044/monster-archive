@@ -14,12 +14,14 @@ import {
   type Activity, type Attr, type AuditionKind, type Candidate, type DayEvent, type GameState, type JobOffer, type Rank, type Trainee,
 } from "./engine";
 import Portrait, { MENTOR_LOOK } from "./portrait";
-import { getScene } from "./story";
+import Backdrop from "./backdrops";
+import Building from "./building";
+import { getScene, type Line } from "./story";
 
 type Copy = ReturnType<typeof getCopy>;
 type Tab = "trainees" | "jobs" | "agency" | "auditions" | "goals";
 
-const SPEED_MS = [0, 1400, 700, 320];
+const SPEED_MS = [0, 4000, 2000, 900];
 
 const RANK_STYLE: Record<Rank, string> = {
   D: "bg-zinc-700 text-zinc-100",
@@ -34,6 +36,16 @@ export default function MonsterStageGame() {
   const { locale, setLocale } = useLanguage();
   const copy = getCopy(locale);
   const [game, setGame] = useState<GameState | null>(null);
+  const [zoom, setZoom] = useState(1);
+
+  // Big monitors (2K/4K): scale the whole game up so it fills the screen instead of
+  // sitting small in the middle. Layout is designed for ~1600px wide.
+  useEffect(() => {
+    const fit = () => setZoom(Math.min(2.4, Math.max(1, window.innerWidth / 1600)));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   // Load the save only in the browser so the server render never disagrees with it.
   useEffect(() => {
@@ -52,12 +64,10 @@ export default function MonsterStageGame() {
     setGame(newGame());
   }, [copy.confirmReset]);
 
-  const toggleLanguage = () => setLocale(locale === "pt-BR" ? "en" : "pt-BR");
-
   return (
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
-      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-3 pb-8 pt-3 sm:px-6">
+      <div className="relative mx-auto flex min-h-full w-full flex-col px-3 pb-6 pt-3 sm:px-6" style={{ zoom: zoom > 1 ? zoom : undefined, ["--ms-zoom" as string]: zoom }}>
         <header className="mb-3 flex items-center justify-between gap-2 text-xs">
           <Link href="/games/daily-archive" aria-label={copy.backToSite} className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300 hover:bg-white/10">
             ←<span className="hidden sm:inline"> {copy.backToSite}</span>
@@ -67,9 +77,14 @@ export default function MonsterStageGame() {
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">{copy.prototype}</span>
           </span>
           <div className="flex gap-1.5">
-            <button type="button" onClick={toggleLanguage} className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300 hover:bg-white/10">
-              {copy.language}
-            </button>
+            <div className="flex rounded-full border border-white/15 p-0.5" role="group" aria-label="Idioma / Language">
+              {(["pt-BR", "en"] as const).map((l) => (
+                <button key={l} type="button" onClick={() => setLocale(l)} aria-pressed={locale === l}
+                  className={`rounded-full px-2.5 py-1 font-semibold ${locale === l ? "bg-violet-600 text-white" : "text-zinc-400 hover:text-zinc-100"}`}>
+                  {l === "pt-BR" ? "PT" : "EN"}
+                </button>
+              ))}
+            </div>
             {game && game.step !== "intro" ? (
               <button type="button" onClick={reset} className="hidden rounded-full border border-white/15 px-3 py-1.5 text-zinc-400 hover:bg-white/10 sm:block">
                 {copy.newGame}
@@ -124,38 +139,38 @@ function Screen({ game, setGame, copy, locale, reset }: {
 /* Story scenes                                                        */
 /* ------------------------------------------------------------------ */
 
-function Scene({ lines, copy, onDone }: { lines: { speaker: string; text: string }[]; copy: Copy; onDone: () => void }) {
+function Scene({ lines, copy, onDone }: { lines: Line[]; copy: Copy; onDone: () => void }) {
   const [index, setIndex] = useState(0);
   const line = lines[index];
   const advance = () => (index + 1 >= lines.length ? onDone() : setIndex(index + 1));
 
   return (
-    <div className="flex flex-1 flex-col justify-end pb-4 sm:justify-center">
-      <div className="mx-auto w-full max-w-2xl">
-        {line.speaker === "news" ? (
-          <div className="mb-4 rounded-2xl border-2 border-zinc-300 bg-[#f4efe4] p-5 text-zinc-900 shadow-2xl">
-            <p className="border-b-2 border-zinc-900 pb-1 font-display text-xl tracking-wider">{copy.news}</p>
-            <p className="mt-3 font-serif text-lg font-bold leading-snug">{line.text}</p>
+    <div className="relative -mx-3 flex min-h-[calc(100dvh/var(--ms-zoom,1)-64px)] flex-1 flex-col overflow-hidden sm:mx-0 sm:rounded-3xl sm:border sm:border-white/10">
+      <div key={line.bg} className="ms-fade absolute inset-0"><Backdrop id={line.bg ?? "city"} /></div>
+      <div className="relative z-10 mt-auto w-full p-3 sm:p-6 lg:p-10">
+        <div className="mx-auto w-full max-w-4xl">
+          {line.speaker === "news" ? (
+            <div className="mx-auto mb-4 max-w-2xl rounded-2xl border-2 border-zinc-300 bg-[#f4efe4] p-5 text-zinc-900 shadow-2xl">
+              <p className="border-b-2 border-zinc-900 pb-1 font-display text-xl tracking-wider">{copy.news}</p>
+              <p className="mt-3 font-serif text-lg font-bold leading-snug lg:text-2xl">{line.text}</p>
+            </div>
+          ) : null}
+          {line.speaker === "mentor" ? (
+            <Portrait look={MENTOR_LOOK} size={150} className="mb-[-12px] ml-4 shrink-0 drop-shadow-2xl lg:h-[220px] lg:w-[220px]" title={copy.mentor} />
+          ) : null}
+          {line.speaker !== "news" ? (
+            <button type="button" onClick={advance} className="relative block w-full rounded-2xl border border-white/15 bg-black/75 p-5 text-left shadow-xl backdrop-blur hover:border-violet-400/60 lg:p-7">
+              {line.speaker === "mentor" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[#ff7ab8] lg:text-sm">{copy.mentor}</p> : null}
+              <p className={`lg:text-xl ${line.speaker === "narrator" ? "italic text-zinc-200" : "text-zinc-50"}`}>{line.text}</p>
+              <p className="mt-3 text-right text-xs text-zinc-400">{copy.next} ▸</p>
+            </button>
+          ) : (
+            <button type="button" onClick={advance} className="mx-auto block w-full max-w-2xl rounded-full bg-violet-600 py-3 font-semibold hover:bg-violet-500">{copy.next}</button>
+          )}
+          <div className="mt-3 flex items-center justify-between text-xs text-zinc-300">
+            <span className="rounded bg-black/50 px-2 py-0.5">{index + 1}/{lines.length}</span>
+            <button type="button" onClick={onDone} className="rounded bg-black/50 px-2 py-0.5 underline-offset-2 hover:underline">{copy.skip}</button>
           </div>
-        ) : (
-          <div className="mb-3 flex items-end gap-3">
-            {line.speaker === "mentor" ? (
-              <Portrait look={MENTOR_LOOK} size={120} className="shrink-0 rounded-2xl bg-gradient-to-b from-violet-500/30 to-transparent" title={copy.mentor} />
-            ) : null}
-          </div>
-        )}
-        {line.speaker !== "news" ? (
-          <button type="button" onClick={advance} className="block w-full rounded-2xl border border-white/10 bg-black/60 p-5 text-left shadow-xl backdrop-blur hover:border-violet-400/50">
-            {line.speaker === "mentor" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.mentor}</p> : null}
-            <p className={line.speaker === "narrator" ? "italic text-zinc-300" : "text-zinc-50"}>{line.text}</p>
-            <p className="mt-3 text-right text-xs text-zinc-500">{copy.next} ▸</p>
-          </button>
-        ) : (
-          <button type="button" onClick={advance} className="w-full rounded-full bg-violet-600 py-3 font-semibold hover:bg-violet-500">{copy.next}</button>
-        )}
-        <div className="mt-3 flex items-center justify-between text-xs text-zinc-500">
-          <span>{index + 1}/{lines.length}</span>
-          <button type="button" onClick={onDone} className="underline-offset-2 hover:underline">{copy.skip}</button>
         </div>
       </div>
     </div>
@@ -232,7 +247,7 @@ function Audition({ game, copy, locale, pickExactly, onHire, onLeave }: {
     <section>
       <h1 className="font-display text-2xl text-violet-200 sm:text-3xl">{first ? copy.firstAuditionTitle : copy.auditionTitle(kindLabel)}</h1>
       <p className="mt-1 text-sm text-zinc-400">{first ? copy.firstAuditionHint((pickExactly ?? 0) - picked.length) : copy.auditionHint}</p>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {game.candidates.map((c) => {
           const on = picked.includes(c.id);
           return (
@@ -274,6 +289,7 @@ function Hub({ game, setGame, copy, locale, reset }: {
   const [speed, setSpeed] = useState(0);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [jobPicker, setJobPicker] = useState<JobOffer | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const gameRef = useRef(game);
   const money = useCallback((n: number) => formatWon(n, locale), [locale]);
 
@@ -322,48 +338,61 @@ function Hub({ game, setGame, copy, locale, reset }: {
 
   const date = dateOf(game.day);
   const tabs: Tab[] = ["trainees", "jobs", "agency", "auditions", "goals"];
+  const labels = {
+    office: copy.rooms.office, practice: copy.rooms.practice, rest: copy.rooms.rest, studio: copy.rooms.studio,
+    entrance: copy.rooms.entrance, locked: copy.rooms.locked, away: copy.rooms.away, attrs: copy.attrs,
+  };
+  const select = (id: string) => { setSelected(id); setTab("trainees"); };
 
   return (
-    <div className="flex flex-1 flex-col">
-      {/* Status bar */}
-      <div className="sticky top-0 z-10 -mx-3 mb-3 border-b border-white/10 bg-[#0b0814]/90 px-3 py-2 backdrop-blur sm:-mx-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-violet-200">{game.agencyName}</p>
-            <p className="text-xs text-zinc-400">{formatDate(date, locale)} · {copy.day} {game.day + 1}</p>
+    <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,30%)] 2xl:gap-6">
+      {/* Left: status bar + building */}
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="rounded-2xl border border-white/10 bg-black/40 px-3 py-2 backdrop-blur sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-violet-200 2xl:text-lg">{game.agencyName}</p>
+              <p className="text-xs text-zinc-400 2xl:text-sm">{formatDate(date, locale)} · {copy.day} {game.day + 1}</p>
+            </div>
+            <div className="grid flex-1 grid-cols-3 gap-2 text-center text-xs sm:max-w-md 2xl:text-sm">
+              <Stat label={copy.money} value={money(game.money)} warn={game.money < 0} />
+              <Stat label={copy.fame} value={String(game.fame)} />
+              <Stat label={copy.fans} value={game.fans.toLocaleString(locale)} />
+            </div>
+            <div className="flex items-center gap-1" role="group" aria-label="speed">
+              {[0, 1, 2, 3].map((sp) => (
+                <button key={sp} type="button" onClick={() => setSpeed(sp)} aria-pressed={speed === sp} aria-label={sp === 0 ? copy.pause : copy.speed(sp)} title={sp === 0 ? copy.pause : copy.speed(sp)}
+                  className={`h-9 min-w-9 rounded-lg px-2 text-sm font-bold 2xl:h-11 2xl:min-w-11 ${speed === sp ? "bg-violet-600 text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
+                  {sp === 0 ? "❚❚" : "▶".repeat(sp)}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-1" role="group" aria-label="speed">
-            {[0, 1, 2, 3].map((s) => (
-              <button key={s} type="button" onClick={() => setSpeed(s)} aria-pressed={speed === s} aria-label={s === 0 ? copy.pause : copy.speed(s)}
-                className={`h-9 min-w-9 rounded-lg px-2 text-sm font-bold ${speed === s ? "bg-violet-600 text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
-                {s === 0 ? "❚❚" : "▶".repeat(s)}
-              </button>
-            ))}
-          </div>
+          {game.money < 0 ? <p className="mt-2 rounded-lg bg-red-500/15 px-3 py-1.5 text-xs text-red-200">{copy.bankrupt}</p> : null}
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-          <Stat label={copy.money} value={money(game.money)} warn={game.money < 0} />
-          <Stat label={copy.fame} value={String(game.fame)} />
-          <Stat label={copy.fans} value={game.fans.toLocaleString(locale)} />
-        </div>
-        {game.money < 0 ? <p className="mt-2 rounded-lg bg-red-500/15 px-3 py-1.5 text-xs text-red-200">{copy.bankrupt}</p> : null}
+        <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} />
+        <p className="hidden text-xs text-zinc-500 lg:block">{copy.buildingHint}</p>
       </div>
 
-      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white/5 p-1 text-sm">
-        {tabs.map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)}
-            className={`relative flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm ${tab === t ? "bg-violet-600 font-semibold text-white" : "text-zinc-300 hover:bg-white/10"}`}>
-            {copy.tabs[t]}
-            {t === "goals" && !tutorialDone ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#ff2e88]" /> : null}
-          </button>
-        ))}
-      </nav>
-
-      {tab === "trainees" ? <TraineesTab game={game} setGame={setGame} copy={copy} /> : null}
-      {tab === "jobs" ? <JobsTab game={game} copy={copy} money={money} onPick={setJobPicker} /> : null}
-      {tab === "agency" ? <AgencyTab game={game} setGame={setGame} copy={copy} money={money} reset={reset} /> : null}
-      {tab === "auditions" ? <AuditionsTab game={game} setGame={setGame} copy={copy} money={money} /> : null}
-      {tab === "goals" ? <GoalsTab game={game} copy={copy} locale={locale} money={money} /> : null}
+      {/* Right: management panel */}
+      <aside className="@container flex min-w-0 flex-col rounded-3xl border border-white/10 bg-black/30 p-3 lg:max-h-[calc(100dvh/var(--ms-zoom,1)-90px)] lg:overflow-hidden">
+        <nav className="mb-3 grid grid-cols-5 gap-1 rounded-2xl bg-white/5 p-1">
+          {tabs.map((t) => (
+            <button key={t} type="button" onClick={() => setTab(t)}
+              className={`relative truncate rounded-xl px-1 py-2 text-[11px] @sm:text-sm ${tab === t ? "bg-violet-600 font-semibold text-white" : "text-zinc-300 hover:bg-white/10"}`}>
+              {copy.tabs[t]}
+              {t === "goals" && !tutorialDone ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff2e88]" /> : null}
+            </button>
+          ))}
+        </nav>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          {tab === "trainees" ? <TraineesTab game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} /> : null}
+          {tab === "jobs" ? <JobsTab game={game} copy={copy} money={money} onPick={setJobPicker} /> : null}
+          {tab === "agency" ? <AgencyTab game={game} setGame={setGame} copy={copy} money={money} reset={reset} /> : null}
+          {tab === "auditions" ? <AuditionsTab game={game} setGame={setGame} copy={copy} money={money} /> : null}
+          {tab === "goals" ? <GoalsTab game={game} copy={copy} locale={locale} money={money} /> : null}
+        </div>
+      </aside>
 
       {jobPicker ? (
         <JobPicker job={jobPicker} game={game} copy={copy} money={money} onClose={() => setJobPicker(null)}
@@ -372,18 +401,17 @@ function Hub({ game, setGame, copy, locale, reset }: {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 px-3" aria-live="polite">
         {toasts.map((t) => (
-          <p key={t.id} className="max-w-md rounded-full border border-white/10 bg-black/85 px-4 py-2 text-center text-xs text-zinc-100 shadow-lg">{t.text}</p>
+          <p key={t.id} className="max-w-md rounded-full border border-white/10 bg-black/85 px-4 py-2 text-center text-xs text-zinc-100 shadow-lg 2xl:text-sm">{t.text}</p>
         ))}
       </div>
     </div>
   );
 }
-
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div className="rounded-xl bg-white/5 px-2 py-1.5">
       <p className="text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
-      <p className={`font-semibold tabular-nums ${warn ? "text-red-300" : "text-zinc-100"}`}>{value}</p>
+      <p className={`whitespace-nowrap font-semibold tabular-nums ${warn ? "text-red-300" : "text-zinc-100"}`}>{value}</p>
     </div>
   );
 }
@@ -401,48 +429,62 @@ function activityValue(a: Activity) {
   return a.kind === "train" ? `train:${a.attr}` : a.kind;
 }
 
-function TraineesTab({ game, setGame, copy }: { game: GameState; setGame: (g: GameState) => void; copy: Copy }) {
+function TraineesTab({ game, setGame, copy, selected, onSelect }: {
+  game: GameState; setGame: (g: GameState) => void; copy: Copy; selected: string | null; onSelect: (id: string | null) => void;
+}) {
   if (!game.trainees.length) return <p className="text-sm text-zinc-400">{copy.noTrainees}</p>;
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      {game.trainees.map((t) => <TraineeCard key={t.id} trainee={t} copy={copy}
-        onActivity={(a) => setGame(setActivity(game, t.id, a))} />)}
+    <div>
+      <p className="mb-2 text-xs font-semibold text-violet-200">{copy.groupProgress(game.trainees.length)}</p>
+      <ul className="grid grid-cols-1 gap-2 @2xl:grid-cols-2">
+        {game.trainees.map((t) => (
+          <li key={t.id}>
+            <TraineeRow trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
+              onActivity={(a) => setGame(setActivity(game, t.id, a))} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-function TraineeCard({ trainee: t, copy, onActivity }: { trainee: Trainee; copy: Copy; onActivity: (a: Activity) => void }) {
+function TraineeRow({ trainee: t, copy, open, onToggle, onActivity }: {
+  trainee: Trainee; copy: Copy; open: boolean; onToggle: () => void; onActivity: (a: Activity) => void;
+}) {
   const rank = rankOf(t.attrs);
   return (
-    <article className="rounded-2xl border border-white/10 bg-white/5 p-3">
-      <div className="flex gap-3">
-        <Portrait look={t.look} size={76} className="shrink-0 rounded-xl bg-gradient-to-b from-violet-500/25 to-transparent" title={t.name} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2"><RankBadge rank={rank} /><span className="truncate font-semibold">{t.name}</span></div>
-          <p className="mt-0.5 text-xs text-zinc-400">{copy.age(t.age)} · {copy.origins[t.origin]} · {copy.potential} {t.potential}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Meter label={copy.energy} value={t.energy} color={t.energy < 30 ? "bg-red-400" : "bg-emerald-400"} />
-            <Meter label={copy.mood} value={t.mood} color={t.mood < 35 ? "bg-orange-400" : "bg-sky-400"} />
-          </div>
-        </div>
+    <article className={`rounded-2xl border p-2 ${open ? "border-[#ff2e88]/60 bg-[#ff2e88]/5" : "border-white/10 bg-white/5"}`}>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <Portrait look={t.look} size={48} className="shrink-0 rounded-lg bg-gradient-to-b from-violet-500/25 to-transparent" title={t.name} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5"><RankBadge rank={rank} /><span className="truncate text-sm font-semibold">{t.name}</span></span>
+            <span className="mt-1 grid grid-cols-2 gap-2">
+              <Meter label={copy.energy} value={t.energy} color={t.energy < 30 ? "bg-red-400" : "bg-emerald-400"} />
+              <Meter label={copy.mood} value={t.mood} color={t.mood < 35 ? "bg-orange-400" : "bg-sky-400"} />
+            </span>
+          </span>
+        </button>
       </div>
-      <div className="mt-3"><AttrBars attrs={t.attrs} copy={copy} compact /></div>
-      <label className="mt-3 block text-xs text-zinc-400">
-        {copy.activity}
-        {t.activity.kind === "job" ? (
-          <p className="mt-1 rounded-xl bg-amber-400/15 px-3 py-2 text-sm text-amber-200">{copy.onJob(t.activity.daysLeft)}</p>
-        ) : (
-          <select value={activityValue(t.activity)}
-            onChange={(e) => {
-              const v = e.target.value;
-              onActivity(v === "rest" ? { kind: "rest" } : { kind: "train", attr: v.split(":")[1] as Attr });
-            }}
-            className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-zinc-100">
-            <option value="rest">{copy.rest}</option>
-            {ATTRS.map((a) => <option key={a} value={`train:${a}`}>{copy.train(copy.attrs[a])}</option>)}
-          </select>
-        )}
-      </label>
+      {t.activity.kind === "job" ? (
+        <p className="mt-2 rounded-xl bg-amber-400/15 px-3 py-1.5 text-xs text-amber-200">{copy.onJob(t.activity.daysLeft)}</p>
+      ) : (
+        <select aria-label={copy.activity} value={activityValue(t.activity)}
+          onChange={(e) => {
+            const v = e.target.value;
+            onActivity(v === "rest" ? { kind: "rest" } : { kind: "train", attr: v.split(":")[1] as Attr });
+          }}
+          className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-zinc-100">
+          <option value="rest">{copy.rest}</option>
+          {ATTRS.map((a) => <option key={a} value={`train:${a}`}>{copy.train(copy.attrs[a])}</option>)}
+        </select>
+      )}
+      {open ? (
+        <div className="mt-2 border-t border-white/10 pt-2">
+          <p className="mb-2 text-xs text-zinc-400">{copy.age(t.age)} · {copy.origins[t.origin]} · {copy.potential} {t.potential}</p>
+          <AttrBars attrs={t.attrs} copy={copy} compact />
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -453,7 +495,7 @@ function JobsTab({ game, copy, money, onPick }: { game: GameState; copy: Copy; m
     <div>
       <p className="mb-3 text-sm text-zinc-400">{copy.jobsIntro}</p>
       {game.jobs.length === 0 ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
         {game.jobs.map((job) => (
           <article key={job.id} className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs uppercase tracking-wider text-[#ff7ab8]">{copy.jobKinds[job.kind]}</p>
@@ -522,7 +564,7 @@ function AgencyTab({ game, setGame, copy, money, reset }: {
 }) {
   const offers = useMemo(() => teacherOffers(game), [game]);
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
       <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
         <h2 className="font-semibold text-violet-200">{copy.staffTitle}</h2>
         <ul className="mt-3 space-y-3">
@@ -575,7 +617,7 @@ function AuditionsTab({ game, setGame, copy, money }: { game: GameState; setGame
     <div>
       <p className="mb-3 text-sm text-zinc-400">{copy.auditionsIntro}</p>
       <p className="mb-3 text-sm font-semibold text-violet-200">{copy.groupProgress(game.trainees.length)}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
         {kinds.map((kind) => {
           const lock = auditionLocked(kind, game);
           return (
@@ -600,7 +642,7 @@ function AuditionsTab({ game, setGame, copy, money }: { game: GameState; setGame
 function GoalsTab({ game, copy, locale, money }: { game: GameState; copy: Copy; locale: Locale; money: (n: number) => string }) {
   const goals = ["teacher", "week", "job"] as const;
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
       <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
         <h2 className="font-semibold text-violet-200">{copy.goalsTitle}</h2>
         <ul className="mt-3 space-y-2 text-sm">
