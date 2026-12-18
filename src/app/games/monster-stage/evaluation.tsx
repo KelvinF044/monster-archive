@@ -1,0 +1,147 @@
+"use client";
+
+import { useState } from "react";
+
+import type { Locale } from "@/lib/i18n/config";
+
+import Backdrop from "./backdrops";
+import { dateOf, type GameState, type TeacherRole } from "./engine";
+import { bestType, expectedScore, gradeOf, type EvalType } from "./phase1";
+import { bandOf, getPhase1Copy } from "./phase1-copy";
+import Portrait from "./portrait";
+import { RankTag } from "./proposal";
+
+const TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
+const JUDGE: Record<EvalType, { look: TeacherRole | "mentor"; name: string }> = {
+  vocal: { look: "vocal", name: "Choi Hana" },
+  dance: { look: "dance", name: "Lee Dongmin" },
+  rap: { look: "rap", name: "Oh Taeyang" },
+  free: { look: "mentor", name: "Han Seol" },
+};
+
+const monthName = (game: GameState, locale: Locale) => {
+  const d = dateOf(game.day);
+  return `${getPhase1Copy(locale).months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+
+export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: Locale; onStart: (types: Record<string, EvalType>) => void }) {
+  const p = getPhase1Copy(locale);
+  const [types, setTypes] = useState<Record<string, EvalType>>(() => Object.fromEntries(game.trainees.map((t) => [t.id, bestType(t)])));
+  return (
+    <section className="relative flex min-h-0 flex-1 flex-col">
+      <Backdrop id="studio" />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
+        <div>
+          <h1 className="font-display text-2xl text-violet-100 drop-shadow lg:text-3xl">{p.setupTitle(monthName(game, locale))}</h1>
+          <p className="text-sm text-zinc-200 drop-shadow">{p.setupHint}</p>
+        </div>
+        <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 xl:grid-cols-3">
+          {game.trainees.map((t) => {
+            const type = types[t.id];
+            const forecast = Math.round(expectedScore(t, type));
+            return (
+              <li key={t.id} className="flex gap-3 rounded-2xl border border-white/15 bg-black/70 p-3">
+                <Portrait look={t.look} className="h-20 w-16 shrink-0 rounded-xl bg-violet-500/20" title={t.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{t.name}</p>
+                  <p className="text-[0.7rem] text-zinc-400">⚡ {Math.round(t.energy)} · 💗 {Math.round(t.mood)} · {p.expected}: <span className="font-semibold text-zinc-100">{forecast}</span> <RankTag rank={gradeOf(forecast)} /></p>
+                  <div className="mt-2 grid grid-cols-4 gap-1" role="group" aria-label={t.name}>
+                    {TYPES.map((k) => (
+                      <button key={k} type="button" onClick={() => setTypes({ ...types, [t.id]: k })} aria-pressed={type === k} title={p.typeHint[k]}
+                        className={`rounded-lg px-1 py-1 text-xs ${type === k ? "bg-violet-600 font-semibold text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
+                        {p.types[k]}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[0.65rem] text-zinc-500">{p.typeHint[type]}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex shrink-0 justify-end">
+          <button type="button" onClick={() => onStart(types)} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function EvalResult({ game, locale, onDone }: { game: GameState; locale: Locale; onDone: () => void }) {
+  const p = getPhase1Copy(locale);
+  const record = (game.evals ?? [])[0];
+  const [shown, setShown] = useState(0);
+  if (!record) return null;
+  const entries = [...record.entries].reverse(); // reveal from last place to first
+  const allShown = shown >= entries.length;
+  const current = !allShown ? entries[shown] : null;
+  const ct = current ? game.trainees.find((t) => t.id === current.traineeId) : null;
+
+  return (
+    <section className="relative flex min-h-0 flex-1 flex-col">
+      <Backdrop id="studio" />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:p-5">
+        {/* Ranking board */}
+        <div className="flex min-h-0 flex-col rounded-2xl border border-white/15 bg-black/75 p-3 lg:w-[24rem] lg:shrink-0">
+          <h1 className="font-display text-xl text-violet-100">{p.resultTitle(monthName(game, locale))}</h1>
+          <ol className="mt-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain">
+            {record.entries.map((e) => {
+              const t = game.trainees.find((x) => x.id === e.traineeId);
+              const visible = entries.indexOf(e) < shown;
+              const move = e.prevPlace ? e.prevPlace - e.place : null;
+              return (
+                <li key={e.traineeId} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${visible ? (e.place === 1 ? "bg-amber-400/15" : "bg-white/5") : "bg-white/5 opacity-40"}`}>
+                  <span className="w-8 text-center font-display text-lg text-amber-200">{p.place(e.place)}</span>
+                  {t && visible ? <Portrait look={t.look} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
+                  <span className="min-w-0 flex-1 truncate text-sm">{visible ? t?.name : "???"}</span>
+                  {visible ? (
+                    <>
+                      <span className="text-[0.65rem] text-zinc-400">{p.types[e.type]}</span>
+                      <span className="w-7 text-right font-semibold tabular-nums">{e.score}</span>
+                      <RankTag rank={e.grade} />
+                      <span className={`w-9 text-right text-xs ${move === null ? "text-zinc-500" : move > 0 ? "text-emerald-300" : move < 0 ? "text-orange-300" : "text-zinc-400"}`}>
+                        {move === null ? p.newEntry : move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : "="}
+                      </span>
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+          {allShown ? (
+            <div className="mt-2 rounded-xl bg-violet-950/60 p-2 text-sm">
+              <p className="flex items-center justify-between"><span className="text-zinc-300">{p.groupAverage}</span><span className="flex items-center gap-2 font-semibold">{record.average} <RankTag rank={record.grade} /></span></p>
+              <p className="mt-1 text-xs text-zinc-300">{p.prize(record.fame, record.fans)}</p>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Stage: one trainee at a time, with the judge's comment */}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-end gap-3">
+          {current && ct ? (
+            <>
+              <div className="hidden items-end gap-2 lg:flex">
+                <Portrait key={ct.id} look={ct.look} crop="full" cutout title={ct.name}
+                  className="ms-fade aspect-[448/608] w-[min(40vw,14rem)] object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
+              </div>
+              <button type="button" onClick={() => setShown(shown + 1)} className="w-full max-w-[40rem] rounded-2xl border border-white/15 bg-black/85 p-4 text-left backdrop-blur hover:border-violet-400/60">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">
+                  {p.place(current.place)} · {ct.name} · {p.types[current.type]} <span className="ml-auto font-display text-2xl normal-case tracking-normal text-amber-200">{current.score}</span> <RankTag rank={current.grade} />
+                </p>
+                <div className="mt-2 flex items-start gap-3">
+                  <Portrait look={JUDGE[current.type].look} className="h-11 w-11 shrink-0 rounded-full bg-violet-500/20" title={JUDGE[current.type].name} />
+                  <p className="text-sm leading-relaxed text-zinc-100"><b className="text-violet-200">{JUDGE[current.type].name}:</b> {p.comments[bandOf(current.score)][current.line % p.comments.high.length].replaceAll("{n}", ct.name)}</p>
+                </div>
+                {current.place === 1 ? <p className="mt-2 text-xs text-amber-200">🏆 {p.pressure}</p> : null}
+                {current.place === record.entries.length && record.entries.length >= 3 ? <p className="mt-2 text-xs text-emerald-200">🔥 {p.drive}</p> : null}
+                <p className="mt-2 text-right text-xs text-zinc-400">{shown + 1}/{entries.length} ▸</p>
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={onDone} className="rounded-full bg-violet-600 px-8 py-3 font-semibold hover:bg-violet-500">{p.back}</button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -231,6 +231,7 @@ const pt = {
     logVantaSold: (v: Record<string, string | number>) => `Contrato de ${v.name} vendido para a Vanta.`,
     logVantaKept: (v: Record<string, string | number>) => `Você recusou a Vanta. ${v.name} ficou.`,
     logShowcase: (v: Record<string, string | number>) => `Showcase de dezembro: nota ${v.score} (${v.grade}).`,
+    logEval: (v: Record<string, string | number>) => `Avaliação mensal: média ${v.score} (${v.grade}).`,
   },
 };
 
@@ -464,6 +465,7 @@ const en: Copy = {
     logVantaSold: (v) => `${v.name}'s contract sold to Vanta.`,
     logVantaKept: (v) => `You turned Vanta down. ${v.name} stayed.`,
     logShowcase: (v) => `December showcase: score ${v.score} (${v.grade}).`,
+    logEval: (v) => `Monthly evaluation: average ${v.score} (${v.grade}).`,
   },
 };
 
