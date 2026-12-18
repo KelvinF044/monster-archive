@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
 import { SPEED_MS, type Copy } from "../ui/shared";
+import SoundButton from "./SoundButton";
 
 /** Bottom bar on computers (date, speed, current goal); top strip on phones. */
 export default function TimeBar({ game, copy, locale, speed, paused, nextGoalText, onSpeed, onTogglePopups }: {
@@ -32,6 +33,7 @@ export default function TimeBar({ game, copy, locale, speed, paused, nextGoalTex
         className={`shrink-0 rounded-full border px-2.5 py-1 ${game.popups !== false ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-white/15 text-zinc-400"}`}>
         {game.popups !== false ? "🔔" : "🔕"}<span className="hidden sm:inline"> {game.popups !== false ? copy.popupsOn : copy.popupsOff}</span>
       </button>
+      <SoundButton locale={locale} testId="sound-toggle-strip" className="py-1 lg:hidden" />
       <span className="hidden text-[0.65rem] text-zinc-500 2xl:inline">⌨ {copy.shortcuts}</span>
       <p className="ml-auto hidden min-w-0 truncate text-zinc-300 md:block">
         🎯 {nextGoalText}

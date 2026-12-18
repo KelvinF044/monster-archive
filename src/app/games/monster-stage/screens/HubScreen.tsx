@@ -22,6 +22,7 @@ import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import ProposalModal, { TipModal } from "../proposal";
+import { useSfx } from "../sfx/useSfx";
 import { getScene } from "../story";
 import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "../tutorial";
 import { SPEED_MS, TAB_ICON, type Copy, type HelpKey, type Tab } from "../ui/shared";
@@ -39,6 +40,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
   const [selected, setSelected] = useState<string | null>(null);
   const gameRef = useRef(game);
   const money = useCallback((n: number) => formatWon(n, locale), [locale]);
+  const { play } = useSfx();
 
   useEffect(() => { gameRef.current = game; }, [game]);
 
@@ -83,16 +85,19 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      const ticked = advanceDay(gameRef.current);
+      const before = gameRef.current;
+      const ticked = advanceDay(before);
       const events = ticked.events;
       const state = phase1Tick(storyTick(ticked.state));
       gameRef.current = state;
       setGame(state);
       pushToasts(events);
+      // End of the week: the weekly report is ready.
+      if (state.weekReport && state.weekReport.index !== before.weekReport?.index) play("week");
       if (state.step !== "hub") setSpeed(0);
     }, SPEED_MS[speed]);
     return () => window.clearInterval(timer);
-  }, [paused, speed, setGame, pushToasts]);
+  }, [paused, speed, setGame, pushToasts, play]);
 
   useEffect(() => {
     if (!toasts.length) return;

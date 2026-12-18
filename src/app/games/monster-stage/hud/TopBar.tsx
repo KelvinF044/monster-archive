@@ -5,8 +5,9 @@ import type { Locale } from "@/lib/i18n/config";
 import type { GameState } from "../engine";
 import type { Copy } from "../ui/shared";
 import ResourceBar from "./ResourceBar";
+import SoundButton from "./SoundButton";
 
-/** Top bar: back, title, resources (in the agency), language, new game. */
+/** Top bar: back, title, resources (in the agency), sound, language, new game. */
 export default function TopBar({ game, copy, locale, setLocale, onReset }: {
   game: GameState | null; copy: Copy; locale: Locale; setLocale: (l: Locale) => void; onReset: () => void;
 }) {
@@ -23,6 +24,7 @@ export default function TopBar({ game, copy, locale, setLocale, onReset }: {
         <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-zinc-300 sm:inline">{phaseLabel}</span>
       </span>
       {game && inHub ? <ResourceBar game={game} copy={copy} locale={locale} /> : <div className="flex-1" />}
+      <SoundButton locale={locale} className={inHub ? "hidden lg:block" : ""} />
       <div className="flex shrink-0 rounded-full border border-white/15 p-0.5" role="group" aria-label="Idioma / Language">
         {(["pt-BR", "en"] as const).map((l) => (
           <button key={l} type="button" data-testid={`lang-${l === "pt-BR" ? "pt" : "en"}`} onClick={() => setLocale(l)} aria-pressed={locale === l}

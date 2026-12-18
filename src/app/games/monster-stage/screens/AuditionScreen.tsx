@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
@@ -6,6 +6,7 @@ import Backdrop from "../backdrops";
 import { formatWon } from "../copy";
 import { traitsOf, type Candidate, type GameState } from "../engine";
 import Portrait from "../portrait";
+import { useSfx } from "../sfx/useSfx";
 import AttrBars from "../ui/AttrBars";
 import RankBadge from "../ui/RankBadge";
 import TraitChips from "../ui/TraitChips";
@@ -20,6 +21,13 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
   const first = pickExactly !== undefined;
   const canHire = first ? picked.length === pickExactly : picked.length > 0 && total <= game.money;
   const kindLabel = game.auditionKind && game.auditionKind !== "first" ? copy.auditionKinds[game.auditionKind] : "";
+  const { play } = useSfx();
+  const lineup = game.candidates.map((c) => c.id).join(",");
+
+  // The candidates walk in: one reveal sound per new lineup.
+  useEffect(() => {
+    if (lineup) play("reveal");
+  }, [lineup, play]);
 
   const toggle = (c: Candidate) => {
     setPicked((list) => {
@@ -66,7 +74,7 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
 
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:justify-end">
           {onLeave ? <button type="button" data-testid="audition-leave" onClick={onLeave} className="rounded-full border border-white/20 bg-black/60 px-5 py-2.5 text-sm text-zinc-200">{copy.leave}</button> : null}
-          <button type="button" data-testid="audition-hire" disabled={!canHire} onClick={() => onHire(picked)}
+          <button type="button" data-testid="audition-hire" disabled={!canHire} onClick={() => { play("hire", { coversMoney: true }); onHire(picked); }}
             className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold enabled:hover:bg-violet-500 disabled:opacity-50">
             {first ? copy.hire : copy.hireCost(formatWon(total, locale))}
           </button>

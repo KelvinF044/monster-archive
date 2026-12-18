@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -10,6 +10,7 @@ import { useFitRootFont } from "./hooks/useFitRootFont";
 import TopBar from "./hud/TopBar";
 import { ConfirmModal } from "./proposal";
 import ScreenRouter from "./screens/ScreenRouter";
+import { SfxProvider, useSfx } from "./sfx/useSfx";
 
 /**
  * Monster Stage root: keeps the one GameState, saves it in localStorage and shows the top bar
@@ -17,9 +18,18 @@ import ScreenRouter from "./screens/ScreenRouter";
  * controls in ./hud, the management tabs in ./panels and the popups in ./modals.
  */
 export default function MonsterStageGame() {
+  return (
+    <SfxProvider>
+      <GameRoot />
+    </SfxProvider>
+  );
+}
+
+function GameRoot() {
   const { locale, setLocale } = useLanguage();
   const copy = getCopy(locale);
   const [game, setGame] = useState<GameState | null>(null);
+  const sfx = useSfx();
   useFitRootFont();
 
   // Load the save only in the browser so the server render never disagrees with it.
@@ -33,16 +43,37 @@ export default function MonsterStageGame() {
     if (game) window.localStorage.setItem(SAVE_KEY, JSON.stringify(game));
   }, [game]);
 
+  // Money sound: whenever the balance changes inside the same game (not on load or a new game).
+  const money = game?.money;
+  const lastMoney = useRef<number | null>(null);
+  const skipMoney = useRef(false);
+  const playMoney = sfx.money;
+  useEffect(() => {
+    if (money === undefined) return;
+    const prev = lastMoney.current;
+    lastMoney.current = money;
+    if (prev === null || skipMoney.current) { skipMoney.current = false; return; }
+    if (money !== prev) playMoney(money - prev);
+  }, [money, playMoney]);
+
   const [confirming, setConfirming] = useState(false);
   const reset = () => setConfirming(true);
   const doReset = () => {
     window.localStorage.removeItem(SAVE_KEY);
+    skipMoney.current = true;
     setGame(newGame());
     setConfirming(false);
   };
 
+  // A soft click for every button and clickable card in the game.
+  const playClick = sfx.play;
+  const onClickCapture = (e: MouseEvent) => {
+    const el = (e.target as HTMLElement).closest("button, [role=button], a, input[type=checkbox]");
+    if (el && !(el as HTMLButtonElement).disabled) playClick("click");
+  };
+
   return (
-    <div data-testid="monster-stage" data-step={game?.step} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
+    <div data-testid="monster-stage" data-step={game?.step} onClickCapture={onClickCapture} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
       <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} />

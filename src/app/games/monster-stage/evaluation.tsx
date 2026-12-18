@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "./backdrops";
-import { dateOf, type GameState, type TeacherRole } from "./engine";
+import { RANKS, dateOf, type GameState, type TeacherRole } from "./engine";
 import { bestType, expectedScore, gradeOf, type EvalType } from "./phase1";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Portrait from "./portrait";
 import { RankTag } from "./proposal";
+import { useSfx } from "./sfx/useSfx";
 
 const TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
 const JUDGE: Record<EvalType, { look: TeacherRole | "mentor"; name: string }> = {
@@ -71,9 +72,17 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
   const p = getPhase1Copy(locale);
   const record = (game.evals ?? [])[0];
   const [shown, setShown] = useState(0);
+  const { play } = useSfx();
+  const allShown = record ? shown >= record.entries.length : false;
+  const good = record ? RANKS.indexOf(record.grade) >= RANKS.indexOf("B") : false;
+
+  // The group result is revealed: a cheer for B or better, a softer sound below.
+  useEffect(() => {
+    if (allShown) play(good ? "evalGood" : "evalBad");
+  }, [allShown, good, play]);
+
   if (!record) return null;
   const entries = [...record.entries].reverse(); // reveal from last place to first
-  const allShown = shown >= entries.length;
   const current = !allShown ? entries[shown] : null;
   const ct = current ? game.trainees.find((t) => t.id === current.traineeId) : null;
 
