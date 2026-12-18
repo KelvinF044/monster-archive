@@ -6,6 +6,8 @@
  * design doc and are meant to be tuned during playtests.
  */
 
+import { settleWeek } from "./weekly";
+
 export const SAVE_KEY = "monster-stage:v1";
 export const SAVE_VERSION = 1;
 
@@ -152,6 +154,9 @@ export type GameState = {
   tutorial?: number | "done" | "skipped";
   /** First-time help bubbles already shown (event, proposal, tip, showcase...). */
   helpSeen?: string[];
+  /** Weekly goal counters for the current week, and the last week's report (see weekly.ts). */
+  week?: import("./weekly").WeekStats;
+  weekReport?: import("./weekly").WeekReport | null;
   showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
@@ -325,6 +330,13 @@ const CLASH: Partial<Record<Trait, Trait[]>> = {
 };
 
 /** Old saves had no personality: give each trainee a stable one from her id. */
+/** Personality traits stay hidden ("???") until the trainee has lived in the agency this many days. */
+export const TRAIT_REVEAL_DAYS = 14;
+
+export function traitsRevealed(t: { joinedDay: number }, day: number) {
+  return day - t.joinedDay >= TRAIT_REVEAL_DAYS;
+}
+
 export function traitsOf(t: { id: string; traits?: Trait[] }): Trait[] {
   if (t.traits?.length) return t.traits;
   const n = [...t.id].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -681,6 +693,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       trainee.energy = clamp(trainee.energy + 25);
       trainee.mood = clamp(trainee.mood + 3);
     } else if (act.kind === "train") {
+      if (next.week) next.week.train += 1;
       const teacher = next.teachers.find((t) => t.role === act.attr);
       const tired = trainee.energy < 20;
       const teacherBonus = teacher ? (teacher.teaching ? 0.15 : 0.4) * teacher.level : 0;
@@ -710,6 +723,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
           next.fans += Math.round(job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
           next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
           next.objectives.job = true;
+          if (next.week) next.week.jobs += 1;
           events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
           next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
         }
@@ -720,6 +734,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     if (traitsOf(trainee).includes("cheerful")) trainee.mood = clamp(Math.max(40, trainee.mood + 1));
     if (trainee.energy <= 0 && act.kind === "train") {
       trainee.activity = { kind: "rest" };
+      if (next.week) next.week.exhausted += 1;
       events.push({ key: "eventExhausted", vars: { name: trainee.name } });
     }
   }
@@ -754,6 +769,9 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     events.push({ key: "eventBills", vars: { cost } });
     next.log.unshift({ day: next.day, key: "logBills", vars: { cost } });
   }
+
+  // Weekly goal: close the week every 7 days (reward + report).
+  Object.assign(next, settleWeek(next));
 
   // Tutorial: one full week of training.
   if (next.weekStartDay !== null && !next.objectives.week && next.day - next.weekStartDay >= 7) {
@@ -804,6 +822,8 @@ export function newGame(): GameState {
     log: [],
     objectives: { teacher: false, week: false, job: false },
     weekStartDay: null,
+    week: { index: 0, start: 0, train: 0, jobs: 0, exhausted: 0 },
+    weekReport: null,
     phaseDone: false,
     seen: [],
     nextId: 0,
