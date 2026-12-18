@@ -22,7 +22,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
   return (
     <div className="space-y-3">
       {game.phaseDone && !isPhase1(game) ? (
-        <button type="button" onClick={() => setGame(startPhase1(game))} className="w-full rounded-xl bg-violet-600 p-3 text-sm font-semibold hover:bg-violet-500">{p1.start} ▸</button>
+        <button type="button" data-testid="goals-start-phase1" onClick={() => setGame(startPhase1(game))} className="w-full rounded-xl bg-violet-600 p-3 text-sm font-semibold hover:bg-violet-500">{p1.start} ▸</button>
       ) : null}
       {isPhase1(game) ? (
         <section className="rounded-xl border border-violet-400/30 bg-violet-950/30 p-3">

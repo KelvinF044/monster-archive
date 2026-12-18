@@ -99,7 +99,7 @@ export function TutorialOverlay({ step, copy, ctx, onNext, onSkip, setTab }: {
 
   const dim = "rgba(5,3,12,0.72)";
   return (
-    <div className="pointer-events-none fixed inset-0 z-[70]" role="dialog" aria-modal="false" aria-label={copy.tut.firstTime}>
+    <div className="pointer-events-none fixed inset-0 z-[70]" role="dialog" aria-modal="false" aria-label={copy.tut.firstTime} data-testid="tutorial-overlay" data-step={step} data-step-id={s.id} data-waiting={waiting ? "true" : undefined}>
       {box ? (
         <>
           {/* Four blockers around the hole: the highlighted part stays clickable, the rest doesn't. */}
@@ -119,11 +119,11 @@ export function TutorialOverlay({ step, copy, ctx, onNext, onSkip, setTab }: {
           <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">Han Seol · {step + 1}/{TUT_STEPS.length}</p>
           <p className="mt-1 text-sm leading-relaxed text-zinc-100">{text}</p>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <button type="button" onClick={onSkip} className="text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline">{copy.tut.skip}</button>
+            <button type="button" data-testid="tutorial-skip" onClick={onSkip} className="text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline">{copy.tut.skip}</button>
             {waiting ? (
               <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs text-amber-200">👆 {copy.tut.doIt}</span>
             ) : (
-              <button type="button" onClick={onNext} autoFocus className="rounded-full bg-violet-600 px-4 py-1.5 text-sm font-semibold hover:bg-violet-500">
+              <button type="button" data-testid="tutorial-next" onClick={onNext} autoFocus className="rounded-full bg-violet-600 px-4 py-1.5 text-sm font-semibold hover:bg-violet-500">
                 {step === 0 ? copy.tut.start : copy.tut.next} ▸
               </button>
             )}
@@ -137,14 +137,14 @@ export function TutorialOverlay({ step, copy, ctx, onNext, onSkip, setTab }: {
 /** A small "first time" note on top of a popup the player has never seen before. */
 export function FirstTimeHint({ text, copy, onClose }: { text: string; copy: Copy; onClose: () => void }) {
   return (
-    <div className="fixed inset-x-0 top-14 z-[60] flex justify-center px-3" role="note">
+    <div className="fixed inset-x-0 top-14 z-[60] flex justify-center px-3" role="note" data-testid="help-hint">
       <div className="flex max-w-xl items-start gap-3 rounded-2xl border border-[#ff7ab8]/40 bg-[#160f26]/95 p-3 shadow-2xl backdrop-blur">
         <Portrait look="mentor" className="h-10 w-10 shrink-0 rounded-full bg-violet-500/20" title="Han Seol" />
         <div className="min-w-0 flex-1">
           <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">💡 {copy.tut.firstTime}</p>
           <p className="mt-0.5 text-sm leading-relaxed text-zinc-100">{text}</p>
         </div>
-        <button type="button" onClick={onClose} className="shrink-0 rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold hover:bg-violet-500">{copy.tut.gotIt}</button>
+        <button type="button" data-testid="help-hint-close" onClick={onClose} className="shrink-0 rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold hover:bg-violet-500">{copy.tut.gotIt}</button>
       </div>
     </div>
   );

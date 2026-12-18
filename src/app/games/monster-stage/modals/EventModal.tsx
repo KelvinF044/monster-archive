@@ -37,7 +37,7 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text.title}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text.title} data-testid="event-modal" data-event-id={ev.id}>
       <div className="relative flex max-h-full w-full max-w-[50rem] flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
         <Backdrop id={isVanta ? "street" : "agency"} />
         <div className="relative z-10 flex min-h-0 flex-1 items-end gap-3 overflow-y-auto p-4 pt-10">
@@ -55,7 +55,7 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
           <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/80 p-4 backdrop-blur">
             <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle} · {text.title}</p>
             {current ? (
-              <button type="button" onClick={next} className="mt-1 block w-full text-left">
+              <button type="button" data-testid="event-next" onClick={next} className="mt-1 block w-full text-left">
                 {current[0] !== "narrator" ? <p className={`text-xs font-bold uppercase tracking-wider ${current[0] === "rival" ? "text-sky-300" : "text-violet-200"}`}>{speakerName(current[0])}</p> : null}
                 <p className={`mt-0.5 text-base leading-relaxed ${current[0] === "narrator" ? "italic text-zinc-300" : "text-zinc-50"}`}>{current[1]}</p>
                 <p className="mt-3 flex items-center justify-between text-xs text-zinc-400">
@@ -67,11 +67,11 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
               <>
                 <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body(t.name, o?.name ?? "")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button type="button" onClick={() => choose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
+                  <button type="button" data-testid="event-choice-a" onClick={() => choose(0)} className="rounded-xl border border-violet-400/40 bg-violet-600/30 p-2.5 text-left hover:bg-violet-600/50">
                     <span className="block text-sm font-semibold">{text.a(t.name)}</span>
                     <span className="block text-[0.7rem] text-zinc-300">{text.ah}</span>
                   </button>
-                  <button type="button" onClick={() => choose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
+                  <button type="button" data-testid="event-choice-b" onClick={() => choose(1)} className="rounded-xl border border-white/15 bg-white/5 p-2.5 text-left hover:bg-white/10">
                     <span className="block text-sm font-semibold">{text.b}</span>
                     <span className="block text-[0.7rem] text-zinc-300">{text.bh}</span>
                   </button>

@@ -35,7 +35,7 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
     }
   };
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col">
+    <section data-testid="showcase-result" className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="showcase" />
       {r.grade === "S" || r.grade === "SS" || r.grade === "A" ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -62,10 +62,10 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
           <p className="mt-3 text-xs text-zinc-400">{copy.showcasePrize}</p>
           <p className="text-sm font-semibold">+{formatWon(r.money, locale)} · +{r.fans} {copy.fans.toLowerCase()} · +{r.fame} {copy.fame.toLowerCase()}</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <button type="button" disabled={sharing} onClick={() => void share()} className="rounded-full border border-[#ff7ab8]/60 px-5 py-2.5 font-semibold text-[#ffb3d6] hover:bg-white/10 disabled:opacity-50">
+            <button type="button" data-testid="showcase-share" disabled={sharing} onClick={() => void share()} className="rounded-full border border-[#ff7ab8]/60 px-5 py-2.5 font-semibold text-[#ffb3d6] hover:bg-white/10 disabled:opacity-50">
               {sharing ? "…" : shareButton(locale)}
             </button>
-            <button type="button" onClick={onDone} className="rounded-full bg-violet-600 px-6 py-2.5 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>
+            <button type="button" data-testid="showcase-back" onClick={onDone} className="rounded-full bg-violet-600 px-6 py-2.5 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>
           </div>
         </div>
       </div>

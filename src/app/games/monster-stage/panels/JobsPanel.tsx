@@ -12,7 +12,7 @@ export default function JobsPanel({ game, copy, money, onPick }: { game: GameSta
       <ul className="space-y-2">
         {[...game.jobs].sort((a, b) => RANKS.indexOf(jobRank(b)) - RANKS.indexOf(jobRank(a))).map((job) => (
           <li key={job.id}>
-            <button type="button" onClick={() => onPick(job)} className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-violet-400/70">
+            <button type="button" data-testid="job-offer" data-job-id={job.id} onClick={() => onPick(job)} className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-violet-400/70">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-wider text-[#ff7ab8]"><RankTag rank={jobRank(job)} />{copy.jobKinds[job.kind]}</span>
                 <span className="font-bold text-amber-200">{money(job.pay)}</span>

@@ -25,11 +25,11 @@ export default function TraineePanel({ game, setGame, copy, selected, onSelect }
       <div className="mb-2 flex items-center gap-1 text-xs" role="group" aria-label={copy.sortBy}>
         <span className="mr-1 text-zinc-500">{copy.sortBy}:</span>
         {(["default", "rank", "energy"] as const).map((k) => (
-          <button key={k} type="button" onClick={() => setSort(k)} aria-pressed={sort === k}
+          <button key={k} type="button" data-testid={`trainee-sort-${k}`} onClick={() => setSort(k)} aria-pressed={sort === k}
             className={`rounded-full px-2.5 py-0.5 ${sort === k ? "bg-violet-600 text-white" : "bg-white/5 text-zinc-300 hover:bg-white/10"}`}>{copy.sorts[k]}</button>
         ))}
       </div>
-      <ul data-tut="trainee-list" className="space-y-2">
+      <ul data-tut="trainee-list" data-testid="trainee-list" className="space-y-2">
         {list.map((t) => (
           <li key={t.id}>
             <TraineeCard trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
@@ -55,8 +55,8 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day 
   const weakest = ATTRS.reduce((a, b) => (t.attrs[b] < t.attrs[a] ? b : a));
 
   return (
-    <article ref={ref} className={`rounded-xl border p-2 ${open ? "border-[#ff2e88]/70 bg-[#ff2e88]/10" : "border-white/10 bg-white/5"}`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
+    <article ref={ref} data-testid="trainee-card" data-trainee-id={t.id} className={`rounded-xl border p-2 ${open ? "border-[#ff2e88]/70 bg-[#ff2e88]/10" : "border-white/10 bg-white/5"}`}>
+      <button type="button" data-testid="trainee-toggle" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
         <Portrait look={t.look} className="h-14 w-14 shrink-0 rounded-lg bg-violet-500/20" title={t.name} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5"><RankBadge rank={rank} /><span className="truncate text-sm font-semibold">{t.name}</span>
@@ -74,7 +74,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day 
           {(["rest", ...ATTRS] as const).map((a) => {
             const label = a === "rest" ? copy.rest : copy.train(copy.attrs[a]);
             return (
-              <button key={a} type="button" title={label} aria-label={label} aria-pressed={current === a}
+              <button key={a} type="button" data-testid={`activity-${a}`} title={label} aria-label={label} aria-pressed={current === a}
                 onClick={() => onActivity(a === "rest" ? { kind: "rest" } : { kind: "train", attr: a })}
                 className={`rounded-lg py-1 text-base leading-none ${current === a ? "bg-violet-600 ring-1 ring-violet-300" : "bg-black/30 hover:bg-white/10"}`}>
                 {ACT_ICON[a]}

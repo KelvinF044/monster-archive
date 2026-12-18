@@ -11,14 +11,14 @@ export default function TimeBar({ game, copy, locale, speed, paused, nextGoalTex
 }) {
   const date = dateOf(game.day);
   return (
-    <div className="order-first flex shrink-0 items-center gap-2 border-b border-white/10 bg-black/50 px-2 py-1.5 text-xs lg:order-last lg:border-b-0 lg:border-t lg:px-3">
+    <div data-testid="time-bar" className="order-first flex shrink-0 items-center gap-2 border-b border-white/10 bg-black/50 px-2 py-1.5 text-xs lg:order-last lg:border-b-0 lg:border-t lg:px-3">
       <div className="min-w-0">
         <p className="truncate font-semibold text-violet-200">{game.agencyName}</p>
         <p className="text-zinc-400">{formatDate(date, locale)} · {copy.day} {game.day + 1}</p>
       </div>
       <div data-tut="speed" className="flex items-center gap-1" role="group" aria-label="speed">
         {[0, 1, 2, 3].map((sp) => (
-          <button key={sp} type="button" onClick={() => onSpeed(sp)} aria-pressed={speed === sp} aria-label={sp === 0 ? copy.pause : copy.speed(sp)} title={sp === 0 ? copy.pause : copy.speed(sp)}
+          <button key={sp} type="button" data-testid={`speed-${sp}`} onClick={() => onSpeed(sp)} aria-pressed={speed === sp} aria-label={sp === 0 ? copy.pause : copy.speed(sp)} title={sp === 0 ? copy.pause : copy.speed(sp)}
             className={`h-8 min-w-8 rounded-lg px-1.5 text-xs font-bold ${speed === sp ? "bg-violet-600 text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
             {sp === 0 ? "❚❚" : "▶".repeat(sp)}
           </button>
@@ -28,7 +28,7 @@ export default function TimeBar({ game, copy, locale, speed, paused, nextGoalTex
         {!paused ? <div key={game.day} className="ms-day h-full bg-gradient-to-r from-amber-300 to-[#ff7ab8]" style={{ animationDuration: `${SPEED_MS[speed]}ms` }} /> : null}
       </div>
       {paused ? <span className="hidden rounded bg-white/10 px-2 py-0.5 text-zinc-300 sm:inline">{copy.paused}</span> : null}
-      <button type="button" onClick={onTogglePopups} aria-pressed={game.popups !== false} title={copy.popupsHint}
+      <button type="button" data-testid="popups-toggle" onClick={onTogglePopups} aria-pressed={game.popups !== false} title={copy.popupsHint}
         className={`shrink-0 rounded-full border px-2.5 py-1 ${game.popups !== false ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-white/15 text-zinc-400"}`}>
         {game.popups !== false ? "🔔" : "🔕"}<span className="hidden sm:inline"> {game.popups !== false ? copy.popupsOn : copy.popupsOff}</span>
       </button>

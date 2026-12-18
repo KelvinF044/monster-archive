@@ -42,7 +42,7 @@ export default function MonsterStageGame() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
+    <div data-testid="monster-stage" data-step={game?.step} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(255,46,136,0.12),transparent_55%)]" />
 
       <TopBar game={game} copy={copy} locale={locale} setLocale={setLocale} onReset={reset} />

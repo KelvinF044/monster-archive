@@ -14,8 +14,8 @@ export default function TopBar({ game, copy, locale, setLocale, onReset }: {
   const phaseLabel = game?.phase ? copy.prototype.replace(/0$/, String(game.phase)) : copy.prototype;
 
   return (
-    <header className="relative z-10 flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-black/40 px-2 text-xs backdrop-blur sm:px-3">
-      <Link href="/games/daily-archive" aria-label={copy.backToSite} className="rounded-full border border-white/15 px-2.5 py-1 text-zinc-300 hover:bg-white/10">
+    <header data-testid="topbar" className="relative z-10 flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-black/40 px-2 text-xs backdrop-blur sm:px-3">
+      <Link href="/games/daily-archive" data-testid="topbar-back" aria-label={copy.backToSite} className="rounded-full border border-white/15 px-2.5 py-1 text-zinc-300 hover:bg-white/10">
         ←<span className="hidden xl:inline"> {copy.backToSite}</span>
       </Link>
       <span className={`items-center gap-2 ${inHub ? "hidden lg:flex" : "flex"}`}>
@@ -25,14 +25,14 @@ export default function TopBar({ game, copy, locale, setLocale, onReset }: {
       {game && inHub ? <ResourceBar game={game} copy={copy} locale={locale} /> : <div className="flex-1" />}
       <div className="flex shrink-0 rounded-full border border-white/15 p-0.5" role="group" aria-label="Idioma / Language">
         {(["pt-BR", "en"] as const).map((l) => (
-          <button key={l} type="button" onClick={() => setLocale(l)} aria-pressed={locale === l}
+          <button key={l} type="button" data-testid={`lang-${l === "pt-BR" ? "pt" : "en"}`} onClick={() => setLocale(l)} aria-pressed={locale === l}
             className={`rounded-full px-2 py-0.5 font-semibold ${locale === l ? "bg-violet-600 text-white" : "text-zinc-400 hover:text-zinc-100"}`}>
             {l === "pt-BR" ? "PT" : "EN"}
           </button>
         ))}
       </div>
       {game && game.step !== "intro" ? (
-        <button type="button" onClick={onReset} className="hidden shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-zinc-400 hover:bg-white/10 lg:block">
+        <button type="button" data-testid="topbar-new-game" onClick={onReset} className="hidden shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-zinc-400 hover:bg-white/10 lg:block">
           {copy.newGame}
         </button>
       ) : null}

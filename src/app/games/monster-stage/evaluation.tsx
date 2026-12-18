@@ -28,7 +28,7 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
   const p = getPhase1Copy(locale);
   const [types, setTypes] = useState<Record<string, EvalType>>(() => Object.fromEntries(game.trainees.map((t) => [t.id, bestType(t)])));
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col">
+    <section data-testid="eval-setup" className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="studio" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
         <div>
@@ -40,14 +40,14 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
             const type = types[t.id];
             const forecast = Math.round(expectedScore(t, type));
             return (
-              <li key={t.id} className="flex gap-3 rounded-2xl border border-white/15 bg-black/70 p-3">
+              <li key={t.id} data-testid="eval-trainee" data-trainee-id={t.id} className="flex gap-3 rounded-2xl border border-white/15 bg-black/70 p-3">
                 <Portrait look={t.look} className="h-20 w-16 shrink-0 rounded-xl bg-violet-500/20" title={t.name} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{t.name}</p>
                   <p className="text-[0.7rem] text-zinc-400">⚡ {Math.round(t.energy)} · 💗 {Math.round(t.mood)} · {p.expected}: <span className="font-semibold text-zinc-100">{forecast}</span> <RankTag rank={gradeOf(forecast)} /></p>
                   <div className="mt-2 grid grid-cols-4 gap-1" role="group" aria-label={t.name}>
                     {TYPES.map((k) => (
-                      <button key={k} type="button" onClick={() => setTypes({ ...types, [t.id]: k })} aria-pressed={type === k} title={p.typeHint[k]}
+                      <button key={k} type="button" data-testid={`eval-type-${k}`} onClick={() => setTypes({ ...types, [t.id]: k })} aria-pressed={type === k} title={p.typeHint[k]}
                         className={`rounded-lg px-1 py-1 text-xs ${type === k ? "bg-violet-600 font-semibold text-white" : "bg-white/10 text-zinc-300 hover:bg-white/15"}`}>
                         {p.types[k]}
                       </button>
@@ -60,7 +60,7 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
           })}
         </ul>
         <div className="flex shrink-0 justify-end">
-          <button type="button" onClick={() => onStart(types)} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
+          <button type="button" data-testid="eval-begin" onClick={() => onStart(types)} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
         </div>
       </div>
     </section>
@@ -78,7 +78,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
   const ct = current ? game.trainees.find((t) => t.id === current.traineeId) : null;
 
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col">
+    <section data-testid="eval-result" className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="studio" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:p-5">
         {/* Ranking board */}
@@ -90,7 +90,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
               const visible = entries.indexOf(e) < shown;
               const move = e.prevPlace ? e.prevPlace - e.place : null;
               return (
-                <li key={e.traineeId} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${visible ? (e.place === 1 ? "bg-amber-400/15" : "bg-white/5") : "bg-white/5 opacity-40"}`}>
+                <li key={e.traineeId} data-testid="eval-rank-entry" data-place={e.place} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${visible ? (e.place === 1 ? "bg-amber-400/15" : "bg-white/5") : "bg-white/5 opacity-40"}`}>
                   <span className="w-8 text-center font-display text-lg text-amber-200">{p.place(e.place)}</span>
                   {t && visible ? <Portrait look={t.look} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
                   <span className="min-w-0 flex-1 truncate text-sm">{visible ? t?.name : "???"}</span>
@@ -109,7 +109,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
             })}
           </ol>
           {allShown ? (
-            <div className="mt-2 rounded-xl bg-violet-950/60 p-2 text-sm">
+            <div data-testid="eval-summary" data-grade={record.grade} className="mt-2 rounded-xl bg-violet-950/60 p-2 text-sm">
               <p className="flex items-center justify-between"><span className="text-zinc-300">{p.groupAverage}</span><span className="flex items-center gap-2 font-semibold">{record.average} <RankTag rank={record.grade} /></span></p>
               <p className="mt-1 text-xs text-zinc-300">{p.prize(record.fame, record.fans)}</p>
             </div>
@@ -124,7 +124,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 <Portrait key={ct.id} look={ct.look} crop="full" cutout title={ct.name}
                   className="ms-fade aspect-[448/608] w-[min(40vw,14rem)] object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
               </div>
-              <button type="button" onClick={() => setShown(shown + 1)} className="w-full max-w-[40rem] rounded-2xl border border-white/15 bg-black/85 p-4 text-left backdrop-blur hover:border-violet-400/60">
+              <button type="button" data-testid="eval-reveal-next" onClick={() => setShown(shown + 1)} className="w-full max-w-[40rem] rounded-2xl border border-white/15 bg-black/85 p-4 text-left backdrop-blur hover:border-violet-400/60">
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">
                   {p.place(current.place)} · {ct.name} · {p.types[current.type]} <span className="ml-auto font-display text-2xl normal-case tracking-normal text-amber-200">{current.score}</span> <RankTag rank={current.grade} />
                 </p>
@@ -138,7 +138,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
               </button>
             </>
           ) : (
-            <button type="button" onClick={onDone} className="rounded-full bg-violet-600 px-8 py-3 font-semibold hover:bg-violet-500">{p.back}</button>
+            <button type="button" data-testid="eval-back" onClick={onDone} className="rounded-full bg-violet-600 px-8 py-3 font-semibold hover:bg-violet-500">{p.back}</button>
           )}
         </div>
       </div>

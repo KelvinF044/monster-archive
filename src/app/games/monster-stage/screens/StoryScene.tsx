@@ -12,7 +12,7 @@ export default function StoryScene({ lines, copy, onDone }: { lines: Line[]; cop
   const advance = () => (index + 1 >= lines.length ? onDone() : setIndex(index + 1));
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div data-testid="story-scene" className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <div key={line.bg} className="ms-fade absolute inset-0"><Backdrop id={line.bg ?? "city"} /></div>
 
       {line.speaker === "news" ? (
@@ -31,7 +31,7 @@ export default function StoryScene({ lines, copy, onDone }: { lines: Line[]; cop
         {line.speaker === "mentor" ? (
           <Portrait look="mentor" crop="full" className="pointer-events-none mb-[-1px] ml-4 aspect-[448/608] h-[min(42dvh,24rem)] w-auto rounded-t-2xl drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" title={copy.mentor} />
         ) : null}
-        <button type="button" onClick={advance}
+        <button type="button" data-testid="scene-next" onClick={advance}
           className="relative block w-full rounded-2xl border border-white/15 bg-black/75 px-5 py-4 text-left shadow-xl backdrop-blur hover:border-violet-400/60 lg:px-7 lg:py-5">
           {line.speaker === "mentor" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.mentor}</p> : null}
           {line.speaker === "rival" ? <p className="mb-1 text-xs font-bold uppercase tracking-widest text-sky-300">{copy.rival} · Vanta Entertainment</p> : null}
@@ -44,7 +44,7 @@ export default function StoryScene({ lines, copy, onDone }: { lines: Line[]; cop
           </p>
         </button>
         <div className="mt-2 flex justify-end">
-          <button type="button" onClick={onDone} className="rounded bg-black/50 px-2 py-0.5 text-xs text-zinc-300 underline-offset-2 hover:underline">{copy.skip}</button>
+          <button type="button" data-testid="scene-skip" onClick={onDone} className="rounded bg-black/50 px-2 py-0.5 text-xs text-zinc-300 underline-offset-2 hover:underline">{copy.skip}</button>
         </div>
       </div>
     </div>

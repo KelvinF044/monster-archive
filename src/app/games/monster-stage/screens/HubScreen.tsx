@@ -130,7 +130,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-testid="hub" className="flex min-h-0 flex-1 flex-col">
       <TimeBar game={game} copy={copy} locale={locale} speed={speed} paused={paused} nextGoalText={nextGoalText}
         onSpeed={setSpeed} onTogglePopups={() => setGame(togglePopups(game))} />
 
@@ -138,7 +138,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
         <TabRail game={game} copy={copy} tab={tab} tutorialDone={tutorialDone} onTab={setTab} />
 
         {/* Management panel (scrolls inside; the page never scrolls) */}
-        <section data-tut="panel" className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
+        <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
           <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -152,7 +152,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset }: {
 
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
         <div className="order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
-          <div data-tut="building" className="relative h-full w-full [container-type:size]">
+          <div data-tut="building" data-testid="building" className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div style={{ width: "min(100cqw, 160cqh)" }}>
                 <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} />

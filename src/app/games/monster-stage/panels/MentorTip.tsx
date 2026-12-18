@@ -14,7 +14,7 @@ export default function MentorTip({ game, copy, evalTip }: { game: GameState; co
         : game.money < monthlyCost(game) ? t.broke
           : idle ? t.idle(idle.name) : t.fine;
   return (
-    <div data-tut="mentor" className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-violet-950/40 px-3 py-1.5">
+    <div data-tut="mentor" data-testid="mentor-tip" className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-violet-950/40 px-3 py-1.5">
       <Portrait look="mentor" className="h-8 w-8 shrink-0 rounded-full" title="Han Seol" />
       <p className="min-w-0 text-[0.7rem] leading-snug text-zinc-200"><b className="text-[#ff7ab8]">Han Seol:</b> {text}</p>
     </div>

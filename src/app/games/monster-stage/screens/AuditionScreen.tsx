@@ -30,7 +30,7 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
   };
 
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col">
+    <section data-testid="audition-screen" data-first={first ? "true" : undefined} className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="hall" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -46,7 +46,7 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
             const on = picked.includes(c.id);
             return (
               // A div (not a <button>): iOS Safari did not paint the picture inside a button card.
-              <div key={c.id} role="button" tabIndex={0} onClick={() => toggle(c)} aria-pressed={on}
+              <div key={c.id} data-testid="audition-candidate" data-candidate-id={c.id} role="button" tabIndex={0} onClick={() => toggle(c)} aria-pressed={on}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(c); } }}
                 className={`flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition lg:min-h-0 lg:backdrop-blur ${on ? "border-[#ff2e88] bg-[#2a0f22]/85 ring-2 ring-[#ff2e88]/60" : "border-white/15 bg-black/65 hover:border-violet-400/70"}`}>
                 <div className="relative h-56 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-violet-500/30 to-transparent sm:h-64 lg:h-auto lg:min-h-[5rem] lg:flex-1 lg:shrink">
@@ -65,8 +65,8 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
         </div>
 
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:justify-end">
-          {onLeave ? <button type="button" onClick={onLeave} className="rounded-full border border-white/20 bg-black/60 px-5 py-2.5 text-sm text-zinc-200">{copy.leave}</button> : null}
-          <button type="button" disabled={!canHire} onClick={() => onHire(picked)}
+          {onLeave ? <button type="button" data-testid="audition-leave" onClick={onLeave} className="rounded-full border border-white/20 bg-black/60 px-5 py-2.5 text-sm text-zinc-200">{copy.leave}</button> : null}
+          <button type="button" data-testid="audition-hire" disabled={!canHire} onClick={() => onHire(picked)}
             className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold enabled:hover:bg-violet-500 disabled:opacity-50">
             {first ? copy.hire : copy.hireCost(formatWon(total, locale))}
           </button>

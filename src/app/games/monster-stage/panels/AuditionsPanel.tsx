@@ -15,7 +15,7 @@ export default function AuditionsPanel({ game, setGame, copy, money }: { game: G
             <article key={kind} className={`rounded-2xl border p-4 ${lock === "phase" ? "border-dashed border-white/15 opacity-60" : "border-white/10 bg-white/5"}`}>
               <p className="font-display text-xl text-zinc-100">{copy.auditionKinds[kind]}</p>
               <p className="mt-1 text-xs text-zinc-400">{copy.auditionDesc[kind]}</p>
-              <button type="button" disabled={Boolean(lock)} onClick={() => setGame(openAudition(game, kind))}
+              <button type="button" data-testid={`audition-open-${kind}`} disabled={Boolean(lock)} onClick={() => setGame(openAudition(game, kind))}
                 className="mt-3 w-full rounded-full bg-violet-600 py-2 text-sm font-semibold enabled:hover:bg-violet-500 disabled:bg-white/10 disabled:text-zinc-400">
                 {lock === "phase" ? `🔒 ${copy.lockedPhase}`
                   : lock === "cooldown" ? copy.lockedCooldown(game.auditionCooldown[kind] - game.day)
