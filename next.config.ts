@@ -35,6 +35,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Monster Stage test version: hidden link only, never indexed (page and its images).
+      {
+        source: "/games/monster-stage/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/games/monster-stage",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       // The app's service worker must always be re-checked so updates reach installed phones.
       {
         source: "/sw.js",

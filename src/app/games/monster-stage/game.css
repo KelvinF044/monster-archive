@@ -1,0 +1,28 @@
+/* Monster Stage prototype animations. */
+@keyframes ms-idle {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-6%, -2%); }
+  50% { transform: translate(0, 0); }
+  75% { transform: translate(6%, -2%); }
+}
+@keyframes ms-dance {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-8%) rotate(4deg); }
+}
+@keyframes ms-arm-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-60deg); } }
+@keyframes ms-arm-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(60deg); } }
+@keyframes ms-day { from { width: 0%; } to { width: 100%; } }
+@keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.ms-idle { animation: ms-idle 2.2s ease-in-out infinite; }
+.ms-dance { animation: ms-dance 0.7s ease-in-out infinite; }
+.ms-arm-l { transform-box: fill-box; transform-origin: top center; animation: ms-arm-l 0.7s ease-in-out infinite; }
+.ms-arm-r { transform-box: fill-box; transform-origin: top center; animation: ms-arm-r 0.7s ease-in-out infinite; }
+.ms-day { animation-name: ms-day; animation-timing-function: linear; animation-fill-mode: forwards; }
+.ms-fade { animation: ms-fade 0.6s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-idle, .ms-dance, .ms-arm-l, .ms-arm-r { animation: none; }
+}
+@keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
+.ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }

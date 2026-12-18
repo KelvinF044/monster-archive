@@ -1,0 +1,825 @@
+/**
+ * Monster Stage — game rules for Fase 0 (prototype).
+ *
+ * Everything here is pure: the React layer keeps one `GameState` object, passes it through these
+ * functions and saves the result in localStorage. Numbers are first-pass values from the game
+ * design doc and are meant to be tuned during playtests.
+ */
+
+export const SAVE_KEY = "monster-stage:v1";
+export const SAVE_VERSION = 1;
+
+/** Game calendar: day 0 is 1 Oct 2022. The Fase 0 closing news lands on 30 Dec 2022. */
+export const START_DATE = Date.UTC(2022, 9, 1);
+export const NEWS_DAY = 90;
+
+export const ATTRS = ["vocal", "dance", "rap", "visual", "charisma", "variety"] as const;
+export type Attr = (typeof ATTRS)[number];
+
+export const RANKS = ["D", "C", "B", "A", "S", "SS"] as const;
+export type Rank = (typeof RANKS)[number];
+
+export type Origin = "kr" | "jp" | "th" | "br" | "us" | "cn" | "ph" | "id" | "au";
+
+export type Look = {
+  skin: number;
+  hair: number;
+  hairStyle: number;
+  bangs: number;
+  eyes: number;
+  outfit: number;
+  accessory: number;
+  /** Index of the anime portrait illustration (public/games/monster-stage/faces/fNN.webp). */
+  face?: number;
+};
+
+export type Activity =
+  | { kind: "rest" }
+  | { kind: "train"; attr: Attr }
+  | { kind: "job"; jobId: string; daysLeft: number };
+
+export type Trainee = {
+  id: string;
+  name: string;
+  origin: Origin;
+  age: number;
+  attrs: Record<Attr, number>;
+  potential: number;
+  energy: number;
+  mood: number;
+  look: Look;
+  activity: Activity;
+  traits?: Trait[];
+  /** Teacher's advice accepted: faster gains in one attribute until this day. */
+  focus?: { attr: Attr; until: number };
+  joinedDay: number;
+  batch: number;
+};
+
+export type Candidate = Omit<Trainee, "activity" | "joinedDay" | "batch" | "energy" | "mood"> & {
+  rank: Rank;
+  cost: number;
+};
+
+export type TeacherRole = "vocal" | "dance" | "rap";
+
+export type Teacher = {
+  id: string;
+  name: string;
+  role: TeacherRole;
+  level: number;
+  salary: number;
+  teaching: boolean;
+};
+
+export type JobKind = "model" | "backing" | "dancer" | "cover";
+
+export type JobOffer = {
+  id: string;
+  kind: JobKind;
+  client: number;
+  days: number;
+  pay: number;
+  fame: number;
+  fans: number;
+  need: { attr: Attr; min: number } | null;
+  expiresDay: number;
+  /** D..SS: higher ranks pay more, bring more fans and ask for stronger trainees. */
+  rank?: Rank;
+};
+
+export type AuditionKind = "local" | "national" | "global";
+
+export type LogEntry = { day: number; key: string; vars?: Record<string, string | number> };
+
+export type Step =
+  | "intro"
+  | "setup"
+  | "audition-intro"
+  | "first-audition"
+  | "after-audition"
+  | "hub"
+  | "scene-vanta"
+  | "scene-invite"
+  | "showcase-setup"
+  | "showcase-result"
+  | "news"
+  | "phase-done";
+
+export type Objective = "teacher" | "week" | "job";
+
+/** Personality: changes how a trainee trains, rests and works. */
+export const TRAITS = ["hardworking", "lazy", "shy", "competitive", "cheerful", "perfectionist", "natural", "sensitive"] as const;
+export type Trait = (typeof TRAITS)[number];
+
+export type GameState = {
+  version: number;
+  step: Step;
+  agencyName: string;
+  managerName: string;
+  day: number;
+  money: number;
+  loan: number;
+  fame: number;
+  fans: number;
+  trainees: Trainee[];
+  teachers: Teacher[];
+  candidates: Candidate[];
+  auditionKind: AuditionKind | "first" | null;
+  auditionCooldown: Record<AuditionKind, number>;
+  jobs: JobOffer[];
+  activeJobs?: JobOffer[];
+  log: LogEntry[];
+  objectives: Record<Objective, boolean>;
+  weekStartDay: number | null;
+  phaseDone: boolean;
+  seen: string[];
+  /** A company "came to us": job id shown as a business-proposal popup. */
+  proposal?: string | null;
+  lastProposalDay?: number;
+  /** Today's training tip from a teacher, shown as a popup. */
+  suggestion?: { teacherId: string; traineeId: string; attr: Attr; day: number } | null;
+  lastSuggestionDay?: number;
+  lastSuggestionTrainee?: string;
+  /** A small story event with two choices (see phase0.ts). */
+  event?: { id: string; traineeId: string; otherId?: string; day: number } | null;
+  nextEventDay?: number;
+  /** Follow-up scene versions already shown, per "event:choice", so they rotate before repeating. */
+  scenesUsed?: Record<string, number[]>;
+  /** Day of each trainee's last birthday event (one per trainee per year). */
+  birthdays?: Record<string, number>;
+  /** Guided tutorial: current step index, or "done"/"skipped". */
+  tutorial?: number | "done" | "skipped";
+  /** First-time help bubbles already shown (event, proposal, tip, showcase...). */
+  helpSeen?: string[];
+  showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
+  /** Player setting: false = no popups for urgent offers or training tips. */
+  popups?: boolean;
+  nextId: number;
+  batches: number;
+  seed: number;
+};
+
+/* ------------------------------------------------------------------ */
+/* Random numbers: a small seeded generator so a save always replays. */
+/* ------------------------------------------------------------------ */
+
+export function rng(state: GameState) {
+  // mulberry32
+  let t = (state.seed += 0x6d2b79f5);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function between(state: GameState, min: number, max: number) {
+  return min + rng(state) * (max - min);
+}
+
+export function int(state: GameState, min: number, max: number) {
+  return Math.floor(between(state, min, max + 1));
+}
+
+export function pick<T>(state: GameState, list: readonly T[]): T {
+  return list[Math.floor(rng(state) * list.length)];
+}
+
+function weighted<T extends string>(state: GameState, weights: Partial<Record<T, number>>): T {
+  const entries = Object.entries(weights) as [T, number][];
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let roll = rng(state) * total;
+  for (const [key, w] of entries) {
+    roll -= w;
+    if (roll <= 0) return key;
+  }
+  return entries[entries.length - 1][0];
+}
+
+const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value));
+
+/* ------------------------------------------------------------------ */
+/* Economy constants (won).                                            */
+/* ------------------------------------------------------------------ */
+
+export const M = 1_000_000;
+
+export const ECONOMY = {
+  startMoney: 200 * M,
+  startLoan: 120 * M,
+  rent: 10 * M,
+  allowance: 1 * M,
+  teacherHire: 5 * M,
+  teacherSalary: 3 * M,
+  classIncomeWeek: 2 * M,
+  bankLoan: 50 * M,
+  auditionCost: { local: 5 * M, national: 30 * M, global: 150 * M } as Record<AuditionKind, number>,
+  auditionCooldownDays: 30,
+  contractCost: { D: 2 * M, C: 4 * M, B: 8 * M, A: 15 * M, S: 30 * M, SS: 60 * M } as Record<Rank, number>,
+};
+
+const RANK_MEAN: Record<Rank, number> = { D: 22, C: 37, B: 52, A: 67, S: 81, SS: 92 };
+
+const RANK_WEIGHTS: Record<AuditionKind | "first", Partial<Record<Rank, number>>> = {
+  first: { D: 30, C: 35, B: 25, A: 10 },
+  local: { D: 35, C: 35, B: 22, A: 7, S: 1 },
+  national: { D: 10, C: 30, B: 35, A: 20, S: 4.5, SS: 0.5 },
+  global: { C: 10, B: 35, A: 35, S: 17, SS: 3 },
+};
+
+export function rankOf(attrs: Record<Attr, number>): Rank {
+  const avg = ATTRS.reduce((sum, a) => sum + attrs[a], 0) / ATTRS.length;
+  if (avg >= 90) return "SS";
+  if (avg >= 75) return "S";
+  if (avg >= 60) return "A";
+  if (avg >= 45) return "B";
+  if (avg >= 30) return "C";
+  return "D";
+}
+
+/* ------------------------------------------------------------------ */
+/* Names. Never the names of the real BABYMONSTER members.             */
+/* ------------------------------------------------------------------ */
+
+const NAMES: Record<Origin, { family: string[]; given: string[]; familyFirst: boolean }> = {
+  kr: {
+    family: ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Song", "Moon", "Baek"],
+    given: ["Jiwoo", "Seoyeon", "Minji", "Yuna", "Haeun", "Dahye", "Sumin", "Yeseul", "Chaewon", "Nayeon", "Soyul", "Hayoung", "Jimin", "Eunbi", "Seulgi", "Yerin", "Dain", "Somi", "Haneul", "Bora", "Gaeun", "Yujin", "Sena", "Hyeri"],
+    familyFirst: true,
+  },
+  jp: {
+    family: ["Sato", "Suzuki", "Takahashi", "Tanaka", "Ito", "Nakamura", "Kobayashi", "Yamamoto", "Mori", "Ishii"],
+    given: ["Hina", "Yui", "Mio", "Sakura", "Aoi", "Rin", "Koharu", "Mei", "Nana", "Yuzuki", "Hikari", "Mana"],
+    familyFirst: false,
+  },
+  th: {
+    family: ["Srisuk", "Chaiyaporn", "Wongsa", "Thongdee", "Kittisak", "Boonmee"],
+    given: ["Ploy", "Fah", "Mint", "Praew", "Kaimook", "Namwan", "Pim", "Jasmine"],
+    familyFirst: false,
+  },
+  br: {
+    family: ["Silva", "Souza", "Oliveira", "Costa", "Almeida", "Ribeiro", "Carvalho", "Lima"],
+    given: ["Beatriz", "Larissa", "Giovanna", "Manuela", "Isabela", "Luana", "Yasmin", "Clara"],
+    familyFirst: false,
+  },
+  us: {
+    family: ["Carter", "Brooks", "Rivera", "Nguyen", "Bennett", "Hayes"],
+    given: ["Chloe", "Madison", "Ava", "Leah", "Natalie", "Emily", "Grace"],
+    familyFirst: false,
+  },
+  cn: {
+    family: ["Wang", "Zhang", "Liu", "Chen", "Zhou", "Huang"],
+    given: ["Xinyi", "Yutong", "Ruoxi", "Meiling", "Jiayi", "Shuyan"],
+    familyFirst: true,
+  },
+  ph: {
+    family: ["Santos", "Reyes", "Cruz", "Bautista", "Garcia"],
+    given: ["Bea", "Kyla", "Andrea", "Nicole", "Trixie"],
+    familyFirst: false,
+  },
+  id: {
+    family: ["Wijaya", "Santoso", "Pratama", "Lestari"],
+    given: ["Putri", "Ayu", "Nadia", "Kirana", "Dewi"],
+    familyFirst: false,
+  },
+  au: {
+    family: ["Mitchell", "Walker", "Harris", "Kelly"],
+    given: ["Sienna", "Ruby", "Matilda", "Isla"],
+    familyFirst: false,
+  },
+};
+
+const ORIGIN_WEIGHTS: Record<AuditionKind | "first", Partial<Record<Origin, number>>> = {
+  first: { kr: 1 },
+  local: { kr: 1 },
+  national: { kr: 1 },
+  global: { jp: 22, th: 18, br: 12, us: 12, cn: 12, ph: 10, id: 8, au: 6 },
+};
+
+function makeName(state: GameState, origin: Origin, taken: Set<string>) {
+  const pool = NAMES[origin];
+  for (let tries = 0; tries < 20; tries += 1) {
+    const family = pick(state, pool.family);
+    const given = pick(state, pool.given);
+    const name = pool.familyFirst ? `${family} ${given}` : `${given} ${family}`;
+    if (!taken.has(name)) return name;
+  }
+  return `${pick(state, pool.given)} ${int(state, 2, 9)}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Candidates and auditions.                                          */
+/* ------------------------------------------------------------------ */
+
+export const FACE_COUNT = 33;
+
+/** A portrait nobody in the agency (or in this audition) is using yet. */
+function pickFace(state: GameState, taken: Set<string>) {
+  const used = new Set([...state.trainees, ...state.candidates].map((p) => p.look.face));
+  for (const key of taken) if (key.startsWith("face:")) used.add(Number(key.slice(5)));
+  const free = Array.from({ length: FACE_COUNT }, (_, i) => i).filter((i) => !used.has(i));
+  return free.length ? free[int(state, 0, free.length - 1)] : int(state, 0, FACE_COUNT - 1);
+}
+
+const CLASH: Partial<Record<Trait, Trait[]>> = {
+  hardworking: ["lazy"], lazy: ["hardworking", "perfectionist"], perfectionist: ["lazy"], shy: ["natural"], natural: ["shy"], cheerful: ["sensitive"], sensitive: ["cheerful"],
+};
+
+/** Old saves had no personality: give each trainee a stable one from her id. */
+export function traitsOf(t: { id: string; traits?: Trait[] }): Trait[] {
+  if (t.traits?.length) return t.traits;
+  const n = [...t.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return [TRAITS[n % TRAITS.length]];
+}
+
+function makeCandidate(state: GameState, rank: Rank, origin: Origin, taken: Set<string>): Candidate {
+  const mean = RANK_MEAN[rank];
+  const strength = pick(state, ATTRS);
+  const attrs = {} as Record<Attr, number>;
+  for (const attr of ATTRS) {
+    const bonus = attr === strength ? 12 : 0;
+    attrs[attr] = Math.round(clamp(mean + between(state, -11, 11) + bonus, 3, 99));
+  }
+  // Keep the rank promised by the roll even after the random spread.
+  let guard = 0;
+  while (rankOf(attrs) !== rank && guard < 40) {
+    const diff = RANKS.indexOf(rank) - RANKS.indexOf(rankOf(attrs));
+    const attr = pick(state, ATTRS);
+    attrs[attr] = clamp(attrs[attr] + (diff > 0 ? 4 : -4), 3, 99);
+    guard += 1;
+  }
+  const avg = ATTRS.reduce((sum, a) => sum + attrs[a], 0) / ATTRS.length;
+  const name = makeName(state, origin, taken);
+  taken.add(name);
+  const face = pickFace(state, taken);
+  taken.add(`face:${face}`);
+  const first = pick(state, TRAITS);
+  const traits: Trait[] = between(state, 0, 1) < 0.45 ? [first, pick(state, TRAITS.filter((t) => t !== first && !CLASH[first]?.includes(t)))] : [first];
+
+  return {
+    id: `c${(state.nextId += 1)}`,
+    name,
+    origin,
+    age: int(state, 14, 19),
+    attrs,
+    potential: Math.round(clamp(avg + between(state, 14, 34), 40, 100)),
+    traits,
+    look: {
+      skin: int(state, 0, 4),
+      hair: int(state, 0, 9),
+      hairStyle: int(state, 0, 4),
+      bangs: int(state, 0, 3),
+      eyes: int(state, 0, 5),
+      outfit: int(state, 0, 7),
+      accessory: int(state, 0, 5),
+      face,
+    },
+    rank,
+    cost: ECONOMY.contractCost[rank],
+  };
+}
+
+function takenNames(state: GameState) {
+  return new Set([...state.trainees.map((t) => t.name), ...state.candidates.map((c) => c.name)]);
+}
+
+/** First audition: 5 candidates, at least one A or better (small chance of S or SS). */
+export function rollFirstAudition(state: GameState): GameState {
+  const next = clone(state);
+  const taken = takenNames(next);
+  const star = weighted<Rank>(next, { A: 85, S: 12, SS: 3 });
+  const ranks: Rank[] = [star];
+  for (let i = 0; i < 4; i += 1) ranks.push(weighted<Rank>(next, RANK_WEIGHTS.first));
+  // Shuffle so the guaranteed star is not always first.
+  for (let i = ranks.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng(next) * (i + 1));
+    [ranks[i], ranks[j]] = [ranks[j], ranks[i]];
+  }
+  next.candidates = ranks.map((rank) => ({ ...makeCandidate(next, rank, "kr", taken), cost: 0 }));
+  next.auditionKind = "first";
+  return next;
+}
+
+export function auditionLocked(kind: AuditionKind, state: GameState): "phase" | "cooldown" | "money" | null {
+  if (kind === "global" && !state.phaseDone) return "phase";
+  if (state.auditionCooldown[kind] > state.day) return "cooldown";
+  if (state.money < ECONOMY.auditionCost[kind]) return "money";
+  return null;
+}
+
+export function openAudition(state: GameState, kind: AuditionKind): GameState {
+  if (auditionLocked(kind, state)) return state;
+  const next = clone(state);
+  next.money -= ECONOMY.auditionCost[kind];
+  next.auditionCooldown[kind] = next.day + ECONOMY.auditionCooldownDays;
+  const taken = takenNames(next);
+  next.candidates = Array.from({ length: 5 }, () =>
+    makeCandidate(next, weighted<Rank>(next, RANK_WEIGHTS[kind]), weighted<Origin>(next, ORIGIN_WEIGHTS[kind]), taken),
+  );
+  next.auditionKind = kind;
+  next.log.unshift({ day: next.day, key: "logAudition", vars: { kind } });
+  return next;
+}
+
+/** Hire the chosen candidates. The first audition is free; later contracts cost by rank. */
+export function hireCandidates(state: GameState, ids: string[]): GameState {
+  const next = clone(state);
+  const chosen = next.candidates.filter((c) => ids.includes(c.id));
+  const total = chosen.reduce((sum, c) => sum + c.cost, 0);
+  if (total > next.money) return state;
+  next.money -= total;
+  next.batches += 1;
+  for (const c of chosen) {
+    next.trainees.push({
+      id: `t${(next.nextId += 1)}`,
+      name: c.name,
+      origin: c.origin,
+      age: c.age,
+      attrs: { ...c.attrs },
+      potential: c.potential,
+      look: c.look,
+      traits: c.traits,
+      energy: 100,
+      mood: 75,
+      activity: { kind: "rest" },
+      joinedDay: next.day,
+      batch: next.batches,
+    });
+    next.log.unshift({ day: next.day, key: "logHired", vars: { name: c.name } });
+  }
+  next.candidates = [];
+  next.auditionKind = null;
+  return next;
+}
+
+export function dismissAudition(state: GameState): GameState {
+  return { ...state, candidates: [], auditionKind: null };
+}
+
+/* ------------------------------------------------------------------ */
+/* Teachers.                                                           */
+/* ------------------------------------------------------------------ */
+
+const TEACHER_NAMES: Record<TeacherRole, string> = { vocal: "Choi Hana", dance: "Lee Dongmin", rap: "Oh Taeyang" };
+
+export function teacherOffers(state: GameState): Teacher[] {
+  const roles: TeacherRole[] = ["vocal", "dance", "rap"];
+  return roles
+    .filter((role) => !state.teachers.some((t) => t.role === role))
+    .map((role) => ({
+      id: `offer-${role}`,
+      name: TEACHER_NAMES[role],
+      role,
+      level: 1,
+      salary: ECONOMY.teacherSalary,
+      teaching: false,
+    }));
+}
+
+export function hireTeacher(state: GameState, offer: Teacher): GameState {
+  if (state.money < ECONOMY.teacherHire) return state;
+  const next = clone(state);
+  next.money -= ECONOMY.teacherHire;
+  next.teachers.push({ ...offer, id: `s${(next.nextId += 1)}` });
+  next.objectives.teacher = true;
+  next.log.unshift({ day: next.day, key: "logTeacher", vars: { name: offer.name } });
+  return next;
+}
+
+export function toggleClasses(state: GameState, teacherId: string): GameState {
+  const next = clone(state);
+  const teacher = next.teachers.find((t) => t.id === teacherId);
+  if (teacher) teacher.teaching = !teacher.teaching;
+  return next;
+}
+
+export function takeBankLoan(state: GameState): GameState {
+  const next = clone(state);
+  next.money += ECONOMY.bankLoan;
+  next.loan += ECONOMY.bankLoan;
+  next.log.unshift({ day: next.day, key: "logLoan" });
+  return next;
+}
+
+/* ------------------------------------------------------------------ */
+/* Jobs (income before the debut).                                     */
+/* ------------------------------------------------------------------ */
+
+const JOB_SPECS: Record<JobKind, { attr: Attr | null; days: [number, number]; pay: [number, number]; fame: number; fans: [number, number] }> = {
+  model: { attr: "visual", days: [1, 2], pay: [2, 10], fame: 2, fans: [5, 30] },
+  backing: { attr: "vocal", days: [1, 3], pay: [1.5, 6], fame: 1, fans: [0, 10] },
+  dancer: { attr: "dance", days: [2, 3], pay: [1.5, 6], fame: 1, fans: [0, 12] },
+  cover: { attr: null, days: [1, 1], pay: [0.2, 0.8], fame: 1, fans: [20, 80] },
+};
+
+const JOB_RANK_WEIGHT: Record<Rank, number> = { D: 30, C: 30, B: 22, A: 12, S: 5, SS: 1 };
+const JOB_RANK_MIN: Record<Rank, [number, number]> = { D: [12, 22], C: [22, 34], B: [34, 46], A: [46, 58], S: [58, 70], SS: [70, 82] };
+const JOB_RANK_MULT: Record<Rank, number> = { D: 0.7, C: 1, B: 1.6, A: 2.6, S: 4.5, SS: 8 };
+
+function rollJobRank(state: GameState): Rank {
+  // Fame makes better companies notice the agency.
+  const boost = Math.min(3, state.fame / 40);
+  const weights = RANKS.map((r, i) => JOB_RANK_WEIGHT[r] * (i >= 3 ? 1 + boost : 1));
+  let roll = between(state, 0, weights.reduce((a, b) => a + b, 0));
+  for (let i = 0; i < RANKS.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) return RANKS[i];
+  }
+  return "D";
+}
+
+export function jobRank(job: JobOffer): Rank {
+  return job.rank ?? "C";
+}
+
+export function refreshJobs(state: GameState): GameState {
+  const next = clone(state);
+  next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
+  const kinds: JobKind[] = ["model", "backing", "dancer", "cover"];
+  while (next.jobs.length < 4) {
+    const kind = pick(next, kinds);
+    const spec = JOB_SPECS[kind];
+    const rank = rollJobRank(next);
+    const mult = JOB_RANK_MULT[rank];
+    const fameBoost = 1 + next.fame / 200;
+    const [lo, hi] = JOB_RANK_MIN[rank];
+    const min = spec.attr ? int(next, lo, hi) : 0;
+    const base = spec.pay[0] + (spec.pay[1] - spec.pay[0]) * between(next, 0.3, 0.7);
+    const urgent = rank === "S" || rank === "SS";
+    next.jobs.push({
+      id: `j${(next.nextId += 1)}`,
+      kind,
+      rank,
+      client: int(next, 0, 5),
+      days: int(next, spec.days[0], spec.days[1]),
+      pay: Math.round(base * mult * fameBoost * 10) / 10 * M,
+      fame: Math.round(spec.fame * Math.max(1, mult)),
+      fans: Math.round(int(next, spec.fans[0], spec.fans[1]) * mult),
+      need: spec.attr ? { attr: spec.attr, min } : null,
+      expiresDay: next.day + (urgent ? int(next, 2, 3) : int(next, 5, 9)),
+    });
+  }
+  return next;
+}
+
+/** How well a trainee fits a job: multiplies the pay (shown in the proposal popup). */
+export function jobFit(trainee: Trainee, job: JobOffer) {
+  const raw = job.need
+    ? 1 + Math.min(0.5, Math.max(0, trainee.attrs[job.need.attr] - job.need.min) / 60)
+    : 1 + Math.min(0.5, (trainee.attrs.charisma + trainee.attrs.variety) / 400);
+  return Math.round(raw * 10) / 10;
+}
+
+export function declineJob(state: GameState, jobId: string): GameState {
+  const next = clone(state);
+  next.jobs = next.jobs.filter((j) => j.id !== jobId);
+  if (next.proposal === jobId) next.proposal = null;
+  return next;
+}
+
+export function closeProposal(state: GameState): GameState {
+  return { ...state, proposal: null };
+}
+
+export function canTakeJob(trainee: Trainee, job: JobOffer) {
+  if (trainee.activity.kind === "job") return false;
+  if (trainee.energy < 25) return false;
+  return !job.need || trainee.attrs[job.need.attr] >= job.need.min;
+}
+
+export function assignJob(state: GameState, jobId: string, traineeId: string): GameState {
+  const next = clone(state);
+  const job = next.jobs.find((j) => j.id === jobId);
+  const trainee = next.trainees.find((t) => t.id === traineeId);
+  if (!job || !trainee || !canTakeJob(trainee, job)) return state;
+  trainee.activity = { kind: "job", jobId: job.id, daysLeft: job.days };
+  next.jobs = next.jobs.filter((j) => j.id !== jobId);
+  next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job)) }];
+  if (next.proposal === jobId) next.proposal = null;
+  return next;
+}
+
+/**
+ * The teacher whose subject has the weakest trainee speaks up: e.g. the lowest Dance in the
+ * agency gets a Dance tip from the dance teacher. Avoids repeating last week's trainee.
+ */
+function makeSuggestion(state: GameState): GameState["suggestion"] {
+  let best: { teacherId: string; traineeId: string; attr: Attr; score: number } | null = null;
+  for (const teacher of state.teachers) {
+    const attr = teacher.role as Attr;
+    for (const t of state.trainees) {
+      if (t.activity.kind === "job" || (t.activity.kind === "train" && t.activity.attr === attr)) continue;
+      if (t.potential - t.attrs[attr] <= 5) continue;
+      // Lower value = more urgent; a little noise so ties rotate.
+      const score = t.attrs[attr] + (t.id === state.lastSuggestionTrainee ? 25 : 0) + between(state, 0, 4);
+      if (!best || score < best.score) best = { teacherId: teacher.id, traineeId: t.id, attr, score };
+    }
+  }
+  return best ? { teacherId: best.teacherId, traineeId: best.traineeId, attr: best.attr, day: state.day } : null;
+}
+
+export function togglePopups(state: GameState): GameState {
+  const on = state.popups === false;
+  return { ...state, popups: on, ...(on ? {} : { suggestion: null, proposal: null }) };
+}
+
+/** Accept the tip: she starts that training with +50% gains for 3 days. */
+export function acceptSuggestion(state: GameState): GameState {
+  const tip = state.suggestion;
+  if (!tip) return state;
+  const next = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr });
+  const trainee = next.trainees.find((t) => t.id === tip.traineeId);
+  if (trainee) trainee.focus = { attr: tip.attr, until: next.day + 3 };
+  next.suggestion = null;
+  return next;
+}
+
+export function dismissSuggestion(state: GameState): GameState {
+  return { ...state, suggestion: null };
+}
+
+export function setActivity(state: GameState, traineeId: string, activity: Activity): GameState {
+  const next = clone(state);
+  const trainee = next.trainees.find((t) => t.id === traineeId);
+  if (!trainee || trainee.activity.kind === "job") return state;
+  trainee.activity = activity;
+  if (activity.kind === "train" && next.weekStartDay === null) next.weekStartDay = next.day;
+  return next;
+}
+
+/* ------------------------------------------------------------------ */
+/* Day tick.                                                           */
+/* ------------------------------------------------------------------ */
+
+export type DayEvent = { key: string; vars?: Record<string, string | number> };
+
+export function dateOf(day: number) {
+  return new Date(START_DATE + day * 86_400_000);
+}
+
+export function monthlyCost(state: GameState) {
+  return (
+    ECONOMY.rent +
+    state.trainees.length * ECONOMY.allowance +
+    state.teachers.reduce((sum, t) => sum + t.salary, 0)
+  );
+}
+
+export function advanceDay(state: GameState): { state: GameState; events: DayEvent[] } {
+  const next = clone(state);
+  const events: DayEvent[] = [];
+  next.day += 1;
+  const today = dateOf(next.day);
+
+  for (const trainee of next.trainees) {
+    const act = trainee.activity;
+    if (act.kind === "rest") {
+      trainee.energy = clamp(trainee.energy + 25);
+      trainee.mood = clamp(trainee.mood + 3);
+    } else if (act.kind === "train") {
+      const teacher = next.teachers.find((t) => t.role === act.attr);
+      const tired = trainee.energy < 20;
+      const teacherBonus = teacher ? (teacher.teaching ? 0.15 : 0.4) * teacher.level : 0;
+      const moodFactor = 0.6 + trainee.mood / 200; // 0.6 .. 1.1
+      const room = trainee.potential - trainee.attrs[act.attr];
+      const ceiling = room <= 0 ? 0 : Math.min(1, room / 15 + 0.2);
+      const focused = trainee.focus && trainee.focus.attr === act.attr && trainee.focus.until >= next.day;
+      const tr = traitsOf(trainee);
+      const traitGain = (tr.includes("hardworking") ? 1.2 : 1) * (tr.includes("lazy") ? 0.85 : 1) * (tr.includes("perfectionist") ? 1.25 : 1)
+        * (tr.includes("competitive") && next.trainees.filter((o) => o.activity.kind === "train").length >= 3 ? 1.15 : 1)
+        * (tr.includes("shy") && act.attr === "variety" ? 0.7 : 1);
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain;
+      if (tired) gain *= 0.4;
+      trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
+      trainee.energy = clamp(trainee.energy - 12 * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));
+      trainee.mood = clamp(trainee.mood - (tired ? 4 : 0.5) * (tr.includes("sensitive") ? 1.6 : 1));
+    } else if (act.kind === "job") {
+      trainee.energy = clamp(trainee.energy - 18);
+      trainee.mood = clamp(trainee.mood + 0.5);
+      act.daysLeft -= 1;
+      if (act.daysLeft <= 0) {
+        const job = (next.activeJobs ?? []).find((j) => j.id === act.jobId);
+        if (job) {
+          next.money += job.pay;
+          next.fame = clamp(next.fame + job.fame, 0, 1000);
+          const jt = traitsOf(trainee);
+          next.fans += Math.round(job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
+          next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
+          next.objectives.job = true;
+          events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+          next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+        }
+        trainee.activity = { kind: "rest" };
+      }
+    }
+    if (trainee.energy < 30) trainee.mood = clamp(trainee.mood - 2);
+    if (traitsOf(trainee).includes("cheerful")) trainee.mood = clamp(Math.max(40, trainee.mood + 1));
+    if (trainee.energy <= 0 && act.kind === "train") {
+      trainee.activity = { kind: "rest" };
+      events.push({ key: "eventExhausted", vars: { name: trainee.name } });
+    }
+  }
+
+  // Weekly: open classes pay, new job offers.
+  if (next.day % 7 === 0) {
+    const classes = next.teachers.filter((t) => t.teaching).length;
+    if (classes) {
+      next.money += classes * ECONOMY.classIncomeWeek;
+      next.log.unshift({ day: next.day, key: "logClasses", vars: { pay: classes * ECONOMY.classIncomeWeek } });
+    }
+  }
+  if (next.day % 3 === 0 || next.jobs.length === 0) {
+    const before = new Set(next.jobs.map((j) => j.id));
+    Object.assign(next, refreshJobs(next));
+    // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
+    const urgent = next.jobs.filter((j) => !before.has(j.id) && (j.rank === "S" || j.rank === "SS")
+      && next.trainees.some((t) => canTakeJob(t, j)));
+    if (urgent.length && !next.proposal && next.popups !== false) {
+      next.proposal = urgent[0].id;
+      next.lastProposalDay = next.day;
+    }
+  } else {
+    next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
+  }
+  if (next.proposal && !next.jobs.some((j) => j.id === next.proposal)) next.proposal = null;
+
+  // Monthly bills on the 1st.
+  if (today.getUTCDate() === 1) {
+    const cost = monthlyCost(next);
+    next.money -= cost;
+    events.push({ key: "eventBills", vars: { cost } });
+    next.log.unshift({ day: next.day, key: "logBills", vars: { cost } });
+  }
+
+  // Tutorial: one full week of training.
+  if (next.weekStartDay !== null && !next.objectives.week && next.day - next.weekStartDay >= 7) {
+    next.objectives.week = true;
+    events.push({ key: "eventWeekDone" });
+  }
+
+  // Once a week a teacher gives a training tip (only with popups on).
+  if (next.popups !== false && !next.suggestion && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
+    const tip = makeSuggestion(next);
+    if (tip) {
+      next.suggestion = tip;
+      next.lastSuggestionDay = next.day;
+      next.lastSuggestionTrainee = tip.traineeId;
+    }
+  } else if (next.suggestion && next.suggestion.day < next.day - 1) {
+    next.suggestion = null;
+  }
+
+  if (next.day >= NEWS_DAY && !next.phaseDone && next.step === "hub") {
+    next.step = "news";
+  }
+
+  return { state: next, events };
+}
+
+/* ------------------------------------------------------------------ */
+/* New game and save handling.                                         */
+/* ------------------------------------------------------------------ */
+
+export function newGame(): GameState {
+  const base: GameState = {
+    version: SAVE_VERSION,
+    step: "intro",
+    agencyName: "",
+    managerName: "",
+    day: 0,
+    money: ECONOMY.startMoney,
+    loan: ECONOMY.startLoan,
+    fame: 0,
+    fans: 0,
+    trainees: [],
+    teachers: [],
+    candidates: [],
+    auditionKind: null,
+    auditionCooldown: { local: 0, national: 0, global: 0 },
+    jobs: [],
+    log: [],
+    objectives: { teacher: false, week: false, job: false },
+    weekStartDay: null,
+    phaseDone: false,
+    seen: [],
+    nextId: 0,
+    batches: 0,
+    seed: Math.floor(Math.random() * 2 ** 31),
+  };
+  return refreshJobs(base);
+}
+
+export function loadGame(raw: string | null): GameState | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as GameState;
+    if (parsed?.version !== SAVE_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clone<T>(value: T): T {
+  return structuredClone(value);
+}
+
