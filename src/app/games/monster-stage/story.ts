@@ -2,14 +2,16 @@ import type { Locale } from "@/lib/i18n/config";
 
 /**
  * Fase 0 story scenes. Every character and company here is fictional, except the closing news,
- * which reports what YG really published (poster "YG Next Movement", 30 Dec 2022, with the reveal
- * set for 1 Jan 2023 — source: kpop.fandom.com/wiki/BABYMONSTER).
+ * which reports what YG really published: the poster "YG NEXT MOVEMENT", 30 Dec 2022 at 3 p.m. KST,
+ * with seven silhouettes and "COMING SOON 2023.01.01 0AM (KST)" (sources: soompi.com/article/1560786wpp,
+ * kpop.fandom.com/wiki/BABYMONSTER). "First new YG girl group in seven years, since BLACKPINK":
+ * starnewskorea.com/stview.php?no=2023010108011575038 and udiscovermusic.com (6 Feb 2023).
  */
 
 import type { BackdropId } from "./backdrops";
 
 export type Line = { speaker: "narrator" | "mentor" | "news" | "rival"; text: string; bg?: BackdropId };
-export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "vanta" | "invite" | "news";
+export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "vanta" | "invite" | "news" | "rosterEight";
 
 type Vars = { agency: string; manager: string };
 
@@ -21,10 +23,10 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "narrator", text: "E por seis anos viu meninas talentosas serem cortadas numa única avaliação, sem uma segunda chance." },
       { speaker: "narrator", text: "Na semana passada, você entregou sua carta de demissão." },
       { speaker: "mentor", text: "Então é verdade. Você saiu da Halcyon." },
-      { speaker: "narrator", text: "Han Seol foi vocalista do Moonveil nos anos 2000. Hoje é dona de um estúdio de ensaio antigo em Mapo, e foi sua primeira chefe." },
+      { speaker: "narrator", text: "Han Seol foi vocalista do Moonveil nos anos 2000. Hoje é dona de um velho estúdio de ensaio em Mapo. Foi sua primeira chefe, antes da Halcyon." },
       { speaker: "mentor", text: "Eu estou me aposentando. O estúdio é velho, só uma sala funciona, mas é seu se prometer uma coisa." },
-      { speaker: "mentor", text: "Dê a essas meninas a chance que ninguém deu pra mim." },
-      { speaker: "narrator", text: "Você junta suas economias e pega um empréstimo no banco: ₩200 milhões no total. As parcelas começam em 12 meses." },
+      { speaker: "mentor", text: "Dê a essas meninas a segunda chance que quase ninguém dá." },
+      { speaker: "narrator", text: "Você junta suas economias e pega um empréstimo no banco: ₩200 milhões no total. O banco cobra em 24 parcelas, a partir de outubro de 2023." },
       { speaker: "mentor", text: "Ninguém conhece sua agência. As boas candidatas vão preferir as grandes. E a Vanta Entertainment já está de olho neste bairro." },
       { speaker: "mentor", text: "Vamos começar pelo começo: dê um nome pra essa empresa." },
     ],
@@ -54,6 +56,12 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Ele faz isso com toda agência pequena. Compra as melhores antes que a gente cresça." },
       { speaker: "rival", text: "A oferta é boa. Pense com carinho. Ou com a calculadora." },
     ],
+    rosterEight: () => [
+      { speaker: "narrator", text: "O dormitório ganhou mais uma cama. Na hora do jantar, já falta cadeira." },
+      { speaker: "mentor", text: "Oito. Gosto de casa cheia, mas preciso ser honesta: aqui cabem dez, no máximo. Mais que isso, a gente não cuida direito." },
+      { speaker: "mentor", text: "Na escalação, sete vão debutar. Quem ficar de fora não vai embora: segue treinando como reserva, a base do próximo grupo." },
+      { speaker: "mentor", text: "Se a casa encher e aparecer alguém especial, você vai ter que encerrar um contrato. Quem sai, sai de vez. Pense com calma." },
+    ],
     invite: () => [
       { speaker: "mentor", text: "Tenho uma notícia. Um velho amigo meu agora investe em agências novas." },
       { speaker: "mentor", text: "Ele topou vir ver as meninas num showcase pequeno, aqui no estúdio, em 20 de dezembro." },
@@ -61,11 +69,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Até lá: treine o que a música pedir, cuide da energia e do humor delas e não chegue no dia com ninguém exausta." },
     ],
     news: () => [
-      { speaker: "narrator", text: "30 de dezembro de 2022. Fim de expediente na agência." },
+      { speaker: "narrator", text: "30 de dezembro de 2022. Três da tarde, intervalo do ensaio." },
       { speaker: "mentor", text: "Venham ver isso. Todo mundo, agora!" },
-      { speaker: "news", text: "A YG Entertainment divulga o pôster \"YG Next Movement\", com a silhueta de sete garotas. A revelação está marcada para a meia-noite de 1º de janeiro." },
-      { speaker: "narrator", text: "É o próximo girl group da YG depois do BLACKPINK. Na sala de ensaio, ninguém fala nada por alguns segundos." },
-      { speaker: "mentor", text: "Sete garotas. Anos de treino. É assim que se constrói um grupo que muda tudo." },
+      { speaker: "news", text: "A YG Entertainment divulga o pôster \"YG NEXT MOVEMENT\": sete silhuetas de garotas e um aviso. Em breve, 1º de janeiro de 2023, meia-noite." },
+      { speaker: "narrator", text: "É o primeiro girl group novo da YG em sete anos, desde o BLACKPINK. Na sala de ensaio, ninguém fala nada por alguns segundos." },
+      { speaker: "mentor", text: "Sete garotas. Aposto que tem anos de treino por trás dessa foto. É assim que nasce um grupo que muda tudo." },
       { speaker: "mentor", text: "Nós somos pequenos. Mas também vamos ter as nossas sete." },
     ],
   },
@@ -76,11 +84,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "narrator", text: "And for six years you watched talented girls get cut after a single evaluation, with no second chance." },
       { speaker: "narrator", text: "Last week, you handed in your resignation." },
       { speaker: "mentor", text: "So it's true. You left Halcyon." },
-      { speaker: "narrator", text: "Han Seol was Moonveil's lead vocalist in the 2000s. Today she owns an old rehearsal studio in Mapo, and she was your first boss." },
+      { speaker: "narrator", text: "Han Seol was Moonveil's lead vocalist in the 2000s. Today she owns an old rehearsal studio in Mapo. She was your first boss, before Halcyon." },
       { speaker: "mentor", text: "I'm retiring. The studio is old and only one room works, but it's yours if you promise me one thing." },
-      { speaker: "mentor", text: "Give these girls the chance nobody gave me." },
-      { speaker: "narrator", text: "You pool your savings and take a bank loan: ₩200 million in total. Repayments start in 12 months." },
-      { speaker: "mentor", text: "Nobody knows your agency. Good candidates will prefer the big ones. And Vanta Entertainment already has its eye on this neighbourhood." },
+      { speaker: "mentor", text: "Give these girls the second chance almost nobody gives." },
+      { speaker: "narrator", text: "You pool your savings and take a bank loan: ₩200 million in total. The bank collects it in 24 installments, starting October 2023." },
+      { speaker: "mentor", text: "Nobody knows your agency. Good candidates will prefer the big ones. And Vanta Entertainment already has its eye on this neighborhood." },
       { speaker: "mentor", text: "Let's start at the start: give this company a name." },
     ],
     auditionIntro: ({ agency }) => [
@@ -109,6 +117,12 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "He does this to every small agency. Buys the best ones before we can grow." },
       { speaker: "rival", text: "It's a good offer. Think it over carefully. Or with a calculator." },
     ],
+    rosterEight: () => [
+      { speaker: "narrator", text: "The dorm got one more bed. At dinner, there aren't enough chairs." },
+      { speaker: "mentor", text: "Eight. I love a full house, but let me be honest: ten fits here, tops. Any more and we can't look after them properly." },
+      { speaker: "mentor", text: "At the line-up, seven will debut. The rest don't leave: they keep training as reserves, the core of the next group." },
+      { speaker: "mentor", text: "If the house is full and someone special shows up, you'll have to end a contract. Whoever leaves, leaves for good. Take your time." },
+    ],
     invite: () => [
       { speaker: "mentor", text: "I have news. An old friend of mine now invests in new agencies." },
       { speaker: "mentor", text: "He agreed to see the girls at a small showcase, here in the studio, on December 20." },
@@ -116,11 +130,11 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "Until then: train what the song needs, watch their energy and mood, and don't show up with anyone exhausted." },
     ],
     news: () => [
-      { speaker: "narrator", text: "December 30, 2022. Closing time at the agency." },
+      { speaker: "narrator", text: "December 30, 2022. Three in the afternoon, a rehearsal break." },
       { speaker: "mentor", text: "Come and see this. Everyone, now!" },
-      { speaker: "news", text: "YG Entertainment releases the \"YG Next Movement\" poster with the silhouettes of seven girls. The reveal is set for midnight on January 1." },
-      { speaker: "narrator", text: "It's YG's next girl group after BLACKPINK. In the practice room, nobody says a word for a few seconds." },
-      { speaker: "mentor", text: "Seven girls. Years of training. That's how you build a group that changes everything." },
+      { speaker: "news", text: "YG Entertainment unveils the \"YG NEXT MOVEMENT\" poster: seven girls in silhouette and a note. Coming soon, January 1, 2023, midnight." },
+      { speaker: "narrator", text: "It's YG's first new girl group in seven years, since BLACKPINK. In the practice room, nobody says a word for a few seconds." },
+      { speaker: "mentor", text: "Seven girls. I bet there are years of training behind that photo. That's how a group that changes everything is born." },
       { speaker: "mentor", text: "We're small. But we'll have our seven too." },
     ],
   },
@@ -134,6 +148,7 @@ const BACKDROPS: Record<SceneId, BackdropId[]> = {
   vanta: ["street", "street", "street", "street", "agency", "street"],
   invite: ["studio", "showcase", "showcase", "agency"],
   news: ["agency", "agency", "phone", "phone", "agency", "agency"],
+  rosterEight: ["agency"],
 };
 
 export function getScene(locale: Locale, id: SceneId, vars: Vars): Line[] {

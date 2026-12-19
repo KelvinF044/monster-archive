@@ -1,0 +1,69 @@
+import type { Locale } from "@/lib/i18n/config";
+
+/** Interface words used by the HUD, panels and building (Etapa R2). PT and EN. */
+const pt = {
+  money: "Dinheiro",
+  fame: "Fama",
+  fans: "Fãs",
+  members: "Integrantes",
+  settings: "Configurações",
+  settingsFallbackTitle: "Idioma",
+  training: (attr: string) => `Treinando ${attr}`,
+  resting: "Descansando",
+  tired: "Cansada",
+  best: "Melhor",
+  weakest: "Precisa treinar",
+  showDetails: "Ver detalhes",
+  hideDetails: "Fechar detalhes",
+  help: "Ajuda",
+  helpClose: "Entendi",
+  helpTitle: "Como funciona o prédio",
+  popupsOn: "Avisos ligados",
+  popupsOff: "Avisos desligados",
+  goal: "Meta atual",
+  save: "Salvar",
+};
+
+const en: typeof pt = {
+  money: "Money",
+  fame: "Fame",
+  fans: "Fans",
+  members: "Members",
+  settings: "Settings",
+  settingsFallbackTitle: "Language",
+  training: (attr) => `Training ${attr}`,
+  resting: "Resting",
+  tired: "Tired",
+  best: "Best",
+  weakest: "Needs work",
+  showDetails: "Show details",
+  hideDetails: "Hide details",
+  help: "Help",
+  helpClose: "Got it",
+  helpTitle: "How the building works",
+  popupsOn: "Popups on",
+  popupsOff: "Popups off",
+  goal: "Current goal",
+  save: "Save",
+};
+
+export function getHudCopy(locale: Locale) {
+  return locale === "en" ? en : pt;
+}
+export type HudCopy = typeof pt;
+
+/** Short number: 950 → "950", 12 400 → "12,4 mil" / "12.4K". */
+export function shortNumber(n: number, locale: Locale) {
+  const abs = Math.abs(n);
+  const pt = locale !== "en";
+  const f = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
+  if (abs >= 1e9) return `${f(n / 1e9)}${pt ? " bi" : "B"}`;
+  if (abs >= 1e6) return `${f(n / 1e6)}${pt ? " mi" : "M"}`;
+  if (abs >= 1e3) return `${f(n / 1e3)}${pt ? " mil" : "K"}`;
+  return String(Math.round(n));
+}
+
+/** Money without the won sign (the coin icon says it). Below 1 mi: "800 mil" / "800K". */
+export function shortMoney(n: number, locale: Locale) {
+  return shortNumber(n, locale);
+}

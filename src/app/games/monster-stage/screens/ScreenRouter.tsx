@@ -1,0 +1,75 @@
+import type { Locale } from "@/lib/i18n/config";
+
+import { hireCandidates, rollFirstAudition, type GameState } from "../engine";
+import { EvalResult, EvalSetup } from "../evaluation";
+import { runShowcase, startVantaOffer } from "../phase0";
+import { runEvaluation } from "../phase1";
+import { COMMENT_VERSIONS, getPhase1Copy } from "../phase1-copy";
+import { getScene } from "../story";
+import { FirstTimeHint } from "../tutorial";
+import { getTutorialCopy } from "../tutorial-copy";
+import type { Copy } from "../ui/shared";
+import AuditionScreen from "./AuditionScreen";
+import HubScreen from "./HubScreen";
+import PhaseDoneScreen from "./PhaseDoneScreen";
+import SetupScreen from "./SetupScreen";
+import ShowcaseResultScreen from "./ShowcaseResultScreen";
+import ShowcaseSetupScreen from "./ShowcaseSetupScreen";
+import StoryScene from "./StoryScene";
+
+/** Picks the screen for the current step of the game. */
+export default function ScreenRouter({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
+  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void;
+  /** True while a window outside the agency (save/load) is open: the clock stops. */
+  frozen?: boolean;
+  openSave?: () => void;
+}) {
+  const vars = { agency: game.agencyName || "…", manager: game.managerName || "…" };
+  switch (game.step) {
+    case "intro":
+      return <StoryScene lines={getScene(locale, "intro", vars)} copy={copy} onDone={() => setGame({ ...game, step: "setup" })} />;
+    case "setup":
+      return <SetupScreen copy={copy} onDone={(agencyName, managerName) => setGame({ ...game, agencyName, managerName, step: "audition-intro" })} />;
+    case "audition-intro":
+      return <StoryScene lines={getScene(locale, "auditionIntro", vars)} copy={copy}
+        onDone={() => setGame({ ...rollFirstAudition(game), step: "first-audition" })} />;
+    case "first-audition":
+      return <AuditionScreen game={game} copy={copy} locale={locale} pickExactly={3}
+        onHire={(ids) => setGame({ ...hireCandidates(game, ids), step: "after-audition" })} />;
+    case "after-audition":
+      return <StoryScene lines={getScene(locale, "afterAudition", vars)} copy={copy} onDone={() => setGame({ ...game, step: "hub" })} />;
+    case "scene-vanta":
+      return <StoryScene key="vanta" lines={getScene(locale, "vanta", vars)} copy={copy} onDone={() => setGame(startVantaOffer(game))} />;
+    case "scene-invite":
+      return <StoryScene key="invite" lines={getScene(locale, "invite", vars)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "invite"] })} />;
+    case "showcase-setup":
+      return <ShowcaseSetupScreen game={game} copy={copy} onStart={(lineup, song) => setGame(runShowcase(game, lineup, song))} />;
+    case "showcase-result":
+      return <ShowcaseResultScreen game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
+    case "news":
+      return <StoryScene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame({ ...game, step: "phase-done", phaseDone: true })} />;
+    case "phase1-intro":
+      return <StoryScene key="p1" lines={getPhase1Copy(locale).intro(vars.agency)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "phase1"] })} />;
+    case "eval-setup":
+      return (
+        <>
+          <EvalSetup game={game} locale={locale} onStart={(types) => setGame(runEvaluation(game, types, COMMENT_VERSIONS))} />
+          {/* One-time hint on the first monthly evaluation. */}
+          {!(game.helpSeen ?? []).includes("evaluation") ? (
+            <FirstTimeHint id="evaluation" text={getTutorialCopy(locale).hints.evaluation} copy={copy}
+              onClose={() => setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), "evaluation"] })} />
+          ) : null}
+        </>
+      );
+    case "eval-result":
+      return <EvalResult game={game} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
+    case "phase-done":
+      return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
+    default:
+      // First time the agency holds 8 trainees: Han Seol explains the 10-trainee limit and the reserves.
+      if (game.step === "hub" && game.trainees.length >= 8 && !game.seen.includes("rosterEight")) {
+        return <StoryScene key="rosterEight" lines={getScene(locale, "rosterEight", vars)} copy={copy} onDone={() => setGame({ ...game, seen: [...game.seen, "rosterEight"] })} />;
+      }
+      return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} frozen={frozen} openSave={openSave} />;
+  }
+}
