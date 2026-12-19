@@ -62,7 +62,7 @@ const pt = {
   loanHint: "Tudo o que você pega emprestado é pago em 24 parcelas, todo dia 1º, a partir de 01/10/2023. Parcela não paga vira multa de 10% e custa fama.",
   buildingTitle: "Prédio",
   buildingText: "Estúdio antigo da Han Seol: 1 sala de prática funcionando. Reformas chegam nas próximas Fases.",
-  auditionsIntro: "Abra uma audição quando quiser, se houver dinheiro. Cada tipo tem 30 dias de espera.",
+  auditionsIntro: "Abra uma audição se houver dinheiro. Cada tipo espera 30 dias, e a agência comporta até 10 trainees.",
   auditionKinds: { local: "Local", national: "Nacional", global: "Global" } as Record<AuditionKind, string>,
   auditionDesc: {
     local: "Candidatas da cidade. Rankings D a B, A é raro.",
@@ -280,7 +280,7 @@ const en: Copy = {
   loanHint: "Everything you borrow is repaid in 24 installments, on every 1st, starting October 1, 2023. A missed one adds a 10% fine and costs fame.",
   buildingTitle: "Building",
   buildingText: "Han Seol's old studio: 1 working practice room. Renovations come in later Phases.",
-  auditionsIntro: "Hold an audition whenever you can afford it. Each type has a 30-day wait.",
+  auditionsIntro: "Hold an audition if you can afford it. Each type has a 30-day wait, and the agency holds up to 10 trainees.",
   auditionKinds: { local: "Local", national: "National", global: "Global" },
   auditionDesc: {
     local: "Candidates from the city. Ranks D to B, A is rare.",

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getFxCopy } from "../src/app/games/monster-stage/fx-copy.ts";
+import { getR4Copy } from "../src/app/games/monster-stage/r4-copy.ts";
 import { COMMENT_VERSIONS, getPhase1Copy } from "../src/app/games/monster-stage/phase1-copy.ts";
 
 /** Flattens an object into "path" -> leaf value pairs. */
@@ -42,5 +43,25 @@ test("the judge comments include the extras and match COMMENT_VERSIONS", () => {
   for (const locale of ["pt-BR", "en"]) {
     const { comments } = getPhase1Copy(locale);
     for (const band of ["high", "mid", "low"]) assert.equal(comments[band].length, COMMENT_VERSIONS, `${locale} ${band}`);
+  }
+});
+
+test("R4 texts have PT and EN, fit on a phone and keep the name", () => {
+  const name = "X".repeat(10);
+  const numeric = new Set(["rosterCount", "rosterFull"]);
+  const render = (k, v) => (typeof v !== "function" ? v : numeric.has(k) ? v(10, 10) : v(name));
+  const flat = (copy) => new Map(leaves(Object.fromEntries(Object.entries(copy).map(([k, v]) => [k, render(k, v)]))));
+  const pt = flat(getR4Copy("pt-BR"));
+  const en = flat(getR4Copy("en"));
+  assert.deepEqual([...pt.keys()].sort(), [...en.keys()].sort());
+  const mentor = new Set(["nationalUnlockedMentor", "releaseFarewell", "reserveHint"]);
+  for (const [map, locale] of [[pt, "pt-BR"], [en, "en"]]) {
+    for (const [key, text] of map) {
+      assert.equal(typeof text, "string", `${locale} ${key}`);
+      assert.ok(text.length <= (mentor.has(key) ? 150 : 70), `${locale} ${key}: ${text}`);
+    }
+    for (const key of ["releaseConfirm", "releaseFarewell", "exhaustWarn", "traineeOfMonthBonus"]) {
+      assert.ok(map.get(key).includes(name), `${locale} ${key} misses the name`);
+    }
   }
 });
