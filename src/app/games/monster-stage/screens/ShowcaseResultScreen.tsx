@@ -92,14 +92,19 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
           <IconSkip size={16} duo={false} />{ui.skipShowcase}
         </button>
       ) : null}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-end gap-4 overflow-y-auto p-4">
-        <div className="flex items-end justify-center">
-          {members.map((t, i) => (
-            <div key={t.id} data-fx="member" className={i === 1 ? "z-10 -mx-4" : ""}>
-              <Portrait look={t.look} crop="full" cutout title={t.name}
-                className={`ms-dance aspect-[448/608] w-[min(22vw,13rem)] object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_75%,transparent)] ${i === 1 ? "scale-110" : ""}`} />
-            </div>
-          ))}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto p-4">
+        {/* Every member of the line-up stands on stage (cutouts with a transparent background, no box behind). */}
+        <div data-testid="showcase-members" className="relative mt-auto flex max-w-full shrink-0 items-end justify-center px-2">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] bottom-0 h-8 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,122,184,0.45),transparent)] blur-md" />
+          {members.map((t, i) => {
+            const mid = members.length >= 3 && i === Math.floor(members.length / 2);
+            return (
+              <div key={t.id} data-fx="member" className={`relative shrink-0 ${mid ? "z-10 -mx-3 sm:-mx-4" : ""}`}>
+                <Portrait look={t.look} crop="full" cutout title={t.name}
+                  className={`ms-dance block aspect-[336/456] h-auto w-[min(27vw,13rem)] !object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_78%,transparent)] ${mid ? "scale-110" : ""}`} />
+              </div>
+            );
+          })}
         </div>
         <div data-fx="panel" className={`w-full max-w-[40rem] rounded-2xl border bg-black/85 p-5 text-center ${big ? "border-amber-300/50" : "border-white/15"}`}>
           <p className="text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.showcaseResult} · {copy.songs[r.song]}</p>
