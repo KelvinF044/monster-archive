@@ -160,7 +160,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       <>
         <AuditionScreen game={game} copy={copy} locale={locale} onHire={onHire} onLeave={() => setGame(dismissAudition(game))} />
         {room === 0 ? (
-          <p data-testid="roster-full-banner" role="status" className="pointer-events-none fixed inset-x-0 top-2 z-[55] mx-auto w-fit max-w-[92vw] rounded-full border border-amber-400/50 bg-[#1d1407]/95 px-4 py-1.5 text-center text-xs font-semibold text-amber-100 shadow-lg">
+          <p data-testid="roster-full-banner" role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[55] mx-auto w-fit max-w-[92vw] rounded-full border border-amber-400/50 bg-[#1d1407]/95 px-4 py-1.5 text-center text-xs font-semibold text-amber-100 shadow-lg">
             {r4.rosterFull(ROSTER_MAX)}
           </p>
         ) : null}

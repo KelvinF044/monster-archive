@@ -384,7 +384,7 @@ async function run(vp, browser, report) {
   await page.waitForSelector(tid("hub"));
   for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
   await click("tab-jobs");
-  await page.locator(`${tid("job-offer")}:visible`).first().click();
+  await page.locator(`${tid("job-offer")}[data-job-id="j-r4"]:visible`).click();
   await page.waitForSelector(tid("proposal-modal"));
   await page.locator(`${live("proposal-trainee")}[data-trainee-id="${tiredOne.id}"]`).click();
   await page.waitForSelector(`${tid("exhaust-warn")}:visible`);
