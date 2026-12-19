@@ -1,4 +1,4 @@
-# Monster Stage · Etapa R · Pacotes R1 a R3 · Enredo
+# Monster Stage · Etapa R · Pacotes R1 a R4 · Enredo
 
 Ramo local: `etapa-r/enredo` (R1), `etapa-r2/enredo` (R2) e `etapa-r3/enredo` (R3). Escrito pelo responsável de Enredo para o Orquestrador e o Kelvin.
 
@@ -7,6 +7,9 @@ Novos neste pacote: textos do empréstimo (item 8), revisão de `system-copy.ts`
 
 **Atualização do Pacote R3:** multa da parcela não paga (item 8), decisões do R2 resolvidas (item 10), o que entrou no código
 (item 11) e decisão aberta (item 12).
+
+**Atualização do Pacote R4:** limite de 10 trainees, reservas, Nacional depois da notícia, faixa de 7 dias, aviso de exaustão e
+trainee do mês (item 13). Ramo local `etapa-r4/enredo`.
 
 Conteúdo:
 
@@ -22,6 +25,7 @@ Conteúdo:
 10. Decisões do R2 (resolvidas no R3)
 11. Pacote R3: o que entrou no código
 12. Decisões abertas para o Kelvin (R3)
+13. Pacote R4: agência cheia, reservas e Nacional após a notícia
 
 ---
 
@@ -527,3 +531,86 @@ Ramo local `etapa-r3/enredo`. Nenhuma chave, variável ou estrutura mudou, excet
 1. **Base da multa.** "10% somada à dívida" pode ser 10% da parcela não paga ou 10% da dívida inteira. Os textos servem às duas
    leituras (mostram o valor `fine` já calculado). Recomendo **10% da parcela**: com 10% da dívida, uma parcela atrasada no começo
    custaria mais que duas parcelas.
+
+---
+
+## 13. Pacote R4: agência cheia, reservas e Nacional após a notícia
+
+### 13.1 Frases de `r4-copy.ts` (reescritas)
+
+Chaves e argumentos não mudaram. Limites testados em `tests/monster-stage-fx-copy.test.mjs`: interface até 70 caracteres (nome com
+10 letras); `nationalUnlockedMentor`, `releaseFarewell` e `reserveHint` até 150. O teste também confere que PT e EN têm as mesmas chaves
+e que as frases com nome mostram o nome.
+
+| Chave | PT | EN |
+|---|---|---|
+| `nationalLocked` | Abre depois da notícia da YG, no fim da Fase 0. | Opens after the YG news, at the end of Phase 0. |
+| `nationalUnlockedMentor` | A notícia da YG mexeu com a gente. Hora de buscar talento no país inteiro: a audição Nacional está aberta. | The YG news shook us up. Time to look for talent across the country: the National audition is open. |
+| `rosterFull` | Agência cheia (10/10). Para contratar, encerre um contrato. | Agency full (10/10). To sign someone, end a contract. |
+| `reserveHint` | Quem fica fora das 7 do grupo segue treinando como reserva: a base do próximo grupo. | Whoever misses the group's 7 keeps training as a reserve: the core of the next group. |
+| `releaseConfirm` | Encerrar o contrato de {nome}? Ela sai da agência e não volta. | End {name}'s contract? She leaves the agency for good. |
+| `releaseFarewell` | {nome} se despediu de todas com um abraço e saiu de cabeça erguida. Boa sorte no próximo palco. | {name} hugged everyone goodbye and left with her head held high. Good luck on the next stage. |
+| `exhaustWarn` | Com este trabalho, {nome} termina exausta. | {name} will finish this job exhausted. |
+| `traineeOfMonthBonus` | {nome} ficou em 1º lugar e começa o próximo mês com ânimo extra. | {name} took 1st place and starts next month with extra spirit. |
+
+Mudanças de tom: a despedida do rascunho ("A porta do estúdio ficou mais pesada") trazia peso e culpa; agora é uma saída digna, com
+votos de sorte. O EN do `nationalLocked` dizia "Fase 0"; o resto do jogo em inglês usa "Phase 0". `rosterCount`, `reserveLabel`,
+`releaseButton`, `weekStrip*` e `traineeOfMonthTitle` ficaram iguais.
+
+### 13.2 Cena: a agência chega a 8 trainees (primeira vez)
+
+Para mostrar uma vez, quando a 8ª trainee é contratada. Fala da Han Seol, até 150 caracteres por linha.
+
+| # | Quem | PT | EN |
+|---|---|---|---|
+| 1 | narrador | O dormitório ganhou mais uma cama. Na hora do jantar, já falta cadeira. | The dorm got one more bed. At dinner, there aren't enough chairs. |
+| 2 | Han Seol | Oito. Gosto de casa cheia, mas preciso ser honesta: aqui cabem dez, no máximo. Mais que isso, a gente não cuida direito. | Eight. I love a full house, but let me be honest: ten fits here, tops. Any more and we can't look after them properly. |
+| 3 | Han Seol | Na escalação, sete vão debutar. Quem ficar de fora não vai embora: segue treinando como reserva, a base do próximo grupo. | At the line-up, seven will debut. The rest don't leave: they keep training as reserves, the core of the next group. |
+| 4 | Han Seol | Se a casa encher e aparecer alguém especial, você vai ter que encerrar um contrato. Quem sai, sai de vez. Pense com calma. | If the house is full and someone special shows up, you'll have to end a contract. Whoever leaves, leaves for good. Take your time. |
+
+Sugestão de chave para a Programação: cena `rosterEight` em `story.ts` (fundo `agency`). Não criei a cena no código porque o gatilho é
+da Programação; se o Kelvin aprovar, eu escrevo a entrada em `story.ts` no próximo pacote.
+
+### 13.3 Variações para sortear
+
+`releaseFarewell` (o nome entra em {nome}/{name}):
+
+| # | PT | EN |
+|---|---|---|
+| 1 | {nome} se despediu de todas com um abraço e saiu de cabeça erguida. Boa sorte no próximo palco. | {name} hugged everyone goodbye and left with her head held high. Good luck on the next stage. |
+| 2 | {nome} agradeceu pelos treinos e deixou um bilhete no espelho da sala: "Até a gente se ver num palco." | {name} thanked everyone for the practice and left a note on the studio mirror: "See you on a stage someday." |
+| 3 | Han Seol acompanhou {nome} até a porta. "Tudo o que você aprendeu aqui vai com você. Boa sorte." | Han Seol walked {name} to the door. "Everything you learned here goes with you. Good luck." |
+
+`traineeOfMonthBonus`:
+
+| # | PT | EN |
+|---|---|---|
+| 1 | {nome} ficou em 1º lugar e começa o próximo mês com ânimo extra. | {name} took 1st place and starts next month with extra spirit. |
+| 2 | {nome} levou o 1º lugar e entra no novo mês sorrindo. | {name} won 1st place and starts the new month smiling. |
+| 3 | O nome de {nome} foi pro quadro do mês. Ela treina mais animada. | {name}'s name went up on the month's board. She trains happier. |
+
+Todas cabem nos limites da chave original: despedida até 150 caracteres; trainee do mês até 70, com nome de 10 letras.
+
+### 13.4 Por que a Nacional só abre depois da notícia
+
+- **Fato real usado:** em 30/12/2022, às 15h KST, a YG divulgou o pôster "YG NEXT MOVEMENT" com sete silhuetas (item 2, fato verificado
+  no R1, Soompi 1560786wpp). No jogo, é o dia 90, fim da Fase 0.
+- **Leitura dentro da ficção (não é afirmação sobre o mundo real):** até a notícia, a agência é um estúdio pequeno que mal paga as
+  contas e só consegue atrair candidatas da cidade. A notícia é o empurrão que faz Han Seol decidir que "a gente também vai ter as
+  nossas sete" (fala que já existe na cena `news`). A partir daí, buscar no país inteiro passa a fazer sentido para a agência, e a
+  abertura de ano da Fase 1 já pede "junte dinheiro para a audição Nacional".
+- **O que não dizemos:** não afirmamos que a notícia real aumentou inscrições em audições, nem números de candidatas. A justificativa é
+  só a decisão da agência fictícia.
+
+### 13.5 Textos antigos conferidos
+
+- `copy.auditionsIntro` dizia "Abra uma audição quando quiser", o que já não valia (a Global só abre depois da Fase 1, e agora a
+  Nacional espera a notícia). Novo: "Abra uma audição se houver dinheiro. Cada tipo espera 30 dias, e a agência comporta até 10
+  trainees." / "Hold an audition if you can afford it. Each type has a 30-day wait, and the agency holds up to 10 trainees."
+  O número 10 está escrito no texto; se a Programação mudar o limite, este texto muda junto.
+- `story.ts` (`afterAudition`/`tutorialDone`: "faça uma nova audição") não cita tipo: continua certo, a Local está aberta na Fase 0.
+- `phase1-copy.ts` (`intro`: "junte dinheiro para a audição Nacional") já é da Fase 1: certo.
+- `events-copy.ts`, `events-extra.ts`, `system-copy.ts`: nada sobre tipo de audição ou limite.
+- **De outros (não editei):** `tutorial-copy.ts` · `hints.auditionsTab` ("Cada uma traz 5 candidatas. A meta é ter 7 para o debut.")
+  não está errado, mas não fala do limite. Sugestão para a Programação: "Abra uma audição quando tiver dinheiro. A meta é 7 para o
+  debut; cabem até 10." / "Hold an audition when you have money. The goal is 7 for the debut; up to 10 fit."
