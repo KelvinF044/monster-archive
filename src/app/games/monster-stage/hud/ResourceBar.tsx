@@ -29,8 +29,8 @@ export default function ResourceBar({ game, copy, locale }: { game: GameState; c
         format={(n) => shortNumber(n, locale)} formatDelta={(n) => `${n > 0 ? "+" : "−"}₩ ${shortNumber(Math.abs(n), locale)}`} />
       <Resource id="fame" testId="resource-fame" label={copy.fame} value={game.fame} format={(n) => String(Math.round(n))} />
       <Resource id="fans" testId="resource-fans" label={copy.fans} value={game.fans} format={(n) => shortNumber(n, locale)} />
-      <Resource id="members" testId="resource-trainees" label={h.members} value={game.trainees.length} format={(n) => `${Math.round(n)}/7`}
-        steps={{ filled: game.trainees.length, total: 7 }} />
+      <Resource id="members" testId="resource-trainees" label={h.members} value={game.trainees.length} format={(n) => (Math.round(n) > 7 ? `7+${Math.round(n) - 7}` : `${Math.round(n)}/7`)}
+        steps={{ filled: Math.min(game.trainees.length, 7), total: 7 }} />
     </div>
   );
 }
