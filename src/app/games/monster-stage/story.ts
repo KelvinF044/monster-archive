@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { BackdropId } from "./backdrops";
 
 export type Line = { speaker: "narrator" | "mentor" | "news" | "rival"; text: string; bg?: BackdropId };
-export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "vanta" | "invite" | "news";
+export type SceneId = "intro" | "auditionIntro" | "afterAudition" | "tutorialDone" | "vanta" | "invite" | "news" | "rosterEight";
 
 type Vars = { agency: string; manager: string };
 
@@ -55,6 +55,12 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "rival", text: "Vou ser direto. Uma das suas trainees tem futuro. Na Vanta, ela teria estrutura de verdade." },
       { speaker: "mentor", text: "Ele faz isso com toda agência pequena. Compra as melhores antes que a gente cresça." },
       { speaker: "rival", text: "A oferta é boa. Pense com carinho. Ou com a calculadora." },
+    ],
+    rosterEight: () => [
+      { speaker: "narrator", text: "O dormitório ganhou mais uma cama. Na hora do jantar, já falta cadeira." },
+      { speaker: "mentor", text: "Oito. Gosto de casa cheia, mas preciso ser honesta: aqui cabem dez, no máximo. Mais que isso, a gente não cuida direito." },
+      { speaker: "mentor", text: "Na escalação, sete vão debutar. Quem ficar de fora não vai embora: segue treinando como reserva, a base do próximo grupo." },
+      { speaker: "mentor", text: "Se a casa encher e aparecer alguém especial, você vai ter que encerrar um contrato. Quem sai, sai de vez. Pense com calma." },
     ],
     invite: () => [
       { speaker: "mentor", text: "Tenho uma notícia. Um velho amigo meu agora investe em agências novas." },
@@ -111,6 +117,12 @@ const scenes: Record<Locale, Record<SceneId, (v: Vars) => Line[]>> = {
       { speaker: "mentor", text: "He does this to every small agency. Buys the best ones before we can grow." },
       { speaker: "rival", text: "It's a good offer. Think it over carefully. Or with a calculator." },
     ],
+    rosterEight: () => [
+      { speaker: "narrator", text: "The dorm got one more bed. At dinner, there aren't enough chairs." },
+      { speaker: "mentor", text: "Eight. I love a full house, but let me be honest: ten fits here, tops. Any more and we can't look after them properly." },
+      { speaker: "mentor", text: "At the line-up, seven will debut. The rest don't leave: they keep training as reserves, the core of the next group." },
+      { speaker: "mentor", text: "If the house is full and someone special shows up, you'll have to end a contract. Whoever leaves, leaves for good. Take your time." },
+    ],
     invite: () => [
       { speaker: "mentor", text: "I have news. An old friend of mine now invests in new agencies." },
       { speaker: "mentor", text: "He agreed to see the girls at a small showcase, here in the studio, on December 20." },
@@ -136,6 +148,7 @@ const BACKDROPS: Record<SceneId, BackdropId[]> = {
   vanta: ["street", "street", "street", "street", "agency", "street"],
   invite: ["studio", "showcase", "showcase", "agency"],
   news: ["agency", "agency", "phone", "phone", "agency", "agency"],
+  rosterEight: ["agency"],
 };
 
 export function getScene(locale: Locale, id: SceneId, vars: Vars): Line[] {

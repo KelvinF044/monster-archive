@@ -159,6 +159,15 @@ async function run(vp, browser, report) {
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
 
   /** Clicks through a story scene. Text may type itself first: keep clicking until the step changes. */
+  // After loading a save, a one-time story scene (e.g. the 8-trainee talk) may come before the hub.
+  const toHub = async () => {
+    await page.waitForSelector(`${tid("hub")}, ${tid("story-scene")}`);
+    if (await page.locator(tid("story-scene")).isVisible().catch(() => false)) {
+      await snap("cena-unica");
+      await playScene();
+    }
+    await page.waitForSelector(tid("hub"));
+  };
   const playScene = async (shotName) => {
     const before = await step();
     for (let i = 0; i < 60; i += 1) {
@@ -235,6 +244,10 @@ async function run(vp, browser, report) {
   await page.waitForSelector(tid("audition-candidate"));
   await snap("primeira-audicao");
   const cards = page.locator(tid("audition-candidate"));
+  // A tap during the reveal only turns that card, so skip the reveal before picking.
+  const skipReveal = page.locator(tid("audition-skip-reveal"));
+  if (await skipReveal.isVisible().catch(() => false)) await skipReveal.click();
+  await page.waitForSelector(`${tid("audition-screen")}:not([data-revealing])`);
   for (let i = 0; i < 3; i += 1) await cards.nth(i).click();
   await snap("audicao-escolhidas");
   await click("audition-hire");
@@ -353,7 +366,7 @@ async function run(vp, browser, report) {
   await snap("avaliacao-resultado");
   report.grade = await page.getAttribute(tid("eval-summary"), "data-grade");
   await click("eval-back");
-  await page.waitForSelector(tid("hub"));
+  await toHub();
   await handlePopups();
   await snap("depois-da-avaliacao");
   report.steps.push(`monthly evaluation played (${reveals} trainees, group grade ${report.grade})`);
@@ -381,7 +394,7 @@ async function run(vp, browser, report) {
   await click("save-import-apply");
   await page.waitForSelector(tid("save-confirm"));
   await click("save-confirm-yes");
-  await page.waitForSelector(tid("hub"));
+  await toHub();
   for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
   await click("tab-jobs");
   await page.locator(`${tid("job-offer")}[data-job-id="j-r4"]:visible`).click();
@@ -403,7 +416,7 @@ async function run(vp, browser, report) {
   await sleep(4000); // the cards turn one by one
   await snap("audicao-agencia-cheia");
   await click("audition-leave");
-  await page.waitForSelector(tid("hub"));
+  await toHub();
   for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
   await click("tab-trainees");
   const leaving = page.locator(`${tid("trainee-card")}:visible`).last();
@@ -429,7 +442,7 @@ async function run(vp, browser, report) {
   await click("save-import-apply");
   await page.waitForSelector(tid("save-confirm"));
   await click("save-confirm-yes");
-  await page.waitForSelector(tid("hub"));
+  await toHub();
   await click("speed-1");
   for (let i = 0; i < 80 && !report.hints.includes("loanSoon"); i += 1) {
     if (!(await handlePopups())) await sleep(250);
@@ -451,7 +464,7 @@ async function run(vp, browser, report) {
   await click("save-import-apply");
   await page.waitForSelector(tid("save-confirm"));
   await click("save-confirm-yes");
-  await page.waitForSelector(tid("hub"));
+  await toHub();
   await click("speed-1");
   for (let i = 0; i < 80 && ((await saved())?.day ?? 0) < LOAN_REPAY_DAY; i += 1) {
     if (!(await handlePopups())) await sleep(200);

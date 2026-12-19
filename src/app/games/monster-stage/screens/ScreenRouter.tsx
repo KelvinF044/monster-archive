@@ -66,6 +66,10 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
     default:
+      // First time the agency holds 8 trainees: Han Seol explains the 10-trainee limit and the reserves.
+      if (game.step === "hub" && game.trainees.length >= 8 && !game.seen.includes("rosterEight")) {
+        return <StoryScene key="rosterEight" lines={getScene(locale, "rosterEight", vars)} copy={copy} onDone={() => setGame({ ...game, seen: [...game.seen, "rosterEight"] })} />;
+      }
       return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} frozen={frozen} openSave={openSave} />;
   }
 }

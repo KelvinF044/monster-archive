@@ -167,8 +167,8 @@ export default function AuditionScreen({ game, copy, locale, pickExactly, onHire
   }, [lineup, play]);
 
   const toggle = (c: Candidate, idx: number) => {
-    // Tapping a face-down card turns just that one, quickly (it is still picked, as before).
-    if (revealing) controls.current?.hurry(idx);
+    // During the reveal a tap only turns that card (quickly); picking comes after it is face up.
+    if (revealing && controls.current?.hurry(idx)) return;
     setPicked((list) => {
       if (list.includes(c.id)) return list.filter((id) => id !== c.id);
       if (first && list.length >= (pickExactly ?? 0)) return list;
