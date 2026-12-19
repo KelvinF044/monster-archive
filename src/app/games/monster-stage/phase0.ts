@@ -16,8 +16,10 @@ export const TEAM_GOAL = 5;
 /**
  * Etapa R3 · decision 1a: the Fase 0 goal also asks for fans by the closing news (day 90), so it is
  * no longer met just by waiting. Shown in the Goals tab next to the team and the showcase.
+ * Etapa R4: 1600 -> 1350, because before the YG news only local auditions (weaker trainees, who
+ * reach fewer job offers) are open; the balanced player met the goal 60% of the time with 1600.
  */
-export const PHASE0_FANS_GOAL = 1600;
+export const PHASE0_FANS_GOAL = 1350;
 
 /** The three parts of the Fase 0 goal, for the Goals tab and the simulator. */
 export function phase0Goals(state: GameState) {
@@ -158,15 +160,31 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
 /* Story ticks: called after every day.                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * R4: a trainee event never lands on the same day as a teacher's training tip. When a tip came
+ * today, the event (and the Vanta offer, which is one) waits for the next day.
+ */
+export function tipToday(s: GameState) {
+  return s.lastSuggestionDay === s.day;
+}
+
+/** Remember the event's day and trainees, so the next tip skips them (see canBeSuggested). */
+function markEvent(s: GameState) {
+  if (!s.event) return;
+  s.lastEventDay = s.day;
+  s.lastEventTrainees = [s.event.traineeId, ...(s.event.otherId ? [s.event.otherId] : [])];
+}
+
 export function storyTick(state: GameState): GameState {
   if (state.step !== "hub" || state.phaseDone) return state;
   const s = state;
-  if (s.day >= VANTA_DAY && !s.seen.includes("vanta") && s.trainees.length >= 2) return { ...s, step: "scene-vanta" };
+  if (s.day >= VANTA_DAY && !s.seen.includes("vanta") && s.trainees.length >= 2) return tipToday(s) ? s : { ...s, step: "scene-vanta" };
   if (s.day >= INVITE_DAY && !s.seen.includes("invite")) return { ...s, step: "scene-invite" };
   if (s.day >= SHOWCASE_DAY && s.seen.includes("invite") && !s.seen.includes("showcase")) return { ...s, step: "showcase-setup" };
-  if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8)) {
+  if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8) && !tipToday(s)) {
     const next = clone(s);
     next.event = rollEvent(next);
+    markEvent(next);
     // At most one trainee event per week.
     next.nextEventDay = next.day + 7;
     return next;
@@ -177,7 +195,9 @@ export function storyTick(state: GameState): GameState {
 /** After the rival scene: the director's offer for the agency's best trainee. */
 export function startVantaOffer(state: GameState): GameState {
   const best = [...state.trainees].sort((a, b) => avg(b) - avg(a))[0];
-  return { ...state, step: "hub", seen: [...state.seen, "vanta"], event: best ? { id: "vanta", traineeId: best.id, day: state.day } : null };
+  const next: GameState = { ...state, step: "hub", seen: [...state.seen, "vanta"], event: best ? { id: "vanta", traineeId: best.id, day: state.day } : null };
+  markEvent(next);
+  return next;
 }
 
 export function avg(t: { attrs: Record<Attr, number> }) {

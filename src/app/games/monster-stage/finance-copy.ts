@@ -1,5 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { getR4Copy } from "./r4-copy.ts";
+
 /**
  * Loan repayment texts (Etapa R2, decision 2a; R3 late installment, decision 2a) and the settings
  * menu (decision 4a). Owned by programming. Always PT and EN together. Money comes already
@@ -142,7 +144,7 @@ type Line = { key: string; vars?: Record<string, string | number> };
 
 /**
  * Text of a loan toast (DayEvent) or a loan log line (LogEntry), or null when the key is not a
- * loan one. Lets the toasts and the game log handle every loan key with one call:
+ * loan one (R4: also the release and trainee-of-the-month log lines). Lets the toasts and the game log handle every loan key with one call:
  *   financeText(locale, e, money) ?? copy.events[e.key](...)
  */
 export function financeText(locale: Locale, line: Line, money: (n: number) => string): string | null {
@@ -160,6 +162,9 @@ export function financeText(locale: Locale, line: Line, money: (n: number) => st
     case "logLoanSoon": return t.log.logLoanSoon(pay, days, debt);
     case "logLoanPaid": return t.log.logLoanPaid(pay, debt);
     case "logLoanLate": return t.log.logLoanLate(pay, fine, fame);
+    // R4 roster and evaluation lines (texts in r4-copy.ts): contract ended, trainee of the month.
+    case "logRelease": return getR4Copy(locale).releaseFarewell(String(v.name ?? ""));
+    case "logTraineeOfMonth": return `${getR4Copy(locale).traineeOfMonthTitle}: ${getR4Copy(locale).traineeOfMonthBonus(String(v.name ?? ""))}`;
     default: return null;
   }
 }

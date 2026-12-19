@@ -53,14 +53,14 @@ test("R3 · taking every offer does not bring new ones before the refresh day", 
   assert.equal(g.jobs.length, JOB_SLOTS);
 });
 
-test("R3 · the bills of the 1st: rent ₩23 mi, ₩2.5 mi per trainee, ₩2.5 mi per teacher", () => {
-  assert.equal(ECONOMY.rent, 23 * M);
+test("R4 · the bills of the 1st: rent ₩26.5 mi, ₩2.5 mi per trainee, ₩2 mi per teacher", () => {
+  assert.equal(ECONOMY.rent, 26.5 * M);
   assert.equal(ECONOMY.allowance, 2.5 * M);
-  assert.equal(ECONOMY.teacherSalary, 2.5 * M);
+  assert.equal(ECONOMY.teacherSalary, 2 * M);
   const trainee = { id: "t1" };
   const teacher = { salary: ECONOMY.teacherSalary };
   const g = { ...newGame(), trainees: Array(7).fill(trainee), teachers: [teacher, teacher] };
-  assert.equal(billsCost(g), 45.5 * M);
+  assert.equal(billsCost(g), 48 * M);
 });
 
 test("R3 · the Fase 0 goal also asks for fans", () => {

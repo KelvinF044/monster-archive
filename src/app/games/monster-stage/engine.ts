@@ -156,6 +156,14 @@ export type GameState = {
   /** A small story event with two choices (see phase0.ts). */
   event?: { id: string; traineeId: string; otherId?: string; day: number } | null;
   nextEventDay?: number;
+  /** R4: day of the last trainee event and who was in it (the next training tip skips them). */
+  lastEventDay?: number;
+  lastEventTrainees?: string[];
+  /**
+   * R4: the 7 trainees chosen to debut (set by the Fase 1 lineup screen, still "coming soon").
+   * Anyone else in the agency is a reserve. Undefined until the player picks; see reserveIds().
+   */
+  lineup?: string[];
   /** Follow-up scene versions already shown, per "event:choice", so they rotate before repeating. */
   scenesUsed?: Record<string, number[]>;
   /** Day of each trainee's last birthday event (one per trainee per year). */
@@ -241,6 +249,14 @@ export const M = 1_000_000;
  * Unchanged: start money and loan, teacher hire, open classes, auditions, contracts, the first
  * audition's guaranteed A-or-better candidate, showcase prizes and event money.
  *
+ * Etapa R4 · national auditions only after the YG news (day 90) made Fase 0 cheaper (local
+ * auditions cost ₩5 mi, national ₩30 mi), so the balanced player of the simulator almost never went
+ * bankrupt (0.5%, goal 3-10%):
+ *   rent            ₩23 mi   -> ₩26.5 mi per month
+ *   teacher salary  ₩2.5 mi  -> ₩2 mi   per month (so the all-teachers player stays near 30% bankrupt)
+ *   7 trainees + 2 teachers now pay ₩48 mi on the 1st (was ₩45.5 mi).
+ *   Balanced: bankrupt 0.5% -> 3.7%, Fase 0 goal 79.5% (with PHASE0_FANS_GOAL 1350); spender 30.1%.
+ *
  * Etapa R2 · decision 2a (loan repayment): from month 12 of the game (1 Oct 2023, day
  * LOAN_REPAY_DAY) everything borrowed (start loan + bank loans) is paid back in LOAN_MONTHS
  * monthly installments on the 1st, with a warning LOAN_WARNING_DAYS before the first one.
@@ -248,10 +264,10 @@ export const M = 1_000_000;
 export const ECONOMY = {
   startMoney: 200 * M,
   startLoan: 120 * M,
-  rent: 23 * M,
+  rent: 26.5 * M,
   allowance: 2.5 * M,
   teacherHire: 5 * M,
-  teacherSalary: 2.5 * M,
+  teacherSalary: 2 * M,
   classIncomeWeek: 2 * M,
   bankLoan: 50 * M,
   auditionCost: { local: 5 * M, national: 30 * M, global: 150 * M } as Record<AuditionKind, number>,
@@ -446,9 +462,18 @@ export function rollFirstAudition(state: GameState): GameState {
   return next;
 }
 
+/**
+ * R4: national auditions open with the YG news that closes Fase 0 (day NEWS_DAY). Before it only
+ * local auditions (weaker candidates) are open. Saves already past the news keep them open.
+ */
+export function nationalOpen(state: GameState) {
+  return (state.phase ?? 0) >= 1 || state.phaseDone || state.day >= NEWS_DAY;
+}
+
 export function auditionLocked(kind: AuditionKind, state: GameState): "phase" | "cooldown" | "money" | null {
-  // Global auditions open after Fase 1.
+  // Global auditions open after Fase 1; national ones after the YG news (end of Fase 0).
   if (kind === "global" && (state.phase ?? 0) < 2) return "phase";
+  if (kind === "national" && !nationalOpen(state)) return "phase";
   if (state.auditionCooldown[kind] > state.day) return "cooldown";
   if (state.money < ECONOMY.auditionCost[kind]) return "money";
   return null;
@@ -468,12 +493,55 @@ export function openAudition(state: GameState, kind: AuditionKind): GameState {
   return next;
 }
 
+/**
+ * R4 · roster limit (Kelvin's choice "limit of 10 + reserves"): the agency holds at most ROSTER_MAX
+ * trainees. Auditions still open when it is full, but hiring needs a free place: end someone's
+ * contract first (releaseTrainee). DEBUT_SIZE of them debut; the rest are reserves.
+ */
+export const ROSTER_MAX = 10;
+export const DEBUT_SIZE = 7;
+
+/** Free places in the agency. */
+export function rosterRoom(state: GameState) {
+  return Math.max(0, ROSTER_MAX - state.trainees.length);
+}
+
+/**
+ * Reserves: trainees outside the debut lineup. With a lineup saved (Fase 1 lineup screen, coming
+ * soon) it is everyone not in it; without one, and only when the agency has more than DEBUT_SIZE,
+ * the provisional reserves are the ones below the top DEBUT_SIZE by average attributes.
+ */
+export function reserveIds(state: GameState): string[] {
+  const lineup = state.lineup?.filter((id) => state.trainees.some((t) => t.id === id));
+  if (lineup?.length) return state.trainees.filter((t) => !lineup.includes(t.id)).map((t) => t.id);
+  if (state.trainees.length <= DEBUT_SIZE) return [];
+  const sum = (t: Trainee) => ATTRS.reduce((s, a) => s + t.attrs[a], 0);
+  return [...state.trainees].sort((a, b) => sum(b) - sum(a)).slice(DEBUT_SIZE).map((t) => t.id);
+}
+
+/**
+ * End a trainee's contract: she leaves the agency for good (no refund, no fee). Not while she is
+ * on a job. Clears every reference to her (tip, event, lineup) and writes the farewell in the log.
+ */
+export function releaseTrainee(state: GameState, traineeId: string): GameState {
+  const trainee = state.trainees.find((t) => t.id === traineeId);
+  if (!trainee || trainee.activity.kind === "job") return state;
+  const next = clone(state);
+  next.trainees = next.trainees.filter((t) => t.id !== traineeId);
+  if (next.suggestion?.traineeId === traineeId) next.suggestion = null;
+  if (next.event && (next.event.traineeId === traineeId || next.event.otherId === traineeId)) next.event = null;
+  if (next.lineup) next.lineup = next.lineup.filter((id) => id !== traineeId);
+  next.log.unshift({ day: next.day, key: "logRelease", vars: { name: trainee.name } });
+  return next;
+}
+
 /** Hire the chosen candidates. The first audition is free; later contracts cost by rank. */
 export function hireCandidates(state: GameState, ids: string[]): GameState {
   const next = clone(state);
   const chosen = next.candidates.filter((c) => ids.includes(c.id));
   const total = chosen.reduce((sum, c) => sum + c.cost, 0);
   if (total > next.money) return state;
+  if (chosen.length > rosterRoom(next)) return state;
   next.money -= total;
   next.batches += 1;
   for (const c of chosen) {
@@ -640,6 +708,19 @@ export function closeProposal(state: GameState): GameState {
   return { ...state, proposal: null };
 }
 
+/** Energy a job costs per day (shown as "−18" in the proposal). */
+export const JOB_ENERGY_PER_DAY = 18;
+/**
+ * R4 · exhaustion warning: below this energy a trainee counts as exhausted (training gains drop to
+ * 40% under 20, see advanceDay). The proposal warns when a job would end below it.
+ */
+export const EXHAUST_ENERGY = 20;
+
+/** True when she would finish this job with energy below EXHAUST_ENERGY. */
+export function jobWouldExhaust(trainee: Pick<Trainee, "energy">, job: Pick<JobOffer, "days">) {
+  return trainee.energy - JOB_ENERGY_PER_DAY * job.days < EXHAUST_ENERGY;
+}
+
 export function canTakeJob(trainee: Trainee, job: JobOffer) {
   if (trainee.activity.kind === "job") return false;
   if (trainee.energy < 25) return false;
@@ -659,15 +740,28 @@ export function assignJob(state: GameState, jobId: string, traineeId: string): G
 }
 
 /**
+ * R4: a tip is never given to a trainee under this energy. Accepting a tip means 3 days of focused
+ * training (about 12 energy a day, 15 for perfectionists), so she needs ~45 to finish it on her feet.
+ */
+export const SUGGEST_MIN_ENERGY = 50;
+
+/** Who a teacher's tip may point at: not on a job, rested enough, and not in the last trainee event. */
+export function canBeSuggested(state: GameState, t: Trainee) {
+  if (t.activity.kind === "job") return false;
+  if (t.energy < SUGGEST_MIN_ENERGY) return false;
+  return !(state.lastEventTrainees ?? []).includes(t.id);
+}
+
+/**
  * The teacher whose subject has the weakest trainee speaks up: e.g. the lowest Dance in the
  * agency gets a Dance tip from the dance teacher. Avoids repeating last week's trainee.
  */
-function makeSuggestion(state: GameState): GameState["suggestion"] {
+export function makeSuggestion(state: GameState): GameState["suggestion"] {
   let best: { teacherId: string; traineeId: string; attr: Attr; score: number } | null = null;
   for (const teacher of state.teachers) {
     const attr = teacher.role as Attr;
     for (const t of state.trainees) {
-      if (t.activity.kind === "job" || (t.activity.kind === "train" && t.activity.attr === attr)) continue;
+      if (!canBeSuggested(state, t) || (t.activity.kind === "train" && t.activity.attr === attr)) continue;
       if (t.potential - t.attrs[attr] <= 5) continue;
       // Lower value = more urgent; a little noise so ties rotate.
       const score = t.attrs[attr] + (t.id === state.lastSuggestionTrainee ? 25 : 0) + between(state, 0, 4);
@@ -797,7 +891,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       trainee.energy = clamp(trainee.energy - 12 * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));
       trainee.mood = clamp(trainee.mood - (tired ? 4 : 0.5) * (tr.includes("sensitive") ? 1.6 : 1));
     } else if (act.kind === "job") {
-      trainee.energy = clamp(trainee.energy - 18);
+      trainee.energy = clamp(trainee.energy - JOB_ENERGY_PER_DAY);
       trainee.mood = clamp(trainee.mood + 0.5);
       act.daysLeft -= 1;
       if (act.daysLeft <= 0) {
@@ -887,8 +981,10 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     events.push({ key: "eventWeekDone" });
   }
 
-  // Once a week a teacher gives a training tip (only with popups on).
-  if (next.popups !== false && !next.suggestion && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
+  // Once a week a teacher gives a training tip (only with popups on). R4: never on the day of a
+  // trainee event, nor while one is open: the tip waits for the next free day.
+  const eventToday = Boolean(next.event) || next.lastEventDay === next.day;
+  if (next.popups !== false && !next.suggestion && !eventToday && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
     const tip = makeSuggestion(next);
     if (tip) {
       next.suggestion = tip;

@@ -13,6 +13,7 @@ test("names are unique inside the agency (trainees + open candidates) across man
       g.money = 10 * ECONOMY.startMoney;
       g.auditionCooldown.local = 0;
       g.auditionCooldown.national = 0;
+      g.phase = 1; // R4: national auditions open after the YG news (Fase 1)
       g = openAudition(g, round % 2 ? "national" : "local");
       const names = [...g.trainees, ...g.candidates].map((p) => p.name);
       assert.equal(new Set(names).size, names.length, `seed ${seed}: ${names.join(", ")}`);

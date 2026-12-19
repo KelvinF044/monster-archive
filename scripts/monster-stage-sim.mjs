@@ -20,6 +20,8 @@
  *                 picks the generous event choice half of the time (when it can pay) and keeps or sells
  *                 the trainee Vanta wants on a coin flip. It also keeps a thinner cash reserve before an
  *                 audition (₩60 mi, was ₩90 mi) and before contracts (₩30 mi, was ₩50 mi).
+ *   R4: national auditions stay locked until the YG news (day 90), so in Fase 0 the styles that ask for
+ *   "national" first fall back to local auditions (auditionLocked); see engine.ts (R4 economy note).
  *   gastador    - all 3 teachers at once, national auditions as soon as possible, best candidates,
  *                 always the generous event choice, bank loan when cash drops below half of the next
  *                 month's bills (R3; it used to wait until cash was under ₩20 mi, a bill away from zero).
