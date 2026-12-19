@@ -11,12 +11,15 @@ import { bestType, expectedScore, gradeOf, type EvalType } from "./phase1";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Confetti from "./fx/Confetti";
 import CountUp from "./fx/CountUp";
+import MonthSeal from "./fx/MonthSeal";
+import Stamp from "./fx/Stamp";
 import { getFxUiCopy } from "./fx/ui-copy";
 import { getFxCopy } from "./fx-copy";
 import { IconEnergy, IconFlame, IconMood, IconSkip, IconTrophy } from "./icons";
 import { DUR, EASE, SPRING } from "./motion-tokens";
 import Portrait from "./portrait";
 import { RankTag } from "./proposal";
+import { getR4Copy } from "./r4-copy";
 import { useSfx } from "./sfx/useSfx";
 
 const TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
@@ -103,6 +106,10 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
 
   if (!record) return null;
   const entries = [...record.entries].reverse(); // reveal from last place to first
+  // Trainee of the month: the official id once the rules store it, else first place (same person).
+  const topId = (record as { traineeOfMonthId?: string }).traineeOfMonthId ?? record.entries.find((e) => e.place === 1)?.traineeId;
+  const top = game.trainees.find((t) => t.id === topId);
+  const monthTitle = getR4Copy(locale).traineeOfMonthTitle;
   const current = !allShown ? entries[shown] : null;
   const ct = current ? game.trainees.find((t) => t.id === current.traineeId) : null;
 
@@ -123,7 +130,10 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                   className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${visible ? (e.place === 1 ? "bg-amber-400/15" : "bg-white/5") : "bg-white/5"}`}>
                   <span className="w-8 text-center font-display text-lg text-amber-200">{p.place(e.place)}</span>
                   {t && visible ? <Portrait look={t.look} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
-                  <span className="min-w-0 flex-1 truncate text-sm">{visible ? t?.name : "???"}</span>
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                    <span className="w-full truncate text-sm">{visible ? t?.name : "???"}</span>
+                    {visible && e.traineeId === topId ? <MonthSeal title={monthTitle} testId="eval-trainee-of-month" /> : null}
+                  </span>
                   {visible ? (
                     <>
                       <span className="text-xs text-zinc-400">{p.types[e.type]}</span>
@@ -169,6 +179,9 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 <m.p initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 1.1, duration: DUR.panel } }} className="mt-2 text-right text-xs italic text-[#ffb3d6]">
                   {fx.judgeSignature[current.type][bandOf(current.score)]} — {JUDGE[current.type].name}
                 </m.p>
+                {current.traineeId === topId ? (
+                  <div className="mt-2 flex justify-center"><Stamp tone="gold" rotate={-5} delay={1.3} instant={skipped} testId="eval-month-stamp">{monthTitle}</Stamp></div>
+                ) : null}
                 {current.place === 1 ? <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-200"><IconTrophy size={14} duo={false} />{p.pressure}</p> : null}
                 {current.place === record.entries.length && record.entries.length >= 3 ? <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-200"><IconFlame size={14} duo={false} />{p.drive}</p> : null}
                 <p className="mt-2 text-right text-xs text-zinc-400">{shown + 1}/{entries.length} ▸</p>
@@ -181,6 +194,18 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
           ) : (
             <>
               {record.grade === "S" || record.grade === "SS" ? <Confetti key="group" delay={0.5} /> : null}
+              {top ? (
+                <m.div data-testid="eval-month-winner" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1, transition: { ...SPRING.pop, delay: skipped ? 0 : 0.2 } }}
+                  className="relative flex flex-col items-center">
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-6 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(251,191,36,0.4),transparent)]" />
+                  <Portrait look={top.look} crop="full" cutout title={top.name}
+                    className="relative aspect-[336/456] h-auto w-[min(34vw,9.5rem)] !object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_78%,transparent)]" />
+                  <span className="relative -mt-4 flex flex-col items-center gap-1">
+                    <MonthSeal title={monthTitle} size="md" />
+                    <span className="font-display text-lg text-amber-100 drop-shadow">{top.name}</span>
+                  </span>
+                </m.div>
+              ) : null}
               <m.div data-testid="eval-verdict" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { duration: DUR.panel * 1.5, ease: EASE.out } }}
                 className="flex w-full max-w-[40rem] items-center gap-3 rounded-2xl border border-amber-300/30 bg-black/85 p-4">
                 <Portrait look="mentor" className="h-14 w-14 shrink-0 rounded-full bg-violet-500/20" title="Han Seol" />

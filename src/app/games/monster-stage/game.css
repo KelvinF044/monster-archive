@@ -77,3 +77,21 @@
   [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: none; }
   [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation-duration: 150ms; }
 }
+
+/* R4: audition card back. A holographic band sweeps across (transform only) and the SS hint rim turns. */
+@keyframes ms-holo { 0% { transform: translateX(-120%) skewX(-18deg); } 55%, 100% { transform: translateX(260%) skewX(-18deg); } }
+.ms-holo {
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.10) 30%, rgba(255,179,214,0.22) 45%, rgba(196,181,253,0.22) 55%, rgba(125,211,252,0.12) 70%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: ms-holo 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes ms-spin { to { transform: rotate(1turn); } }
+.ms-rainbow-rim { padding: 3px; overflow: hidden; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ms-rainbow-rim::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(#ff2e88, #fbbf24, #a3e635, #38bdf8, #a78bfa, #ff2e88); animation: ms-spin 2.4s linear infinite; }
+/* Front sheen after the card lands, and the light burst of an S / SS card. */
+.ms-sheen { background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.35) 48%, rgba(255,179,214,0.25) 55%, transparent 80%); }
+.ms-burst { background: radial-gradient(circle, rgba(255,247,214,0.95) 0%, rgba(251,191,36,0.55) 28%, rgba(255,46,136,0.25) 52%, transparent 70%); }
+.ms-burst-rainbow { background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,122,184,0.6) 22%, rgba(56,189,248,0.4) 40%, rgba(163,230,53,0.25) 55%, transparent 70%); }
+@media (prefers-reduced-motion: reduce) {
+  .ms-holo, .ms-rainbow-rim::before { animation: none; }
+}

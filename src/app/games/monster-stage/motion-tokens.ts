@@ -48,6 +48,26 @@ export const GSAP_EASE = {
   stamp: "back.out(2)",
 } as const;
 
+/** Audition card reveal (seconds): one card at a time, ~1.7 s each, five cards in about 9 s. */
+export const REVEAL = {
+  /** Wait before the first card. */
+  start: 0.35,
+  /** The card breathes and its hint glow grows before turning (longer for S / SS). */
+  anticipate: 0.55,
+  anticipateHigh: 1.05,
+  /** Turn to the edge, then the front comes round: about 1 s in all. */
+  flipIn: 0.45,
+  flipOut: 0.6,
+  /** Pause after a card lands before the next one starts. */
+  gap: 0.25,
+  /** Extra moment on screen for an S / SS card. */
+  highHold: 0.45,
+  /** Speed-up when the player taps a card that is still turning or face down. */
+  hurry: 3.5,
+  /** CSS perspective in px for the turn (set once, never tweened). */
+  perspective: 1100,
+} as const;
+
 /** Upper limits for particles (confetti, sparkles) by screen. */
 export const PARTICLES = { phone: 12, computer: 24 } as const;
 
