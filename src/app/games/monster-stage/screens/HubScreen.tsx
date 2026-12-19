@@ -6,12 +6,14 @@ import type { Locale } from "@/lib/i18n/config";
 import Building from "../building";
 import { formatWon } from "../copy";
 import {
-  M, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates, togglePopups,
+  M, ROSTER_MAX, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates,
+  nationalOpen, rosterRoom, togglePopups,
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import TabRail from "../hud/TabRail";
 import TimeBar from "../hud/TimeBar";
 import Toasts from "../hud/Toasts";
+import WeekStrip from "../hud/WeekStrip";
 import EventModal from "../modals/EventModal";
 import AgencyPanel from "../panels/AgencyPanel";
 import AuditionsPanel from "../panels/AuditionsPanel";
@@ -22,6 +24,8 @@ import TraineePanel from "../panels/TraineePanel";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { getR4Copy } from "../r4-copy";
+import { getR4ExtraCopy } from "../r4-extra-copy";
 import ProposalModal, { TipModal } from "../proposal";
 import { useSfx } from "../sfx/useSfx";
 import { getScene } from "../story";
@@ -67,6 +71,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const mentorWarns = game.trainees.some((x) => x.energy < 25 && x.activity.kind === "train")
     || game.jobs.some((j) => j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
   const hintWhen: [HintId, boolean][] = [
+    // R4: Han Seol's line when national auditions open (after the YG news), once per save.
+    ["nationalOpen", nationalOpen(game)],
     ["loanSoon", loanStatus(game).stage === "soon"],
     ["tired", triggered.includes("tired")],
     ["money", game.money < 20 * M],
@@ -108,6 +114,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     });
     setToasts((list) => [...texts.map((text) => ({ id: Math.random(), text })), ...list].slice(0, 2));
   }, [copy, money, locale, trigger]);
+  const pushText = useCallback((text: string) => setToasts((list) => [{ id: Math.random(), text }, ...list].slice(0, 2)), []);
 
   useEffect(() => {
     if (paused) return;
@@ -142,10 +149,23 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const helpCard = showHelp && help ? <FirstTimeHint id={help} text={helpText} copy={copy} onClose={markHelp} /> : null;
 
   if (auditionOpen) {
+    // R4 roster limit: the hall still opens when the agency is full, but only free places can be signed.
+    const room = rosterRoom(game);
+    const r4 = getR4Copy(locale);
+    const onHire = (ids: string[]) => {
+      if (ids.length > room) { pushText(room === 0 ? r4.rosterFull(ROSTER_MAX) : getR4ExtraCopy(locale).rosterRoom(room)); return; }
+      setGame(hireCandidates(game, ids));
+    };
     return (
       <>
-        <AuditionScreen game={game} copy={copy} locale={locale} onHire={(ids) => setGame(hireCandidates(game, ids))} onLeave={() => setGame(dismissAudition(game))} />
+        <AuditionScreen game={game} copy={copy} locale={locale} onHire={onHire} onLeave={() => setGame(dismissAudition(game))} />
+        {room === 0 ? (
+          <p data-testid="roster-full-banner" role="status" className="pointer-events-none fixed inset-x-0 top-2 z-[55] mx-auto w-fit max-w-[92vw] rounded-full border border-amber-400/50 bg-[#1d1407]/95 px-4 py-1.5 text-center text-xs font-semibold text-amber-100 shadow-lg">
+            {r4.rosterFull(ROSTER_MAX)}
+          </p>
+        ) : null}
         {helpCard}
+        <Toasts toasts={toasts} />
       </>
     );
   }
@@ -175,8 +195,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
           <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
+          <WeekStrip game={game} locale={locale} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} /> : null}
+            {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} /> : null}
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} money={money} onPick={setOpenJob} /> : null}
             {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}

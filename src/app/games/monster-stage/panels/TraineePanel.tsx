@@ -5,9 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
 import {
-  ATTRS, TRAIT_REVEAL_DAYS, rankOf, setActivity, traitsOf, traitsRevealed,
+  ATTRS, ROSTER_MAX, TRAIT_REVEAL_DAYS, rankOf, releaseTrainee, reserveIds, setActivity, traitsOf, traitsRevealed,
   type Activity, type Attr, type GameState, type Trainee,
 } from "../engine";
+import { ConfirmModal } from "../proposal";
+import { getR4Copy } from "../r4-copy";
+import { getR4ExtraCopy } from "../r4-extra-copy";
 import Portrait from "../portrait";
 import { getHudCopy } from "../hud/hud-copy";
 import { ACTIVITY_ICONS, ATTR_ICONS, IconEnergy, IconHelp, IconMood, type IconComponent } from "../icons";
@@ -18,19 +21,35 @@ import TraitChips from "../ui/TraitChips";
 import { RANK_STYLE, type Copy } from "../ui/shared";
 
 /** Trainees tab: sortable list, each card with energy, mood, activity picker and attributes. */
-export default function TraineePanel({ game, setGame, copy, selected, onSelect }: {
+export default function TraineePanel({ game, setGame, copy, selected, onSelect, onToast }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; selected: string | null; onSelect: (id: string | null) => void;
+  /** R4: shows a toast in the hub (farewell after a contract ends). */
+  onToast?: (text: string) => void;
 }) {
   const [sort, setSort] = useState<"default" | "rank" | "energy">("default");
   const [help, setHelp] = useState(false);
+  const [releasing, setReleasing] = useState<Trainee | null>(null);
   const { locale } = useLanguage();
   const h = getHudCopy(locale);
+  const r4 = getR4Copy(locale);
   if (!game.trainees.length) return <p className="text-sm text-zinc-400">{copy.noTrainees}</p>;
+  const reserves = reserveIds(game);
+  const confirmRelease = () => {
+    if (!releasing) return;
+    const next = releaseTrainee(game, releasing.id);
+    if (next !== game) {
+      setGame(next);
+      onSelect(null);
+      onToast?.(r4.releaseFarewell(releasing.name));
+    }
+    setReleasing(null);
+  };
   const avg = (t: Trainee) => ATTRS.reduce((sum, a) => sum + t.attrs[a], 0);
   const list = [...game.trainees].sort((a, b) => (sort === "rank" ? avg(b) - avg(a) : sort === "energy" ? a.energy - b.energy : 0));
   return (
     <PanelFade>
       <div className="mb-2 flex items-center gap-1 text-xs" role="group" aria-label={copy.sortBy}>
+        <span data-testid="roster-count" className="mr-2 rounded-full bg-white/5 px-2 py-0.5 font-semibold tabular-nums text-zinc-200">{r4.rosterCount(game.trainees.length, ROSTER_MAX)}</span>
         <span className="mr-1 text-zinc-500">{copy.sortBy}:</span>
         {(["default", "rank", "energy"] as const).map((k) => (
           <button key={k} type="button" data-testid={`trainee-sort-${k}`} onClick={() => setSort(k)} aria-pressed={sort === k}
@@ -56,19 +75,29 @@ export default function TraineePanel({ game, setGame, copy, selected, onSelect }
         {list.map((t) => (
           <li key={t.id}>
             <TraineeCard trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
-              onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day} />
+              onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day}
+              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} />
           </li>
         ))}
       </ul>
+      {releasing ? (
+        <ConfirmModal title={r4.releaseButton} text={r4.releaseConfirm(releasing.name)} yes={r4.releaseButton} no={copy.cancel}
+          yesTestId="release-confirm-yes" onYes={confirmRelease} onNo={() => setReleasing(null)} />
+      ) : null}
     </PanelFade>
   );
 }
 
-export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day }: {
+export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease }: {
   trainee: Trainee; copy: Copy; open: boolean; onToggle: () => void; onActivity: (a: Activity) => void; day: number;
+  /** R4: outside the 7 who debut (see reserveIds). */
+  reserve?: boolean;
+  /** R4: opens the "End contract" confirmation. */
+  onRelease?: () => void;
 }) {
   const { locale } = useLanguage();
   const h = getHudCopy(locale);
+  const r4 = getR4Copy(locale);
   const focusLeft = t.focus && t.focus.until >= day ? t.focus.until - day + 1 : 0;
   const rank = rankOf(t.attrs);
   const ref = useRef<HTMLElement>(null);
@@ -95,6 +124,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day 
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[0.95rem] font-semibold text-zinc-50">{t.name}</span>
             {tired ? <span className="shrink-0 rounded-full bg-red-500/20 px-1.5 text-xs font-semibold text-red-200">{h.tired}</span> : null}
+            {reserve ? <span data-testid="reserve-label" title={r4.reserveHint} className="shrink-0 rounded-full bg-sky-500/20 px-1.5 text-xs font-semibold text-sky-200">{r4.reserveLabel}</span> : null}
           </span>
           <span className={`mt-0.5 flex items-center gap-1 text-xs ${t.activity.kind === "job" ? "text-amber-200" : "text-violet-200"}`}>
             {NowIcon ? <NowIcon size={14} duo={false} /> : null}
@@ -148,6 +178,14 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day 
                 <span>{copy.origins[t.origin]}</span>
                 <span>{copy.potential} <b className="tabular-nums text-zinc-200">{t.potential}</b></span>
               </p>
+              {reserve ? <p className="mt-2 text-xs text-sky-200/90">{r4.reserveHint}</p> : null}
+              {onRelease ? (
+                <div className="mt-3 flex justify-end">
+                  <button type="button" data-testid="release-contract" onClick={onRelease} disabled={t.activity.kind === "job"}
+                    title={t.activity.kind === "job" ? getR4ExtraCopy(locale).releaseOnJob : undefined}
+                    className="h-9 rounded-full border border-red-400/40 px-4 text-xs font-semibold text-red-200 enabled:hover:bg-red-500/10 disabled:opacity-40">{r4.releaseButton}</button>
+                </div>
+              ) : null}
             </div>
           </m.div>
         ) : null}

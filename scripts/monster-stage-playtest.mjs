@@ -8,6 +8,9 @@
  * and a last jump to 1 Sep 2023 for the loan warning and the installment in the Agency tab.
  * R3: a jump to 30 Sep 2023 with cash for the bills but not for the installment: the late installment
  * (fine on the debt, fame lost) must reach the save, the toast and the game log.
+ * R4: the "Next 7 days" strip, the national audition locked in Fase 0 (and Han Seol's hint when it
+ * opens), the exhaustion warning in a proposal, and a full agency (10/10): the audition still opens
+ * with the "agency full" banner, and "End contract" (with confirmation) frees a place.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
@@ -20,7 +23,7 @@ import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import {
-  ATTRS, LOAN_REPAY_DAY, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
+  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
   setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
 import { resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
@@ -41,7 +44,7 @@ const URL = `${BASE}/games/monster-stage`;
 const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
 const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
 const ONLY = arg("only", "");
-const PREFIX = arg("prefix", "r3-prog-");
+const PREFIX = arg("prefix", "r4-prog-");
 const SAVE_KEY = "monster-stage:v1";
 
 const VIEWPORTS = [
@@ -311,6 +314,16 @@ async function run(vp, browser, report) {
   await snap("primeira-semana-metas");
   report.steps.push(`first week played to day ${lastDay + 1}`);
 
+  /* 5b. R4: 7-day strip and the national audition locked in Fase 0 ---- */
+  if (!(await visible("week-strip"))) throw new Error("no 7-day strip");
+  const stripDays = await page.locator(`${tid("week-strip-day")}:visible`).count();
+  if (stripDays !== 7) throw new Error(`7-day strip shows ${stripDays} days`);
+  await click("tab-auditions");
+  await page.waitForSelector(`${tid("national-locked")}:visible`);
+  if (!(await page.locator(tid("audition-open-national")).isDisabled())) throw new Error("national audition open in Fase 0");
+  await snap("audicoes-nacional-bloqueada");
+  report.steps.push("strip with 7 days, national audition locked before the YG news");
+
   /* 6. Jump to the monthly evaluation through Save / load ------------- */
   const current = await saved();
   const atEval = fastForwardToEvaluation(current);
@@ -344,6 +357,68 @@ async function run(vp, browser, report) {
   await handlePopups();
   await snap("depois-da-avaliacao");
   report.steps.push(`monthly evaluation played (${reveals} trainees, group grade ${report.grade})`);
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  if (!report.hints.includes("nationalOpen")) throw new Error("no Han Seol hint when national auditions open");
+
+  /* 6b. R4: exhaustion warning and a full agency (10/10) ---------------- */
+  let full = await saved();
+  for (let guard = 0; full.trainees.length < ROSTER_MAX && guard < 10; guard += 1) {
+    full = openAudition({ ...full, money: 10 * ECONOMY.startMoney, auditionCooldown: { local: 0, national: 0, global: 0 } }, "local");
+    full = hireCandidates(full, full.candidates.slice(0, ROSTER_MAX - full.trainees.length).map((c) => c.id));
+    full = dismissAudition(full);
+  }
+  full.auditionCooldown = { local: 0, national: 0, global: 0 };
+  full.money = Math.max(full.money, 200_000_000);
+  full.event = null; full.proposal = null; full.suggestion = null;
+  const tiredOne = full.trainees[0];
+  tiredOne.activity = { kind: "rest" };
+  tiredOne.energy = 40;
+  full.jobs = [{ id: "j-r4", kind: "dancer", rank: "B", client: 1, days: 3, pay: 3_000_000, fame: 2, fans: 20, need: null, expiresDay: full.day + 5 }, ...full.jobs.slice(0, 2)];
+  await click("topbar-settings");
+  await click("settings-save");
+  await page.waitForSelector(tid("save-modal"));
+  await page.fill(tid("save-import-text"), await exportCode(full));
+  await click("save-import-apply");
+  await page.waitForSelector(tid("save-confirm"));
+  await click("save-confirm-yes");
+  await page.waitForSelector(tid("hub"));
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  await click("tab-jobs");
+  await page.locator(`${tid("job-offer")}:visible`).first().click();
+  await page.waitForSelector(tid("proposal-modal"));
+  await page.locator(`${live("proposal-trainee")}[data-trainee-id="${tiredOne.id}"]`).click();
+  await page.waitForSelector(`${tid("exhaust-warn")}:visible`);
+  await snap("aviso-exaustao");
+  await click("proposal-close");
+  await sleep(300);
+  report.steps.push("exhaustion warning shown");
+
+  await click("tab-auditions");
+  await page.waitForSelector(`${tid("roster-full")}:visible`);
+  const countText = await page.locator(`${tid("roster-count")}:visible`).first().textContent();
+  if (!countText?.includes(`${ROSTER_MAX}/${ROSTER_MAX}`)) throw new Error(`roster count: ${countText}`);
+  await click("audition-open-local");
+  await page.waitForSelector(tid("audition-screen"));
+  await page.waitForSelector(`${tid("roster-full-banner")}:visible`);
+  await sleep(4000); // the cards turn one by one
+  await snap("audicao-agencia-cheia");
+  await click("audition-leave");
+  await page.waitForSelector(tid("hub"));
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  await click("tab-trainees");
+  const leaving = page.locator(`${tid("trainee-card")}:visible`).last();
+  const leavingId = await leaving.getAttribute("data-trainee-id");
+  await leaving.locator(tid("trainee-toggle")).click();
+  await leaving.locator(tid("release-contract")).click();
+  await page.waitForSelector(`${tid("release-confirm-yes")}:visible`);
+  await snap("encerrar-contrato");
+  await click("release-confirm-yes");
+  await sleep(400);
+  const afterRelease = await saved();
+  if (afterRelease.trainees.length !== ROSTER_MAX - 1 || afterRelease.trainees.some((t) => t.id === leavingId)) throw new Error("release did not free a place");
+  if (afterRelease.log[0]?.key !== "logRelease") throw new Error("no release line in the log");
+  await snap("contrato-encerrado");
+  report.steps.push(`agency full (${ROSTER_MAX}/${ROSTER_MAX}) banner, contract ended (${afterRelease.trainees.length}/${ROSTER_MAX})`);
 
   /* 7. Loan warning (1 Sep 2023) and the installment --------------------- */
   const atWarning = fastForwardToDay(await saved(), 334);

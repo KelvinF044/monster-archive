@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 
-import { ATTRS, canTakeJob, jobFit, jobRank, type Attr, type GameState, type JobKind, type JobOffer, type Rank } from "./engine";
+import { useLanguage } from "@/components/LanguageProvider";
+
+import { ATTRS, JOB_ENERGY_PER_DAY, canTakeJob, jobFit, jobRank, jobWouldExhaust, type Attr, type GameState, type JobKind, type JobOffer, type Rank } from "./engine";
 import type { getCopy } from "./copy";
 import { IconClipboard, IconClose, IconEnergy, IconSparkle } from "./icons";
 import Portrait from "./portrait";
+import { getR4Copy } from "./r4-copy";
 import ModalFrame from "./ui/ModalFrame";
 
 type Copy = ReturnType<typeof getCopy>;
@@ -29,6 +32,9 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
   const client = copy.clients[job.client % copy.clients.length];
   const chosen = game.trainees.find((t) => t.id === pick);
   const fit = chosen ? jobFit(chosen, job) : 1;
+  const { locale } = useLanguage();
+  const r4 = getR4Copy(locale);
+  const exhaust = chosen ? jobWouldExhaust(chosen, job) : false;
 
   return (
     <ModalFrame label={copy.proposalTitle} testId="proposal-modal" data={{ "job-id": job.id }} cardClass="flex max-h-full w-full max-w-[56rem]">
@@ -51,7 +57,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
               <Term label={copy.proposalFans} value={`+${job.fans}`} />
               <Term label={copy.proposalFame} value={`+${job.fame}`} />
               <Term label={copy.proposalDays} value={copy.jobDays(job.days)} />
-              <Term label={copy.proposalEnergy} value="−18" />
+              <Term label={copy.proposalEnergy} value={`−${JOB_ENERGY_PER_DAY}`} />
               <Term label={copy.proposalNeed} value={job.need ? copy.jobNeeds(copy.attrs[job.need.attr], job.need.min) : copy.jobAnyone} />
             </dl>
 
@@ -60,6 +66,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
               {game.trainees.map((t) => {
                 const ok = canTakeJob(t, job);
                 const on = pick === t.id;
+                const tiring = ok && jobWouldExhaust(t, job);
                 return (
                   <li key={t.id}>
                     <button type="button" data-testid="proposal-trainee" data-trainee-id={t.id} disabled={!ok} onClick={() => setPick(t.id)} aria-pressed={on}
@@ -71,12 +78,18 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
                           {ok ? `${copy.proposalFit} ×${jobFit(t, job)}` : copy.cantNow}
                           {job.need ? ` · ${Math.floor(t.attrs[job.need.attr])}` : ""}
                         </span>
+                        {tiring ? <span className="mt-0.5 flex items-center gap-0.5 text-[0.65rem] font-semibold text-orange-300"><IconEnergy size={11} duo={false} />{Math.round(t.energy)} → {Math.max(0, Math.round(t.energy - JOB_ENERGY_PER_DAY * job.days))}</span> : null}
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ul>
+            {chosen && exhaust ? (
+              <p data-testid="exhaust-warn" role="status" className="mt-3 flex items-start gap-1.5 rounded-xl border border-orange-400/40 bg-orange-500/10 px-3 py-2 text-xs text-orange-100">
+                <IconEnergy size={14} duo={false} className="mt-0.5 shrink-0 text-orange-300" />{r4.exhaustWarn(chosen.name)}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -226,8 +239,8 @@ export function TipModal({ game, copy, onAccept, onDecline }: {
 }
 
 /** Styled confirmation instead of the browser's grey dialog. */
-export function ConfirmModal({ title, text, yes, no, onYes, onNo }: {
-  title: string; text: string; yes: string; no: string; onYes: () => void; onNo: () => void;
+export function ConfirmModal({ title, text, yes, no, onYes, onNo, yesTestId = "confirm-yes" }: {
+  title: string; text: string; yes: string; no: string; onYes: () => void; onNo: () => void; yesTestId?: string;
 }) {
   return (
     <ModalFrame label={title} testId="confirm-modal" role="alertdialog" z="z-[120]" onClose={onNo} onBackdrop cardClass="w-full max-w-[26rem]">
@@ -242,7 +255,7 @@ export function ConfirmModal({ title, text, yes, no, onYes, onNo }: {
           </div>
           <div className="flex justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
             <button type="button" data-testid="confirm-no" autoFocus onClick={close} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">{no}</button>
-            <button type="button" data-testid="confirm-yes" onClick={onYes} className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500">{yes}</button>
+            <button type="button" data-testid={yesTestId} onClick={onYes} className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500">{yes}</button>
           </div>
         </div>
       )}

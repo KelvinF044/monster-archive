@@ -1,5 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { getR4Copy } from "./r4-copy.ts";
+
 /**
  * Tutorial texts (Etapa R2, decision 5a): the 7 guided steps and the one-time hints that appear
  * the first time the player meets each thing. Texts by the story team (docs/monster-stage/
@@ -12,7 +14,7 @@ export const TUT_STEP_IDS = ["welcome", "resources", "pick", "activities", "staf
 export type TutStepId = (typeof TUT_STEP_IDS)[number];
 
 /** One-time hints, saved in GameState.helpSeen so they never repeat. */
-export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goalsTab", "money", "tired", "speedKeys", "evaluation", "loanSoon"] as const;
+export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goalsTab", "money", "tired", "speedKeys", "evaluation", "loanSoon", "nationalOpen"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -38,6 +40,8 @@ const pt: TutorialCopy = {
     speedKeys: "Atalhos: espaço pausa, 1, 2 e 3 mudam a velocidade. O 🔔 liga ou desliga os avisos.",
     evaluation: "Escolha o que cada uma apresenta. A nota usa 2 atributos, mais energia e humor de hoje.",
     loanSoon: "Daqui a 30 dias o banco começa a cobrar o empréstimo, todo dia 1º. Veja a parcela na aba Agência.",
+    // R4: shown once when national auditions open after the YG news (text in r4-copy.ts).
+    nationalOpen: getR4Copy("pt-BR").nationalUnlockedMentor,
   },
 };
 
@@ -62,6 +66,7 @@ const en: TutorialCopy = {
     speedKeys: "Shortcuts: space pauses, 1, 2 and 3 change speed. The 🔔 turns popups on or off.",
     evaluation: "Choose what each one performs. The score uses 2 stats, plus today's energy and mood.",
     loanSoon: "In 30 days the bank starts collecting the loan, on every 1st. See the installment in the Agency tab.",
+    nationalOpen: getR4Copy("en").nationalUnlockedMentor,
   },
 };
 
