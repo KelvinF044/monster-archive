@@ -2,11 +2,17 @@ import type { Locale } from "@/lib/i18n/config";
 
 import type { EvalType } from "./phase1";
 import type { Line } from "./story";
+import { getFxCopy } from "./fx-copy.ts";
+
+/** Extra judge comments (Story team, fx-copy.ts) appended to each band. */
+const ptFx = getFxCopy("pt-BR");
+const enFx = getFxCopy("en");
 
 /**
- * Fase 1 texts (PT/EN). The opening news reports what YG really did on 1 Jan 2023: a trailer that
- * revealed the name BABYMONSTER, with members to be introduced one by one
- * (source: kpop.fandom.com/wiki/BABYMONSTER). Everything else is fictional.
+ * Fase 1 texts (PT/EN). The opening news reports what YG really did on 1 Jan 2023 at midnight KST:
+ * a trailer that revealed the name BABYMONSTER and seven members, with YG planning to introduce the
+ * members in sequence (sources: soompi.com/article/1561056wpp, starnewskorea.com/stview.php?no=2023010108011575038,
+ * kpop.fandom.com/wiki/BABYMONSTER). Everything else is fictional.
  */
 
 type Band = "high" | "mid" | "low";
@@ -15,12 +21,12 @@ export const bandOf = (score: number): Band => (score >= 54 ? "high" : score >= 
 const pt = {
   intro: (agency: string): Line[] => [
     { speaker: "narrator", text: "Seul, 1º de janeiro de 2023. Meia-noite e cinco.", bg: "agency" },
-    { speaker: "news", text: "A YG Entertainment lança o trailer do seu novo girl group: o nome é BABYMONSTER. As integrantes serão apresentadas uma a uma nas próximas semanas.", bg: "phone" },
+    { speaker: "news", text: "A YG Entertainment lança o trailer do seu novo girl group: o nome é BABYMONSTER. As integrantes serão apresentadas aos poucos, nas próximas semanas.", bg: "phone" },
     { speaker: "mentor", text: "Viu isso? Sete meninas, anos de treino, e agora o mundo inteiro vai acompanhar cada passo delas.", bg: "office" },
     { speaker: "mentor", text: "A corrida começou. Em um ano, quero as nossas sete num palco também.", bg: "office" },
     { speaker: "mentor", text: `A partir de hoje a ${agency} funciona como empresa de verdade. Todo último dia do mês, avaliação mensal.`, bg: "office" },
     { speaker: "mentor", text: "Cada trainee se apresenta para a banca: eu e os professores. Nota, ranking e conversa franca.", bg: "office" },
-    { speaker: "mentor", text: "Ah, e liberei a audição Nacional. Precisamos de sete para estrear.", bg: "office" },
+    { speaker: "mentor", text: "Ah, e junte dinheiro para a audição Nacional. Precisamos de sete para estrear.", bg: "office" },
   ],
   doneTitle: "Fase 0 concluída",
   doneText: "Começa a Fase 1: Pré-Debut (jan a nov de 2023). Avaliações mensais, ranking interno e a corrida até a escalação de debut.",
@@ -58,16 +64,19 @@ const pt = {
       "{n}, isso foi de outro nível. Hoje você mostrou por que está aqui.",
       "Se o debut fosse amanhã, {n} já estaria pronta para essa parte.",
       "Controle, presença e coragem. {n}, não perca isso.",
+      ...ptFx.judgeExtra.high,
     ],
     mid: [
       "{n}, a base está lá. Falta transformar técnica em emoção.",
       "Bom, mas seguro demais. Quero ver você arriscar, {n}.",
-      "Evoluiu desde o mês passado. Mas ainda dá pra ver o esforço, {n}, e o público não pode ver.",
+      "Você está evoluindo, {n}. Mas ainda dá pra ver o esforço, e o público não pode ver.",
+      ...ptFx.judgeExtra.mid,
     ],
     low: [
-      "{n}, hoje não foi seu dia. Vamos rever a sua rotina.",
+      "{n}, hoje não foi seu dia. Vamos rever a sua rotina juntos.",
       "Nervosa, apressada, sem fôlego no final. Dá pra melhorar muito, {n}.",
       "Eu sei que você consegue mais. Este mês, foco total no básico, {n}.",
+      ...ptFx.judgeExtra.low,
     ],
   } as Record<Band, string[]>,
 };
@@ -75,12 +84,12 @@ const pt = {
 const en: typeof pt = {
   intro: (agency) => [
     { speaker: "narrator", text: "Seoul, January 1, 2023. Five past midnight.", bg: "agency" },
-    { speaker: "news", text: "YG Entertainment releases the trailer for its new girl group: the name is BABYMONSTER. The members will be introduced one by one in the coming weeks.", bg: "phone" },
+    { speaker: "news", text: "YG Entertainment releases the trailer for its new girl group: the name is BABYMONSTER. The members will be introduced in turn over the coming weeks.", bg: "phone" },
     { speaker: "mentor", text: "Did you see that? Seven girls, years of training, and now the whole world will follow every step they take.", bg: "office" },
     { speaker: "mentor", text: "The race is on. Within a year, I want our seven on a stage too.", bg: "office" },
     { speaker: "mentor", text: `From today, ${agency} runs like a real company. Every last day of the month: monthly evaluation.`, bg: "office" },
     { speaker: "mentor", text: "Each trainee performs for the panel: me and the teachers. A score, a ranking and an honest talk.", bg: "office" },
-    { speaker: "mentor", text: "Oh, and I've opened the National audition. We need seven to debut.", bg: "office" },
+    { speaker: "mentor", text: "Oh, and save up for the National audition. We need seven to debut.", bg: "office" },
   ],
   doneTitle: "Phase 0 complete",
   doneText: "Phase 1 begins: Pre-Debut (Jan to Nov 2023). Monthly evaluations, an internal ranking and the race to the debut lineup.",
@@ -118,20 +127,23 @@ const en: typeof pt = {
       "{n}, that was another level. Today you showed why you're here.",
       "If the debut were tomorrow, {n} would already be ready for this part.",
       "Control, presence and courage. {n}, don't lose that.",
+      ...enFx.judgeExtra.high,
     ],
     mid: [
       "{n}, the basics are there. Now turn technique into emotion.",
       "Good, but too safe. I want to see you take risks, {n}.",
-      "Better than last month. But I can still see the effort, {n}, and the audience can't.",
+      "You're improving, {n}. But I can still see the effort, and the audience shouldn't.",
+      ...enFx.judgeExtra.mid,
     ],
     low: [
       "{n}, today wasn't your day. Let's review your routine together.",
       "Nervous, rushed, out of breath at the end. Lots of room to grow, {n}.",
       "I know you can do more. This month, full focus on the basics, {n}.",
+      ...enFx.judgeExtra.low,
     ],
   },
 };
 
 export type Phase1Copy = typeof pt;
 export const getPhase1Copy = (locale: Locale): Phase1Copy => (locale === "pt-BR" ? pt : en);
-export const COMMENT_VERSIONS = 3;
+export const COMMENT_VERSIONS = 7;

@@ -34,3 +34,64 @@
 }
 @keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
 .ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }
+
+/* Etapa R: motion tokens shared by CSS, Motion and GSAP (values in docs/monster-stage/guia-visual.md
+   and motion-tokens.ts). Names start with --ms- so they never clash with the rest of the site. */
+:root {
+  --ms-dur-tap: 120ms;
+  --ms-dur-ui: 200ms;
+  --ms-dur-panel: 280ms;
+  --ms-dur-exit: 180ms;
+  --ms-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ms-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ms-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ms-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Gain bubble over a resource ("+2 mi"): rises a little and fades. */
+@keyframes ms-delta {
+  0% { transform: translateY(4px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(-2px); opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+.ms-delta { animation: ms-delta 1.4s var(--ms-ease-out) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  /* No movement: the bubble just stays until the game removes it. */
+  .ms-delta, .ms-tut-ring { animation: none; }
+}
+
+/* Building time of day: tint layers follow the day bar (dawn, day, dusk, night). Opacity only. */
+@keyframes ms-night { 0% { opacity: 0.22; } 20% { opacity: 0; } 62% { opacity: 0; } 85% { opacity: 0.3; } 100% { opacity: 0.22; } }
+@keyframes ms-dusk { 0%, 50% { opacity: 0; } 72% { opacity: 0.14; } 92%, 100% { opacity: 0; } }
+.ms-night { animation: ms-night linear forwards; }
+.ms-dusk { animation: ms-dusk linear forwards; }
+
+/* Popups: the dialog overlay fades in and its card rises from 0.96 (entering only; the popups are not owned by this file). */
+@keyframes ms-modal-bg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-modal-card { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+[data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation: ms-modal-bg var(--ms-dur-ui) var(--ms-ease-out) both; }
+[data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: ms-modal-card var(--ms-dur-panel) var(--ms-ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-night, .ms-dusk { animation: none; opacity: 0; }
+  [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: none; }
+  [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation-duration: 150ms; }
+}
+
+/* R4: audition card back. A holographic band sweeps across (transform only) and the SS hint rim turns. */
+@keyframes ms-holo { 0% { transform: translateX(-120%) skewX(-18deg); } 55%, 100% { transform: translateX(260%) skewX(-18deg); } }
+.ms-holo {
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.10) 30%, rgba(255,179,214,0.22) 45%, rgba(196,181,253,0.22) 55%, rgba(125,211,252,0.12) 70%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: ms-holo 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes ms-spin { to { transform: rotate(1turn); } }
+.ms-rainbow-rim { padding: 3px; overflow: hidden; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ms-rainbow-rim::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(#ff2e88, #fbbf24, #a3e635, #38bdf8, #a78bfa, #ff2e88); animation: ms-spin 2.4s linear infinite; }
+/* Front sheen after the card lands, and the light burst of an S / SS card. */
+.ms-sheen { background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.35) 48%, rgba(255,179,214,0.25) 55%, transparent 80%); }
+.ms-burst { background: radial-gradient(circle, rgba(255,247,214,0.95) 0%, rgba(251,191,36,0.55) 28%, rgba(255,46,136,0.25) 52%, transparent 70%); }
+.ms-burst-rainbow { background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,122,184,0.6) 22%, rgba(56,189,248,0.4) 40%, rgba(163,230,53,0.25) 55%, transparent 70%); }
+@media (prefers-reduced-motion: reduce) {
+  .ms-holo, .ms-rainbow-rim::before { animation: none; }
+}

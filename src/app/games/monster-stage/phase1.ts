@@ -6,9 +6,10 @@
  */
 
 import {
-  ATTRS, RANKS, advanceDay, between, clone, dateOf, traitsOf,
-  type Attr, type GameState, type Rank, type Trainee,
-} from "./engine";
+  ATTRS, ECONOMY, NEWS_DAY, RANKS, advanceDay, auditionLocked, between, clone, dateOf, loanInstallment, traitsOf,
+  type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
+} from "./engine.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY } from "./phase0.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
 export const EVAL_GOAL = 6;
@@ -41,7 +42,15 @@ export type EvalRecord = {
   grade: Rank;
   fame: number;
   fans: number;
+  /** R4: id of the first place, who got the "trainee of the month" mood bonus (TRAINEE_OF_MONTH_MOOD). */
+  traineeOfMonthId?: string;
 };
+
+/**
+ * R4 · trainee of the month: the first place gets this much extra mood on top of the winner's +10
+ * (small on purpose: the winner also feels pressure for 7 days).
+ */
+export const TRAINEE_OF_MONTH_MOOD = 5;
 
 const GRADE_MIN: Record<Rank, number> = { D: 0, C: 30, B: 42, A: 54, S: 66, SS: 78 };
 export const gradeOf = (score: number): Rank => [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
@@ -131,7 +140,7 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
   for (const { t } of scored) t.energy = clamp(t.energy - 10);
   const n = scored.length;
   scored.forEach(({ t }, i) => {
-    if (i === 0) { t.mood = clamp(t.mood + 10); t.pressureUntil = next.day + 7; }
+    if (i === 0) { t.mood = clamp(t.mood + 10 + TRAINEE_OF_MONTH_MOOD); t.pressureUntil = next.day + 7; }
     else if (n >= 3 && i === n - 1) { t.mood = clamp(t.mood - 10); t.driveUntil = next.day + 14; }
     else if (i < n / 2) t.mood = clamp(t.mood + 5);
   });
@@ -142,9 +151,54 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
   next.fame = clamp(next.fame + prize.fame, 0, 1000);
   next.fans += prize.fans;
 
-  const record: EvalRecord = { month: monthKey(next.day), day: next.day, entries, average, grade, fame: prize.fame, fans: prize.fans };
+  const top = scored[0]?.t;
+  const record: EvalRecord = {
+    month: monthKey(next.day), day: next.day, entries, average, grade, fame: prize.fame, fans: prize.fans,
+    ...(top ? { traineeOfMonthId: top.id } : {}),
+  };
   next.evals = [record, ...(next.evals ?? [])];
   next.step = "eval-result";
   next.log.unshift({ day: next.day, key: "logEval", vars: { grade, score: average } });
+  if (top) next.log.unshift({ day: next.day, key: "logTraineeOfMonth", vars: { name: top.name } });
   return next;
+}
+
+/* ------------------------------------------------------------------ */
+/* R4 · "Next 7 days" strip                                            */
+/* ------------------------------------------------------------------ */
+
+export type DayMarkerKind = "eval" | "installment" | "story" | "showcase" | "audition";
+export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
+export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
+
+/**
+ * What is known to happen today and in the next days (count = 7: today + 6), for the HUD strip:
+ * monthly evaluation (Fase 1, last day of the month), loan installment (on the 1st, once repayment
+ * started), known story scenes (Vanta day 30, invite day 60, showcase day 80, YG news day 90) and
+ * the day an audition's cooldown ends (only kinds that are not locked by the story).
+ * Pure: reads the state, changes nothing. Events and job offers are random, so they are not shown.
+ */
+export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
+  const out: UpcomingDay[] = [];
+  const phase0 = !isPhase1(state) && !state.phaseDone;
+  for (let offset = 0; offset < count; offset += 1) {
+    const day = state.day + offset;
+    const markers: DayMarker[] = [];
+    if (isPhase1(state) && isLastDayOfMonth(day) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
+    if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
+    if (phase0) {
+      if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });
+      if (day === Math.max(INVITE_DAY, state.day) && day >= INVITE_DAY && !state.seen.includes("invite")) markers.push({ kind: "story", scene: "invite" });
+      if (day === Math.max(SHOWCASE_DAY, state.day) && day >= SHOWCASE_DAY && !state.seen.includes("showcase")) markers.push({ kind: "showcase" });
+      if (day === NEWS_DAY) markers.push({ kind: "story", scene: "news" });
+    }
+    for (const kind of ["local", "national", "global"] as AuditionKind[]) {
+      const ends = state.auditionCooldown[kind];
+      // The lock check uses the future day, with money ignored (it may change by then).
+      const future = { ...state, day, money: Math.max(state.money, ECONOMY.auditionCost[kind]) };
+      if (ends === day && offset > 0 && auditionLocked(kind, future) === null) markers.push({ kind: "audition", audition: kind });
+    }
+    out.push({ day, offset, markers });
+  }
+  return out;
 }
