@@ -58,6 +58,22 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   return cy;
 }
 
+/** How many lines wrapText would use for this text. */
+function countLines(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
+  let lines = 1;
+  let line = "";
+  for (const w of text.split(" ")) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines += 1;
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  return lines;
+}
+
 /** Draws a portrait cropped to the top of the picture, keeping its proportions. */
 function drawPortrait(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
   const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
@@ -139,16 +155,39 @@ export async function renderShowcaseCard(input: ShowcaseCardInput): Promise<Blob
   ctx.font = "700 30px system-ui, sans-serif";
   ctx.fillText(`${t.score}: ${input.score}`, 70, 420);
 
-  ctx.fillStyle = "#d4d4d8";
-  ctx.font = "500 26px system-ui, sans-serif";
-  const afterLine = wrapText(ctx, input.line, 70, 466, COL, 34);
-  ctx.fillStyle = "#a1a1aa";
-  ctx.font = "500 22px system-ui, sans-serif";
-  wrapText(ctx, input.prize, 70, afterLine + 48, COL, 28);
+  // Han Seol's line and the rewards share the space between the score and the
+  // bottom edge. Fonts shrink until both fit, so nothing runs into anything else.
+  const TOP = 466;
+  const BOTTOM = H - 30;
+  let lineSize = 26;
+  let prizeSize = 22;
+  for (;;) {
+    ctx.font = `500 ${lineSize}px system-ui, sans-serif`;
+    const lineH = Math.round(lineSize * 1.3);
+    const lineRows = countLines(ctx, input.line, COL);
+    ctx.font = `500 ${prizeSize}px system-ui, sans-serif`;
+    const prizeH = Math.round(prizeSize * 1.3);
+    const prizeRows = countLines(ctx, input.prize, COL);
+    const last = TOP + (lineRows - 1) * lineH + Math.round(prizeSize * 1.9) + (prizeRows - 1) * prizeH;
+    if (last <= BOTTOM || prizeSize <= 15) {
+      ctx.fillStyle = "#d4d4d8";
+      ctx.font = `500 ${lineSize}px system-ui, sans-serif`;
+      const afterLine = wrapText(ctx, input.line, 70, TOP, COL, lineH);
+      ctx.fillStyle = "#a1a1aa";
+      ctx.font = `500 ${prizeSize}px system-ui, sans-serif`;
+      wrapText(ctx, input.prize, 70, afterLine + Math.round(prizeSize * 1.9), COL, prizeH);
+      break;
+    }
+    lineSize -= 1;
+    prizeSize = Math.max(15, prizeSize - 1);
+  }
 
+  // Footer sits under the portraits, on the right, away from the left column.
   ctx.fillStyle = "#71717a";
-  ctx.font = "500 22px system-ui, sans-serif";
-  ctx.fillText(t.footer, 70, 610);
+  ctx.font = "500 20px system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(t.footer, W - 60, H - 30);
+  ctx.textAlign = "left";
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("png failed"))), "image/png");

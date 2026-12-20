@@ -97,7 +97,7 @@ export const EXTRA_PT: Extra = {
   lateNight: [
     [
       [["mentor", "Você está melhorando muito. Mas me promete que amanhã dorme cedo?"], ["t", "Prometo! ...Depois de mais uma vez."]],
-      [["narrator", "Você fica sentado no canto, assistindo. {n} acerta o passo e dá um gritinho de felicidade."], ["t", "Você viu? VIU?!"]],
+      [["narrator", "Você se senta num canto para assistir. {n} acerta o passo e dá um gritinho de felicidade."], ["t", "Você viu? VIU?!"]],
       [["t", "Eu tava com vergonha de errar na frente das outras. Aqui sozinha eu posso errar à vontade."], ["mentor", "Errar faz parte. Mas você não precisa se esconder para isso."]],
       [["narrator", "Às três da manhã, as luzes da sala de dança ainda estão acesas."], ["t", "Só mais uma música! A última, juro!"]],
     ],
@@ -111,15 +111,15 @@ export const EXTRA_PT: Extra = {
   chicken: [
     [
       [["narrator", "Você pede mais uma caixa de frango com molho apimentado. As trainees comemoram baixinho."], ["t", "Essa é a melhor agência do mundo!"]],
-      [["t", "Só hoje, tá? Amanhã a gente volta pra salada."], ["narrator", "Ninguém acredita nela. Nem ela mesma."]],
+      [["t", "Só hoje, tá? Amanhã a gente volta pro horário da casa."], ["narrator", "Ninguém acredita nela. Nem ela mesma."]],
       [["narrator", "A noite vira uma conversa sobre sonhos, palcos e qual idol cada uma admira."], ["mentor", "Às vezes uma caixa de frango une mais que um mês de treino."]],
       [["narrator", "{n} ensina todas a comer frango com hashis sem sujar os dedos."], ["t", "Viu? Técnica de profissional!"]],
     ],
     [
-      [["mentor", "Vocês sabem que a gente está de olho no peso por causa da saúde, não por castigo, né?"], ["t", "A gente sabe... mas tava tão cheiroso."]],
+      [["mentor", "Vocês sabem que a regra é pra vocês dormirem direito, não é castigo, né?"], ["t", "A gente sabe... mas tava tão cheiroso."]],
       [["narrator", "Na manhã seguinte, a Han Seol traz frutas cortadas para o café de todas."], ["t", "Tá, isso aqui é gostoso também. Um pouco."]],
       [["t", "Quem teve a ideia foi... todo mundo, na verdade."], ["narrator", "O frango vai para os seguranças do prédio, que agradecem muito."]],
-      [["narrator", "As trainees vão para o quarto com fome, mas acordam com energia."], ["mentor", "Amanhã eu faço um lanche saudável para elas. Ninguém treina bem com fome."]],
+      [["narrator", "As trainees vão dormir mais cedo e acordam cheias de energia."], ["mentor", "Amanhã eu deixo um lanche da noite na geladeira. Ninguém treina bem com fome."]],
     ],
   ],
   fanLetter: [
@@ -176,7 +176,7 @@ export const EXTRA_EN: Extra = {
     ],
     [
       [["mentor", "When you're ready, we'll record it properly, in a good studio."], ["t", "...Okay. I'll save the idea."], ["narrator", "{n} naps through her free afternoon but wakes up sulking."]],
-      [["t", "I had even picked my outfit..."], ["narrator", "{n} hangs the outfit back in the closet and lies down on the rest room couch."]],
+      [["t", "I had even picked my outfit..."], ["narrator", "{n} hangs the outfit back in the closet and lies down on the lounge couch."]],
       [["narrator", "{n} sings the song in the shower anyway, loud enough for the whole building to hear."], ["mentor", "Well, she recorded it for free. Just without a camera."]],
       [["t", "It's okay, I get that money is tight."], ["narrator", "She doesn't complain, but she's quiet all through dinner."]],
     ],
@@ -240,15 +240,15 @@ export const EXTRA_EN: Extra = {
   chicken: [
     [
       [["narrator", "You order another box of spicy chicken. The trainees cheer quietly."], ["t", "This is the best agency in the world!"]],
-      [["t", "Just tonight, okay? Tomorrow we're back to salad."], ["narrator", "Nobody believes her. Not even herself."]],
+      [["t", "Just tonight, okay? Tomorrow we're back on the house schedule."], ["narrator", "Nobody believes her. Not even herself."]],
       [["narrator", "The night turns into a talk about dreams, stages and which idol each one looks up to."], ["mentor", "Sometimes a box of chicken bonds them more than a month of training."]],
       [["narrator", "{n} teaches everyone to eat chicken with chopsticks without getting greasy fingers."], ["t", "See? Pro technique!"]],
     ],
     [
-      [["mentor", "You know we watch your diet for your health, not as punishment, right?"], ["t", "We know... but it smelled so good."]],
+      [["mentor", "You know the rule is so you sleep properly, not a punishment, right?"], ["t", "We know... but it smelled so good."]],
       [["narrator", "The next morning, Han Seol brings cut fruit for everyone's breakfast."], ["t", "Okay, this is tasty too. A little."]],
       [["t", "Whose idea was it? ...Everyone's, actually."], ["narrator", "The chicken goes to the building's security guards, who are very grateful."]],
-      [["narrator", "The trainees go to bed hungry, but wake up full of energy."], ["mentor", "Tomorrow I'll make them a healthy snack. Nobody trains well hungry."]],
+      [["narrator", "The trainees go to bed early and wake up full of energy."], ["mentor", "Tomorrow I'll leave a late snack in the fridge. Nobody trains well hungry."]],
     ],
   ],
   fanLetter: [
