@@ -8,6 +8,8 @@ import { discoverEvents } from "@/lib/admin/schedule/discover-events";
 import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
 import { autoLinkEventVideos } from "@/lib/automation/auto-links";
 import { upkeepAgenda } from "@/lib/automation/agenda-upkeep";
+import { archiveWaitingNews } from "@/lib/automation/news-upkeep";
+import { announceOfficialVideos } from "@/lib/automation/official-videos";
 import { scanPlaylistSources, type PlaylistScanSummary } from "@/lib/automation/playlist-discovery";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
@@ -27,7 +29,7 @@ export type DiscoveryTrigger = "schedule" | "manual";
 /**
  * Daily discovery. It only collects suggestions for human review: new playlist
  * and channel videos, news candidates in the editorial queue and upcoming
- * agenda items. Nothing is imported as a video, drafted as an event or
+ * agenda items (saved as drafts). Nothing is imported as a video or
  * published here. Each run is recorded in automation_runs.
  */
 export async function runContentDiscovery(db: ServiceDatabase, trigger: DiscoveryTrigger) {
@@ -109,7 +111,11 @@ export async function runContentDiscovery(db: ServiceDatabase, trigger: Discover
 
   // Event <-> video links of the same program and day (published content only).
   const links = await attempt(() => autoLinkEventVideos(db));
-  const summary = { trigger, playlists, news, agenda, links };
+  // New videos on the group's own channel: premieres enter the agenda as drafts and the admin gets an e-mail now.
+  const official = await attempt(() => announceOfficialVideos(db, playlists.ok ? playlists.value.official ?? [] : []));
+  // Old and off-topic news leaves the review queue (an editor can put it back).
+  const archived = await attempt(() => archiveWaitingNews(db));
+  const summary = { trigger, playlists, news, agenda, links, official, archived };
   const { error } = await db.from("automation_runs").insert({
     job: "discover_content",
     started_at: startedAt.toISOString(),

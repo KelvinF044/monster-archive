@@ -13,7 +13,7 @@ import { publicUrl } from "@/lib/admin/news/model";
 import VideoInbox from "@/components/admin-review/VideoInbox";
 import AgendaFoundList from "@/components/admin-review/AgendaFoundList";
 import FullCatalogScan from "@/components/admin-review/FullCatalogScan";
-import type { AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab, VideoSource } from "@/lib/admin/review/data";
+import type { ArchivedNews, AutomationRun, DiscoveredVideo, DraftEvent, ReviewCatalog, ReviewCounts, ReviewTab, VideoSource } from "@/lib/admin/review/data";
 import { likelyRepeats, titleIsAboutGroup } from "@/lib/admin/review/news-signals";
 import type { PlaybackAlert } from "@/lib/watch/playback-checks";
 
@@ -21,6 +21,8 @@ export type NewsReview = {
   pending: Candidate[];
   total: number;
   accepted: Candidate[];
+  archived: ArchivedNews[];
+  archivedTotal: number;
   sourceNames: Record<string, string>;
 };
 
@@ -34,6 +36,7 @@ export type ReviewData = {
   news: NewsReview;
   events: DraftEvent[];
   alerts: PlaybackAlert[];
+  notedAlerts: PlaybackAlert[];
 };
 
 const alertReasons: Record<PlaybackAlert["reason"], string> = {
@@ -120,7 +123,7 @@ export default function AdminReviewInbox({ initialTab, data }: { initialTab: Rev
         {current === "videos" && <VideosTab videos={data.videos} backlog={data.backlog} catalog={data.catalog} sources={data.sources} draftVideos={counts.draftVideos} />}
         {current === "news" && <NewsTab news={data.news} draftNews={counts.draftNews} />}
         {current === "agenda" && <AgendaTab run={run} events={data.events} />}
-        {current === "alerts" && <AlertsTab alerts={data.alerts} total={counts.alerts} />}
+        {current === "alerts" && <AlertsTab alerts={data.alerts} noted={data.notedAlerts} total={counts.alerts} />}
       </div>
     </div>
   );
@@ -184,7 +187,7 @@ function AutomationStatus({ run }: { run: AutomationRun | null }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs leading-5 text-zinc-400">
           {run?.finishedAt ? `${t("Last automatic search:")} ${dateTime(run.finishedAt)}` : t("The automatic search has not run yet.")}
-          {" · "}{t("It runs every day at 7 AM (Brasília).")}
+          {" · "}{t("It runs every hour.")}
         </p>
         <button type="button" onClick={runNow} disabled={running} className={adminButton.secondary} aria-describedby="run-now-help">
           {running ? t("Searching... (up to 1 minute)") : t("Run search now")}
@@ -486,12 +489,70 @@ function NewsTab({ news, draftNews }: { news: NewsReview; draftNews: number }) {
             )}
           </>
         )}
+        <ArchivedNewsList archived={news.archived} total={news.archivedTotal} sourceNames={news.sourceNames} />
         <p className="text-xs text-zinc-500">
           {t("To add sources, search manually or see discarded items, use")}{" "}
           <Link href="/admin/editorial" className={adminButton.link}>{t("Sources and editorial queue")}</Link>.
         </p>
       </section>
     </div>
+  );
+}
+
+const archiveReasons: Record<ArchivedNews["reason"], string> = {
+  stale: "Waited more than 14 days",
+  off_topic: "The title is not about the group",
+};
+
+/** What the queue put away by itself, with a way back. */
+function ArchivedNewsList({ archived, total, sourceNames }: { archived: ArchivedNews[]; total: number; sourceNames: Record<string, string> }) {
+  const { t } = useAdminLocale();
+  const { day } = useFormatters();
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (!archived.length) return null;
+
+  async function restore(id: string) {
+    setBusy(id);
+    const result = await postReview({ action: "restore_news", ids: [id] });
+    setBusy(null);
+    setFailed(!result);
+    if (result) router.refresh();
+  }
+
+  return (
+    <details className={`${adminPanel} group p-4`}>
+      <summary className="cursor-pointer list-none text-sm [&::-webkit-details-marker]:hidden">
+        <span className="font-bold text-zinc-300">{t("Archived automatically")}</span> <span className="text-zinc-400">({total})</span>
+        <span className="ml-2 text-xs text-purple-300 group-open:hidden">{t("Show")}</span>
+        <span className="mt-1 block text-xs leading-5 text-zinc-400">
+          {t("News waiting for more than 14 days, or more than 3 days when the title is not about the group. Nothing was deleted: put back what you want to use.")}
+        </span>
+      </summary>
+      {failed && <p role="alert" className="mt-3 text-xs text-red-300">{t("Could not update. Try again.")}</p>}
+      <ul className="mt-3 divide-y divide-white/10">
+        {archived.map((item) => {
+          const url = publicUrl(item.url);
+          return (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <span className="min-w-0 flex-1 basis-60">
+                <span className="block text-xs text-zinc-400">
+                  {sourceNames[item.sourceId] ?? t("Source")}{item.publishedAt && ` · ${day(item.publishedAt)}`} · {t(archiveReasons[item.reason])}
+                </span>
+                {url
+                  ? <a href={url} target="_blank" rel="noopener noreferrer" className="block break-words text-sm font-semibold hover:underline">{item.title} ↗</a>
+                  : <span className="block break-words text-sm font-semibold">{item.title}</span>}
+              </span>
+              <button type="button" disabled={busy !== null} onClick={() => restore(item.id)} className={adminButton.secondary} aria-label={`${t("Put back")}: ${item.title}`}>
+                {t("Put back")}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {total > archived.length && <p className="mt-2 text-xs text-zinc-400">{t("Showing the 100 most recent.")}</p>}
+    </details>
   );
 }
 
@@ -557,7 +618,7 @@ function AgendaTab({ run, events }: { run: AutomationRun | null; events: DraftEv
 
 /* ----------------------------------------------------------------- Alerts */
 
-function AlertsTab({ alerts, total }: { alerts: PlaybackAlert[]; total: number }) {
+function AlertsTab({ alerts, noted, total }: { alerts: PlaybackAlert[]; noted: PlaybackAlert[]; total: number }) {
   const { t } = useAdminLocale();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -577,6 +638,17 @@ function AlertsTab({ alerts, total }: { alerts: PlaybackAlert[]; total: number }
     router.refresh();
   }
 
+  const regional = alerts.filter((alert) => alert.reason === "regional_restriction");
+
+  async function note(ids: string[], isNoted: boolean) {
+    setBusy(true);
+    setMessage(null);
+    const result = await postReview({ action: "note_alerts", ids, noted: isNoted });
+    setBusy(false);
+    if (!result) setMessage({ ok: false, text: t("Could not update. Try again.") });
+    else router.refresh();
+  }
+
   return (
     <section className="space-y-4" aria-label={t("Video alerts")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -586,6 +658,16 @@ function AlertsTab({ alerts, total }: { alerts: PlaybackAlert[]; total: number }
         </button>
       </div>
       <Feedback message={message} />
+      {regional.length > 0 && (
+        <div className={`${adminPanel} flex flex-wrap items-center justify-between gap-3 p-4`}>
+          <p className="min-w-0 flex-1 basis-60 text-sm leading-6 text-zinc-300">
+            {t("Restrictions in some countries come from YouTube and do not affect Brazil. Mark them as noted and they will only return if the problem changes.")}
+          </p>
+          <button type="button" disabled={busy} onClick={() => note(regional.map((alert) => alert.video_id), true)} className={adminButton.primary}>
+            {t("Note all of these")} ({regional.length})
+          </button>
+        </div>
+      )}
       {!alerts.length ? <Empty>No playback problems found.</Empty> : (
         <ul className={`${adminPanel} divide-y divide-white/10`}>
           {alerts.map((alert) => (
@@ -594,12 +676,34 @@ function AlertsTab({ alerts, total }: { alerts: PlaybackAlert[]; total: number }
                 <span className="block font-semibold">{alert.title}</span>
                 <span className="text-xs text-yellow-200">{t(alertReasons[alert.reason])}</span>
               </span>
-              <Link href={`/admin/videos/${alert.video_id}/edit`} className={adminButton.secondary}>{t("Fix in editor")}</Link>
+              <span className="flex flex-wrap gap-2">
+                {alert.reason === "regional_restriction" && (
+                  <button type="button" disabled={busy} onClick={() => note([alert.video_id], true)} className={adminButton.secondary} aria-label={`${t("Noted")}: ${alert.title}`}>
+                    {t("Noted")}
+                  </button>
+                )}
+                <Link href={`/admin/videos/${alert.video_id}/edit`} className={adminButton.secondary}>{t("Fix in editor")}</Link>
+              </span>
             </li>
           ))}
         </ul>
       )}
       {total > alerts.length && <p className="text-xs text-zinc-400">{t("Showing the 25 most recent alerts.")}</p>}
+      {noted.length > 0 && (
+        <details className={`${adminPanel} p-4`}>
+          <summary className="cursor-pointer text-sm font-bold text-zinc-300">{t("Noted alerts")} <span className="font-normal text-zinc-400">({noted.length})</span></summary>
+          <ul className="mt-3 divide-y divide-white/10">
+            {noted.map((alert) => (
+              <li key={alert.video_id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span className="min-w-0 flex-1">{alert.title}</span>
+                <button type="button" disabled={busy} onClick={() => note([alert.video_id], false)} className={adminButton.secondary} aria-label={`${t("Show this alert again")}: ${alert.title}`}>
+                  {t("Show this alert again")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

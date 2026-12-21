@@ -1,4 +1,6 @@
 import { parseFeed } from "./parse-feed.ts";
+import { outletFor, type Outlet } from "./search-outlets.ts";
+import { titleIsAboutGroup } from "../review/news-signals.ts";
 import type { Discovery } from "./model.ts";
 
 /**
@@ -38,4 +40,43 @@ export function parseBingNews(xml: string, accept: (url: string) => string | nul
     return accepted ? `<link>${accepted.replace(/&/g, "&amp;")}</link>` : "<link></link>";
   });
   return parseFeed(rewritten, "https://www.bing.com/").filter((item) => accept(item.source_url) !== null);
+}
+
+/** A registered source that is a news search (one per language) instead of a publisher's own feed. */
+export function isNewsSearch(feed: string) {
+  try {
+    const url = new URL(feed);
+    return /^(www\.)?bing\.com$/i.test(url.hostname) && url.pathname === "/news/search";
+  } catch {
+    return false;
+  }
+}
+
+/** Searches also return old articles; only recent ones are news. */
+export const SEARCH_MAX_AGE_DAYS = 14;
+
+/**
+ * Items of a language search worth reviewing: from a newsroom on the list,
+ * published recently and with the group or a member in the title.
+ */
+export function parseNewsSearch(xml: string, feed: string, now = new Date()): { item: Discovery; outlet: Outlet }[] {
+  const labels = new Map<string, string>();
+  for (const [block] of xml.matchAll(/<item>[\s\S]*?<\/item>/gi)) {
+    const target = bingTarget(/<link>([^<]*)<\/link>/i.exec(block)?.[1] ?? "");
+    const label = /<News:Source>([^<]*)<\/News:Source>/i.exec(block)?.[1];
+    if (target && label && URL.canParse(target)) labels.set(new URL(target).href, decodeXml(label));
+  }
+  const accept = (url: string) => {
+    if (!URL.canParse(url)) return null;
+    const { href } = new URL(url);
+    return outletFor(href, labels.get(href)) ? href : null;
+  };
+  const oldest = now.getTime() - SEARCH_MAX_AGE_DAYS * 86_400_000;
+  const language = new URL(feed).searchParams.get("setlang") ?? "";
+  return parseBingNews(xml, accept).flatMap((item) => {
+    const outlet = outletFor(item.source_url, labels.get(item.source_url));
+    const published = item.source_published_at ? Date.parse(item.source_published_at) : 0;
+    if (!outlet || published < oldest || !titleIsAboutGroup(item.original_title)) return [];
+    return [{ item: { ...item, external_id: null, original_language: item.original_language || language || null }, outlet }];
+  });
 }

@@ -392,6 +392,9 @@ export default function VideoInbox({
                         </a>
                         {isCatalog && (
                           <p className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+                            {video.premiereAt && (
+                              <span className="font-bold text-amber-300">{t("Premiere:")} {new Date(video.premiereAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                            )}
                             {video.addedAt && <span className="text-zinc-500">{video.addedAt.slice(0, 10)}</span>}
                             {defaults[id].skip && (
                               <span className="rounded-full bg-zinc-500/20 px-2 text-zinc-300">{t(SKIP_LABELS[defaults[id].skip!])}</span>

@@ -34,6 +34,7 @@ export async function getPlaybackAlerts(db: SupabaseClient, offset = 0) {
   const { data, count, error } = await db
     .from("watch_playback_alerts")
     .select("video_id, title, reason", { count: "exact" })
+    .eq("acknowledged", false)
     .order("checked_at", { ascending: false })
     .order("video_id")
     .range(offset, offset + 24)
@@ -41,6 +42,14 @@ export async function getPlaybackAlerts(db: SupabaseClient, offset = 0) {
 
   if (error) throw new Error(error.message);
   return { alerts: data ?? [], total: count ?? 0 };
+}
+
+/** Alerts an editor marked as "noted": still true on YouTube, but nothing to do. */
+export async function getNotedAlerts(db: SupabaseClient) {
+  const { data, error } = await db.from("watch_playback_alerts").select("video_id, title, reason")
+    .eq("acknowledged", true).order("title").limit(200).overrideTypes<PlaybackAlert[], { merge: false }>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export async function scanPlaybackAvailability(db: SupabaseClient, apiKey: string) {

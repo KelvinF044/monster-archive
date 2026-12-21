@@ -12,7 +12,7 @@ export const titleIsAboutGroup = (title: string) => GROUP.test(title) || MEMBERS
 
 const STOP = new Set([
   "the", "and", "with", "for", "from", "into", "its", "her", "their", "new", "after", "ahead", "over", "more", "than",
-  "babymonster", "baby", "monster", "group", "kpop", "k-pop", "music", "video", "veja", "aqui", "com", "para", "que", "dos", "das",
+  "babymonster", "베이비몬스터", "ベイビーモンスター", "baby", "monster", "group", "kpop", "k-pop", "music", "video", "veja", "aqui", "com", "para", "que", "dos", "das",
 ]);
 
 function tokens(title: string) {

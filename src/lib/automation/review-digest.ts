@@ -2,9 +2,9 @@ import "server-only";
 
 import { loadSourceHealth, type SourceHealth } from "@/lib/admin/sources/health";
 import type { ServiceDatabase } from "@/lib/supabase/service";
+import { CARD, CARD_2, emailPage, escape, FAINT, LINE, MUTED, SITE, solid, VIOLET } from "@/lib/automation/email-layout";
 import { loadTraffic, type Traffic, type TrafficReport } from "@/lib/automation/traffic-report";
 
-const SITE = "https://www.themonsterarchive.com";
 const OLD_AFTER_DAYS = 10;
 /** Items listed per type in "What came in": keeps the e-mail short (Gmail clips long ones). */
 const ITEMS_PER_GROUP = 8;
@@ -139,30 +139,6 @@ function formatTime(iso: string | null) {
   if (!iso) return "";
   return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
-
-function escape(value: string) {
-  return value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] as string);
-}
-
-/* ------------------------------------------------------------------ HTML */
-
-// Gmail's app in dark mode inverts every colour (a dark e-mail turns white).
-// The page background is also given as a background image, which Gmail leaves
-// alone, and everything with text sits inside the two "blend" layers, which
-// invert Gmail's inversion back. Inside those layers use plain colours only:
-// images there would be inverted by the blend.
-const BG = "#07060B";
-const CARD = "#141022";
-const CARD_2 = "#1C1630";
-const LINE = "#2A2340";
-const MUTED = "#A1A1AA";
-const FAINT = "#71717A";
-const VIOLET = "#8B5CF6";
-const PINK = "#FF2E88";
-
-const fill = (color: string) => `background-color:${color};background-image:linear-gradient(${color},${color});`;
-const solid = (color: string) => `background-color:${color};`;
-const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 
 /* --------------------------------------------------------------- Traffic */
 
@@ -350,31 +326,12 @@ export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: numb
   const visitors = traffic?.report.pageviews ? traffic.report.visitors : 0;
   const today = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
   const recent = groups.reduce((sum, group) => sum + group.items.length + group.more, 0);
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
-<style>
-  :root { color-scheme: dark; supported-color-schemes: dark; }
-  /* Gmail app dark mode inverts colours; these two layers invert them back. */
-  u + .body .gmail-screen { background:#000; mix-blend-mode:screen; }
-  u + .body .gmail-difference { background:#000; mix-blend-mode:difference; }
-</style></head>
-<body class="body" style="margin:0;padding:0;${fill(BG)}" bgcolor="${BG}">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${visitors ? `Ontem: ${visitors} ${visitors === 1 ? "pessoa" : "pessoas"} no site. ` : ""}${recent ? `${recent} ${recent === 1 ? "item novo" : "itens novos"} nas últimas 24h.` : "Itens esperando sua revisão."} Nada foi publicado sem você.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BG}" style="${fill(BG)}${FONT}">
-<tr><td align="center" style="padding:0">
-<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="margin:0 auto;max-width:560px">
-  <tr><td style="padding:0;height:4px;background-color:${VIOLET};background-image:linear-gradient(90deg,${VIOLET},${PINK});font-size:0;line-height:0">&nbsp;</td></tr>
-  <tr><td style="padding:24px 20px 10px"><img src="${SITE}/icons/icon-192.png" width="44" height="44" alt="Monster Archive" style="display:block;border-radius:12px;border:0"></td></tr>
-</table>
-<div class="gmail-screen"><div class="gmail-difference">
-<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="margin:0 auto;max-width:560px;${FONT}">
-  <tr><td style="padding:0 20px;font-size:16px;font-weight:900;letter-spacing:1.5px;color:#FFFFFF">MONSTER ARCHIVE<div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#A78BFA">RESUMO DO ADMIN</div></td></tr>
-  <tr><td style="padding:14px 20px 4px;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF">${traffic ? "Seu resumo do dia" : "Conteúdo esperando sua revisão"}</td></tr>
-  <tr><td style="padding:0 20px 18px;font-size:14px;line-height:1.5;color:${MUTED}">${today.charAt(0).toUpperCase()}${today.slice(1)} · ${traffic ? "Acessos de ontem e o que espera sua revisão." : "Resumo da busca automática."} Nada foi publicado sem você.</td></tr>
-  <tr><td style="padding:0 20px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${renderTraffic(traffic)}
+  return emailPage({
+    preheader: `${visitors ? `Ontem: ${visitors} ${visitors === 1 ? "pessoa" : "pessoas"} no site. ` : ""}${recent ? `${recent} ${recent === 1 ? "item novo" : "itens novos"} nas últimas 24h.` : "Itens esperando sua revisão."} Nada foi publicado sem você.`,
+    label: "RESUMO DO ADMIN",
+    heading: traffic ? "Seu resumo do dia" : "Conteúdo esperando sua revisão",
+    intro: `${today.charAt(0).toUpperCase()}${today.slice(1)} · ${traffic ? "Acessos de ontem e o que espera sua revisão." : "Resumo da busca automática."} Nada foi publicado sem você.`,
+    body: `      ${renderTraffic(traffic)}
       ${renderBroken(broken)}
       ${renderStats(lines)}
       ${renderGroups(groups, stale)}
@@ -382,13 +339,9 @@ export function renderDigest(lines: Line[], groups: DigestGroup[], backlog: numb
       <tr><td style="padding:22px 0 26px">
         <a href="${SITE}/admin/review" style="display:inline-block;background-color:${VIOLET};color:#FFFFFF;padding:14px 24px;border-radius:999px;font-size:15px;font-weight:800;text-decoration:none">Abrir a Revisão →</a>
       </td></tr>
-      <tr><td style="padding:16px 0 28px;border-top:1px solid ${LINE};font-size:11px;line-height:1.5;color:${FAINT}">Você recebe este e-mail porque é admin do Monster Archive. Ele chega todo dia às 8h (Brasília) com os acessos do dia anterior e o que espera sua revisão.<br><a href="${SITE}" style="color:${FAINT}">themonsterarchive.com</a></td></tr>
-    </table>
-  </td></tr>
-</table>
-</div></div>
-</td></tr></table>
-</body></html>`;
+`,
+    footer: "Você recebe este e-mail porque é admin do Monster Archive. Ele chega todo dia às 8h (Brasília) com os acessos do dia anterior e o que espera sua revisão.",
+  });
 }
 
 /* ------------------------------------------------------------- Building */
@@ -462,6 +415,13 @@ async function deliver(apiKey: string, to: string, subject: string, html: string
   }).catch(() => null);
   if (!response?.ok) console.error("Review digest could not be sent:", response?.status ?? "network_error");
   return Boolean(response?.ok);
+}
+
+/** Any other e-mail to the admin address. False when e-mail is not configured here (Preview) or the sender refused it. */
+export async function deliverAdminEmail(subject: string, html: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.REVIEW_DIGEST_TO;
+  return apiKey && to ? deliver(apiKey, to, subject, html) : false;
 }
 
 /** Admin "send a test now": same content, always sent, not counted as the daily e-mail. */
