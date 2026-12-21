@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 import { activeSeason, seasonExcluded, type Season } from "@/lib/season";
+import SleighFlyover from "./SleighFlyover";
 import Snowfall from "./Snowfall";
 
 const SeasonContext = createContext<Season | null>(null);
@@ -35,7 +36,12 @@ export default function SeasonProvider({ initial, forced, children }: {
     <SeasonContext value={active}>
       <div className="contents" data-season={active ?? undefined}>
         {children}
-        {active === "christmas" && <Snowfall />}
+        {active === "christmas" && (
+          <>
+            <Snowfall />
+            <SleighFlyover />
+          </>
+        )}
       </div>
     </SeasonContext>
   );

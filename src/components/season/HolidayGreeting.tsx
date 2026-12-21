@@ -21,6 +21,7 @@ export default function HolidayGreeting() {
       <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-violet-950/80 via-[#120d1f] to-[#07060b] p-5 pr-14 sm:p-6 sm:pr-16">
         <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-fuchsia-500/15 blur-3xl" />
         <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-10 h-40 w-40 rounded-full bg-sky-400/10 blur-3xl" />
+        <SnowCap />
         <button
           type="button"
           onClick={() => {
@@ -78,6 +79,23 @@ function GiftIcon({ className = "" }: { className?: string }) {
       <rect x="9" y="24" width="46" height="9" rx="3" fill="#a78bfa" />
       <rect x="28.5" y="24" width="7" height="33" fill="#f8fafc" opacity=".92" />
       <path d="M32 24c-3-6-10-8-11.5-4.5S26 24 32 24Zm0 0c3-6 10-8 11.5-4.5S38 24 32 24Z" fill="none" stroke="#f8fafc" strokeWidth="3" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const SNOW_CAP_PATH = "M0 0H200V4c-3.6 0-3.6 7-6 7s-2.4-7-6-7c-3 0-3 8-5 8s-2-8-5-8c-4.8 0-4.8 6-8 6s-3.2-6-8-6c-3 0-3 5-5 5s-2-5-5-5c-3 0-3 8-5 8s-2-8-5-8c-4.2 0-4.2 5-7 5s-2.8-5-7-5c-3.6 0-3.6 9-6 9s-2.4-9-6-9c-4.2 0-4.2 7-7 7s-2.8-7-7-7c-3.6 0-3.6 5-6 5s-2.4-5-6-5c-4.2 0-4.2 6-7 6s-2.8-6-7-6c-3 0-3 7-5 7s-2-7-5-7c-4.2 0-4.2 6-7 6s-2.8-6-7-6c-3.6 0-3.6 7-6 7s-2.4-7-6-7c-4.2 0-4.2 7-7 7s-2.8-7-7-7c-3 0-3 9-5 9s-2-9-5-9c-4.2 0-4.2 8-7 8s-2.8-8-7-8c-.6 0-.6 6-1 6s-.4-6-1-6V0Z";
+
+/** Snow resting on the top edge of the card. */
+function SnowCap() {
+  return (
+    <svg viewBox="0 0 200 13" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-3.5 w-full">
+      <defs>
+        <linearGradient id="xmas-snow-cap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#dbeafe" />
+        </linearGradient>
+      </defs>
+      <path d={SNOW_CAP_PATH} fill="url(#xmas-snow-cap)" opacity=".92" />
     </svg>
   );
 }

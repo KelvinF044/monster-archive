@@ -373,25 +373,32 @@ html { -webkit-tap-highlight-color: transparent; }
 .santa-hat { display: none; }
 [data-season="christmas"] [data-site-header] .santa-hat { display: inline; }
 
-/* Fairy lights along the bottom edge of the header. */
+/* Fairy lights along the bottom edge of the header: two sets of bulbs that twinkle in turn. */
+[data-season="christmas"] [data-site-header]::before,
 [data-season="christmas"] [data-site-header]::after {
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -3px;
-  height: 6px;
+  bottom: -4px;
+  height: 8px;
   pointer-events: none;
-  background:
-    radial-gradient(circle, #a78bfa 0 1.8px, transparent 2.4px) 0 50% / 56px 6px repeat-x,
-    radial-gradient(circle, #ff2e88 0 1.8px, transparent 2.4px) 14px 50% / 56px 6px repeat-x,
-    radial-gradient(circle, #fbbf24 0 1.8px, transparent 2.4px) 28px 50% / 56px 6px repeat-x,
-    radial-gradient(circle, #7dd3fc 0 1.8px, transparent 2.4px) 42px 50% / 56px 6px repeat-x;
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
-  animation: ma-twinkle 2.4s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+  animation: ma-twinkle 1.6s ease-in-out infinite alternate;
 }
-@keyframes ma-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+[data-season="christmas"] [data-site-header]::before {
+  background:
+    radial-gradient(circle, #a78bfa 0 2.4px, transparent 3.2px) 0 50% / 64px 8px repeat-x,
+    radial-gradient(circle, #fbbf24 0 2.4px, transparent 3.2px) 32px 50% / 64px 8px repeat-x;
+}
+[data-season="christmas"] [data-site-header]::after {
+  background:
+    radial-gradient(circle, #ff2e88 0 2.4px, transparent 3.2px) 16px 50% / 64px 8px repeat-x,
+    radial-gradient(circle, #7dd3fc 0 2.4px, transparent 3.2px) 48px 50% / 64px 8px repeat-x;
+  animation-direction: alternate-reverse;
+}
+@keyframes ma-twinkle { from { opacity: 0.3; } to { opacity: 1; } }
 
-/* Light snowfall: below the header and tab bar (z-50), never catches clicks, fades out over the lower part of the screen. */
+/* Snowfall: below the header and tab bar (z-50), never catches clicks, fades out near the bottom of the screen. */
 .snowfall {
   position: fixed;
   inset: 0;
@@ -399,28 +406,64 @@ html { -webkit-tap-highlight-color: transparent; }
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-  -webkit-mask-image: linear-gradient(#000 55%, transparent 92%);
-  mask-image: linear-gradient(#000 55%, transparent 92%);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent 100%);
+  mask-image: linear-gradient(#000 70%, transparent 100%);
 }
 .snowfall i {
   position: absolute;
-  top: -12px;
+  top: -16px;
   left: var(--x);
   width: var(--s);
   height: var(--s);
   border-radius: 9999px;
-  background: radial-gradient(circle, #fff 35%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, #fff 40%, rgba(255, 255, 255, 0) 72%);
   opacity: var(--o);
   will-change: transform;
   animation: ma-snow var(--d) linear var(--delay) infinite;
+}
+.snowfall i.flake-star {
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.8 12 5.6l2.5-1.8M9.5 20.2l2.5-1.8 2.5 1.8M4 10l3-.2-1.2-2.8M20 14l-3 .2 1.2 2.8M4 14l3 .2-1.2 2.8M20 10l-3-.2 1.2-2.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 2px rgba(186, 230, 253, 0.7));
+  animation: ma-snow var(--d) linear var(--delay) infinite, ma-spin 10s linear infinite;
 }
 @keyframes ma-snow {
   0% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(calc(var(--drift) * -0.5), 52vh, 0); }
   100% { transform: translate3d(var(--drift), 105vh, 0); }
 }
-@media (max-width: 639px) { .snowfall i:nth-child(n + 19) { display: none; } }
-@media (min-width: 640px) and (max-width: 1023px) { .snowfall i:nth-child(n + 29) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
+@keyframes ma-spin { to { rotate: 360deg; } }
+@media (max-width: 639px) { .snowfall i:nth-child(n + 31) { display: none; } }
+@media (min-width: 640px) and (max-width: 1023px) { .snowfall i:nth-child(n + 49) { display: none; } }
+
+/* Santa's sleigh: crosses the top of the screen in about 10 s, then waits ~32 s off screen before the next pass. */
+.sleigh-flight {
+  position: fixed;
+  left: 0;
+  top: calc(env(safe-area-inset-top) + 72px + 5vh);
+  z-index: 40;
+  width: clamp(190px, 30vw, 400px);
+  pointer-events: none;
+  will-change: transform;
+  animation: ma-sleigh 42s linear 2.5s infinite both;
+}
+@keyframes ma-sleigh {
+  0% { transform: translate3d(-110%, 8vh, 0) rotate(-5deg); }
+  12% { transform: translate3d(calc(50vw - 50%), 1vh, 0) rotate(-2deg); }
+  24% { transform: translate3d(100vw, -4vh, 0) rotate(-5deg); }
+  100% { transform: translate3d(100vw, -4vh, 0) rotate(-5deg); }
+}
+.sleigh-bob { animation: ma-sleigh-bob 1.3s ease-in-out infinite alternate; }
+@keyframes ma-sleigh-bob { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+.sleigh-flight .sl-legs {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: ma-gallop 0.34s ease-in-out infinite alternate;
+}
+.sleigh-flight .sl-legs-b { animation-direction: alternate-reverse; }
+@keyframes ma-gallop { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+.sleigh-flight .sl-trail { animation: ma-twinkle 0.6s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) { .snowfall, .sleigh-flight { display: none; } }
 /* Set before the first paint by biasBootScript, so a closed card or switched-off snow never flashes. */
-html[data-snow="off"] .snowfall, html[data-xmas-card="hidden"] .xmas-card { display: none; }
+html[data-snow="off"] .snowfall, html[data-snow="off"] .sleigh-flight, html[data-xmas-card="hidden"] .xmas-card { display: none; }
