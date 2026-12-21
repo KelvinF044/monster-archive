@@ -3,7 +3,9 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
+import { useSnow } from "@/lib/design/season-prefs";
 import { activeSeason, seasonExcluded, type Season } from "@/lib/season";
+import SeasonFavicon from "./SeasonFavicon";
 import SleighFlyover from "./SleighFlyover";
 import Snowfall from "./Snowfall";
 
@@ -31,11 +33,13 @@ export default function SeasonProvider({ initial, forced, children }: {
 }) {
   const pathname = usePathname();
   const season = useSyncExternalStore(subscribe, () => activeSeason(new Date(), forced), () => initial);
+  const [effects] = useSnow();
   const active = seasonExcluded(pathname) ? null : season;
   return (
     <SeasonContext value={active}>
       <div className="contents" data-season={active ?? undefined}>
         {children}
+        <SeasonFavicon on={active === "christmas" && effects !== "off"} />
         {active === "christmas" && (
           <>
             <Snowfall />

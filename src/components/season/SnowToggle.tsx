@@ -4,7 +4,7 @@ import { haptic } from "@/lib/app/native";
 import { useSnow } from "@/lib/design/season-prefs";
 import { useLanguage } from "@/components/LanguageProvider";
 
-/** Switch for the falling snow and the passing sleigh (remembered on this device). */
+/** "Tema de Natal" switch: snow, sleigh, header lights, Santa hat and tab icon (remembered on this device). */
 export default function SnowToggle({ className = "" }: { className?: string }) {
   const [snow, setSnow] = useSnow();
   const { locale } = useLanguage();
@@ -26,7 +26,7 @@ export default function SnowToggle({ className = "" }: { className?: string }) {
       } ${className}`}
     >
       <SnowflakeIcon className={`h-4 w-4 ${on ? "text-sky-200" : "text-zinc-500"}`} />
-      {pt ? "Neve e trenó" : "Snow & sleigh"}
+      {pt ? "Tema de Natal" : "Christmas theme"}
       <span aria-hidden="true" className={`relative h-4 w-7 rounded-full transition ${on ? "bg-sky-300/70" : "bg-zinc-700"}`}>
         <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-[left] ${on ? "left-3.5" : "left-0.5"}`} />
       </span>

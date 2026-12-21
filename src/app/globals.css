@@ -467,3 +467,7 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .snowfall, .sleigh-flight { display: none; } }
 /* Set before the first paint by biasBootScript, so a closed card or switched-off snow never flashes. */
 html[data-snow="off"] .snowfall, html[data-snow="off"] .sleigh-flight, html[data-xmas-card="hidden"] .xmas-card { display: none; }
+/* "Tema de Natal" switched off: the greeting card stays (it holds the switch), every other touch goes. */
+html[data-snow="off"] [data-site-header] .santa-hat { display: none; }
+html[data-snow="off"] [data-season] [data-site-header]::before,
+html[data-snow="off"] [data-season] [data-site-header]::after { content: none; }
