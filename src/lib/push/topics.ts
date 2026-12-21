@@ -1,5 +1,5 @@
 /** What a fan can choose to be notified about. Keep in sync with push_subscribe() in the database. */
-export const PUSH_TOPICS = ["releases", "videos", "news", "schedule", "birthdays", "daily"] as const;
+export const PUSH_TOPICS = ["releases", "videos", "news", "schedule", "birthdays", "daily", "votes"] as const;
 export type PushTopic = (typeof PUSH_TOPICS)[number];
 
 export const TOPIC_LABELS: Record<PushTopic, { "pt-BR": [string, string]; en: [string, string] }> = {
@@ -9,6 +9,7 @@ export const TOPIC_LABELS: Record<PushTopic, { "pt-BR": [string, string]; en: [s
   schedule: { "pt-BR": ["Agenda", "1 hora antes de cada evento com horário"], en: ["Schedule", "1 hour before each timed event"] },
   birthdays: { "pt-BR": ["Aniversários", "Quando o dia vira na Coreia (meio-dia em Brasília)"], en: ["Birthdays", "When the day starts in Korea (00:00 KST)"] },
   daily: { "pt-BR": ["Arquivo Diário", "Quando o desafio do dia fica disponível"], en: ["Daily Archive", "When the day's challenge is ready"] },
+  votes: { "pt-BR": ["Votações", "Um lembrete por dia, às 20h, enquanto houver votação aberta"], en: ["Votes", "One reminder a day while an award vote is open"] },
 };
 
 /** `image`: big picture under the text (Android and computers; iPhones show only text). */

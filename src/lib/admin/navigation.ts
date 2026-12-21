@@ -48,6 +48,7 @@ export const adminNavigation: AdminNavSection[] = [
       { href: "/admin/milestones", label: "View milestones", icon: "trophy", description: "Videos that passed 10M, 50M, 100M views", keywords: "marcos visualizações views milhões recordes", match: startsWith("/admin/milestones") },
       { href: "/admin/charts", label: "Charts", icon: "chart", description: "Spotify streams and YouTube history for Status > Charts", keywords: "spotify streams kworb charts status álbuns músicas ouvintes", match: startsWith("/admin/charts") },
       { href: "/admin/trophies", label: "Trophies", icon: "medal", description: "Music show wins, awards and certifications for Status > Trophy Room", keywords: "troféus sala prêmios vitórias music show certificações premiações", match: startsWith("/admin/trophies") },
+      { href: "/admin/votes", label: "Votes", icon: "ballot", description: "Award votes open for BABYMONSTER, shown on the Votes page and the Home", keywords: "votações votos premiações votar whosfan mnet idolchamp", match: startsWith("/admin/votes") },
       { href: "/admin/eras", label: "Eras", icon: "layers", description: "Manage the central era catalog", keywords: "eras campanhas", match: startsWith("/admin/eras") },
     ],
   },

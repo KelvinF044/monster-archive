@@ -6,6 +6,8 @@ import { birthdayProfiles } from "@/lib/editorial/birthdays";
 import { getRecentVideos } from "@/lib/watch/recent";
 import { releaseStages } from "@/lib/push/release-stages";
 import { sendPush, type PushTarget } from "@/lib/push/send";
+import { loadCurrentVotes } from "@/lib/votes/data";
+import { voteState } from "@/lib/votes/time";
 import type { PushMessage, PushTopic } from "@/lib/push/topics";
 
 type Locale = "pt-BR" | "en";
@@ -159,6 +161,33 @@ async function daily(db: Db, key: string, now: Date) {
   ));
 }
 
+/**
+ * At 20h (Brasília), while at least one award vote with daily votes is open: one reminder for all of them.
+ * On a vote's last day the reminder says so.
+ */
+async function votes(db: Db, key: string, now: Date) {
+  const { date, hour } = brtNow(now);
+  if (hour < 20 || hour >= 23) return 0;
+  const open = (await loadCurrentVotes(db as never, now, 0))
+    .filter((vote) => vote.dailyReset && voteState(vote.opensAt, vote.closesAt, now) === "open");
+  if (!open.length) return 0;
+  const awards = [...new Set(open.map((vote) => vote.award))];
+  const lastDay = open.some((vote) => new Date(vote.closesAt).getTime() - now.getTime() < 28 * HOUR);
+  const names = awards.slice(0, 2).join(" · ") + (awards.length > 2 ? ` +${awards.length - 2}` : "");
+  return deliver(db, key, "votes", date, "votes", both(
+    {
+      title: lastDay ? "Último dia de votação! 🗳️" : "Já votou hoje? 🗳️",
+      body: `${names}: ${lastDay ? "a votação fecha em menos de um dia." : "seus votos de hoje ajudam o BABYMONSTER."} Veja onde votar.`,
+      url: "/votes", tag: "votes",
+    },
+    {
+      title: lastDay ? "Last day to vote! 🗳️" : "Voted today? 🗳️",
+      body: `${names}: ${lastDay ? "voting closes in less than a day." : "today's votes help BABYMONSTER."} See where to vote.`,
+      url: "/votes", tag: "votes",
+    },
+  ));
+}
+
 const timeBrt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const timeKst = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
 
@@ -192,7 +221,7 @@ export async function runPushDispatch(now = new Date()) {
   if (!key) throw new Error("PUSH_DISPATCH_KEY is not set.");
   const db = anonClient();
   const result: Record<string, number | string> = {};
-  for (const [name, job] of Object.entries({ releases, videos, news, schedule, birthdays, daily })) {
+  for (const [name, job] of Object.entries({ releases, videos, news, schedule, birthdays, daily, votes })) {
     try {
       result[name] = await job(db, key, now);
     } catch (error) {
