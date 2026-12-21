@@ -47,8 +47,13 @@ async function deliver(db: Db, key: string, kind: string, ref: string, topic: Pu
   if (!targets.length) return 0;
   const results = await Promise.all((["pt-BR", "en"] as const).map((locale) =>
     sendPush(targets.filter((target) => (target.locale === "en" ? "en" : "pt-BR") === locale), message[locale])));
-  const merged = { ok: results.flatMap((r) => r.ok), gone: results.flatMap((r) => r.gone), failed: results.flatMap((r) => r.failed) };
-  await db.rpc("push_report", { p_key: key, p_kind: kind, p_ref: ref, p_ok: merged.ok, p_gone: merged.gone, p_failed: merged.failed });
+  const merged = {
+    ok: results.flatMap((r) => r.ok), gone: results.flatMap((r) => r.gone),
+    failed: results.flatMap((r) => r.failed), reasons: results.flatMap((r) => r.reasons),
+  };
+  await db.rpc("push_report", {
+    p_key: key, p_kind: kind, p_ref: ref, p_ok: merged.ok, p_gone: merged.gone, p_failed: merged.failed, p_reasons: merged.reasons,
+  });
   return merged.ok.length;
 }
 

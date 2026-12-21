@@ -21,9 +21,14 @@ const WINDOWS = {
 };
 const WINDOW = "center";
 
+// Santa hat in the monster's 20-unit drawing (same shape as the header mark during the Christmas theme);
+// the thin grey edge keeps the white fur visible on light tab bars.
+const SANTA_HAT =
+  '<path d="M5.2 8.3C5.4 4.9 8.3 3.1 11.6 3.4c3 .3 5 2.2 5.8 5l-2 .2v-.3Z" fill="#f43f5e"/><g fill="#fff" stroke="#94a3b8" stroke-width=".35"><rect x="4.9" y="7.3" width="10.6" height="2.4" rx="1.2"/><circle cx="17.4" cy="8.6" r="1.5"/></g>';
+
 /** Icon drawing in a 100x100 box: the horned monster with a gradient M inside a shaded window on its body.
- *  `scale` shrinks it so it fits the maskable safe zone. */
-export function iconSvg({ rounded = false, scale = 3.6, background = "night" } = {}) {
+ *  `scale` shrinks it so it fits the maskable safe zone; `hat` adds the Santa hat (Christmas theme tab icon). */
+export function iconSvg({ rounded = false, scale = 3.6, background = "night", hat = false } = {}) {
   const size = 20 * scale;
   const offset = (100 - size) / 2;
   // Without a tile the drawing (horn tips to body bottom = 16.9 units) is centered in the box.
@@ -49,6 +54,7 @@ ${background === "none" ? "" : `<rect width="100" height="100" ${rounded ? 'rx="
 <g fill="url(#m)" transform="translate(${offset} ${top}) scale(${scale})">${HORNS}</g>
 <circle cx="50" cy="${bodyY}" r="${6 * scale}" fill="url(#w)"/>
 <path d="${ANTON_M}" fill="url(#mt)" transform="translate(${50 - (ANTON_M_WIDTH / 2) * k} ${bodyY + fontSize * 0.36}) scale(${k} ${-k})"/>
+${hat ? `<g transform="translate(${offset} ${top - 1.2 * scale}) scale(${scale})">${SANTA_HAT}</g>` : ""}
 </svg>`;
 }
 
@@ -84,5 +90,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   await writeFile("public/icons/icon-192.png", await png(app, 192));
   await writeFile("public/icons/icon-512.png", await png(app, 512));
   await writeFile("public/icons/maskable-512.png", await png(maskable, 512));
+  // Christmas theme: the browser tab swaps to this while the theme is on (src/components/season/SeasonFavicon.tsx).
+  const christmasTab = iconSvg({ background: "none", scale: 4.9, hat: true });
+  await writeFile("public/icons/icon-christmas.svg", christmasTab);
+  await writeFile("public/icons/icon-christmas-64.png", await png(christmasTab, 64));
   console.log("Brand icons written.");
 }

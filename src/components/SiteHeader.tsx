@@ -9,6 +9,8 @@ import { isRootPath } from "@/lib/app/native";
 import { useInstallPlatform } from "@/lib/app/install";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
+import SnowToggle from "@/components/season/SnowToggle";
+import { useSeason } from "@/components/season/SeasonProvider";
 import MobileTabBar from "@/components/MobileTabBar";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -538,6 +540,7 @@ export default function SiteHeader({
                 </span>
               </NavigationLink>
             )}
+            <SeasonMenuItem />
             <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
               {dictionary.navigation.globalArchive}
             </div>
@@ -561,4 +564,11 @@ export default function SiteHeader({
     )}
     </>
   );
+}
+
+/** During the Christmas theme, the mobile menu also offers the snow switch (the Home card can be closed). */
+function SeasonMenuItem() {
+  const season = useSeason();
+  if (season !== "christmas") return null;
+  return <div className="mx-2 mt-2 flex justify-center"><SnowToggle /></div>;
 }
