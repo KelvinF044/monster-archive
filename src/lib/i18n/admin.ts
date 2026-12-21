@@ -1234,6 +1234,7 @@ const ptBR: Record<string, string> = {
   "Short (up to 1 min)": "Short (até 1 min)",
   "Trailer": "Trailer",
   "Probably skip: teasers, Shorts and trailers": "Provavelmente pular: teasers, Shorts e trailers",
+  "Shorts: probably skip": "Shorts: provavelmente pular",
   "with 1 or 2 members": "com 1 ou 2 integrantes",
   "Hide videos": "Esconder vídeos",
   "Show videos": "Mostrar vídeos",
