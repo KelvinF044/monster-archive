@@ -672,7 +672,7 @@ function AlertsTab({ alerts, noted, total }: { alerts: PlaybackAlert[]; noted: P
         <ul className={`${adminPanel} divide-y divide-white/10`}>
           {alerts.map((alert) => (
             <li key={alert.video_id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 basis-60 break-words">
                 <span className="block font-semibold">{alert.title}</span>
                 <span className="text-xs text-yellow-200">{t(alertReasons[alert.reason])}</span>
               </span>
