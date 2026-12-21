@@ -17,6 +17,7 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
   const { locale } = useLanguage();
   const pt = locale === "pt-BR";
   const [state, setState] = useState<{ counts: Record<Key, number>; mine: Key[]; signedIn: boolean } | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [popped, setPopped] = useState<Key | null>(null);
   const [hint, setHint] = useState(false);
 
@@ -24,12 +25,18 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
     let alive = true;
     fetch(`/api/reactions?video=${encodeURIComponent(videoId)}`)
       .then((response) => (response.ok ? response.json() : null))
-      .then((body) => { if (alive && body) setState(body); })
-      .catch(() => undefined);
+      .catch(() => null)
+      .then((body) => {
+        if (!alive) return;
+        if (body) setState(body);
+        else setUnavailable(true);
+      });
     return () => { alive = false; };
   }, [videoId]);
 
-  if (!state) return null;
+  if (unavailable) return null;
+  // Same height as the buttons, so the page below does not move when they arrive.
+  if (!state) return <div aria-hidden="true" className="flex gap-2">{OPTIONS.map(({ key }) => <span key={key} className="h-10 w-[4.25rem] animate-pulse rounded-full bg-white/5" />)}</div>;
 
   async function toggle(key: Key) {
     if (!state) return;
@@ -47,7 +54,7 @@ export default function VideoReactions({ videoId, loginHref }: { videoId: string
   }
 
   return (
-    <div className="mt-4">
+    <div>
       <div role="group" aria-label={pt ? "Reações (escolha uma)" : "Reactions (pick one)"} className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => {
           const chosen = state.mine.includes(option.key);

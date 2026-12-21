@@ -53,7 +53,7 @@ export default function OwnedListView({ result, href, id, page, pageSize, saved 
                   {video.collection_slug && video.youtube_video_id ? (
                     <Link href={`/watch/${video.collection_slug}/${video.video_slug}`} className="flex min-w-0 items-center gap-3 text-sm font-semibold hover:text-purple-200">
                       <div className="w-24 shrink-0 overflow-hidden rounded-md sm:w-32">
-                        <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-[#100c16]" />
+                        <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes="128px" fallbackGradient="from-purple-950 to-[#100c16]" />
                       </div>
                       <span className="min-w-0 break-words">{title}</span>
                     </Link>

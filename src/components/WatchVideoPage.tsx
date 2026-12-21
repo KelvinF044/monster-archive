@@ -74,7 +74,7 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
   return (
     <Link href={item.href} className={`group flex min-w-0 gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400 ${align === "right" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
       <div className="w-32 shrink-0 overflow-hidden rounded-lg sm:w-40">
-        <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+        <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" sizes="(max-width: 639px) 128px, 160px" fallbackGradient="from-purple-950 to-black" />
       </div>
       <div className="min-w-0 self-center">
         {label && <p className="text-[10px] font-bold tracking-widest text-purple-400">{label}</p>}
@@ -111,35 +111,13 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
   return (
     <main className="min-h-screen bg-transparent text-white">
 
-      <section className="mx-auto max-w-6xl px-6 py-14">
+      <section className="mx-auto max-w-6xl px-6 pb-14 sm:pt-8">
 
-        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">
-          {copy.archiveLabel}
-        </p>
-
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-black leading-tight md:text-5xl">{video.title}</h1>
-          <div className="flex flex-wrap items-start gap-2">
-            {savedIds ? (
-              <FavoriteButton videoId={video.id} title={video.title} saved={savedIds.includes(video.id)} />
-            ) : !account ? (
-              <Link href={`/login?next=${encodeURIComponent(watchPath)}`} prefetch={false} className="inline-flex min-h-10 items-center rounded-lg border border-purple-400/35 px-3.5 text-sm font-semibold text-purple-200 hover:bg-purple-500/15 focus-visible:outline-2 focus-visible:outline-purple-400">
-                {favoriteCopy.login}
-              </Link>
-            ) : (
-              <p className="text-sm text-zinc-400">{favoriteCopy.loadError}</p>
-            )}
-            {account && <AddToListPicker videoId={video.id} choices={listChoices} />}
-            <ShareButton path={watchPath} title={video.title} />
-            <MarathonToggle />
-          </div>
-          <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
-        </div>
-
-        {/* YOUTUBE PLAYER */}
+        {/* The player opens the page: edge to edge on phones. */}
 
         <YouTubePlayer
           key={`${watchPath}:${video.youtube_video_id}:${resume}`}
+          className="-mx-6 sm:mx-0 sm:rounded-xl sm:border sm:border-white/10"
           origin={origin}
           videoId={video.youtube_video_id}
           title={video.title}
@@ -168,6 +146,27 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
             </Link>
           </div>
         )}
+
+        <h1 className="mt-5 text-xl font-black leading-snug wrap-anywhere sm:text-2xl md:text-4xl md:leading-tight">{video.title}</h1>
+        <p className="mt-2 text-sm text-zinc-400">{formattedDate} · {video.source_name}</p>
+
+        <div className="mt-5 flex flex-wrap items-start gap-2">
+          {savedIds ? (
+            <FavoriteButton videoId={video.id} title={video.title} saved={savedIds.includes(video.id)} />
+          ) : !account ? (
+            <Link href={`/login?next=${encodeURIComponent(watchPath)}`} prefetch={false} className="inline-flex min-h-10 items-center rounded-lg border border-purple-400/35 px-3.5 text-sm font-semibold text-purple-200 hover:bg-purple-500/15 focus-visible:outline-2 focus-visible:outline-purple-400">
+              {favoriteCopy.login}
+            </Link>
+          ) : (
+            <p className="text-sm text-zinc-400">{favoriteCopy.loadError}</p>
+          )}
+          {account && <AddToListPicker videoId={video.id} choices={listChoices} />}
+          <ShareButton path={watchPath} title={video.title} />
+          <MarathonToggle />
+        </div>
+        <div className="mt-4">
+          <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
+        </div>
 
         {(context.era || context.members.length > 0) && (
           <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -207,12 +206,8 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
         <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_300px]">
 
           <div className="min-w-0">
-            <p className="text-xs font-bold tracking-[0.25em] text-purple-400">
+            <h2 className="text-xs font-bold tracking-[0.25em] text-purple-400">
               {copy.aboutVideo}
-            </p>
-
-            <h2 className="mt-4 text-2xl font-black wrap-anywhere">
-              {video.title}
             </h2>
 
             <p className="mt-5 text-base leading-8 text-zinc-400 wrap-anywhere">
@@ -305,7 +300,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {context.related.map((item) => (
                 <Link key={item.id} href={item.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400">
-                  <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+                  <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 280px" fallbackGradient="from-purple-950 to-black" />
                   <div className="p-4">
                     <p className="text-[10px] font-bold tracking-widest text-purple-400">{formatLocalizedDate(item.published_at, locale)}</p>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug">{item.title}</p>

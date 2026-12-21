@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { VideoListSkeleton } from "@/components/Skeletons";
 import MemberArchiveCategoryPage from "@/components/MemberArchiveCategoryPage";
 import { getFavoriteVideoIds } from "@/lib/favorites/data";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ type Props = {
 
 export default function MemberVideosPage({ params }: Props) {
   return (
-    <Suspense fallback={<main aria-busy="true" className="min-h-[60vh] bg-transparent" />}>
+    <Suspense fallback={<VideoListSkeleton />}>
       <MemberVideos params={params} />
     </Suspense>
   );

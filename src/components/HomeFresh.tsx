@@ -39,11 +39,13 @@ export function formatShortDate(value: string | null, locale: string) {
     : new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-export function RecentVideoCard({ video, label, className = "" }: { video: RecentVideo; label: string; className?: string }) {
+const STRIP_SIZES = "(max-width: 639px) 72vw, (max-width: 1023px) 50vw, 300px";
+
+export function RecentVideoCard({ video, label, className = "", sizes = STRIP_SIZES, priority = false }: { video: RecentVideo; label: string; className?: string; sizes?: string; priority?: boolean }) {
   const { locale } = useLanguage();
   return (
     <Link href={video.href} className={`${card} ${className}`}>
-      <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+      <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes={sizes} priority={priority} fallbackGradient="from-purple-950 to-black" />
       <div className="p-3 sm:p-4">
         <p className="text-[10px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.published_at, locale)}</p>
         <p className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
@@ -71,7 +73,7 @@ export default function HomeFresh({ recent, continueWatching }: { recent: Recent
               {continueWatching.map((video) => (
                 <Link key={video.id} href={video.href} prefetch={false} className={card + " w-[72%] shrink-0 snap-start sm:w-auto"}>
                   <div className="relative">
-                    <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+                    <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes={STRIP_SIZES} fallbackGradient="from-purple-950 to-black" />
                     <span className="absolute right-2 bottom-2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold text-white">▶ {formatPlaybackPosition(video.position_seconds)}</span>
                   </div>
                   <div className="p-4">

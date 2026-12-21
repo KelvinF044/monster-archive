@@ -39,7 +39,8 @@ export default async function WatchPage() {
   ]);
 
   if (collectionsResult.error) {
-    return <WatchPageError section="watch" title="errorTitle" detail={collectionsResult.error.message} showDescription />;
+    console.error("Watch page could not be read:", collectionsResult.error.message);
+    return <WatchPageError section="watch" title="errorTitle" />;
   }
 
   if (heroResult.error) {

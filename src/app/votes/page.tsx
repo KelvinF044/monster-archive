@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 
+import { PageSkeleton } from "@/components/Skeletons";
 import VotesView from "@/components/votes/VotesView";
 import { getLocale } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function VotesPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <VotesContent />
     </Suspense>
   );

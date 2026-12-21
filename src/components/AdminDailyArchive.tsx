@@ -146,7 +146,7 @@ export default function AdminDailyArchive({ today, days, rounds, videos, keyConf
                 {video ? (
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="w-20 shrink-0 overflow-hidden rounded-md">
-                      <YouTubeThumbnail videoId={video.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
+                      <YouTubeThumbnail videoId={video.youtubeId} alt="" sizes="80px" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold">{video.title}</p>

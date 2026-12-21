@@ -10,6 +10,7 @@ import HomeCatalog, {
 import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
 import HomeFresh from "@/components/HomeFresh";
+import { HomeEditorialSkeleton, HomeFreshSkeleton } from "@/components/Skeletons";
 import HolidayGreeting from "@/components/season/HolidayGreeting";
 import HomeVotes from "@/components/votes/HomeVotes";
 import { loadCurrentVotes } from "@/lib/votes/data";
@@ -141,11 +142,11 @@ async function HomeContent() {
         <HomeVotesContent />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<HomeEditorialSkeleton />}>
         <HomeEditorialContent />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<HomeFreshSkeleton />}>
         <HomeFreshContent />
       </Suspense>
 

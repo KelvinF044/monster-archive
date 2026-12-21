@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import TrophyArt from "@/components/trophies/TrophyArt";
+import { setUrlParams } from "@/lib/app/url-params";
 import type { Trophy } from "@/lib/trophies/data";
 import { trophyDesign, type TrophyKind } from "@/lib/trophies/designs";
 
@@ -54,7 +56,8 @@ export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
   const { locale } = useLanguage();
   const pt = locale === "pt-BR";
   const text = pt ? TEXT.pt : TEXT.en;
-  const [filter, setFilter] = useState<TrophyKind | "all">("all");
+  const chosen = useSearchParams().get("tipo");
+  const filter: TrophyKind | "all" = KINDS.find((kind) => kind === chosen) ?? "all";
   const [balloon, setBalloon] = useState<Balloon | null>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLElement | null>(null);
@@ -123,7 +126,7 @@ export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
                 key={kind}
                 role="tab"
                 aria-selected={selected}
-                onClick={() => setFilter(kind)}
+                onClick={() => setUrlParams({ tipo: kind === "all" ? null : kind })}
                 className={`tap-target rounded-2xl border px-4 py-3 text-left transition ${selected ? "border-amber-300/60 bg-amber-300/10 shadow-[0_0_24px_rgba(251,191,36,0.15)]" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}
               >
                 <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">{kind === "all" ? text.all : text.kinds[kind]}</span>

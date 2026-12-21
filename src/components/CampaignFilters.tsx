@@ -3,8 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import type { WatchEra } from "@/components/WatchVideoGrid";
 import { eraAccent } from "@/lib/design/colors";
-
-export type CampaignFilter = { type: "campaign" | "release"; id: string } | null;
+import { releaseSlug, type CampaignFilter } from "@/lib/watch/video-filters";
 
 type FilterGroup = { id: string; label: string; campaigns: WatchEra[] };
 
@@ -27,7 +26,7 @@ function groupCampaigns(eras: WatchEra[]) {
 
 /** Release groups take the color of their own name (DRIP -> drip); single eras use their slug. */
 function groupSlug(group: FilterGroup) {
-  return group.label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || group.campaigns[0].slug;
+  return releaseSlug(group.label) || group.campaigns[0].slug;
 }
 
 function chipClass(active: boolean) {

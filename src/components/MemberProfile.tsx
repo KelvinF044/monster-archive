@@ -285,7 +285,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {highlights.latest.map((video) => (
                     <Link key={video.id} href={video.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-(--accent)/60 focus-visible:outline-2 focus-visible:outline-(--accent)">
-                      <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" fallbackGradient={member.gradient} />
+                      <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 300px" fallbackGradient={member.gradient} />
                       <div className="p-4">
                         <p className="text-[10px] font-bold tracking-widest text-(--accent)">{shortDate(video.published_at, locale)}</p>
                         <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
@@ -375,6 +375,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                       videoId={cover.youtube_video_id}
                       thumbnailUrl={cover.thumbnail_url}
                       alt=""
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 400px"
                       fallbackGradient={gradient}
                       showLabels={false}
                     />

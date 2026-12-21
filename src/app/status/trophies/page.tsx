@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
+import { PageSkeleton } from "@/components/Skeletons";
 import TrophyRoom from "@/components/trophies/TrophyRoom";
 import { loadTrophies } from "@/lib/trophies/data";
 import { pageMetadata } from "@/lib/seo";
@@ -14,7 +15,7 @@ export const metadata = pageMetadata({
 
 export default function TrophiesPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <TrophiesContent />
     </Suspense>
   );

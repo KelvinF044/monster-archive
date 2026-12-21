@@ -51,7 +51,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
             alt={home.heroImageAlt}
             fill
             sizes="100vw"
-            quality={90}
+            quality={75}
             fetchPriority="high"
             className="archive-hero-image object-cover object-center md:object-top"
           />
@@ -139,7 +139,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
             {latest && (
               <Link href={latest.href} className={quick}>
                 <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl">
-                  <YouTubeThumbnail videoId={latest.youtube_video_id} thumbnailUrl={latest.thumbnail_url} alt="" fallbackGradient="from-purple-950 to-black" />
+                  <YouTubeThumbnail videoId={latest.youtube_video_id} thumbnailUrl={latest.thumbnail_url} alt="" sizes="100px" fallbackGradient="from-purple-950 to-black" />
                 </span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{pt ? "Novo no arquivo" : "New in the archive"}</span>

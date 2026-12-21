@@ -10,7 +10,6 @@ type Props = {
   videos: WatchVideo[];
   eras: WatchEra[];
   savedIds: string[] | null;
-  initialEraSlug?: string;
 };
 
 const gradients: Record<string, string> = {
@@ -23,7 +22,7 @@ const gradients: Record<string, string> = {
   Awards: "from-fuchsia-950 via-purple-900 to-black",
 };
 
-export default function WatchCollectionPage({ slug, collection, videos, eras, savedIds, initialEraSlug }: Props) {
+export default function WatchCollectionPage({ slug, collection, videos, eras, savedIds }: Props) {
   const { locale, dictionary } = useLanguage();
   const copy = dictionary.watch;
 
@@ -85,7 +84,6 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
           <WatchVideoGrid
             videos={videos}
             eras={eras}
-            initialEraSlug={initialEraSlug}
             savedIds={savedIds}
             collectionGradient={collectionGradient}
             locale={locale}
