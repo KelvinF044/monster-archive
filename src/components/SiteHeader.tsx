@@ -312,6 +312,7 @@ export default function SiteHeader({
         { label: dictionary.navigation.news, href: "/news", icon: "📰" },
         { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
         { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },
+        { label: locale === "pt-BR" ? "Votações" : "Votes", href: "/votes", icon: "🗳️" },
       ],
     },
     {

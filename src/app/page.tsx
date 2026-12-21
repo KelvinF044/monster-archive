@@ -11,6 +11,8 @@ import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
 import HomeFresh from "@/components/HomeFresh";
 import HolidayGreeting from "@/components/season/HolidayGreeting";
+import HomeVotes from "@/components/votes/HomeVotes";
+import { loadCurrentVotes } from "@/lib/votes/data";
 import { getAccount } from "@/lib/auth/session";
 import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
 import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
@@ -136,6 +138,10 @@ async function HomeContent() {
       <HolidayGreeting />
 
       <Suspense fallback={null}>
+        <HomeVotesContent />
+      </Suspense>
+
+      <Suspense fallback={null}>
         <HomeEditorialContent />
       </Suspense>
 
@@ -165,6 +171,13 @@ async function HomeEditorialContent() {
       now={now.toISOString()}
     />
   );
+}
+
+async function HomeVotesContent() {
+  const supabase = await createClient();
+  const now = new Date();
+  const votes = await loadCurrentVotes(supabase, now, 0).catch(() => []);
+  return votes.length ? <HomeVotes votes={votes} now={now.toISOString()} /> : null;
 }
 
 async function HomeFreshContent() {
