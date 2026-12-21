@@ -83,7 +83,7 @@ export default function InstallPage() {
         ) : null}
       </section>
 
-      <div id="notifications" className="mt-8 scroll-mt-24"><NotificationSettings /></div>
+      <div id="notificacoes" className="mt-8 scroll-mt-24"><NotificationSettings /></div>
 
       <details className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <summary className="cursor-pointer text-sm font-bold text-zinc-300">{text.otherPhone}</summary>
