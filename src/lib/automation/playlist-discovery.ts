@@ -1,7 +1,9 @@
 import "server-only";
 
-import { readDurations } from "@/lib/admin/import/durations";
-import { CHANNEL_PAGE_LIMIT, titleMatchesFilter } from "@/lib/admin/import/source-filter";
+import { skipReason } from "@/lib/admin/import/catalog-hints";
+import { readVideoDetails, type VideoDetails } from "@/lib/admin/import/durations";
+import { CHANNEL_PAGE_LIMIT, OFFICIAL_UPLOADS, titleMatchesFilter } from "@/lib/admin/import/source-filter";
+import type { OfficialVideo } from "@/lib/automation/premieres";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
 const PAGE_LIMIT = 10; // up to 500 playlist items per source (1 quota unit per page)
@@ -27,6 +29,8 @@ export type PlaylistScanSummary = {
   baselineSources: string[];
   checked?: string[];
   failureReasons?: Record<string, string>;
+  /** New videos (Shorts aside) and rescheduled premieres of the group's own channel. */
+  official?: OfficialVideo[];
 };
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -69,13 +73,40 @@ export async function readPlaylist(playlistId: string, apiKey: string, deadline:
   return items;
 }
 
+/** Premieres seen before: saves the length once they aired and reports the ones that changed their time. */
+async function followPremieres(db: ServiceDatabase, sourceId: string, apiKey: string, deadline: number) {
+  const { data, error } = await db.from("watch_import_discoveries").select("youtube_video_id, title, thumbnail_url, premiere_at")
+    .eq("source_id", sourceId).not("premiere_at", "is", null).is("duration_seconds", null).limit(50);
+  if (error || !data?.length) return [];
+  const moved: OfficialVideo[] = [];
+  const details = await readVideoDetails(data.map(row => row.youtube_video_id as string), apiKey, deadline);
+  for (const row of data) {
+    const now = details.get(row.youtube_video_id as string);
+    if (!now) continue;
+    const before = new Date(row.premiere_at as string).toISOString();
+    const changed = Boolean(now.premiereAt) && now.premiereAt !== before;
+    if (!changed && now.seconds === null) continue;
+    const saved = await db.from("watch_import_discoveries")
+      .update(changed ? { premiere_at: now.premiereAt } : { duration_seconds: now.seconds })
+      .eq("source_id", sourceId).eq("youtube_video_id", row.youtube_video_id);
+    // Reported only once it is saved, so the same change never sends two e-mails.
+    if (changed && !saved.error) {
+      moved.push({
+        videoId: row.youtube_video_id as string, title: row.title as string, thumbnailUrl: row.thumbnail_url as string | null,
+        premiereAt: now.premiereAt, live: now.live, previousPremiereAt: before,
+      });
+    }
+  }
+  return moved;
+}
+
 /**
  * Records videos from active playlist sources that are not in the archive yet.
  * Nothing is imported or published: an administrator still classifies and
  * imports each video in the Content Import Center.
  */
 export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, deadline: number): Promise<PlaylistScanSummary> {
-  const summary: PlaylistScanSummary = { sources: 0, failedSources: [], newVideos: 0, baselineSources: [], checked: [], failureReasons: {} };
+  const summary: PlaylistScanSummary = { sources: 0, failedSources: [], newVideos: 0, baselineSources: [], checked: [], failureReasons: {}, official: [] };
   const { data: sources, error } = await db.from("watch_import_sources")
     .select("id, name, playlist_id, discovery_baseline_at, source_type, title_filter").eq("is_active", true).order("name");
   if (error) throw new Error(error.message);
@@ -100,6 +131,8 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
       // The first scan only records a baseline, so videos an editor chose not
       // to import in the past are not reported as new.
       const isBaseline = !source.discovery_baseline_at;
+      const isOfficial = source.playlist_id === OFFICIAL_UPLOADS;
+      let details = new Map<string, VideoDetails>();
       const seen = new Set<string>();
       const rows = items.filter(item => !archivedIds.has(item.videoId) && !seen.has(item.videoId) && seen.add(item.videoId))
         .map(item => ({
@@ -110,6 +143,7 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
           playlist_added_at: item.addedAt,
           status: isBaseline ? "seen" : "new",
           duration_seconds: null as number | null,
+          premiere_at: null as string | null,
         }));
 
       if (rows.length && !isBaseline) {
@@ -120,8 +154,12 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
         const known = new Set((listed.data ?? []).map(row => row.youtube_video_id as string));
         const fresh = rows.filter(row => !known.has(row.youtube_video_id));
         if (!listed.error && fresh.length) {
-          const durations = await readDurations(fresh.map(row => row.youtube_video_id), apiKey, deadline);
-          for (const row of fresh) row.duration_seconds = durations.get(row.youtube_video_id) ?? null;
+          details = await readVideoDetails(fresh.map(row => row.youtube_video_id), apiKey, deadline);
+          for (const row of fresh) {
+            const found = details.get(row.youtube_video_id);
+            row.duration_seconds = found?.seconds ?? null;
+            if (isOfficial) row.premiere_at = found?.premiereAt ?? null;
+          }
         }
       }
 
@@ -131,7 +169,18 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
           .select("youtube_video_id");
         if (insertError) throw new Error("database_error");
         if (!isBaseline) summary.newVideos += inserted?.length ?? 0;
+        if (!isBaseline && isOfficial) {
+          const added = new Set((inserted ?? []).map(row => row.youtube_video_id as string));
+          for (const row of rows) {
+            if (!added.has(row.youtube_video_id) || skipReason(row.title, row.duration_seconds) === "short") continue;
+            summary.official?.push({
+              videoId: row.youtube_video_id, title: row.title, thumbnailUrl: row.thumbnail_url,
+              premiereAt: row.premiere_at, live: Boolean(details.get(row.youtube_video_id)?.live),
+            });
+          }
+        }
       }
+      if (!isBaseline && isOfficial) summary.official?.push(...await followPremieres(db, source.id, apiKey, deadline));
       if (isBaseline) summary.baselineSources.push(source.name);
 
       const scannedAt = new Date().toISOString();

@@ -70,7 +70,7 @@ export default function VideoInbox({
   catalog: ReviewCatalog;
   mode: "new" | "backlog";
 }) {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, Classification>>({});
@@ -390,6 +390,11 @@ export default function VideoInbox({
                         >
                           {t("Watch on YouTube")} ↗
                         </a>
+                        {video.premiereAt && (
+                          <p className="mt-1 text-xs font-bold text-amber-300">
+                            {t("Premiere:")} {new Date(video.premiereAt).toLocaleString(locale, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} (Brasília)
+                          </p>
+                        )}
                         {isCatalog && (
                           <p className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
                             {video.addedAt && <span className="text-zinc-500">{video.addedAt.slice(0, 10)}</span>}

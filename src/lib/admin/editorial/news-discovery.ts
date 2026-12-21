@@ -7,7 +7,9 @@ import { billboardArticleUrl, isPressProvider, NEWS_PRESETS, normalizedHomepage,
 import { parseBillboardArchive, parseHeraldArchive, parseTimesArchive, pressArchiveUrl } from "./press-archive";
 import { readFeed, readPublicBytes } from "./read-feed";
 import { readYgNews } from "./read-yg";
-import { bingNewsUrl, parseBingNews } from "./bing-news";
+import { bingNewsUrl, isNewsSearch, parseBingNews, parseNewsSearch } from "./bing-news";
+import { isOutletHomepage, type Outlet } from "./search-outlets";
+import { likelyRepeats } from "../review/news-signals";
 
 type Preset = Exclude<NewsProvider, "rss">;
 
@@ -74,6 +76,51 @@ async function readBillboardViaBing() {
     .map(item => ({ ...item, original_language: item.original_language || "pt-BR" }));
 }
 
+/** The registered source of a newsroom found by a search; created the first time. Null when an editor turned it off. */
+async function outletSource(db: AdminDatabase, outlet: Outlet, sources: { id: string; homepage_url: string; source_kind: string; is_active: boolean }[]) {
+  const known = sources.find(source => source.source_kind === "trusted_press" && isOutletHomepage(outlet, source.homepage_url));
+  if (known) return known.is_active ? known.id : null;
+  const { data, error } = await db.from("editorial_sources").insert({
+    name: outlet.name, homepage_url: outlet.homepage, source_kind: "trusted_press", discovery_method: "manual", feed_url: null, is_active: true,
+  }).select(sourceFields).single();
+  if (error?.code === "23505") {
+    // Another language search registered the same newsroom a moment ago.
+    const again = (await listSources(db)).find(source => source.source_kind === "trusted_press" && isOutletHomepage(outlet, source.homepage_url));
+    return again?.is_active ? again.id : null;
+  }
+  if (error) throw new Error("database_error");
+  sources.push(data);
+  return data.id as string;
+}
+
+/**
+ * One language search. Newsrooms repeat the same press release, so an item
+ * that tells a story already received this week is left out.
+ */
+async function readNewsSearch(db: AdminDatabase, feed: string) {
+  const bytes = await readPublicBytes(feed, "application/rss+xml, application/xml, text/xml");
+  const found = parseNewsSearch(new TextDecoder("utf-8", { fatal: true }).decode(bytes), feed);
+  const owners = new Map<Discovery, string>();
+  if (!found.length) return owners;
+
+  const now = new Date().toISOString();
+  const { data: recent, error } = await db.from("editorial_candidates").select("id, original_title, source_published_at, created_at")
+    .eq("kind", "news").gte("created_at", new Date(Date.now() - 10 * 86_400_000).toISOString()).limit(500);
+  if (error) throw new Error("database_error");
+  const repeats = likelyRepeats([
+    ...(recent ?? []) as { id: string; original_title: string; source_published_at: string | null; created_at: string }[],
+    ...found.map(({ item }) => ({ id: item.canonical_url, original_title: item.original_title, source_published_at: item.source_published_at, created_at: now })),
+  ]);
+
+  const sources = await listSources(db);
+  for (const { item, outlet } of found) {
+    if (repeats[item.canonical_url]) continue;
+    const owner = await outletSource(db, outlet, sources);
+    if (owner) owners.set(item, owner);
+  }
+  return owners;
+}
+
 async function searchPressArchive(provider: PressProvider, page: number) {
   const url = pressArchiveUrl(provider, page);
   const isHerald = provider === "korea-herald";
@@ -92,6 +139,7 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
   if (!source?.is_active) return { error: "inactive_source", status: 409 } as const;
 
   let items: Discovery[], failures = 0;
+  let owners: Map<Discovery, string> | undefined;
   let scope: "archive" | "feed" | undefined;
   try {
     if (provider === "yg") {
@@ -122,7 +170,12 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
       }
     } else {
       if (source.discovery_method !== "rss" || !source.feed_url) return { error: "invalid_source", status: 400 } as const;
-      items = (await readFeed(source.feed_url)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+      if (isNewsSearch(source.feed_url)) {
+        owners = await readNewsSearch(db, source.feed_url);
+        items = [...owners.keys()];
+      } else {
+        items = (await readFeed(source.feed_url)).filter(item => matchesFeedTerm(item, DEFAULT_BAND_FILTER));
+      }
       scope = "feed";
     }
   } catch (error) {
@@ -141,7 +194,7 @@ export async function discoverNews(db: AdminDatabase, provider: NewsProvider, so
   let added = 0, duplicates = 0;
   const batch = items.slice(0, FEED_SCAN_LIMIT);
   for (let offset = 0; offset < batch.length; offset += 5) {
-    const outcomes = await Promise.allSettled(batch.slice(offset, offset + 5).map(item => insertCandidate(db, source.id, "news", item)));
+    const outcomes = await Promise.allSettled(batch.slice(offset, offset + 5).map(item => insertCandidate(db, owners?.get(item) ?? source.id, "news", item)));
     for (const outcome of outcomes) {
       if (outcome.status === "rejected") failures++;
       else if (outcome.value === "added") added++;

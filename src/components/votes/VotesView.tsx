@@ -62,7 +62,7 @@ export default function VotesView({ current, past, now }: { current: VoteCampaig
 
         <p className="mt-6 rounded-2xl border border-violet-300/20 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
           🔔 {text.reminder}{" "}
-          <Link href="/app#notifications" className="font-bold underline underline-offset-2">{text.reminderLink}</Link>
+          <Link href="/app#notificacoes" className="font-bold underline underline-offset-2">{text.reminderLink}</Link>
         </p>
 
         {upcoming.length ? (

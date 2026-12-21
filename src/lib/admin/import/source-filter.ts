@@ -42,3 +42,6 @@ export function parseChannelUrl(value: string): { handle: string } | { channelId
 
 /** The uploads playlist of channel UCxxxx is UUxxxx. */
 export const uploadsPlaylistId = (channelId: string) => `UU${channelId.slice(2)}`;
+
+/** Uploads of the group's own channel: every video is about the group, even without its name in the title. */
+export const OFFICIAL_UPLOADS = "UUqwUnggBBct-AY2lAdI88jQ";

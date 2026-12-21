@@ -3,7 +3,8 @@ import "server-only";
 import type { Candidate } from "@/lib/admin/editorial/model";
 import { parseEvent, type EventFields } from "@/lib/admin/schedule/model";
 import type { AdminDatabase } from "@/lib/admin/news/queries";
-import { getPlaybackAlerts as loadPlaybackAlerts } from "@/lib/watch/playback-checks";
+import { OFFICIAL_UPLOADS } from "@/lib/admin/import/source-filter";
+import { getNotedAlerts as loadNotedAlerts, getPlaybackAlerts as loadPlaybackAlerts } from "@/lib/watch/playback-checks";
 
 import type { CatalogTimeline } from "@/lib/admin/import/catalog-hints";
 
@@ -58,6 +59,8 @@ export type DiscoveredVideo = {
   firstSeenAt: string;
   addedAt: string | null;
   durationSeconds: number | null;
+  /** Scheduled premiere or live stream of the official channel. */
+  premiereAt: string | null;
 };
 
 type SourceInfo = { name: string; default_collection_id: string | null; default_era_id: string | null; is_active: boolean };
@@ -212,7 +215,7 @@ async function pendingAgendaItems(db: AdminDatabase, value: unknown): Promise<Ag
 export async function loadDiscoveredVideos(db: AdminDatabase, status: "new" | "seen" = "new"): Promise<DiscoveredVideo[]> {
   type Row = {
     source_id: string; youtube_video_id: string; title: string; thumbnail_url: string | null; first_seen_at: string;
-    playlist_added_at: string | null; duration_seconds: number | null;
+    playlist_added_at: string | null; duration_seconds: number | null; premiere_at: string | null;
     watch_import_sources: SourceInfo | SourceInfo[] | null;
   };
   // New videos: the latest 300. Older ones: the whole catalog of the sources (full scans).
@@ -220,7 +223,7 @@ export async function loadDiscoveredVideos(db: AdminDatabase, status: "new" | "s
   const rows: Row[] = [];
   for (let from = 0; from < limit; from += 1000) {
     const { data, error } = await db.from("watch_import_discoveries")
-      .select("source_id, youtube_video_id, title, thumbnail_url, first_seen_at, playlist_added_at, duration_seconds, watch_import_sources(name, default_collection_id, default_era_id, is_active)")
+      .select("source_id, youtube_video_id, title, thumbnail_url, first_seen_at, playlist_added_at, duration_seconds, premiere_at, watch_import_sources(name, default_collection_id, default_era_id, is_active)")
       .eq("status", status).order(status === "new" ? "first_seen_at" : "playlist_added_at", { ascending: false, nullsFirst: false })
       .order("youtube_video_id").range(from, Math.min(from + 1000, limit) - 1);
     if (error) throw new Error("database_error");
@@ -263,6 +266,7 @@ export async function loadDiscoveredVideos(db: AdminDatabase, status: "new" | "s
       firstSeenAt: row.first_seen_at,
       addedAt: row.playlist_added_at,
       durationSeconds: row.duration_seconds ?? null,
+      premiereAt: row.premiere_at ?? null,
     });
   }
   return videos;
@@ -293,7 +297,7 @@ export async function loadReviewSummary(db: Db): Promise<{ run: AutomationRun | 
     loadAutomationRun(db),
     loadDiscoveredVideos(db).then((list) => list.length),
     count(db.from("editorial_candidates").select("id", head).eq("kind", "news").in("status", ["pending", "in_review"])),
-    count(db.from("watch_playback_alerts").select("video_id", head)),
+    count(db.from("watch_playback_alerts").select("video_id", head).eq("acknowledged", false)),
     loadCountQueries(db),
   ]);
   return {
@@ -305,8 +309,11 @@ export async function loadReviewSummary(db: Db): Promise<{ run: AutomationRun | 
 /** Total shown on the navigation badge: items that need a decision. */
 export const reviewTotal = (counts: ReviewCounts) => counts.videos + counts.news + counts.acceptedWithoutDraft + counts.alerts;
 
+/** News the queue archived by itself in the last 60 days, so an editor can put it back. */
+export type ArchivedNews = { id: string; title: string; url: string; sourceId: string; publishedAt: string | null; reason: "stale" | "off_topic" };
+
 export async function loadNewsReview(db: AdminDatabase) {
-  const [pending, accepted, sources] = await Promise.all([
+  const [pending, accepted, sources, archived] = await Promise.all([
     db.from("editorial_candidates").select("*", { count: "exact" })
       .eq("kind", "news").in("status", ["pending", "in_review"])
       .order("source_published_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id")
@@ -315,12 +322,21 @@ export async function loadNewsReview(db: AdminDatabase) {
       .eq("kind", "news").eq("status", "accepted").is("draft_news_id", null)
       .order("updated_at", { ascending: false }).limit(20),
     db.from("editorial_sources").select("id, name"),
+    db.from("editorial_candidates").select("id, original_title, source_url, source_id, source_published_at, auto_archive_reason", { count: "exact" })
+      .eq("kind", "news").eq("status", "rejected").not("auto_archive_reason", "is", null)
+      .gte("auto_archived_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
+      .order("auto_archived_at", { ascending: false }).order("source_published_at", { ascending: false, nullsFirst: false }).limit(100),
   ]);
-  if (pending.error || accepted.error || sources.error) throw new Error("database_error");
+  if (pending.error || accepted.error || sources.error || archived.error) throw new Error("database_error");
   return {
     pending: (pending.data ?? []) as Candidate[],
     total: pending.count ?? 0,
     accepted: (accepted.data ?? []) as Candidate[],
+    archived: (archived.data ?? []).map((row): ArchivedNews => ({
+      id: row.id as string, title: row.original_title as string, url: row.source_url as string, sourceId: row.source_id as string,
+      publishedAt: (row.source_published_at as string | null) ?? null, reason: row.auto_archive_reason as ArchivedNews["reason"],
+    })),
+    archivedTotal: archived.count ?? 0,
     sourceNames: Object.fromEntries((sources.data ?? []).map((row) => [row.id as string, row.name as string])) as Record<string, string>,
   };
 }
@@ -341,9 +357,6 @@ export async function loadDraftEvents(db: AdminDatabase): Promise<DraftEvent[]> 
 
 export type VideoSource = { id: string; name: string; sourceType: "playlist" | "channel"; titleFilter: string | null; isOfficial: boolean };
 
-/** The group's own channel: every upload is about the group, even without its name in the title. */
-const OFFICIAL_UPLOADS = "UUqwUnggBBct-AY2lAdI88jQ";
-
 /** Active video sources, for the full catalog scan. */
 export async function loadVideoSources(db: AdminDatabase): Promise<VideoSource[]> {
   const { data, error } = await db.from("watch_import_sources").select("id, name, playlist_id, source_type, title_filter")
@@ -363,7 +376,7 @@ export async function loadVideoSources(db: AdminDatabase): Promise<VideoSource[]
  * the page is instant instead of a new server request.
  */
 export async function loadReviewWorkspace(db: Db) {
-  const [sources, run, videos, backlog, catalog, news, events, alerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
+  const [sources, run, videos, backlog, catalog, news, events, alerts, notedAlerts, [acceptedWithoutDraft, draftVideos, draftNews, draftEvents]] = await Promise.all([
     loadVideoSources(db),
     loadAutomationRun(db),
     loadDiscoveredVideos(db),
@@ -372,11 +385,12 @@ export async function loadReviewWorkspace(db: Db) {
     loadNewsReview(db),
     loadDraftEvents(db),
     loadPlaybackAlerts(db),
+    loadNotedAlerts(db),
     loadCountQueries(db),
   ]);
   const counts: ReviewCounts = {
     videos: videos.length, news: news.total, acceptedWithoutDraft, alerts: alerts.total,
     draftVideos, draftNews, draftEvents, agenda: run?.agendaSuggestions ?? 0,
   };
-  return { run, counts, videos, backlog, catalog, sources, news, events, alerts: alerts.alerts };
+  return { run, counts, videos, backlog, catalog, sources, news, events, alerts: alerts.alerts, notedAlerts };
 }

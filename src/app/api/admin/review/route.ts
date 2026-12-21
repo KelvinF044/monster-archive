@@ -63,5 +63,28 @@ export async function POST(request: NextRequest) {
     return reply({ updated: data?.length ?? 0 });
   }
 
+  // Undo an automatic archive: the item goes back to the queue and stays until someone decides.
+  if (input.action === "restore_news") {
+    const ids = Array.isArray(input.ids) ? input.ids : null;
+    if (!ids?.length || ids.length > MAX_ITEMS || !ids.every(isUuid)) return reply({ error: "invalid_request" }, 400);
+    const { data, error } = await admin.supabase.from("editorial_candidates")
+      .update({ status: "pending", auto_archive_reason: null })
+      .in("id", ids).eq("kind", "news").eq("status", "rejected").not("auto_archive_reason", "is", null)
+      .select("id");
+    if (error) return reply({ error: "database_error" }, 500);
+    return reply({ updated: data?.length ?? 0 });
+  }
+
+  // "Noted" on regional restrictions: nothing can be fixed, so the alert goes quiet (or returns, with noted = false).
+  if (input.action === "note_alerts") {
+    const ids = Array.isArray(input.ids) ? input.ids : null;
+    if (!ids?.length || ids.length > MAX_ITEMS || !ids.every(isUuid) || typeof input.noted !== "boolean") return reply({ error: "invalid_request" }, 400);
+    const { data, error } = await admin.supabase.from("watch_playback_checks")
+      .update({ acknowledged_reason: input.noted ? "regional_restriction" : null })
+      .in("video_id", ids).eq("reason", "regional_restriction").select("video_id");
+    if (error) return reply({ error: "database_error" }, 500);
+    return reply({ updated: data?.length ?? 0 });
+  }
+
   return reply({ error: "invalid_request" }, 400);
 }
