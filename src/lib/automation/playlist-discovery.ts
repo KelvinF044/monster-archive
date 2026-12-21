@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readDurations } from "@/lib/admin/import/durations";
 import { CHANNEL_PAGE_LIMIT, titleMatchesFilter } from "@/lib/admin/import/source-filter";
 import type { ServiceDatabase } from "@/lib/supabase/service";
 
@@ -108,7 +109,21 @@ export async function scanPlaylistSources(db: ServiceDatabase, apiKey: string, d
           thumbnail_url: item.thumbnailUrl,
           playlist_added_at: item.addedAt,
           status: isBaseline ? "seen" : "new",
+          duration_seconds: null as number | null,
         }));
+
+      if (rows.length && !isBaseline) {
+        // Lengths let the review inbox put YouTube Shorts in their own group. Only for videos this
+        // source has not listed before (usually none), so a scan costs no extra quota or time.
+        const listed = await db.from("watch_import_discoveries").select("youtube_video_id")
+          .eq("source_id", source.id).in("youtube_video_id", rows.map(row => row.youtube_video_id));
+        const known = new Set((listed.data ?? []).map(row => row.youtube_video_id as string));
+        const fresh = rows.filter(row => !known.has(row.youtube_video_id));
+        if (!listed.error && fresh.length) {
+          const durations = await readDurations(fresh.map(row => row.youtube_video_id), apiKey, deadline);
+          for (const row of fresh) row.duration_seconds = durations.get(row.youtube_video_id) ?? null;
+        }
+      }
 
       if (rows.length) {
         const { data: inserted, error: insertError } = await db.from("watch_import_discoveries")

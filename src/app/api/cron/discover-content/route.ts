@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { runContentDiscovery } from "@/lib/automation/discover-content";
+import { cronAuthorized } from "@/lib/automation/cron-auth";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const maxDuration = 60;
 
-/** Scheduled discovery: daily Vercel cron (vercel.json) and every 3 hours from GitHub Actions. */
+/** Scheduled discovery: every hour from the database (pg_cron), daily Vercel cron and GitHub Actions as fallbacks. */
 export async function GET(request: NextRequest) {
-  // Vercel Cron (daily) uses CRON_SECRET; the GitHub workflow that runs the
-  // search every 3 hours uses its own DISCOVERY_TRIGGER_SECRET.
-  const allowed = [process.env.CRON_SECRET, process.env.DISCOVERY_TRIGGER_SECRET].filter(Boolean);
-  const header = request.headers.get("authorization");
-  if (!allowed.length || !allowed.some((secret) => header === `Bearer ${secret}`)) {
+  if (!cronAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

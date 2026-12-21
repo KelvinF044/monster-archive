@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 
 import { useAdminLocale } from "@/components/AdminLocaleProvider";
 import { adminButton, adminPanel } from "@/components/admin-ui";
-import { suggestFromCatalog, type CatalogSuggestion } from "@/lib/admin/import/catalog-hints";
+import { skipReason, suggestFromCatalog, type CatalogSuggestion } from "@/lib/admin/import/catalog-hints";
 import { newEraName, titleHint } from "@/lib/admin/import/title-hints";
 import type { DiscoveredVideo, ReviewCatalog } from "@/lib/admin/review/data";
 
@@ -23,6 +23,7 @@ const selectClass = "min-h-9 w-full rounded-md border border-white/15 bg-black/4
 
 /** A group of the catalog shows this many videos at a time. */
 const PAGE = 60;
+const SHORTS_GROUP = "shorts";
 
 type Hint = { eraBy: CatalogSuggestion["eraBy"]; skip: CatalogSuggestion["skip"] };
 
@@ -45,7 +46,8 @@ function suggested(video: DiscoveredVideo, catalog: ReviewCatalog, mode: "new" |
     memberIds: override.memberIds ?? [],
     mvConfirmed: false,
     eraBy: null,
-    skip: null,
+    // New uploads: only Shorts are set apart (teasers and trailers are news while an era is running).
+    skip: skipReason(video.title, video.durationSeconds) === "short" ? "short" : null,
   };
 }
 
@@ -115,12 +117,15 @@ export default function VideoInbox({
       }
       return [...map.entries()].filter(([, group]) => group.videos.length);
     }
+    // New videos by source; YouTube Shorts from every source wait in one folded group at the end.
     for (const video of visible) {
-      const group = map.get(video.sourceId) ?? { name: video.sourceName, videos: [] };
+      const short = defaults[key(video)].skip === "short";
+      const id = short ? SHORTS_GROUP : video.sourceId;
+      const group = map.get(id) ?? { name: short ? t("Shorts: probably skip") : video.sourceName, videos: [] };
       group.videos.push(video);
-      map.set(video.sourceId, group);
+      map.set(id, group);
     }
-    return [...map.entries()];
+    return [...map.entries()].sort(([a], [b]) => Number(a === SHORTS_GROUP) - Number(b === SHORTS_GROUP));
   }, [visible, mode, catalog.eras, defaults, t]);
 
   /** Sets the same collection or era on the chosen videos of a group. */
@@ -253,7 +258,9 @@ export default function VideoInbox({
         const sourceId = group.videos[0].sourceId;
         const centerList = target.filter((video) => video.sourceId === sourceId).slice(0, IMPORT_BATCH).map((video) => video.youtubeVideoId).join(",");
         const isCatalog = mode === "backlog";
-        const shown = isCatalog ? open[groupId] ?? 0 : group.videos.length;
+        // Catalog groups and the Shorts group start folded.
+        const foldable = isCatalog || groupId === SHORTS_GROUP;
+        const shown = foldable ? open[groupId] ?? 0 : group.videos.length;
         const solo = isCatalog ? group.videos.filter((video) => (classOf(video).memberIds.length || 0) > 0 && classOf(video).memberIds.length <= 2).length : 0;
         const bulkValue = bulk[groupId] ?? { collectionId: "", eraId: "" };
 
@@ -269,7 +276,7 @@ export default function VideoInbox({
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {isCatalog && (
+                {foldable && (
                   <button
                     type="button"
                     className={adminButton.secondary}
@@ -467,7 +474,7 @@ export default function VideoInbox({
                 );
               })}
             </ul>}
-            {isCatalog && shown > 0 && shown < group.videos.length && (
+            {foldable && shown > 0 && shown < group.videos.length && (
               <button
                 type="button"
                 className={`${adminButton.secondary} mt-3`}

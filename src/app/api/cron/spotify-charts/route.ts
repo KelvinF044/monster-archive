@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { syncSpotifyCharts } from "@/lib/charts/spotify-sync";
+import { cronAuthorized } from "@/lib/automation/cron-auth";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const maxDuration = 60;
 
 /**
- * Spotify numbers from kworb. Daily Vercel cron at 9h (Brasília) plus a
- * GitHub Action every 30 minutes until 23h: once a new kworb day is saved,
+ * Spotify numbers from kworb. Every 30 minutes from 9h to 23h30 (Brasília) from the database (pg_cron),
+ * with the daily Vercel cron and a GitHub Action as fallbacks: once a new kworb day is saved,
  * the next calls of the same day return "skipped" without fetching anything.
  */
 export async function GET(request: NextRequest) {
-  const allowed = [process.env.CRON_SECRET, process.env.DISCOVERY_TRIGGER_SECRET].filter(Boolean);
-  const header = request.headers.get("authorization");
-  if (!allowed.length || !allowed.some((secret) => header === `Bearer ${secret}`)) {
+  if (!cronAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
