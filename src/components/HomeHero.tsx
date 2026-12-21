@@ -51,7 +51,6 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
             alt={home.heroImageAlt}
             fill
             sizes="100vw"
-            quality={75}
             fetchPriority="high"
             className="archive-hero-image object-cover object-center md:object-top"
           />

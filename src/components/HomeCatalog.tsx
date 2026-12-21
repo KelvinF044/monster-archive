@@ -201,7 +201,6 @@ export default function HomeCatalog({
                       src={item.cover_image_url}
                       alt={item.cover_image_alt || title}
                       fill
-                      quality={65}
                       sizes="(max-width: 639px) calc(50vw - 2rem), (max-width: 1023px) calc((100vw - 4.25rem) / 2), (max-width: 1279px) calc((100vw - 5.5rem) / 3), 397px"
                       className="object-cover transition duration-700 group-hover:scale-105"
                     />

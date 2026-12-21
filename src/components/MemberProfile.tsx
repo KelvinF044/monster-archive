@@ -254,7 +254,6 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                   fill
                   sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 40vw, 500px"
                   preload
-                  quality={85}
                   className="object-cover"
                 />
 

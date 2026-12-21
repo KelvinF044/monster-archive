@@ -70,7 +70,6 @@ function CollectionCover({
             alt={item.cover_image_alt || localizedTitle}
             fill
             sizes="(max-width: 639px) calc(50vw - 2rem), (max-width: 1023px) calc((100vw - 4.5rem) / 2), (max-width: 1279px) calc((100vw - 4rem) / 3), 394px"
-            quality={75}
             onError={() => setImageFailed(true)}
             className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
@@ -195,7 +194,6 @@ export default function WatchCatalog({
               alt={dictionary.home.heroImageAlt}
               fill
               priority
-              quality={75}
               sizes="100vw"
               className="archive-hero-image object-contain object-top md:object-cover md:object-top"
             />
