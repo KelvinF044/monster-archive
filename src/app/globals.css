@@ -368,3 +368,59 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ===== Seasonal theme: Christmas. src/lib/season.ts decides the dates; nothing here shows outside them. ===== */
+.santa-hat { display: none; }
+[data-season="christmas"] [data-site-header] .santa-hat { display: inline; }
+
+/* Fairy lights along the bottom edge of the header. */
+[data-season="christmas"] [data-site-header]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  height: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #a78bfa 0 1.8px, transparent 2.4px) 0 50% / 56px 6px repeat-x,
+    radial-gradient(circle, #ff2e88 0 1.8px, transparent 2.4px) 14px 50% / 56px 6px repeat-x,
+    radial-gradient(circle, #fbbf24 0 1.8px, transparent 2.4px) 28px 50% / 56px 6px repeat-x,
+    radial-gradient(circle, #7dd3fc 0 1.8px, transparent 2.4px) 42px 50% / 56px 6px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
+  animation: ma-twinkle 2.4s ease-in-out infinite alternate;
+}
+@keyframes ma-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* Light snowfall: below the header and tab bar (z-50), never catches clicks, fades out over the lower part of the screen. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent 92%);
+  mask-image: linear-gradient(#000 55%, transparent 92%);
+}
+.snowfall i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 35%, rgba(255, 255, 255, 0) 70%);
+  opacity: var(--o);
+  will-change: transform;
+  animation: ma-snow var(--d) linear var(--delay) infinite;
+}
+@keyframes ma-snow {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(calc(var(--drift) * -0.5), 52vh, 0); }
+  100% { transform: translate3d(var(--drift), 105vh, 0); }
+}
+@media (max-width: 639px) { .snowfall i:nth-child(n + 19) { display: none; } }
+@media (min-width: 640px) and (max-width: 1023px) { .snowfall i:nth-child(n + 29) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
+/* Set before the first paint by biasBootScript, so a closed card or switched-off snow never flashes. */
+html[data-snow="off"] .snowfall, html[data-xmas-card="hidden"] .xmas-card { display: none; }

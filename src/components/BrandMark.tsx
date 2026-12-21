@@ -5,7 +5,7 @@
  */
 export function HornDot({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className={`horn-dot ${className}`}>
+    <svg viewBox="0 0 20 20" aria-hidden="true" overflow="visible" className={`horn-dot ${className}`}>
       <defs>
         <linearGradient id="horn-dot-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" style={{ stopColor: "var(--bias, #c4b5fd)" }} />
@@ -15,6 +15,12 @@ export function HornDot({ className = "" }: { className?: string }) {
       <path d="M4.2 9.2C3.4 6.4 3.6 3.6 5 1.6c.4 2 1.6 3.6 3.3 4.6Z" fill="url(#horn-dot-fill)" />
       <path d="M15.8 9.2c.8-2.8.6-5.6-.8-7.6-.4 2-1.6 3.6-3.3 4.6Z" fill="url(#horn-dot-fill)" />
       <circle cx="10" cy="12.5" r="6" fill="url(#horn-dot-fill)" />
+      {/* Santa hat: hidden by default, shown on the header mark during the Christmas theme (globals.css). */}
+      <g className="santa-hat">
+        <path d="M5.2 8.3C5.4 4.9 8.3 3.1 11.6 3.4c3 .3 5 2.2 5.8 5l-2 .2v-.3Z" fill="#f43f5e" />
+        <rect x="4.9" y="7.3" width="10.6" height="2.4" rx="1.2" fill="#fff" />
+        <circle cx="17.4" cy="8.6" r="1.5" fill="#fff" />
+      </g>
     </svg>
   );
 }

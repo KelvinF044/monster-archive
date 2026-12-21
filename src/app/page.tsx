@@ -10,6 +10,7 @@ import HomeCatalog, {
 import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
 import HomeFresh from "@/components/HomeFresh";
+import HolidayGreeting from "@/components/season/HolidayGreeting";
 import { getAccount } from "@/lib/auth/session";
 import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
 import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
@@ -131,6 +132,8 @@ async function HomeContent() {
   return (
     <main className="min-h-screen bg-transparent text-white">
       <HomeHero heroImage={heroImage} stats={stats} nextEvent={nextEvents[0] ?? null} latest={latest?.[0] ?? null} now={now.toISOString()} />
+
+      <HolidayGreeting />
 
       <Suspense fallback={null}>
         <HomeEditorialContent />
