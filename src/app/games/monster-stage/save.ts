@@ -12,8 +12,12 @@
  */
 
 import { STAFF_CANDIDATES } from "./content/facilities-copy.ts";
-import { ATTRS, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { GROUP_CHATS } from "./content/group-chats.ts";
+import { PHONE_MESSAGES } from "./content/messages.ts";
+import { ATTRS, FACE_COUNT, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
 import { WORKS } from "./facilities.ts";
+import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
+import { CHAT_KEEP, GROUP_CHAT } from "./phone.ts";
 import { MOMENT_VERSIONS } from "./routine.ts";
 
 export const SAVE_FORMAT = "monster-stage-save";
@@ -107,6 +111,78 @@ function packageTwo(g: Raw): Raw {
   return out;
 }
 
+/* Package P3. Same rule: a broken piece is dropped alone, the rest of the phone and of the album stays. */
+
+const isInt = (v: unknown): v is number => Number.isInteger(v);
+const isFace = (v: unknown): v is number => isInt(v) && v >= 0 && v < FACE_COUNT;
+const only = (o: unknown, keys: string[]) => { const out = keep(o, isStr); return Object.fromEntries(keys.filter((k) => k in out).map((k) => [k, out[k]])); };
+const MESSAGES = new Map(PHONE_MESSAGES.map((m) => [m.id, m])), GROUPS = new Map(GROUP_CHATS.map((c) => [c.id, c]));
+const TRIGGERS = { private: new Set<unknown>(PHONE_MESSAGES.map((m) => m.trigger)), group: new Set<unknown>(GROUP_CHATS.map((c) => c.trigger)) };
+/** Things waiting to become a message: a day never has more than a handful. */
+const QUEUE_MAX = 60;
+const people = (list: unknown) => (Array.isArray(list) ? list.filter((p) => isObj(p) && isStr(p.id) && isStr(p.name)) as Raw[] : []);
+
+function validEntry(e: unknown, group: boolean): Raw | null {
+  if (!isObj(e) || !isInt(e.n) || e.n < 1 || !isNum(e.day) || !isStr(e.id)) return null;
+  const text = group ? GROUPS.get(e.id) : MESSAGES.get(e.id);
+  if (!text) return null;
+  const vars = only(e.vars, ["o", "client", "attr"]);
+  if (vars.attr !== undefined && !(ATTRS as readonly unknown[]).includes(vars.attr)) return null;
+  const cast = people(e.cast).map((p) => ({ id: p.id, name: p.name, ...(isFace(p.face) ? { face: p.face } : {}) }));
+  if (group && cast.length < 2) return null;
+  return {
+    n: e.n, day: e.day, id: e.id, ...(Object.keys(vars).length ? { vars } : {}), ...(group ? { cast: cast.slice(0, 3) } : {}),
+    ...(text.effects && (e.reply === 0 || e.reply === 1) ? { reply: e.reply } : {}),
+  };
+}
+
+function validPhone(p: unknown): Raw | null {
+  if (!isObj(p) || !isObj(p.chats)) return null;
+  const chats: Raw = {};
+  let top = 0;
+  for (const [key, c] of Object.entries(p.chats)) {
+    if (!isObj(c) || !Array.isArray(c.entries)) continue;
+    const entries = c.entries.map((e) => validEntry(e, key === GROUP_CHAT)).filter((e) => e !== null).sort((a, b) => (a.n as number) - (b.n as number)).slice(-CHAT_KEEP);
+    if (!entries.length) continue;
+    const last = entries[entries.length - 1].n as number;
+    top = Math.max(top, last);
+    chats[key] = { name: isStr(c.name) ? c.name : "", face: isFace(c.face) ? c.face : null, entries, readTo: isNum(c.readTo) ? c.readTo : last, ...(c.gone === true ? { gone: true } : {}) };
+  }
+  return {
+    chats,
+    nextN: Math.max(isInt(p.nextN) ? p.nextN : 1, top + 1),
+    used: Array.isArray(p.used) ? [...new Set(p.used.filter((id) => MESSAGES.has(id as string) || GROUPS.has(id as string)))] : [],
+    lastOf: keep(p.lastOf, isStr),
+    lastDay: isNum(p.lastDay) ? p.lastDay : -99,
+    queue: (Array.isArray(p.queue) ? p.queue : []).filter((q) => isObj(q) && isNum(q.day) && TRIGGERS[q.from === undefined ? "group" : "private"].has(q.trigger) && (q.from === undefined || isStr(q.from))).slice(-QUEUE_MAX)
+      .map((q: Raw) => {
+        const about = people(q.about).map((x) => ({ id: x.id, name: x.name })), when = only(q.when, ["room", "choice", "about"]), vars = only(q.vars, ["o", "client", "attr"]);
+        return {
+          day: q.day, trigger: q.trigger, ...(q.from === undefined ? {} : { from: q.from }), ...(about.length ? { about } : {}),
+          ...(Object.keys(when).length ? { when } : {}), ...(Object.keys(vars).length ? { vars } : {}),
+        };
+      }),
+  };
+}
+
+function validMemories(list: unknown[]): Raw[] {
+  const known = new Set<unknown>();
+  return list.flatMap((m) => {
+    if (!isObj(m) || !(MEMORY_IDS as readonly unknown[]).includes(m.id) || known.has(m.id) || !isNum(m.day) || !Array.isArray(m.cast)) return [];
+    known.add(m.id);
+    const vars = keep(m.vars, (v) => isStr(v) || isNum(v));
+    return [{
+      id: m.id, day: m.day, cast: people(m.cast).filter((p) => isFace(p.face)).slice(0, PHOTO_MAX).map((p) => ({ id: p.id, name: p.name, face: p.face })),
+      ...(Object.keys(vars).length ? { vars } : {}), seen: m.seen === true,
+    }];
+  });
+}
+
+function packageThree(g: Raw): Raw {
+  const phone = validPhone(g.phone);
+  return { ...(phone ? { phone } : {}), ...(Array.isArray(g.memories) ? { memories: validMemories(g.memories) } : {}) };
+}
+
 /** Checks the parts the game cannot run without and fills optional lists with safe defaults. */
 function normalize(g: Raw): GameState | null {
   if (!isStr(g.step) || !isNum(g.day) || g.day < 0 || !isNum(g.money) || !Array.isArray(g.trainees)) return null;
@@ -115,10 +191,11 @@ function normalize(g: Raw): GameState | null {
   if (!candidates.every(validPerson)) return null;
   // The Stage: a record that lost its numbers is dropped (the street just opens again), never half-read.
   const { street, showcase, ...rest } = g;
-  for (const key of PACKAGE_TWO) delete rest[key];
+  for (const key of [...PACKAGE_TWO, "phone", "memories"]) delete rest[key];
   return {
     ...rest,
     ...packageTwo(g),
+    ...packageThree(g),
     // A training activity without a subject can't be played: she rests until the player (or the plan) says otherwise.
     trainees: g.trainees.map((t: Raw) => (isObj(t.activity) && ["rest", "job"].includes(t.activity.kind as string) || validTraining(t.activity as Raw) ? t : { ...t, activity: { kind: "rest" } })),
     ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street } : {}),
@@ -159,7 +236,8 @@ export function migrateGame(value: unknown): ImportResult {
     version += 1;
   }
   const game = normalize({ ...g, version: SAVE_VERSION });
-  return game ? { ok: true, game } : { ok: false, error: "invalid" };
+  // A save from before the album gets the photos it can prove, once: from then on it has its own list.
+  return game ? { ok: true, game: backfillMemories(game) } : { ok: false, error: "invalid" };
 }
 
 /* ------------------------------------------------------------------ */
