@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/SiteLink";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { moderationMessages } from "@/lib/moderation/messages";
@@ -62,7 +62,7 @@ export function AddToListPicker({ videoId, choices }: {
   const { t } = useLanguage();
   const copy = listsMessages(t);
   const [state, submit, pending] = useActionState(updateListItem, {});
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const pickerRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {

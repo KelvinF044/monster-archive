@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/SiteLink";
+import { useSitePath } from "@/lib/i18n/navigation";
 
 import BrandMark from "@/components/BrandMark";
 import { useLanguage } from "@/components/LanguageProvider";
 
 /** One footer for the whole site (the admin and the games have their own frames). */
 export default function SiteFooter() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const { t } = useLanguage();
   if (pathname.startsWith("/admin") || pathname.startsWith("/games")) return null;
   const links = [

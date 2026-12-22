@@ -16,7 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("Charts", "Charts"),
     description: t("BABYMONSTER no Spotify e no YouTube: streams totais e diários por música e álbum, ouvintes mensais e mais, atualizados todos os dias.", "BABYMONSTER on Spotify and YouTube: total and daily streams per song and album, monthly listeners and more, updated every day."),
     path: "/status/charts",
-    locale: t.locale,
   });
 }
 

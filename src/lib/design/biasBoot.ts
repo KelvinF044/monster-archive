@@ -10,5 +10,6 @@ const XMAS_CARD_KEY = "ma-xmas-card-2026";
 export function biasBootScript() {
   const colors = JSON.stringify(MEMBER_ACCENTS);
   const langs = JSON.stringify(LANGUAGES.map((language) => language.code));
-  return `try{var l=/(?:^|; )${LOCALE_COOKIE}=([\\w-]+)/.exec(document.cookie);if(l&&${langs}.includes(l[1]))document.documentElement.lang=l[1]}catch(e){}try{var b=localStorage.getItem("ma-bias"),c=${colors}[b];if(c){document.documentElement.dataset.bias=b;document.documentElement.style.setProperty("--bias",c)}if(localStorage.getItem("${SNOW_KEY}")==="off")document.documentElement.dataset.snow="off";if(localStorage.getItem("${XMAS_CARD_KEY}")==="hidden")document.documentElement.dataset.xmasCard="hidden"}catch(e){}`;
+  const addresses = JSON.stringify(Object.fromEntries(LANGUAGES.filter((language) => language.code !== "en").map((language) => [language.query, language.code])));
+  return `try{var l=/(?:^|; )${LOCALE_COOKIE}=([\\w-]+)/.exec(document.cookie),a=${addresses}[location.pathname.split("/")[1]]||(l&&l[1]);if(a&&${langs}.includes(a))document.documentElement.lang=a}catch(e){}try{var b=localStorage.getItem("ma-bias"),c=${colors}[b];if(c){document.documentElement.dataset.bias=b;document.documentElement.style.setProperty("--bias",c)}if(localStorage.getItem("${SNOW_KEY}")==="off")document.documentElement.dataset.snow="off";if(localStorage.getItem("${XMAS_CARD_KEY}")==="hidden")document.documentElement.dataset.xmasCard="hidden"}catch(e){}`;
 }

@@ -6,7 +6,7 @@ import TourMap from "./TourMap";
 import type { Celebration } from "@/lib/editorial/birthdays";
 import { editorialHref, CALENDAR_LIMIT, type Filters, type View } from "@/lib/editorial/model";
 import { editorialCopy } from "@/lib/editorial/copy";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { FilterForm, Heading, Message, PageFrame, Pagination } from "@/components/editorial/Shared";
 import Calendar from "@/components/editorial/Calendar";
 import { SubscribeCalendar } from "@/components/editorial/CalendarActions";

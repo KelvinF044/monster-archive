@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import ReportTranslation from "@/components/translations/ReportTranslation";
@@ -9,7 +9,7 @@ import { isBeta } from "@/lib/i18n/config";
 /** End of every page in Korean and Japanese: the language is in beta, with a way to report a mistake. */
 export default function BetaNotice() {
   const { t, lang } = useLanguage();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   if (!isBeta(lang) || pathname.startsWith("/admin") || pathname.startsWith("/games/monster-stage")) return null;
   return (
     <aside aria-label={t("Idioma em beta", "Language in beta")} className="border-t border-white/10 bg-black/20 px-6 py-5 text-center text-xs leading-5 text-zinc-400">

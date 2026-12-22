@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { useEffect, useRef } from "react";
 import { MEMBER_ACCENTS } from "@/lib/design/colors";
 import { useBias, useMarathon } from "@/lib/design/bias";
@@ -24,7 +24,7 @@ function tintNight(hex: string) {
 export default function BiasTheme() {
   const [bias, setBias] = useBias();
   const [marathon, setMarathon] = useMarathon();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const lastSync = useRef(0);
   const local = useRef({ bias, marathon });
   useEffect(() => { local.current = { bias, marathon }; }, [bias, marathon]);

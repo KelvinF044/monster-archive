@@ -4,10 +4,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export const ADMIN_MFA_PATH = "/admin/verify";
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+/** `page` is the page to open when it is not the one of the address (/pt/members opens /members). */
+export async function updateSession(request: NextRequest, page?: URL) {
+  const proceed = () => (page ? NextResponse.rewrite(page, { request }) : NextResponse.next({ request }));
+  let supabaseResponse = proceed();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -30,9 +30,7 @@ export async function updateSession(request: NextRequest) {
             request.cookies.set(name, value);
           });
 
-          supabaseResponse = NextResponse.next({
-            request,
-          });
+          supabaseResponse = proceed();
 
           cookiesToSet.forEach(({ name, value, options }) => {
             supabaseResponse.cookies.set(name, value, options);

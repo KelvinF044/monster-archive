@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import { localPath, readPath } from "@/lib/i18n/paths";
 
 const copy = {
   "pt-BR": {
@@ -27,7 +28,8 @@ const copy = {
 
 type SavedPage = { href: string; label: string };
 
-function labelFor(path: string, home: string, pages: Record<string, string>) {
+function labelFor(href: string, home: string, pages: Record<string, string>) {
+  const { path } = readPath(href);
   if (path === "/") return home;
   if (pages[path]) return pages[path];
   const last = decodeURIComponent(path.split("?")[0].split("/").filter(Boolean).pop() ?? path);
@@ -35,8 +37,7 @@ function labelFor(path: string, home: string, pages: Record<string, string>) {
 }
 
 export default function OfflineView() {
-  const { t } = useLanguage();
-  const { locale } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const text = t.all(copy[locale]);
   const [saved, setSaved] = useState<SavedPage[]>([]);
 
@@ -51,10 +52,13 @@ export default function OfflineView() {
           const url = new URL(request.url);
           return url.pathname + url.search;
         });
-        setSaved(paths.reverse().slice(0, 12).map((href) => ({ href, label: labelFor(href, text.home, text.pages) })));
+        // A page kept in two languages shows once, in the visitor's language when there is a copy in it.
+        const newest = paths.reverse();
+        const pages = new Map(newest.map((href) => [localPath(href, "en"), newest.find((other) => other === localPath(href, lang)) ?? href]));
+        setSaved([...pages.values()].slice(0, 12).map((href) => ({ href, label: labelFor(href, text.home, text.pages) })));
       })
       .catch(() => undefined);
-  }, [text]);
+  }, [lang, text]);
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center px-6 py-16 text-center text-white">

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { authMessages } from "@/lib/auth/messages";
 
 import { useLanguage } from "@/components/LanguageProvider";

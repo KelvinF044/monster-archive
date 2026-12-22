@@ -61,7 +61,6 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">): P
     path: `/watch/${slug}/${videoSlug}`,
     image: localizedImage(`/watch/${slug}/${videoSlug}/og`, locale),
     type: "video.other",
-    locale,
   });
 }
 

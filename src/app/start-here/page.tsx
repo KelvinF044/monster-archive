@@ -22,7 +22,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("Quem são as sete integrantes, os vídeos para ver primeiro, as eras, o glossário dos fãs e como apoiar o BABYMONSTER pelos canais oficiais.", "Who the seven members are, the videos to watch first, the eras, the fan glossary and how to support BABYMONSTER through official channels."),
     path: "/start-here",
     image: localizedImage("/start-here/og", locale),
-    locale,
   });
 }
 

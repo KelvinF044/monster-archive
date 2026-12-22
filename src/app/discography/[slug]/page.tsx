@@ -29,7 +29,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: describe(`${t.pick(release.about)} ${t("Faixas", "Tracks")}: ${release.tracks.map((track) => track.title).join(", ")}.`),
     path: `/discography/${release.slug}`,
     image: localizedImage(`/discography/${release.slug}/og`, locale),
-    locale,
   });
 }
 

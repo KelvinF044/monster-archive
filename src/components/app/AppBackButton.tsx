@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useSiteRouter } from "@/lib/i18n/navigation";
 
 import { canGoBack, forgetLastPage, haptic, parentPath } from "@/lib/app/native";
 import type { Translate } from "@/lib/i18n/translate";
@@ -10,7 +10,7 @@ import type { Translate } from "@/lib/i18n/translate";
  * Goes to the previous page, or to the parent section when the app opened straight on this page.
  */
 export default function AppBackButton({ pathname, t }: { pathname: string; t: Translate }) {
-  const router = useRouter();
+  const router = useSiteRouter();
   return (
     <button
       type="button"

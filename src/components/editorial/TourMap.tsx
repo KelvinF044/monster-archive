@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useEffect, useRef, useState } from "react";
 import type { TourStop } from "@/lib/editorial/data";
 import { dateOnlyEnded, localText } from "@/lib/editorial/model";

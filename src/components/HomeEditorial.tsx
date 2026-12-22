@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useLanguage } from "@/components/LanguageProvider";
 import Cover from "@/components/editorial/Cover";
 import EventRow from "@/components/editorial/EventRow";

@@ -6,7 +6,7 @@ import MarathonToggle from "@/components/MarathonToggle";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CampaignFilters } from "@/components/CampaignFilters";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import FavoriteButton from "@/components/FavoriteButton";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";

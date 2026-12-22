@@ -25,21 +25,22 @@ import { archiveToday, momentsOn, pastDates } from "@/lib/on-this-day/model";
 
 import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
 import { getTranslate } from "@/lib/i18n/server";
-import { DEFAULT_SOCIAL_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { DEFAULT_SOCIAL_IMAGE, pageAddresses, SITE_NAME, socialLocales } from "@/lib/seo";
 
-/** Home title and description in the visitor's language (links shared with ?lang=pt preview in Portuguese). */
+/** Home title and description in the visitor's language (a shared /pt link previews in Portuguese). */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
   await connection();
   const title = t("MONSTER ARCHIVE | Arquivo de fãs do BABYMONSTER", "MONSTER ARCHIVE | BABYMONSTER Fan Archive");
   const description = t("Arquivo independente feito por fãs do BABYMONSTER. Perfis das integrantes, apresentações, MVs, agenda e momentos marcantes de cada era.", "An independent, fan-made archive dedicated to BABYMONSTER. Explore member profiles, performances, music videos, and memorable moments from every era.");
+  const { url, alternates } = pageAddresses("/", t.lang);
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: SITE_URL },
+    alternates,
     openGraph: {
-      type: "website", url: SITE_URL, siteName: SITE_NAME, title, description, images: [DEFAULT_SOCIAL_IMAGE],
-      locale: t.pt ? "pt_BR" : "en_US", alternateLocale: [t.pt ? "en_US" : "pt_BR"],
+      type: "website", url, siteName: SITE_NAME, title, description, images: [DEFAULT_SOCIAL_IMAGE],
+      ...socialLocales(t.lang),
     },
     twitter: { card: "summary_large_image", title, description, images: [DEFAULT_SOCIAL_IMAGE.url] },
   };

@@ -8,7 +8,7 @@ import { articleBySlug, catalogs, relations } from "@/lib/editorial/data";
 import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL, babymonster, describe, pageMetadata } from "@/lib/seo";
-import { getLang, getLocale, getTranslate } from "@/lib/i18n/server";
+import { getLang, getTranslate } from "@/lib/i18n/server";
 import { PageTexts } from "@/components/LanguageProvider";
 import { pageContentTexts } from "@/lib/translations/content";
 
@@ -18,11 +18,10 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const {slug}=await params;
   const article=await articleBySlug(slug).catch(()=>null);
   if(!article)return {title:"News article",robots:editorialRobots};
-  const locale=await getLocale();
   const title=t.pick({pt:article.title_pt,en:article.title_en})||t("Notícia","News article");
   const description=t.pick({pt:article.summary_pt,en:article.summary_en})||t.pick({pt:article.body_pt,en:article.body_en});
   const alt=t.pick({pt:article.cover_image_alt_pt,en:article.cover_image_alt_en});
-  return pageMetadata({title,description:describe(description),path:`/news/${article.slug}`,image:article.cover_image_url,imageAlt:alt||title,type:"article",robots:editorialRobots,locale});
+  return pageMetadata({title,description:describe(description),path:`/news/${article.slug}`,image:article.cover_image_url,imageAlt:alt||title,type:"article",robots:editorialRobots});
 }
 type Props={params:Promise<{slug:string}>};
 export default function NewsDetailPage(props:Props){return <Suspense fallback={<Loading/>}><ArticleContent {...props}/></Suspense>;}

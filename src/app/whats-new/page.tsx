@@ -7,14 +7,15 @@ import WhatsNewView from "@/components/WhatsNewView";
 import { createClient } from "@/lib/supabase/server";
 import { getRecentVideos } from "@/lib/watch/recent";
 import { getTranslate } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return {
+  return pageMetadata({
     title: t("Novidades", "What's new"),
     description: t("Os vídeos, as notícias e os eventos mais novos do BABYMONSTER no MONSTER ARCHIVE.", "The latest BABYMONSTER videos, news and schedule updates in MONSTER ARCHIVE."),
-    alternates: { canonical: "/whats-new" },
-  };
+    path: "/whats-new",
+  });
 }
 
 const WINDOW_DAYS = 30;

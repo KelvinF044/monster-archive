@@ -15,12 +15,10 @@ type Props = { searchParams: Promise<{ dia?: string | string[] }> };
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const t = await getTranslate();
-  const { locale } = t;
   return pageMetadata({
     title: t("Neste dia na história do BABYMONSTER", "On this day in BABYMONSTER history"),
     description: t("O que aconteceu com o BABYMONSTER em cada dia do ano: lançamentos, MVs, vitórias, prêmios, eventos e aniversários.", "What happened to BABYMONSTER on each day of the year: releases, M/Vs, wins, awards, events and birthdays."),
     path: "/on-this-day",
-    locale,
   });
 }
 

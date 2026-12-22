@@ -29,7 +29,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: describe(`${about}${t("Quem escreveu, versões, números e apresentações.", "Who wrote it, versions, numbers and performances.")}`),
     path: `/songs/${song.slug}`,
     image: localizedImage(`/songs/${song.slug}/og`, locale),
-    locale,
   });
 }
 

@@ -26,7 +26,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const when=event.starts_on??"";
   const fallback=when&&where?t("Evento do BABYMONSTER em {when} · {where}.","BABYMONSTER event on {when} at {where}.",{when,where}):when?t("Evento do BABYMONSTER em {when}.","BABYMONSTER event on {when}.",{when}):where?t("Evento do BABYMONSTER · {where}.","BABYMONSTER event at {where}.",{where}):t("Evento do BABYMONSTER.","BABYMONSTER event.");
   const summary=t.pick({pt:event.summary_pt,en:event.summary_en});
-  return pageMetadata({title,description:describe(summary)||fallback,path:`/schedule/${event.slug}`,image:localizedImage(`/schedule/${event.slug}/og`,locale),robots:editorialRobots,locale});
+  return pageMetadata({title,description:describe(summary)||fallback,path:`/schedule/${event.slug}`,image:localizedImage(`/schedule/${event.slug}/og`,locale),robots:editorialRobots});
 }
 const statusMap:Record<string,string>={cancelled:"EventCancelled",postponed:"EventPostponed",rescheduled:"EventRescheduled"};
 type Props={params:Promise<{slug:string}>};

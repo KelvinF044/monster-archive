@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { afterLogin, authCallbackUrl, RECOVERY_COOKIE } from "./redirects";
 import { getSessionClaims } from "./session";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, redirectPath } from "@/lib/i18n/server";
 
 export type AuthState = {
   error?: "invalidLogin" | "suspended" | "unconfirmed" | "invalidInput" | "unavailable" | "rateLimit" | "passwordPolicy" | "invalidLink";
@@ -45,7 +45,7 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (error?.code === "invalid_credentials") return { error: "invalidLogin" };
   if (error?.code === "user_banned") return { error: "suspended" };
   if (error) return failed(error.code, error.status);
-  redirect(afterLogin(form.get("next")));
+  redirect(await redirectPath(afterLogin(form.get("next"))));
 }
 
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {

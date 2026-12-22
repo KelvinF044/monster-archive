@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useSiteRouter } from "@/lib/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -49,7 +49,7 @@ function ago(at: number, text: (typeof copy)["en"]) {
  */
 export default function NotificationBell() {
   const { t } = useLanguage();
-  const router = useRouter();
+  const router = useSiteRouter();
   const { locale } = useLanguage();
   const text = t.all(copy[locale]);
   const dialog = useRef<HTMLDialogElement>(null);

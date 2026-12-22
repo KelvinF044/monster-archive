@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useSiteRouter } from "@/lib/i18n/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import Icon from "@/components/Icon";
 
@@ -9,7 +9,7 @@ export const AUTOSTART_KEY = "ma-marathon-autostart";
 
 /** After a video ends in marathon mode: a 5-second countdown popup over the page, then the next video opens and plays. */
 export default function MarathonNext({ next, onCancel }: { next: { href: string; title: string }; onCancel: () => void }) {
-  const router = useRouter();
+  const router = useSiteRouter();
   const { t } = useLanguage();
   const [seconds, setSeconds] = useState(5);
 

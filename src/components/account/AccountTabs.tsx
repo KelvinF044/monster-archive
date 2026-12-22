@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useLanguage } from "@/components/LanguageProvider";
 import { favoritesMessages } from "@/lib/favorites/messages";
 import { historyMessages } from "@/lib/history/messages";

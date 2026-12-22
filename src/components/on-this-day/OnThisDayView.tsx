@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/SiteLink";
+import { useSiteRouter } from "@/lib/i18n/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import MomentCard from "@/components/on-this-day/MomentCard";
@@ -14,7 +14,7 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-full bo
 
 export default function OnThisDayView({ monthDay, moments, coming, today }: { monthDay: string; moments: Moment[]; coming: ComingDay[]; today: string }) {
   const { t } = useLanguage();
-  const router = useRouter();
+  const router = useSiteRouter();
   const isToday = monthDay === today.slice(5);
   const before = shiftMonthDay(monthDay, -1), after = shiftMonthDay(monthDay, 1);
   const title = t("Neste dia", "On this day");

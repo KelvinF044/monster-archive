@@ -15,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("Sala de Troféus", "Trophy Room"),
     description: t("Vitórias em music shows, prêmios e certificações do BABYMONSTER, cada um com a sua fonte.", "BABYMONSTER's music show wins, awards and certifications, each one with its source."),
     path: "/status/trophies",
-    locale: t.locale,
   });
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { isBeta } from "@/lib/i18n/config";
@@ -11,7 +11,7 @@ const field = "mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 
 /** "Report translation" button with its small form. Only in the languages in beta. */
 export default function ReportTranslation({ className }: { className?: string }) {
   const { t, lang } = useLanguage();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const dialog = useRef<HTMLDialogElement>(null);
   const [excerpt, setExcerpt] = useState("");
   const [note, setNote] = useState("");

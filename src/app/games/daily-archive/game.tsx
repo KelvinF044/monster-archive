@@ -3,7 +3,8 @@
 import Icon from "@/components/Icon";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useSitePath, useSiteRouter } from "@/lib/i18n/navigation";
+import { localPath } from "@/lib/i18n/paths";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import YouTubePlayer from "@/components/YouTubePlayer";
@@ -83,8 +84,8 @@ export default function DailyArchiveGame({
 }) {
   const { t } = useLanguage();
   const copy = getArchiveCopy(t);
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = useSitePath();
+  const router = useSiteRouter();
 
   const [query, setQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -293,7 +294,7 @@ export default function DailyArchiveGame({
                   : <div><dt>{copy.streakLabel}</dt><dd>{copy.days(Math.max(streak, 1))}</dd></div>}
               </dl>
               <div className="daily-archive-victory-actions">
-                <a className="daily-archive-watch-link" href={watchUrl}>
+                <a className="daily-archive-watch-link" href={localPath(watchUrl, t.lang)}>
                   {copy.watch} <span aria-hidden="true">→</span>
                 </a>
                 <ShareResult day={day} guesses={guesses} path={pathname} />
@@ -506,7 +507,7 @@ export default function DailyArchiveGame({
         <PastDays days={pastDays} today={today} current={day} accountWins={accountWins} />
 
         {previousVideo && !practice && (
-          <a className="daily-archive-previous" href={previousVideo.watchUrl}>
+          <a className="daily-archive-previous" href={localPath(previousVideo.watchUrl, t.lang)}>
             <div className="daily-archive-compact-thumb" aria-hidden="true">
               <YouTubeThumbnail videoId={previousVideo.youtubeId} alt="" sizes="80px" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
             </div>

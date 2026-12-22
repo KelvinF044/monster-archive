@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: describe(t.pick({ pt: guide.introPt, en: guide.introEn })),
     path: `/shows/${guide.slug}`,
     image: localizedImage(`/shows/${guide.slug}/og`, locale),
-    locale,
+    languages: ["en", "pt-BR"],
   });
 }
 

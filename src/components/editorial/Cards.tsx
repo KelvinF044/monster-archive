@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { News, Event, Catalogs } from "@/lib/editorial/data";
 import { displayDate, localText } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";

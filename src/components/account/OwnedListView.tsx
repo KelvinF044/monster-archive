@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { CopyListLink, DeleteListButton, ListItemControls, ListMetadataForm } from "@/components/CommunityListForms";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { favoritesMessages } from "@/lib/favorites/messages";

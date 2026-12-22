@@ -21,7 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("Todos os álbuns, singles e músicas do BABYMONSTER, com faixas, versões, quem escreveu cada música e onde ouvir.", "Every BABYMONSTER album, single and song, with tracks, versions, who wrote each song and where to listen."),
     path: "/discography",
     image: localizedImage("/discography/og", locale),
-    locale,
   });
 }
 

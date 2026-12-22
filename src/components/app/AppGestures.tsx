@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useSitePath, useSiteRouter } from "@/lib/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -33,8 +33,8 @@ function insideScroller(target: EventTarget | null, axis: "x" | "y") {
  * - on iPhone, slide from the left edge to go back (Android already has its own back gesture).
  */
 export default function AppGestures() {
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useSiteRouter();
+  const pathname = useSitePath();
   const { t } = useLanguage();
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -117,8 +117,8 @@ export default function AppGestures() {
           if (canGoBack()) {
             forgetLastPage();
             router.back();
-          } else if (window.location.pathname !== "/") {
-            router.push(parentPath(window.location.pathname));
+          } else if (pathname !== "/") {
+            router.push(parentPath(pathname));
           }
         }
         swipeRef.current = 0;

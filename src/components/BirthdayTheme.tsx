@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/SiteLink";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { BirthdayProfile } from "@/lib/editorial/birthdays";
 import { useLanguage } from "./LanguageProvider";
@@ -12,7 +12,7 @@ const seoul = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "
 export default function BirthdayTheme({ children, header, birthdays, initialMonthDay }: {
   children: ReactNode; header: ReactNode; birthdays: BirthdayProfile[]; initialMonthDay: string;
 }) {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const { t } = useLanguage();
   const [monthDay, setMonthDay] = useState(initialMonthDay);
 

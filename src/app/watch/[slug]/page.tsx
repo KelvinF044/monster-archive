@@ -27,12 +27,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { data: collection } = await supabase.from("watch_collections").select("title, description").eq("slug", slug).eq("is_active", true).maybeSingle();
   if (!collection) return { title: "Collection not found" };
   const t = await getTranslate();
-  const { locale } = t;
   return pageMetadata({
     title: t("{title} — vídeos do BABYMONSTER", "{title} — BABYMONSTER videos", { title: t.en(collection.title) }),
     description: describe(t.en(collection.description ?? "")) || t("Todos os vídeos do BABYMONSTER na coleção {title}, organizados por era.", "Every BABYMONSTER video in the {title} collection, organized by era.", { title: t.en(collection.title) }),
     path: `/watch/${slug}`,
-    locale,
   });
 }
 

@@ -29,7 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/games/daily-archive",
     image: localizedImage("/games/daily-archive/og", locale),
     robots: process.env.VERCEL_ENV === "production" ? undefined : { index: false, follow: false },
-    locale,
   });
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { useChecklist } from "@/components/shows/useChecklist";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";

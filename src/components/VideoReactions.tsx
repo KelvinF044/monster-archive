@@ -1,7 +1,7 @@
 "use client";
 
 import { haptic } from "@/lib/app/native";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 

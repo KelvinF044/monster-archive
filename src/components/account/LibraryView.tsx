@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { ListMetadataForm } from "@/components/CommunityListForms";
 import FavoriteVideoCards from "@/components/FavoriteVideoCards";
 import RefreshLibraryHistory from "@/components/RefreshLibraryHistory";

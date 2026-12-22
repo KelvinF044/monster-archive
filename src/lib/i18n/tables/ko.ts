@@ -127,11 +127,16 @@ const table: Table = {
   // app/members/[slug]/page.tsx
   "{name} — BABYMONSTER member profile": "{name} — BABYMONSTER 멤버 프로필",
 
+  // app/members/page.tsx
+  "BABYMONSTER members": "BABYMONSTER 멤버",
+  "Meet RUKA, PHARITA, ASA, AHYEON, RAMI, RORA and CHIQUITA: profiles, photos and videos of the seven members.": "RUKA, PHARITA, ASA, AHYEON, RAMI, RORA, CHIQUITA를 만나 보세요. 일곱 멤버의 프로필, 사진, 영상을 모았습니다.",
+
   // app/news/[slug]/page.tsx
   "News article": "뉴스 기사",
 
   // app/news/page.tsx
   "News": "뉴스",
+  "BABYMONSTER news with sources: releases, tour, awards and member activities.": "출처가 있는 BABYMONSTER 뉴스: 발매, 투어, 수상, 멤버 활동 소식.",
 
   // app/on-this-day/page.tsx
   "On this day in BABYMONSTER history": "BABYMONSTER 역사 속 오늘",
@@ -150,6 +155,7 @@ const table: Table = {
 
   // app/schedule/page.tsx
   "Events": "일정",
+  "BABYMONSTER schedule: concerts, tour, TV shows and releases, in your time and in Korea's.": "BABYMONSTER 일정: 콘서트, 투어, 방송, 발매를 내 시간과 한국 시간으로 확인하세요.",
 
   // app/share/page.tsx
   "Not in the archive yet": "아직 아카이브에 없어요",
@@ -190,6 +196,10 @@ const table: Table = {
   // app/watch/[slug]/page.tsx
   "{title} — BABYMONSTER videos": "{title} — BABYMONSTER 영상",
   "Every BABYMONSTER video in the {title} collection, organized by era.": "{title} 컬렉션의 모든 BABYMONSTER 영상을 시대별로 정리했습니다.",
+
+  // app/watch/page.tsx
+  "BABYMONSTER videos": "BABYMONSTER 영상",
+  "BABYMONSTER M/Vs, stages, behind the scenes and variety shows, organized by collection and era.": "BABYMONSTER의 M/V, 무대, 비하인드, 예능을 컬렉션과 시대별로 정리했습니다.",
 
   // app/whats-new/page.tsx
   "What's new": "새 소식",

@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
   /* SECURITY */
   poweredByHeader: false,
 
+  // "Status" opens Charts. The page itself sends /status there; this keeps the language of the address.
+  async redirects() {
+    return [{ source: "/:lang(pt|ko|ja)/status", destination: "/:lang/status/charts", permanent: false }];
+  },
+
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

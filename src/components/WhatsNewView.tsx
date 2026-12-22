@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { formatShortDate, RecentVideoCard } from "@/components/HomeFresh";
 import { useLanguage } from "@/components/LanguageProvider";

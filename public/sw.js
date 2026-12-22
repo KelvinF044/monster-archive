@@ -10,7 +10,7 @@
  * - Admin, account, login and API requests are never cached.
  */
 
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `ma-shell-${VERSION}`;
 const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
@@ -20,6 +20,9 @@ const OFFLINE_URL = "/offline";
 const MAX_PAGES = 40;
 const MAX_IMAGES = 150;
 
+// Portuguese, Korean and Japanese pages have the language in the address: /pt/members, /ko/members, /ja/members.
+const LANGUAGES = ["/pt", "/ko", "/ja"];
+const withoutLanguage = (path) => path.replace(/^\/(pt|ko|ja)(?=\/|$)/, "") || "/";
 const PRIVATE = /^\/(admin|api|auth|account|library|login|signup|forgot-password|reset-password|offline|share)(\/|$)/;
 const FILE_ROUTE = /\/(og|story|ics)$|\.(ics|xml|txt|webmanifest)$/;
 
@@ -48,7 +51,7 @@ async function precacheShell() {
 
 // Show guides ask to be kept as soon as they open, also on the very first visit (before this worker saw the page load).
 async function keepPage(path) {
-  if (typeof path !== "string" || !/^\/shows\/[a-z0-9-]+$/.test(path)) return false;
+  if (typeof path !== "string" || !/^\/shows\/[a-z0-9-]+$/.test(withoutLanguage(path))) return false;
   const response = await fetch(path, { headers: { Accept: "text/html" } });
   if (!response.ok || response.redirected) return false;
   const html = await response.clone().text();
@@ -87,8 +90,20 @@ async function trim(cacheName, max) {
   for (let i = 0; i < keys.length - max; i += 1) await cache.delete(keys[i]);
 }
 
+// Without connection nobody answers which language an address without language opens in ("/" of the installed
+// app, a notification): the newest copy kept in any language is shown.
+async function savedPage(url) {
+  const cache = await caches.open(PAGES);
+  const exact = await cache.match(url.pathname + url.search);
+  if (exact || withoutLanguage(url.pathname) !== url.pathname) return exact;
+  const home = url.pathname === "/" ? "" : url.pathname;
+  const paths = LANGUAGES.map((language) => language + home + url.search);
+  const newest = (await cache.keys()).map((request) => new URL(request.url)).filter((saved) => paths.includes(saved.pathname + saved.search)).pop();
+  return newest && cache.match(newest.pathname + newest.search);
+}
+
 async function handleNavigation(event, url) {
-  const cacheable = !PRIVATE.test(url.pathname) && !FILE_ROUTE.test(url.pathname);
+  const cacheable = !PRIVATE.test(withoutLanguage(url.pathname)) && !FILE_ROUTE.test(url.pathname);
   try {
     const preloaded = await event.preloadResponse;
     const response = preloaded || (await fetch(event.request));
@@ -100,7 +115,7 @@ async function handleNavigation(event, url) {
     }
     return response;
   } catch {
-    const cached = cacheable ? await caches.match(url.pathname + url.search, { cacheName: PAGES }) : undefined;
+    const cached = cacheable ? await savedPage(url) : undefined;
     return cached || (await caches.match(OFFLINE_URL, { cacheName: SHELL })) || Response.error();
   }
 }
