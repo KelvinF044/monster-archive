@@ -20,8 +20,10 @@ export const TEAM_GOAL = 5;
  * no longer met just by waiting. Shown in the Goals tab next to the team and the showcase.
  * Etapa R4: 1600 -> 1350, because before the YG news only local auditions (weaker trainees, who
  * reach fewer job offers) are open; the balanced player met the goal 60% of the time with 1600.
+ * Palco: 1350 -> 1700, together with street stages that bring a visible number of fans (a stage the
+ * player performed must feel worth it). Balanced player on day 90: p10 1573, p25 1813, median 2165.
  */
-export const PHASE0_FANS_GOAL = 1350;
+export const PHASE0_FANS_GOAL = 1700;
 
 /** The three parts of the Fase 0 goal, for the Goals tab and the simulator. */
 export function phase0Goals(state: GameState) {
@@ -295,15 +297,15 @@ export const STREET_MIN_ENERGY = 30;
 export const STREET_MAX = 3;
 /**
  * Money is in units of 1 mi won: the coins in the guitar case. Checked with scripts/monster-stage-sim.mjs:
- * about 6 street stages before day 90 bring less than 10% of the fans of the Fase 0 goal.
+ * about 6 street stages before day 90; the fans they bring are matched by the higher PHASE0_FANS_GOAL.
  */
 export const STREET_PRIZE: Record<Rank, { money: number; fans: number; mood: number }> = {
-  D: { money: 0.1, fans: 2, mood: 2 },
-  C: { money: 0.1, fans: 4, mood: 3 },
-  B: { money: 0.1, fans: 7, mood: 4 },
-  A: { money: 0.1, fans: 10, mood: 5 },
-  S: { money: 0.2, fans: 14, mood: 6 },
-  SS: { money: 0.2, fans: 20, mood: 7 },
+  D: { money: 0.1, fans: 10, mood: 2 },
+  C: { money: 0.1, fans: 20, mood: 3 },
+  B: { money: 0.1, fans: 35, mood: 4 },
+  A: { money: 0.1, fans: 55, mood: 5 },
+  S: { money: 0.2, fans: 80, mood: 6 },
+  SS: { money: 0.2, fans: 110, mood: 7 },
 };
 
 /** The day the next street stage opens (it may be in the past: it stays open until it is played). */

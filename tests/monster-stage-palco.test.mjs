@@ -382,7 +382,7 @@ test("street stage: 1 to 3 free trainees with energy 30, small reward, no fame, 
   assert.equal(next.fame, g.fame);
   assert.deepEqual(next.week, g.week);
   assert.equal(next.objectives.job, false);
-  assert.ok(next.fans > g.fans && next.fans - g.fans <= 40);
+  assert.ok(next.fans > g.fans && next.fans - g.fans <= STREET_PRIZE.SS.fans);
   assert.ok(next.money - g.money <= 0.5 * M);
   for (const i of [0, 1]) {
     assert.equal(next.trainees[i].energy, g.trainees[i].energy - STREET_ENERGY);
