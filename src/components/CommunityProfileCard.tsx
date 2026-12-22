@@ -47,7 +47,7 @@ export default function CommunityProfileCard({
         <div className="relative shrink-0">
           <div aria-hidden="true" className="relative grid size-28 place-items-center overflow-hidden rounded-full border-4 bg-black/35 text-3xl font-black sm:size-32" style={{ borderColor: ring, boxShadow: `0 0 0 6px ${ring}33` }}>
             {avatarUrl ? (
-              <Image src={avatarUrl} alt="" fill quality={85} sizes="128px" className="object-cover object-top" />
+              <Image src={avatarUrl} alt="" fill sizes="128px" className="object-cover object-top" />
             ) : initials}
           </div>
         </div>

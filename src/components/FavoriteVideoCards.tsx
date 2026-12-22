@@ -20,6 +20,7 @@ export default function FavoriteVideoCards<Card extends FavoriteCard>({
               videoId={video.youtube_video_id}
               thumbnailUrl={video.thumbnail_url}
               alt=""
+              sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 400px"
               fallbackGradient="from-purple-950 to-[#100c16]"
             />
             <h3 className="break-words px-4 pt-4 pb-3 text-sm font-bold hover:text-purple-200">{video.title}</h3>

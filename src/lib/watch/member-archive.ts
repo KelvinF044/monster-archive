@@ -14,8 +14,8 @@ export async function getMemberArchiveVideos(
   const query = supabase
     .from("watch_videos")
     .select(`
-      id, slug, title, description, published_at, youtube_video_id,
-      source_name, source_url, thumbnail_url, thumbnail_alt, era, era_id,
+      id, slug, title, published_at, youtube_video_id,
+      thumbnail_url, thumbnail_alt, era, era_id,
       watch_video_members!inner(),
       watch_video_collections!inner(watch_collections!inner(slug))
     `)

@@ -47,7 +47,7 @@ function useStreak(day: string, accountWins: ArchiveWin[] | null) {
 function VideoThumbnail({ video, compact = false }: { video: VideoOption; compact?: boolean }) {
   return (
     <div className={compact ? "daily-archive-compact-thumb" : "daily-archive-guess-thumb"} aria-hidden="true">
-      <YouTubeThumbnail videoId={video.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
+      <YouTubeThumbnail videoId={video.youtubeId} alt="" sizes="80px" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
     </div>
   );
 }
@@ -506,7 +506,7 @@ export default function DailyArchiveGame({
         {previousVideo && !practice && (
           <a className="daily-archive-previous" href={previousVideo.watchUrl}>
             <div className="daily-archive-compact-thumb" aria-hidden="true">
-              <YouTubeThumbnail videoId={previousVideo.youtubeId} alt="" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
+              <YouTubeThumbnail videoId={previousVideo.youtubeId} alt="" sizes="80px" fallbackGradient="from-[#261c36] to-[#120d1c]" showLabels={false} />
             </div>
             <span className="min-w-0">
               <span className="daily-archive-previous-label">{copy.previousVideo}</span>

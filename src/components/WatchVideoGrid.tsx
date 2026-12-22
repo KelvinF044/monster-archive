@@ -3,13 +3,16 @@
 import type { CSSProperties } from "react";
 import { eraAccent } from "@/lib/design/colors";
 import MarathonToggle from "@/components/MarathonToggle";
-import { useMemo, useState } from "react";
-import { CampaignFilters, type CampaignFilter } from "@/components/CampaignFilters";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { CampaignFilters } from "@/components/CampaignFilters";
 import Link from "next/link";
 
 import FavoriteButton from "@/components/FavoriteButton";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import type { Locale } from "@/lib/i18n/config";
+import { setUrlParams } from "@/lib/app/url-params";
+import { filterFromParams, orderFromParams, paramsFromFilter, type SortOrder } from "@/lib/watch/video-filters";
 
 export type WatchEra = {
   id: string;
@@ -24,11 +27,8 @@ export type WatchVideo = {
   id: string;
   slug: string;
   title: string;
-  description: string | null;
   published_at: string | null;
   youtube_video_id: string;
-  source_name: string;
-  source_url: string;
   thumbnail_url: string | null;
   thumbnail_alt: string | null;
   era: string | null;
@@ -51,10 +51,7 @@ type Props = {
   campaignsLabel: string;
   videoSingular: string;
   videoPlural: string;
-  initialEraSlug?: string;
 };
-
-type SortOrder = "newest" | "oldest";
 
 function normalizeLegacyEra(value: string | null): string {
   return (value ?? "")
@@ -96,13 +93,10 @@ export default function WatchVideoGrid({
   campaignsLabel,
   videoSingular,
   videoPlural,
-  initialEraSlug,
 }: Props) {
-  const [filter, setFilter] = useState<CampaignFilter>(() => {
-    const era = initialEraSlug ? eras.find((item) => item.slug === initialEraSlug) : undefined;
-    return era ? { type: "campaign", id: era.id } : null;
-  });
-  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const params = useSearchParams();
+  const filter = useMemo(() => filterFromParams(params, eras), [params, eras]);
+  const sortOrder = orderFromParams(params);
 
   const erasById = useMemo(
     () => new Map(eras.map((era) => [era.id, era])),
@@ -153,7 +147,7 @@ export default function WatchVideoGrid({
               key={order}
               type="button"
               aria-pressed={sortOrder === order}
-              onClick={() => setSortOrder(order)}
+              onClick={() => setUrlParams({ ordem: order === "oldest" ? "antigos" : null })}
               className={`tap-target inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-bold transition sm:text-xs ${
                 sortOrder === order
                   ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40"
@@ -173,7 +167,7 @@ export default function WatchVideoGrid({
         <CampaignFilters
           eras={eras}
           filter={filter}
-          onChange={setFilter}
+          onChange={(next) => setUrlParams(paramsFromFilter(next, eras))}
           allLabel={allLabel}
           campaignsLabel={campaignsLabel}
         />

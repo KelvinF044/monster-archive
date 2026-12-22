@@ -80,7 +80,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
           </div>
           {!videos ? <p className={box}>{text.failed}</p> : !videos.length ? <p className={box}>{text.emptyVideos}</p> : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {videos.map((video) => <RecentVideoCard key={video.id} video={video} label={text.added.toUpperCase()} />)}
+              {videos.map((video, index) => <RecentVideoCard key={video.id} video={video} label={text.added.toUpperCase()} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 300px" priority={index === 0} />)}
             </div>
           )}
         </section>

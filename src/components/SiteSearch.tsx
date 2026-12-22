@@ -8,6 +8,7 @@ import { watchCollections } from "@/data/watch";
 import { memberAccent } from "@/lib/design/colors";
 import { useMemberImages } from "@/lib/design/useMemberImages";
 import { haptic } from "@/lib/app/native";
+import { photoUrl } from "@/lib/app/site-photos";
 import type { PublicSearchResult } from "@/app/api/search/route";
 
 type Kind = "member" | "collection" | PublicSearchResult["kind"];
@@ -290,7 +291,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
               {entry.thumbnail && entry.kind === "member" ? (
                 <span className="flex h-10 w-16 shrink-0 items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={entry.thumbnail} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-full object-cover object-top ring-1 ring-white/15" />
+                  <img src={photoUrl(entry.thumbnail, 160)} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-full object-cover object-top ring-1 ring-white/15" />
                 </span>
               ) : entry.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -341,7 +342,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
                       >
                         {avatars[member.slug] ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={avatars[member.slug]} alt="" loading="lazy" className="h-14 w-14 rounded-full object-cover object-top ring-2" style={{ ["--tw-ring-color" as string]: memberAccent(member.slug) }} />
+                          <img src={photoUrl(avatars[member.slug], 160)} alt="" loading="lazy" className="h-14 w-14 rounded-full object-cover object-top ring-2" style={{ ["--tw-ring-color" as string]: memberAccent(member.slug) }} />
                         ) : (
                           <span className="flex h-14 w-14 items-center justify-center rounded-full text-base text-white ring-2 ring-white/10" style={{ background: memberAccent(member.slug) }}>{member.name.slice(0, 1)}</span>
                         )}

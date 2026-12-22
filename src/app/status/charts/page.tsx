@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
+import { PageSkeleton } from "@/components/Skeletons";
 import ChartsView from "@/components/charts/ChartsView";
 import { loadSpotifyCharts } from "@/lib/charts/data";
 import { loadYouTubeCharts } from "@/lib/charts/youtube";
@@ -15,7 +16,7 @@ export const metadata = pageMetadata({
 
 export default function ChartsPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <ChartsContent />
     </Suspense>
   );

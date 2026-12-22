@@ -29,7 +29,6 @@ const display = Anton({
 // Korean video titles (Hangul) render with a matching sans instead of the system fallback.
 const korean = Noto_Sans_KR({
   variable: "--font-korean",
-  weight: ["400", "700", "900"],
   subsets: ["latin"],
   preload: false,
 });
@@ -126,6 +125,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${display.variable} ${korean.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <link rel="preconnect" href="https://i.ytimg.com" />
         <script dangerouslySetInnerHTML={{ __html: biasBootScript() }} />
         <Suspense fallback={null}><BiasTheme /></Suspense>
         <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />

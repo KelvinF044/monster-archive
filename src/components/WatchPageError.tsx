@@ -1,26 +1,22 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
+import { FailedView } from "@/components/ErrorViews";
 import { useLanguage } from "@/components/LanguageProvider";
 
-type Props = ({
+type Props = {
   section: "watch";
   title: "errorTitle" | "collectionErrorTitle" | "collectionVideosErrorTitle" | "videosErrorTitle";
 } | {
   section: "videoPage";
   title: "collectionErrorTitle" | "videoErrorTitle" | "relationshipErrorTitle";
-}) & { detail: string; showDescription?: boolean };
+};
 
+/** A video page that could not read the archive. The technical reason stays in the server log. */
 export default function WatchPageError(props: Props) {
   const { dictionary } = useLanguage();
+  const router = useRouter();
   const title = props.section === "watch" ? dictionary.watch[props.title] : dictionary.videoPage[props.title];
-
-  return (
-    <main className="min-h-[60vh] bg-transparent px-6 py-20 text-white">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-black text-red-400">{title}</h1>
-        {props.showDescription && <p className="mt-4 text-sm text-zinc-400">{dictionary.watch.errorDescription}</p>}
-        <p className="mt-4 break-words text-sm text-zinc-400">{props.detail}</p>
-      </div>
-    </main>
-  );
+  return <FailedView title={title} onRetry={() => router.refresh()} />;
 }

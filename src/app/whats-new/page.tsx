@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 
+import { PageSkeleton } from "@/components/Skeletons";
 import WhatsNewView from "@/components/WhatsNewView";
 import { createClient } from "@/lib/supabase/server";
 import { getRecentVideos } from "@/lib/watch/recent";
@@ -16,7 +17,7 @@ const WINDOW_DAYS = 30;
 
 export default function WhatsNewPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-transparent" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <WhatsNewContent />
     </Suspense>
   );

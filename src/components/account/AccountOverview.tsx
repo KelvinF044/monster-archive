@@ -61,7 +61,7 @@ function VideoCard({ href, title, videoId, thumbnail, badge }: { href: string; t
   return (
     <Link href={href} prefetch={false} className={card}>
       <div className="relative">
-        <YouTubeThumbnail videoId={videoId} thumbnailUrl={thumbnail} alt="" fallbackGradient="from-purple-950 to-black" />
+        <YouTubeThumbnail videoId={videoId} thumbnailUrl={thumbnail} alt="" sizes="(max-width: 639px) 72vw, 320px" fallbackGradient="from-purple-950 to-black" />
         {badge && <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold">{badge}</span>}
       </div>
       <p className="line-clamp-2 p-3 text-sm font-bold leading-snug group-hover:text-purple-100">{title}</p>

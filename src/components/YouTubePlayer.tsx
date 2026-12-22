@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { queueHistoryWrite } from "@/lib/history/client";
 import { maxPositionSeconds } from "@/lib/history/model";
+import { thumbnailSources } from "@/lib/watch/thumbnails";
 
 type YouTubePlayerProps = {
   videoId: string;
@@ -19,6 +20,7 @@ type YouTubePlayerProps = {
   onPlaying?: () => void;
   /** Start playing as soon as the player is ready (used by marathon mode after a user tap). */
   autoStart?: boolean;
+  className?: string;
 };
 
 type Player = { getCurrentTime: () => number; getPlayerState: () => number };
@@ -62,7 +64,7 @@ function loadYouTubeApi() {
 }
 
 export default function YouTubePlayer({
-  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history, onEnded, onPlaying, autoStart = false,
+  videoId, title, expectedPath, origin, startSeconds = 0, autoPlayMuted = false, history, onEnded, onPlaying, autoStart = false, className = "rounded-xl border border-white/10",
 }: YouTubePlayerProps) {
   const onEndedRef = useRef(onEnded);
   const onPlayingRef = useRef(onPlaying);
@@ -253,13 +255,18 @@ export default function YouTubePlayer({
     params.set("playsinline", "1");
   }
 
+  const [cover] = thumbnailSources(videoId);
+
   return (
-    <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className={`relative aspect-video overflow-hidden bg-black ${className}`}>
+      {/* The video's cover, seen while the YouTube player loads on top of it. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={cover.src} srcSet={cover.srcSet} sizes="(max-width: 1151px) 100vw, 1104px" alt="" fetchPriority="high" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
       <iframe
         ref={iframeRef}
         src={`${YOUTUBE_ORIGIN}/embed/${encodeURIComponent(videoId)}?${params}`}
         title={title}
-        className="h-full w-full"
+        className="relative h-full w-full"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerPolicy="strict-origin-when-cross-origin"
         allowFullScreen

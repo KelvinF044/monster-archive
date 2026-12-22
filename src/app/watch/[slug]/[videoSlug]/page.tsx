@@ -71,51 +71,32 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
 
   const supabase = await createClient();
 
-  // 1. Buscar a coleção no Supabase
-  const { data: collection, error: collectionError } = await supabase
-    .from("watch_collections")
-    .select("id, slug, title")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
+  // Coleção ativa e vídeo publicado, buscados ao mesmo tempo. O vídeo traz as
+  // coleções dele para confirmar que pertence à coleção acessada.
+  const [{ data: collection, error: collectionError }, { data: video, error: videoError }] = await Promise.all([
+    supabase
+      .from("watch_collections")
+      .select("id, slug, title")
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase
+      .from("watch_videos")
+      .select("id, slug, title, description, published_at, youtube_video_id, source_name, source_url, era_id, links:watch_video_collections(collection_id)")
+      .eq("slug", videoSlug)
+      .eq("status", "published")
+      .maybeSingle(),
+  ]);
 
-  if (collectionError) return <WatchPageError section="videoPage" title="collectionErrorTitle" detail={collectionError.message} />;
-
-  if (!collection) notFound();
-
-  // 2. Buscar o vídeo pelo slug
-  const { data: video, error: videoError } = await supabase
-    .from("watch_videos")
-    .select(`
-      id,
-      slug,
-      title,
-      description,
-      published_at,
-      youtube_video_id,
-      source_name,
-      source_url,
-      era_id
-    `)
-    .eq("slug", videoSlug)
-    .eq("status", "published")
-    .maybeSingle();
-
-  if (videoError) return <WatchPageError section="videoPage" title="videoErrorTitle" detail={videoError.message} />;
-
-  if (!video) notFound();
-
-  // 3. Confirmar que o vídeo pertence à coleção acessada
-  const { data: relationship, error: relationshipError } = await supabase
-    .from("watch_video_collections")
-    .select("video_id")
-    .eq("video_id", video.id)
-    .eq("collection_id", collection.id)
-    .maybeSingle();
-
-  if (relationshipError) return <WatchPageError section="videoPage" title="relationshipErrorTitle" detail={relationshipError.message} />;
-
-  if (!relationship) notFound();
+  if (collectionError) {
+    console.error("Watch page could not be read:", collectionError.message);
+    return <WatchPageError section="videoPage" title="collectionErrorTitle" />;
+  }
+  if (videoError) {
+    console.error("Watch page could not be read:", videoError.message);
+    return <WatchPageError section="videoPage" title="videoErrorTitle" />;
+  }
+  if (!collection || !video?.links.some((link) => link.collection_id === collection.id)) notFound();
 
   const [account, savedIds, { resume }, context] = await Promise.all([
     getAccount(),

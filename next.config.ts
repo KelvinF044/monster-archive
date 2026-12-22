@@ -56,18 +56,13 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  /* IMAGE OPTIMIZATION */
+  /* IMAGES: resized by the site itself (src/app/photo), not by Vercel's paid optimizer. */
   images: {
-    qualities: [65, 75, 85, 90],
-
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**.supabase.co",
-        port: "",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
+    loader: "custom",
+    loaderFile: "./src/lib/app/image-loader.ts",
+    // Keep in step with photoWidths in src/lib/app/site-photos.ts.
+    imageSizes: [48, 96, 160, 256, 384],
+    deviceSizes: [640, 828, 1200, 1920],
   },
 
   /* CACHE AND PARTIAL PRE-RENDERING */
