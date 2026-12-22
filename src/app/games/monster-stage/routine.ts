@@ -13,6 +13,7 @@ import {
 } from "./engine.ts";
 import { CHEMISTRY, HARMONY_LEVELS, chemistryOf, harmonyLevel, type ChemistryId, type PlannerPreset } from "./content/facilities-copy.ts";
 import { hasRoom, roomInWorks, roomSeats, staffPower } from "./facilities.ts";
+import { remember } from "./memories.ts";
 
 /* ------------------------------------------------------------------ */
 /* Weekly planner                                                      */
@@ -283,6 +284,7 @@ export function pairMoment(s: GameState, sessions: GroupSession[]) {
   s.moment = { ...vars, kind: pair.kind, version, day: s.day };
   s.lastMomentDay = s.day;
   s.log.unshift({ day: s.day, key: "logSession", vars: { ...vars, attr: pair.attr } });
+  if (pair.kind === "click") remember(s, "firstClick", [pair.a, pair.b].map((id) => s.trainees.find((t) => t.id === id)!));
 }
 
 /** Someone left the agency: the group feels it, and her week goes with her (in place; call it once she is off the list). */

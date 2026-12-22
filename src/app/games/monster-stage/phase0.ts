@@ -9,6 +9,8 @@ import {
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
 import { fanGain } from "./facilities.ts";
+import { remember, rememberStage } from "./memories.ts";
+import { tellBirthday, tellGoodbye, tellRefusal, tellStage } from "./phone.ts";
 import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
@@ -156,13 +158,25 @@ export function markVariant(state: GameState, key: string, variant: number, coun
   return { ...state, scenesUsed: { ...state.scenesUsed, [key]: used.length + 1 >= count ? [variant] : [...used, variant] } };
 }
 
+/** Events that become a photo and a message (package P3). `t` may have just left the agency. */
+function storyMark(s: GameState, id: EventId, choice: 0 | 1, t: Trainee) {
+  if (id === "birthday") { remember(s, "birthday", [t]); tellBirthday(s, t, choice === 0 ? "party" : "cake"); }
+  if (id === "lateNight") remember(s, "lateNight", [t]);
+  if (id !== "vanta") return;
+  remember(s, "vanta", [t], { choice: choice === 0 ? "left" : "stayed" });
+  if (choice === 0) tellGoodbye(s, t, true); else tellRefusal(s, t);
+}
+
 export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, variants = 1): GameState {
   const ev = state.event;
   if (!ev) return state;
   const next = clone(state);
   const t = next.trainees.find((x) => x.id === ev.traineeId);
   const o = next.trainees.find((x) => x.id === ev.otherId);
-  if (t) EVENT_CHOICES[ev.id as EventId][choice](next, t, o);
+  if (t) {
+    EVENT_CHOICES[ev.id as EventId][choice](next, t, o);
+    storyMark(next, ev.id as EventId, choice, t);
+  }
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];
   return markVariant(next, `${ev.id}:${choice}`, variant, variants);
@@ -285,6 +299,8 @@ export function runShowcase(state: GameState, lineup: string[], song: Song, perf
   };
   next.step = "showcase-result";
   next.seen = [...next.seen, "showcase"];
+  rememberStage(next, "showcase", members, grade, song);
+  tellStage(next, "showcase", members, RANKS.indexOf(grade) >= 2);
   next.log.unshift({ day: next.day, key: "logShowcase", vars: { grade, score } });
   return next;
 }
@@ -339,5 +355,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
     ...(performance ? { performance } : {}),
   };
   next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });
+  rememberStage(next, "street", members, grade, song);
+  tellStage(next, "street", members, RANKS.indexOf(grade) >= 2, next.street.times === 1);
   return next;
 }

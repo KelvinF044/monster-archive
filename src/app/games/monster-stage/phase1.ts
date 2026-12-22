@@ -10,6 +10,8 @@ import {
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
 import { fanGain } from "./facilities.ts";
+import { rememberEvaluation } from "./memories.ts";
+import { tellEvaluation } from "./phone.ts";
 import { evalBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay } from "./phase0.ts";
 
@@ -165,6 +167,9 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
   next.step = "eval-result";
   next.log.unshift({ day: next.day, key: "logEval", vars: { grade, score: average } });
   if (top) next.log.unshift({ day: next.day, key: "logTraineeOfMonth", vars: { name: top.name } });
+  const order = scored.map((x) => x.t);
+  rememberEvaluation(next, order, entries.map((e) => e.grade), grade);
+  tellEvaluation(next, order);
   return next;
 }
 
