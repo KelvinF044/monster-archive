@@ -87,8 +87,8 @@ export const QUIET_DAYS = 4;
 export const SMALL_TALK_GAP = 3;
 /** Left without an answer for this long, she writes again; once per trainee in this many days. */
 export const SILENCE = { after: 7, every: 30 } as const;
-/** The same small thing does not become a message again before this many days (for the same person, or for the group). */
-export const SMALL_TALK_EVERY = 21;
+/** The same small thing does not become a message again before this many days: from the same person, and from anybody. */
+export const SMALL_TALK_EVERY = { same: 21, anybody: 12 } as const;
 /** Energy under this is tired: the same line of the tired face (expressions.ts). */
 export const TIRED_ENERGY = 25;
 
@@ -333,7 +333,8 @@ function noteTheDay(s: GameState) {
 
 function send(s: GameState, item: Waiting): boolean {
   const small = RANK[item.trigger] <= SMALL_TALK;
-  if (small && s.day - lastTime(s, item.from ?? GROUP_CHAT, item.trigger) < SMALL_TALK_EVERY) return false;
+  if (small && s.day - lastTime(s, item.from ?? GROUP_CHAT, item.trigger) < SMALL_TALK_EVERY.same) return false;
+  if (small && Object.keys(s.phone?.chats ?? {}).some((key) => s.day - lastTime(s, key, item.trigger) < SMALL_TALK_EVERY.anybody)) return false;
   const made = item.from ? composePrivate(s, item) : composeGroup(s, item);
   if (!made) return false;
   const p = phoneOf(s), her = s.trainees.find((t) => t.id === item.from), { trigger, repeat } = TEXT.get(made.entry.id)!;
