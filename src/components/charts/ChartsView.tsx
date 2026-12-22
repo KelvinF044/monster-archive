@@ -5,8 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import NextMilestones, { type MilestoneItem } from "@/components/milestones/NextMilestones";
 import type { ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data";
 import type { ChartMv, YouTubeCharts } from "@/lib/charts/youtube";
+import { milestoneOf, pacePerDay, passedThisWeek } from "@/lib/milestones/model";
 
 const copy = {
   "pt-BR": {
@@ -230,6 +232,21 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
     return { rows: all, groups: groupList };
   }, [platform, spotify, youtube, text]);
 
+  const forecast = platform === "spotify" || Boolean(youtube?.forecast);
+  const milestones = useMemo<MilestoneItem[]>(() => {
+    const readOn = platform === "spotify" ? spotify?.dataDate : youtube?.readOn;
+    if (!readOn) return [];
+    const videoPath = new Map((youtube?.mvs ?? []).map((mv) => [mv.id, `/watch/music-videos/${encodeURIComponent(mv.slug)}`]));
+    return rows.flatMap((row) => {
+      const milestone = milestoneOf(row.total, forecast ? pacePerDay(row.gains) : null, readOn);
+      return milestone ? [{
+        id: row.id, title: row.title, color: row.color, milestone,
+        href: platform === "youtube" ? videoPath.get(row.id) : undefined,
+        passed: forecast ? passedThisWeek(row.total, row.gains.week) : null,
+      }] : [];
+    });
+  }, [platform, spotify, youtube, rows, forecast]);
+
   const filtered = useMemo(() => {
     const list = groupFilter === "all" ? rows : rows.filter((row) => row.group === groupFilter);
     return [...list].sort((a, b) => sort === "gain" ? (b.gains[period] ?? -1) - (a.gains[period] ?? -1) : (b.total ?? -1) - (a.total ?? -1));
@@ -355,7 +372,9 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
           ))}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={text.periodLabel}>
+        <NextMilestones items={milestones} unit={platform === "spotify" ? "streams" : "views"} forecast={forecast} pt={locale === "pt-BR"} />
+
+        <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label={text.periodLabel}>
           {PERIODS.map((value) => (
             <button key={value} type="button" aria-pressed={period === value} className={chip(period === value)} onClick={() => setParams({ periodo: value === "day" ? null : value })}>{text.periods[value]}</button>
           ))}

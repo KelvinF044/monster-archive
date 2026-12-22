@@ -7,6 +7,7 @@ import { getFavoriteVideoIds } from "@/lib/favorites/data";
 import { getAccount } from "@/lib/auth/session";
 import { getWatchHistoryContext } from "@/lib/history/data";
 import { getVideoContext } from "@/lib/watch/video-context";
+import { loadVideoMilestone } from "@/lib/milestones/youtube";
 import { watchVideos } from "@/data/watch";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -98,11 +99,12 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
   }
   if (!collection || !video?.links.some((link) => link.collection_id === collection.id)) notFound();
 
-  const [account, savedIds, { resume }, context] = await Promise.all([
+  const [account, savedIds, { resume }, context, milestone] = await Promise.all([
     getAccount(),
     getFavoriteVideoIds([video.id]),
     searchParams,
     getVideoContext(supabase, video, collection),
+    loadVideoMilestone(supabase, video.id).catch((error) => { console.error("Could not load the view count:", error.message); return null; }),
   ]);
   const [history, listChoices] = account ? await Promise.all([
     getWatchHistoryContext(account.claims.sub, video.id, resume === "1"),
@@ -134,6 +136,7 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
     <WatchVideoPage
       video={video}
       context={context}
+      milestone={milestone}
       slug={slug}
       watchPath={watchPath}
       origin={origin}

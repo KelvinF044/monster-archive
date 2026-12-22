@@ -2,8 +2,10 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 
+import { formatMilestone, videoName } from "@/lib/admin/milestones/format";
 import { birthdayProfiles } from "@/lib/editorial/birthdays";
 import { getRecentVideos } from "@/lib/watch/recent";
+import { loadPassedMilestones } from "@/lib/milestones/youtube";
 import { releaseStages } from "@/lib/push/release-stages";
 import { sendPush, type PushTarget } from "@/lib/push/send";
 import { loadCurrentVotes } from "@/lib/votes/data";
@@ -94,6 +96,23 @@ async function videos(db: Db, key: string) {
   ));
   await db.rpc("push_mark", { p_key: key, p_kind: "video", p_refs: pending.slice(1).map((video) => video.id) });
   return count;
+}
+
+/** An official M/V passed 100, 200, 300 million views... Counted once a day; sent in daytime in Brasília. */
+async function milestones(db: Db, key: string, now: Date) {
+  const { hour } = brtNow(now);
+  if (hour < 9 || hour >= 22) return 0;
+  let total = 0;
+  for (const item of await loadPassedMilestones(db as never, now)) {
+    const name = videoName(item.title);
+    const image = cover({ youtube_video_id: item.youtubeId, thumbnail_url: item.thumbnail });
+    const tag = `milestone-${item.videoId}`;
+    total += await deliver(db, key, "milestone", `${item.videoId}-${item.milestone}`, "videos", both(
+      { title: `${name} passou de ${formatMilestone(item.milestone, "pt-BR")}! 🎉`, body: "O MV bateu mais um marco de visualizações no YouTube. Que tal ver de novo?", url: item.href, tag, image },
+      { title: `${name} passed ${formatMilestone(item.milestone, "en")}! 🎉`, body: "The M/V reached another view milestone on YouTube. How about watching it again?", url: item.href, tag, image },
+    ));
+  }
+  return total;
 }
 
 async function news(db: Db, key: string, now: Date) {
@@ -221,7 +240,7 @@ export async function runPushDispatch(now = new Date()) {
   if (!key) throw new Error("PUSH_DISPATCH_KEY is not set.");
   const db = anonClient();
   const result: Record<string, number | string> = {};
-  for (const [name, job] of Object.entries({ releases, videos, news, schedule, birthdays, daily, votes })) {
+  for (const [name, job] of Object.entries({ releases, videos, milestones, news, schedule, birthdays, daily, votes })) {
     try {
       result[name] = await job(db, key, now);
     } catch (error) {

@@ -21,6 +21,11 @@ const basePages: MetadataRoute.Sitemap = [
     priority: 0.8,
   },
   {
+    url: `${SITE_URL}/start-here`,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  },
+  {
     url: `${SITE_URL}/whats-new`,
     changeFrequency: "daily",
     priority: 0.7,

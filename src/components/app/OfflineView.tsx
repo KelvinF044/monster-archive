@@ -12,7 +12,7 @@ const copy = {
     saved: "Páginas salvas no seu celular",
     savedHint: "Elas abrem mesmo sem internet.",
     home: "Início",
-    pages: { "/schedule": "Agenda", "/watch": "Vídeos", "/members": "Integrantes", "/whats-new": "Novidades", "/votes": "Votações", "/news": "Notícias", "/status/charts": "Charts", "/status/trophies": "Sala de Troféus", "/games/daily-archive": "Arquivo Diário" } as Record<string, string>,
+    pages: { "/schedule": "Agenda", "/watch": "Vídeos", "/members": "Integrantes", "/whats-new": "Novidades", "/votes": "Votações", "/start-here": "Comece aqui", "/news": "Notícias", "/status/charts": "Charts", "/status/trophies": "Sala de Troféus", "/games/daily-archive": "Arquivo Diário" } as Record<string, string>,
   },
   en: {
     title: "You're offline",
@@ -21,7 +21,7 @@ const copy = {
     saved: "Pages saved on your phone",
     savedHint: "They open even without internet.",
     home: "Home",
-    pages: { "/schedule": "Schedule", "/watch": "Videos", "/members": "Members", "/whats-new": "What's new", "/votes": "Votes", "/news": "News", "/status/charts": "Charts", "/status/trophies": "Trophy Room", "/games/daily-archive": "Daily Archive" } as Record<string, string>,
+    pages: { "/schedule": "Schedule", "/watch": "Videos", "/members": "Members", "/whats-new": "What's new", "/votes": "Votes", "/start-here": "Start here", "/news": "News", "/status/charts": "Charts", "/status/trophies": "Trophy Room", "/games/daily-archive": "Daily Archive" } as Record<string, string>,
   },
 };
 

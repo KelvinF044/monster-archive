@@ -15,6 +15,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 import YouTubePlayer from "@/components/YouTubePlayer";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import ShareButton from "@/components/ShareButton";
+import VideoMilestoneCard from "@/components/milestones/VideoMilestoneCard";
+import type { VideoMilestone } from "@/lib/milestones/youtube";
 import type { ContextVideo, VideoContext } from "@/lib/watch/video-context";
 import { favoritesMessages } from "@/lib/favorites/messages";
 import { historyMessages } from "@/lib/history/messages";
@@ -26,6 +28,7 @@ import type { Locale } from "@/lib/i18n/config";
 type Props = {
   video: { id: string; title: string; description: string | null; published_at: string | null; youtube_video_id: string; source_name: string; source_url: string };
   context: VideoContext;
+  milestone: VideoMilestone | null;
   slug: string;
   watchPath: string;
   origin?: string;
@@ -86,7 +89,7 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
   );
 }
 
-export default function WatchVideoPage({ video, context, slug, watchPath, origin, resume, account, savedIds, history, listChoices, canSeeStaffDetails }: Props) {
+export default function WatchVideoPage({ video, context, milestone, slug, watchPath, origin, resume, account, savedIds, history, listChoices, canSeeStaffDetails }: Props) {
   const { locale, dictionary } = useLanguage();
   const copy = dictionary.videoPage;
   const favoriteCopy = favoritesMessages(locale);
@@ -168,6 +171,8 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
         <div className="mt-4">
           <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
         </div>
+
+        {milestone && <VideoMilestoneCard data={milestone} color={eraAccent(context.era?.slug)} pt={locale === "pt-BR"} />}
 
         {(context.era || context.members.length > 0) && (
           <div className="mt-6 flex flex-wrap items-center gap-2">

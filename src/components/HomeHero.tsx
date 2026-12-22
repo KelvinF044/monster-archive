@@ -119,6 +119,13 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
           >
             {home.aboutProject}
           </a>
+
+          <Link
+            href="/start-here"
+            className="rounded-full border border-fuchsia-300/45 bg-fuchsia-500/15 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-fuchsia-500/25 sm:px-7 sm:py-4 sm:text-sm"
+          >
+            {pt ? "Novo por aqui? Comece aqui" : "New here? Start here"}
+          </Link>
         </div>
 
         {/* NOW: next event and newest video */}
