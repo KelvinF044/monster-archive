@@ -122,6 +122,16 @@ export type Objective = "teacher" | "week" | "job";
 export const TRAITS = ["hardworking", "lazy", "shy", "competitive", "cheerful", "perfectionist", "natural", "sensitive"] as const;
 export type Trait = (typeof TRAITS)[number];
 
+export type ShowcaseRecord = {
+  lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number;
+  /** Part of the score that came from training; the rest came from the performance. Missing in saves from before the Stage. */
+  training?: number;
+  performance?: import("./stage/contract").StagePerformance;
+  /** Trainee who had the killing part. */
+  killing?: string;
+};
+export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number };
+
 export type GameState = {
   version: number;
   step: Step;
@@ -179,7 +189,9 @@ export type GameState = {
   /** Weekly goal counters for the current week, and the last week's report (see weekly.ts). */
   week?: import("./weekly").WeekStats;
   weekReport?: import("./weekly").WeekReport | null;
-  showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
+  showcase?: ShowcaseRecord | null;
+  /** Street stage (see phase0.ts): the last one played and how many so far. Undefined until the first. */
+  street?: StreetRecord;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;

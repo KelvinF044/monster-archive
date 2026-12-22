@@ -47,14 +47,24 @@ function validPerson(p: unknown) {
   return ATTRS.every((a) => isNum((p.attrs as Raw)[a]));
 }
 
+function validShowcase(r: unknown) {
+  if (!isObj(r) || !Array.isArray(r.lineup) || !isNum(r.score)) return null;
+  const { performance, ...rest } = r;
+  return { ...rest, ...(isObj(performance) && isNum(performance.accuracy) ? { performance } : {}) };
+}
+
 /** Checks the parts the game cannot run without and fills optional lists with safe defaults. */
 function normalize(g: Raw): GameState | null {
   if (!isStr(g.step) || !isNum(g.day) || g.day < 0 || !isNum(g.money) || !Array.isArray(g.trainees)) return null;
   if (!g.trainees.every((t) => validPerson(t) && isObj((t as Raw).activity) && isNum((t as Raw).energy) && isNum((t as Raw).mood))) return null;
   const candidates = Array.isArray(g.candidates) ? g.candidates : [];
   if (!candidates.every(validPerson)) return null;
+  // The Stage: a record that lost its numbers is dropped (the street just opens again), never half-read.
+  const { street, showcase, ...rest } = g;
   return {
-    ...g,
+    ...rest,
+    ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street } : {}),
+    ...(showcase === undefined ? {} : { showcase: validShowcase(showcase) }),
     agencyName: isStr(g.agencyName) ? g.agencyName.slice(0, 40) : "",
     managerName: isStr(g.managerName) ? g.managerName.slice(0, 30) : "",
     loan: isNum(g.loan) ? g.loan : 0,

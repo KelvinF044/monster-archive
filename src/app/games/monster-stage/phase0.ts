@@ -5,9 +5,11 @@
  */
 
 import {
-  ATTRS, M, RANKS, between, clone, int, pick, rankOf, traitsOf,
+  ATTRS, M, RANKS, clone, int, pick, rankOf, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import type { StagePerformance } from "./stage/contract.ts";
+import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
@@ -180,7 +182,8 @@ export function storyTick(state: GameState): GameState {
   const s = state;
   if (s.day >= VANTA_DAY && !s.seen.includes("vanta") && s.trainees.length >= 2) return tipToday(s) ? s : { ...s, step: "scene-vanta" };
   if (s.day >= INVITE_DAY && !s.seen.includes("invite")) return { ...s, step: "scene-invite" };
-  if (s.day >= SHOWCASE_DAY && s.seen.includes("invite") && !s.seen.includes("showcase")) return { ...s, step: "showcase-setup" };
+  // With everyone away on jobs there is nobody to put on stage: the showcase waits a day.
+  if (s.day >= SHOWCASE_DAY && s.seen.includes("invite") && !s.seen.includes("showcase") && s.trainees.some((t) => t.activity.kind !== "job")) return { ...s, step: "showcase-setup" };
   if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8) && !tipToday(s)) {
     const next = clone(s);
     next.event = rollEvent(next);
@@ -211,15 +214,19 @@ export function avg(t: { attrs: Record<Attr, number> }) {
 export type Song = "ballad" | "dance" | "hiphop";
 export const SONG_ATTRS: Record<Song, [Attr, Attr]> = { ballad: ["vocal", "charisma"], dance: ["dance", "visual"], hiphop: ["rap", "variety"] };
 
+/** Her level in the song's two attributes (0..100), before the state of the day. Also sets her hit window on stage. */
+export function songStrength(t: Pick<Trainee, "attrs">, song: Song) {
+  const [a, b] = SONG_ATTRS[song];
+  return t.attrs[a] * 0.6 + t.attrs[b] * 0.4;
+}
+
 /** One trainee's contribution: the song's two attributes, shaped by energy, mood and personality. */
 export function stageScore(t: Trainee, song: Song) {
-  const [a, b] = SONG_ATTRS[song];
-  const base = t.attrs[a] * 0.6 + t.attrs[b] * 0.4;
   const tr = traitsOf(t);
   const nerves = tr.includes("shy") ? 0.9 : 1;
   const shine = tr.includes("natural") ? 1.1 : 1;
   const form = 0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1;
-  return base * nerves * shine * form;
+  return songStrength(t, song) * nerves * shine * form;
 }
 
 const GRADE_MIN: Record<Rank, number> = { D: 0, C: 30, B: 42, A: 54, S: 66, SS: 78 };
@@ -232,22 +239,94 @@ const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> =
   SS: { money: 120, fans: 900, fame: 40 },
 };
 
-export function runShowcase(state: GameState, lineup: string[], song: Song): GameState {
+/**
+ * Score of a performance: strength x harmony x (0.90 + 0.22 x accuracy). It replaced the stage luck
+ * (0.95 to 1.08): the automatic mode (accuracy 0.5) lands on the average of the old luck.
+ * `training` is what they would get with every note missed: the player sees that training is the base.
+ */
+export function stageResult(members: Trainee[], song: Song, accuracy = AUTO_ACCURACY) {
+  const strength = members.reduce((sum, t) => sum + stageScore(t, song), 0) / Math.max(1, members.length);
+  // A bonus when the lineup mixes strengths.
+  const harmony = new Set(members.map((t) => rankOf(t.attrs))).size >= 2 ? 1.03 : 1;
+  const power = strength * harmony;
+  const score = Math.round(Math.min(100, power * stageFactor(accuracy)));
+  const training = Math.min(score, Math.round(power * STAGE_BASE));
+  const grade = [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
+  return { score, training, grade, power };
+}
+
+/** The song for this moment of the save: the same one if the page is reloaded, another one next time. */
+export const stageSeed = (s: Pick<GameState, "seed" | "day">) => 1 + (Math.abs(Math.imul(s.seed ^ s.day, 2654435761)) % 9973);
+
+/** Without a performance the group plays by itself (automatic mode). `killing` = who had the killing part. */
+export function runShowcase(state: GameState, lineup: string[], song: Song, performance?: StagePerformance, killing?: string): GameState {
   const next = clone(state);
   const members = next.trainees.filter((t) => lineup.includes(t.id));
-  const raw = members.reduce((sum, t) => sum + stageScore(t, song), 0) / Math.max(1, members.length);
-  // A little stage luck, and a bonus when the lineup mixes strengths.
-  const harmony = new Set(members.map((t) => rankOf(t.attrs))).size >= 2 ? 1.03 : 1;
-  const score = Math.round(Math.min(100, raw * harmony * between(next, 0.95, 1.08)));
-  const grade = [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
+  const { score, training, grade } = stageResult(members, song, performance?.accuracy);
   const prize = GRADE_PRIZE[grade];
   next.money += prize.money * M;
   next.fans += prize.fans;
   next.fame += prize.fame;
   for (const t of members) { add(t, "energy", -30); add(t, "mood", RANKS.indexOf(grade) >= 2 ? 15 : 5); }
-  next.showcase = { lineup, song, score, grade, money: prize.money * M, fans: prize.fans, fame: prize.fame };
+  next.showcase = {
+    lineup, song, score, grade, money: prize.money * M, fans: prize.fans, fame: prize.fame, training,
+    ...(performance ? { performance } : {}), ...(killing ? { killing } : {}),
+  };
   next.step = "showcase-result";
   next.seen = [...next.seen, "showcase"];
   next.log.unshift({ day: next.day, key: "logShowcase", vars: { grade, score } });
+  return next;
+}
+
+/* ------------------------------------------------------------------ */
+/* Street stage                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A short song on the street, so the player meets the Stage long before the showcase. Open from day
+ * STREET_FIRST_DAY and again STREET_EVERY days after each one. It waits for the player, with no popup.
+ * It brings a few fans and some mood; no fame, almost no money, and it is not a paid job (weekly and
+ * tutorial goals do not count it).
+ */
+export const STREET_FIRST_DAY = 14;
+export const STREET_EVERY = 14;
+export const STREET_ENERGY = 15;
+export const STREET_MIN_ENERGY = 30;
+export const STREET_MAX = 3;
+/**
+ * Money is in units of 1 mi won: the coins in the guitar case. Checked with scripts/monster-stage-sim.mjs:
+ * about 6 street stages before day 90 bring less than 10% of the fans of the Fase 0 goal.
+ */
+export const STREET_PRIZE: Record<Rank, { money: number; fans: number; mood: number }> = {
+  D: { money: 0.1, fans: 2, mood: 2 },
+  C: { money: 0.1, fans: 4, mood: 3 },
+  B: { money: 0.1, fans: 7, mood: 4 },
+  A: { money: 0.1, fans: 10, mood: 5 },
+  S: { money: 0.2, fans: 14, mood: 6 },
+  SS: { money: 0.2, fans: 20, mood: 7 },
+};
+
+/** The day the next street stage opens (it may be in the past: it stays open until it is played). */
+export const streetDay = (s: Pick<GameState, "street">) => (s.street ? s.street.day + STREET_EVERY : STREET_FIRST_DAY);
+export const streetOpen = (s: GameState) => s.step === "hub" && s.day >= streetDay(s);
+export const canStreet = (t: Trainee) => t.activity.kind !== "job" && t.energy >= STREET_MIN_ENERGY;
+
+export function runStreetStage(state: GameState, lineup: string[], song: Song, performance?: StagePerformance): GameState {
+  const ids = [...new Set(lineup)];
+  if (!streetOpen(state) || !ids.length || ids.length > STREET_MAX) return state;
+  const next = clone(state);
+  const members = next.trainees.filter((t) => ids.includes(t.id));
+  if (members.length !== ids.length || !members.every(canStreet)) return state;
+  const { score, training, grade } = stageResult(members, song, performance?.accuracy);
+  const prize = STREET_PRIZE[grade];
+  const money = Math.round(prize.money * M);
+  next.money += money;
+  next.fans += prize.fans;
+  for (const t of members) { add(t, "energy", -STREET_ENERGY); add(t, "mood", prize.mood); }
+  next.street = {
+    day: next.day, times: (next.street?.times ?? 0) + 1, lineup: ids, song, score, training, grade, money, fans: prize.fans, mood: prize.mood,
+    ...(performance ? { performance } : {}),
+  };
+  next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });
   return next;
 }

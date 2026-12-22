@@ -22,6 +22,10 @@
  *                 audition (₩60 mi, was ₩90 mi) and before contracts (₩30 mi, was ₩50 mi).
  *   R4: national auditions stay locked until the YG news (day 90), so in Fase 0 the styles that ask for
  *   "national" first fall back to local auditions (auditionLocked); see engine.ts (R4 economy note).
+ *   The Stage: `accuracy` is how well each style plays the showcase and the street stages ("auto" = automatic
+ *   mode, 0.5 by rule; otherwise a range, one draw per song), and `streetCheck` is the chance per day that the
+ *   player notices an open street stage. Half perfect, a third good and the rest lost is about 0.65, a casual
+ *   player. --no-street plays the same games without it; --accuracy 0.95 gives every style that accuracy.
  *   gastador    - all 3 teachers at once, national auditions as soon as possible, best candidates,
  *                 always the generous event choice, bank loan when cash drops below half of the next
  *                 month's bills (R3; it used to wait until cash was under ₩20 mi, a bill away from zero).
@@ -34,7 +38,9 @@ import {
 } from "../src/app/games/monster-stage/engine.ts";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
-import { PHASE0_FANS_GOAL, SONG_ATTRS, TEAM_GOAL, phase0GoalMet, resolveEvent, runShowcase, stageScore, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
+import {
+  PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
+} from "../src/app/games/monster-stage/phase0.ts";
 import { EVAL_GOAL, TEAM_GOAL_P1, bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 
 /* ------------------------------------------------------------------ */
@@ -50,6 +56,8 @@ const GAMES = opt("games", 1000);
 const END_DAY = opt("days", 273); // 30 Jun 2023: six monthly evaluations (Jan to Jun)
 const SEED = opt("seed", 1);
 const AS_JSON = args.includes("--json");
+const STREET = !args.includes("--no-street");
+const ACCURACY = opt("accuracy", NaN);
 /** Tuning aid: --econ rent=20,allowance=3 overrides ECONOMY values (in millions) for this run only. */
 const ECON = args.includes("--econ") ? args[args.indexOf("--econ") + 1] : "";
 for (const pair of ECON.split(",").filter(Boolean)) {
@@ -82,6 +90,7 @@ const STYLES = {
     auditionKinds: ["local"], auditionWhenTeamBelow: (g) => ((g.phase ?? 0) >= 1 ? TEAM_GOAL_P1 : TEAM_GOAL), auditionReserve: 150 * M, hireReserve: 120 * M, maxHires: 1,
     jobEnergy: 40, jobFromTraining: true, minJobPay: 0,
     eventChoice: "cheap", vanta: 0, loanBelow: () => null,
+    accuracy: "auto", streetCheck: 0.3, streetEnergy: 50,
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -90,12 +99,14 @@ const STYLES = {
     eventChoice: "mixed", vanta: "coin", loanBelow: () => 0,
     // A real player: explores a few days before the first paid audition and does not open the jobs board every day.
     firstAuditionDay: [7, 21], jobCheck: 0.5,
+    accuracy: [0.45, 0.85], streetCheck: 0.5, streetEnergy: 45,
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
     auditionKinds: ["national", "local"], auditionWhenTeamBelow: () => TEAM_GOAL_P1, auditionReserve: 30 * M, hireReserve: 0, maxHires: 5,
     jobEnergy: 60, jobFromTraining: false, minJobPay: 10 * M * JOB_PAY_SCALE, // skips small jobs (2M when JOB_PAY_SCALE was 0.2)
     eventChoice: "a", vanta: 1, loanBelow: (g) => monthlyCost(g) / 2,
+    accuracy: [0.3, 0.8], streetCheck: 0.7, streetEnergy: 30,
   },
 };
 
@@ -177,8 +188,24 @@ function hireFromAudition(style, g) {
   return next.candidates.length ? dismissAudition(next) : next;
 }
 
-function bestShowcase(g) {
-  const available = g.trainees.filter((t) => t.activity.kind !== "job");
+/** How the player did on stage. Undefined = automatic mode. */
+function perform(style) {
+  if (style.accuracy === "auto" && Number.isNaN(ACCURACY)) return undefined;
+  const [lo, hi] = Number.isNaN(ACCURACY) ? style.accuracy : [ACCURACY, ACCURACY];
+  return { mode: "play", level: "normal", accuracy: lo + Math.random() * (hi - lo), maxCombo: 0, perfect: 0, good: 0, miss: 0 };
+}
+
+function maybeStreet(style, g, out) {
+  if (!STREET || !streetOpen(g) || Math.random() >= style.streetCheck) return g;
+  const best = bestShowcase(g, (t) => canStreet(t) && t.energy >= style.streetEnergy);
+  if (!best.lineup.length) return g;
+  const next = runStreetStage(g, best.lineup.slice(0, STREET_MAX), best.song, perform(style));
+  if (next !== g) { out.street += 1; out.streetFans += next.fans - g.fans; out.streetMoney += next.money - g.money; }
+  return next;
+}
+
+function bestShowcase(g, free = (t) => t.activity.kind !== "job") {
+  const available = g.trainees.filter(free);
   let best = null;
   for (const song of Object.keys(SONG_ATTRS)) {
     const lineup = [...available].sort((a, b) => stageScore(b, song) - stageScore(a, song)).slice(0, 3);
@@ -203,7 +230,7 @@ function playGame(styleName, seed) {
 
   const [lo, hi] = style.firstAuditionDay ?? [0, 0];
   const firstAuditionDay = lo + Math.floor(Math.random() * (hi - lo + 1));
-  const out = { jobIncome: 0, jobsDone: 0, bills: 0, late: 0, fansAt90: null, fameAt90: null, money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, byGoal: {}, evals: [], loans: 0, loanPaid: 0, phase0Goal: false, showcase: null };
+  const out = { street: 0, streetFans: 0, streetMoney: 0, jobIncome: 0, jobsDone: 0, bills: 0, late: 0, fansAt90: null, fameAt90: null, money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, byGoal: {}, evals: [], loans: 0, loanPaid: 0, phase0Goal: false, showcase: null };
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -226,7 +253,7 @@ function playGame(styleName, seed) {
     switch (g.step) {
       case "scene-vanta": g = startVantaOffer(g); continue;
       case "scene-invite": g = { ...g, step: "hub", seen: [...g.seen, "invite"] }; continue;
-      case "showcase-setup": { const b = bestShowcase(g); g = runShowcase(g, b.lineup, b.song); out.showcase = g.showcase.grade; continue; }
+      case "showcase-setup": { const b = bestShowcase(g); g = runShowcase(g, b.lineup, b.song, perform(style)); out.showcase = g.showcase.grade; continue; }
       case "showcase-result": g = { ...g, step: "hub" }; continue;
       case "news":
         out.phase0Goal = phase0GoalMet(g);
@@ -257,6 +284,7 @@ function playGame(styleName, seed) {
     const loanBelow = style.loanBelow(g);
     if (loanBelow !== null && g.money < loanBelow) { g = takeBankLoan(g); out.loans += 1; }
     g = planTraining(g);
+    g = maybeStreet(style, g, out);
     g = takeJobs(style, g);
 
     // One day passes, exactly like the agency clock in the UI.
@@ -344,6 +372,9 @@ function runStyle(styleName) {
     debtMean: mean(games.map((r) => r.debt)),
     finalTrainees: mean(games.map((r) => r.trainees)),
     finalFans: mean(games.map((r) => r.fans)),
+    streetPerGame: mean(games.map((r) => r.street)),
+    streetFansMean: mean(games.map((r) => r.streetFans)),
+    streetMoneyMean: mean(games.map((r) => r.streetMoney)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
   };
 }
@@ -368,6 +399,7 @@ function print(report, seconds) {
     console.log(`  Fase 1 so far: team of ${TEAM_GOAL_P1}: ${r.phase1TeamPct.toFixed(1)}% | ${EVAL_GOAL} evaluations done: ${r.phase1EvalsPct.toFixed(1)}%`);
     console.log(`  monthly evaluation: average score ${r.evalAverage.toFixed(1)} | by month ${Object.entries(r.evalByMonth).map(([m, v]) => `${m.slice(5)}:${v.toFixed(1)}`).join(" ")}`);
     console.log(`  evaluation grades: ${Object.entries(r.evalGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")} | showcase grades: ${Object.entries(r.showcaseGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    console.log(`  street stages: ${r.streetPerGame.toFixed(1)} per game, +${r.streetFansMean.toFixed(0)} fans and ${(r.streetMoneyMean / M).toFixed(1)}M in total`);
     console.log(`  loan: installments paid ${won(r.loanPaidMean)} (from day ${LOAN_REPAY_DAY}) | debt at day ${END_DAY}: ${won(r.debtMean)}`);
     console.log(`  at day ${END_DAY}: money ${won(r.finalMoneyMean)}, trainees ${r.finalTrainees.toFixed(1)}, fans ${r.finalFans.toFixed(0)}, fame ${r.finalFameMean.toFixed(0)}\n`);
   }

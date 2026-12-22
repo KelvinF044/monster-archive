@@ -9,7 +9,7 @@ import {
   ATTRS, ECONOMY, NEWS_DAY, RANKS, advanceDay, auditionLocked, between, clone, dateOf, loanInstallment, traitsOf,
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
-import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY } from "./phase0.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay } from "./phase0.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
 export const EVAL_GOAL = 6;
@@ -167,7 +167,7 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
 /* R4 · "Next 7 days" strip                                            */
 /* ------------------------------------------------------------------ */
 
-export type DayMarkerKind = "eval" | "installment" | "story" | "showcase" | "audition";
+export type DayMarkerKind = "eval" | "installment" | "story" | "showcase" | "audition" | "street";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -175,7 +175,8 @@ export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
  * What is known to happen today and in the next days (count = 7: today + 6), for the HUD strip:
  * monthly evaluation (Fase 1, last day of the month), loan installment (on the 1st, once repayment
  * started), known story scenes (Vanta day 30, invite day 60, showcase day 80, YG news day 90) and
- * the day an audition's cooldown ends (only kinds that are not locked by the story).
+ * the day an audition's cooldown ends (only kinds that are not locked by the story) and the day the
+ * street stage opens again.
  * Pure: reads the state, changes nothing. Events and job offers are random, so they are not shown.
  */
 export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
@@ -198,6 +199,7 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
       const future = { ...state, day, money: Math.max(state.money, ECONOMY.auditionCost[kind]) };
       if (ends === day && offset > 0 && auditionLocked(kind, future) === null) markers.push({ kind: "audition", audition: kind });
     }
+    if (day === streetDay(state)) markers.push({ kind: "street" });
     out.push({ day, offset, markers });
   }
   return out;
