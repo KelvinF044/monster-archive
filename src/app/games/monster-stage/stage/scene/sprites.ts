@@ -21,7 +21,7 @@ export function shelve(mine: Shelf | null) {
   return () => { shelf = before; };
 }
 export function clearShelf(mine: Shelf) {
-  for (const c of mine) { c.width = 0; c.height = 0; }
+  wipe(...mine);
   mine.clear();
 }
 
@@ -33,7 +33,10 @@ export function canvas(w: number, h: number): [Sprite, Ctx] {
   return [c, c.getContext("2d")!];
 }
 
-/** A canvas to work on once and throw away: it stays in the main memory, away from the graphics card. */
+/** Throws pictures away now, without waiting for the browser to clean up. */
+export function wipe(...used: Sprite[]) { for (const c of used) { c.width = 0; c.height = 0; } }
+
+/** A canvas to work on once and `wipe`: it stays in the main memory, away from the graphics card. */
 export function scratch(w: number, h: number): [Sprite, Ctx] {
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w));
@@ -193,7 +196,7 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** One-off blur by scaling down and up (works in every browser; never used inside a frame). */
+/** One-off blur by scaling down and up (works in every browser; never used inside a frame). `wipe` it after use. */
 export function soften(src: CanvasImageSource, w: number, h: number, factor: number): Sprite {
   const [small, s] = scratch(w / factor, h / factor);
   s.imageSmoothingQuality = "high";
@@ -201,5 +204,6 @@ export function soften(src: CanvasImageSource, w: number, h: number, factor: num
   const [out, o] = scratch(w, h);
   o.imageSmoothingQuality = "high";
   o.drawImage(small, 0, 0, w, h);
+  wipe(small);
   return out;
 }

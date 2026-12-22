@@ -1,6 +1,6 @@
 import type { Layout } from "./plan.ts";
 import { mix, rgba, type Palette } from "./palette.ts";
-import { canvas, glow, haze, seeded, soften, type Sprite } from "./sprites.ts";
+import { canvas, glow, haze, seeded, soften, wipe, type Sprite } from "./sprites.ts";
 
 /**
  * The three places, painted once in ink-and-flat-colour like our illustrated backgrounds.
@@ -201,6 +201,7 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
       b.drawImage(soft, ix, iy, iw, ih);
       if (ix > -mx) { b.save(); b.translate(ix, 0); b.scale(-1, 1); b.drawImage(soft, 0, iy, iw, ih); b.restore(); }
       if (ix + iw < W + mx) { b.save(); b.translate(ix + iw, 0); b.scale(-1, 1); b.drawImage(soft, -iw, iy, iw, ih); b.restore(); }
+      wipe(soft);
       b.globalCompositeOperation = "multiply";
       const g = b.createLinearGradient(0, -my, 0, bottom);
       g.addColorStop(0, mix("#2a2c74", pal.ambient, 0.35)); g.addColorStop(0.55, mix("#6a4a9c", pal.haze[0], 0.25)); g.addColorStop(1, mix("#b0689a", pal.haze[1], 0.35));

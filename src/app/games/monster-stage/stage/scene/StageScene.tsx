@@ -48,7 +48,7 @@ export default function StageScene({ venue, style, beat, performers, laneOf, kil
     watch.observe(el);
     el.addEventListener("contextlost", lost);
     el.addEventListener("contextrestored", repaint);
-    return () => { el.removeEventListener("contextlost", lost); el.removeEventListener("contextrestored", repaint); watch.disconnect(); if (stage.current) left.current = { show, light, point: stage.current.point() }; stage.current?.destroy(); stage.current = null; };
+    return () => { el.removeEventListener("contextlost", lost); el.removeEventListener("contextrestored", repaint); watch.disconnect(); if (stage.current) left.current = { show, light, point: stage.current.point() }; stage.current?.destroy(); stage.current = null; el.width = 0; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- performers and laneOf are compared by content
   }, [venue, style, beat, cast, lanes, killing, light]);
 

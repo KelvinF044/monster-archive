@@ -3,7 +3,7 @@ import type { Judgement, Performer, SectionId, SongStyle } from "../contract.ts"
 import { duotone } from "./led.ts";
 import { MICS } from "./marks.ts";
 import { mix, type Palette } from "./palette.ts";
-import { canvas, loadImage, scratch, seeded, shelve, soften, type Shelf, type Sprite } from "./sprites.ts";
+import { canvas, loadImage, scratch, seeded, shelve, soften, wipe, type Shelf, type Sprite } from "./sprites.ts";
 
 /**
  * The performers. Each one is a waist-up illustration, lit again with the colours of the stage and bent
@@ -124,6 +124,7 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
     const done = shelve(mine), [c, x] = canvas(from.width, from.height);
     done();
     x.drawImage(from, 0, 0);
+    wipe(from);
     return c;
   };
   const img = roundSides(raw);
@@ -157,10 +158,12 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
       y.globalCompositeOperation = "destination-out";
       y.drawImage(img, dx * k * unit, dy * k * unit, w, h);
       x.globalAlpha = alpha; x.drawImage(e, 0, 0);
+      wipe(e);
     }
     // Smooth it (thin hair would glitter) and keep it inside the figure.
     const smooth = soften(c, w, h, 1.7);
     x.globalCompositeOperation = "copy"; x.globalAlpha = 1; x.drawImage(smooth, 0, 0);
+    wipe(smooth);
     x.globalCompositeOperation = "destination-in"; x.drawImage(img, 0, 0, w, h);
     x.globalCompositeOperation = "source-in";
     x.fillStyle = mix(color, "#ffffff", 0.18); x.fillRect(0, 0, w, h);
@@ -173,11 +176,12 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
   const rims: Sprite[] = [];
   for (const [i, dx] of [1, -1, 1, -1].entries()) {
     await breathe();
-    if (gone()) return;
+    if (gone()) { wipe(img); return; }
     rims.push(rim(dx, 0.42, pal.rims[i]));
   }
   a.rims = rims;
   if (needLive) a.live = keep(duotone(img, Math.round(w * 0.6), Math.round(h * 0.6), pal));
+  wipe(img);
   a.ready = true;
 }
 

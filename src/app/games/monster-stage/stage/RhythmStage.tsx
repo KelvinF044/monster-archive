@@ -461,6 +461,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     return () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
+      paint.width = 0;
       paint.removeEventListener("contextlost", onLost);
       paint.removeEventListener("contextrestored", repaintNotes);
       touch.removeEventListener("pointerdown", onDown);
