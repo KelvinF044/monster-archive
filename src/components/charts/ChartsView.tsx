@@ -10,6 +10,8 @@ import type { ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data
 import type { ChartMv, YouTubeCharts } from "@/lib/charts/youtube";
 import { milestoneOf, pacePerDay, passedThisWeek } from "@/lib/milestones/model";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon from "@/components/Icon";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 const copy = {
   "pt-BR": {
@@ -151,7 +153,7 @@ function Sparkline({ values, color, label }: { values: number[]; color: string; 
 function Stat({ label, value, sub, subClass }: { label: string; value: string; sub?: string; subClass?: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">{label}</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">{label}</p>
       <p className="mt-1 font-display text-2xl leading-none tracking-wide text-white sm:text-3xl">{value}</p>
       {sub ? <p className={`mt-1 text-xs font-bold tabular-nums ${subClass ?? "text-zinc-400"}`}>{sub}</p> : null}
     </div>
@@ -164,7 +166,7 @@ function Card({ title, dot, note, children }: { title: string; dot: string; note
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className={`h-3 w-3 ${dot}`} />
         <h2 className="text-lg font-black">{title}</h2>
-        {note ? <span className="ml-auto text-[11px] text-zinc-500">{note}</span> : null}
+        {note ? <span className="ml-auto text-[11px] text-zinc-400">{note}</span> : null}
       </div>
       {children}
     </section>
@@ -265,7 +267,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
   const rowView = (row: Row, index: number, compact = false) => {
     const content = (
       <>
-        <span className="w-6 shrink-0 text-right font-display text-lg text-zinc-500 tabular-nums">{index + 1}</span>
+        <span className="w-6 shrink-0 text-right font-display text-lg text-zinc-400 tabular-nums">{index + 1}</span>
         {row.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={row.thumb} alt="" loading="lazy" className="h-10 w-[71px] shrink-0 rounded-md object-cover" style={{ boxShadow: `0 0 0 1px ${row.color}` }} />
@@ -307,7 +309,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
               ? <Stat label={text.change} value={n.signed(group.dailyChange)} subClass={changeClass(group.dailyChange)} sub={text.vsYesterday} />
               : <Stat label={text.mvs} value={String(group.rows.length)} />}
           </div>
-          {groupRows.length === 0 ? <p className="mt-4 text-xs text-zinc-500">{text.noTracks}</p> : (
+          {groupRows.length === 0 ? <p className="mt-4 text-xs text-zinc-400">{text.noTracks}</p> : (
             <button type="button" aria-expanded={expanded}
               onClick={() => setOpen((current) => { const next = new Set(current); if (next.has(group.id)) next.delete(group.id); else next.add(group.id); return next; })}
               className="tap-target mt-4 text-sm font-bold text-purple-300 hover:text-purple-200">
@@ -326,13 +328,9 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
-        <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-5xl font-black md:text-7xl">{text.title}</h1>
-          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies}</Link>
-        </div>
-        <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
+      <div className={`mx-auto max-w-5xl px-4 pb-14 sm:px-6 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={text.label} title={text.title} intro={text.intro}
+          action={<Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10"><Icon name="trophy" />{text.trophies}</Link>} />
 
         {/* Overview of both platforms. */}
         <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
@@ -345,7 +343,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
                   <Stat label={text.dailyStreams} value={n.compact(spotify.artist.daily)} sub={spotify.artist.dailyChange !== null ? `${n.signed(spotify.artist.dailyChange)} ${text.vsYesterday}` : undefined} subClass={changeClass(spotify.artist.dailyChange)} />
                   <Stat label={text.tracks} value={String(spotify.artist.tracks)} />
                 </div>
-                {spotify.listeners?.rank ? <p className="mt-4 text-[11px] text-zinc-500">{text.rank(spotify.listeners.rank)}</p> : null}
+                {spotify.listeners?.rank ? <p className="mt-4 text-[11px] text-zinc-400">{text.rank(spotify.listeners.rank)}</p> : null}
                 <div className="mt-3"><Sparkline values={spotify.artist.history} color="#1ed760" label={text.last30} /></div>
               </>
             ) : <p className="mt-4 text-sm text-zinc-400">{text.emptySpotify}</p>}
@@ -430,11 +428,11 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
           <ul className="mt-5 grid gap-4 md:grid-cols-2">{groups.map(groupCard)}</ul>
         )}
 
-        <footer className="mt-14 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-500">
+        <div className="mt-14 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-400">
           <p className="font-bold uppercase tracking-[0.18em] text-zinc-400">{text.sources}</p>
           {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, t))}</p> : null}
           <p className="mt-1">{text.youtubeSource}</p>
-        </footer>
+        </div>
       </div>
     </main>
   );

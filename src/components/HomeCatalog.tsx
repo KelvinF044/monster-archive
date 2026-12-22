@@ -114,7 +114,7 @@ export default function HomeCatalog({
             placeholder={home.searchPlaceholder}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
+            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-purple-400"
           />
         </div>
       </div>
@@ -215,7 +215,7 @@ export default function HomeCatalog({
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/10 transition group-hover:from-black/45" />
 
-                  <span className="absolute right-5 top-5 hidden rounded-full border sm:inline border-white/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="absolute right-5 top-5 hidden rounded-full border sm:inline border-white/20 bg-black/30 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
                     {getCategoryLabel(item.category)}
                   </span>
 
@@ -224,9 +224,9 @@ export default function HomeCatalog({
                 {/* COLLECTION INFORMATION */}
 
                 <div className="p-3 sm:p-5">
-                  <div className="mb-1 flex items-center gap-2 text-[9px] font-bold tracking-widest text-purple-400 sm:mb-3 sm:text-[10px]">
+                  <div className="mb-1 flex items-center gap-2 text-[11px] font-bold text-purple-400 sm:mb-3 sm:tracking-widest">
                     <span className="truncate">{label}</span>
-                    <span className="hidden text-zinc-700 sm:inline">/</span>
+                    <span className="hidden text-zinc-400 sm:inline">/</span>
                     <span className="hidden sm:inline">{getCategoryLabel(item.category)}</span>
                   </div>
 
@@ -239,7 +239,7 @@ export default function HomeCatalog({
                   </p>
 
                   <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
-                    <span className="text-[10px] font-bold tracking-widest text-zinc-400">
+                    <span className="text-[11px] font-bold tracking-widest text-zinc-400">
                       {home.collectionSingular}
                     </span>
 

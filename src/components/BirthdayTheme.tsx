@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { BirthdayProfile } from "@/lib/editorial/birthdays";
 import { useLanguage } from "./LanguageProvider";
+import Icon from "@/components/Icon";
 
 const seoul = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -31,7 +32,7 @@ export default function BirthdayTheme({ children, header, birthdays, initialMont
     {header}
     {birthday&&pathname==="/"&&<Link href={`/members/${birthday.slug}`} className="block shrink-0 border-b border-purple-400/35 bg-zinc-950 px-4 py-2.5 text-center text-sm font-black text-purple-200 hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-purple-400"
       aria-label={t("Aniversário de {name} · Ver perfil", "{name}'s birthday · View profile", { name: birthday.name })}>
-      <span aria-hidden="true">🎂 </span>{birthday.name} DAY
+      <Icon name="cake" className="mr-1.5" />{birthday.name} DAY
     </Link>}
     {children}
   </div>;

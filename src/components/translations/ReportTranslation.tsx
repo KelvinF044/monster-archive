@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { isBeta } from "@/lib/i18n/config";
 
-const field = "mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-base text-white placeholder:text-zinc-500 focus:border-violet-400 focus:outline-none sm:text-sm";
+const field = "mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-base text-white placeholder:text-zinc-400 focus:border-violet-400 focus:outline-none sm:text-sm";
 
 /** "Report translation" button with its small form. Only in the languages in beta. */
 export default function ReportTranslation({ className }: { className?: string }) {

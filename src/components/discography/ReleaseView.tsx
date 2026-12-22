@@ -22,7 +22,7 @@ function TrackItem({ row, number, t }: { row: TrackRow; number: number; t: Trans
       {row.block ? <li className="bg-white/[0.04] px-4 py-2 text-xs font-bold text-fuchsia-200">{pick(row.block, t)}</li> : null}
       <li className="px-4 py-3">
         <div className="flex items-baseline gap-3">
-          <span className="w-6 shrink-0 text-right font-display text-lg tabular-nums text-zinc-500">{number}</span>
+          <span className="w-6 shrink-0 text-right font-display text-lg tabular-nums text-zinc-400">{number}</span>
           <div className="min-w-0 flex-1">
             <p className="break-words">
               {name}
@@ -42,7 +42,7 @@ function TrackItem({ row, number, t }: { row: TrackRow; number: number; t: Trans
           </div>
           <div className="shrink-0 text-right text-sm tabular-nums text-zinc-400">
             {row.length ? <span className="block">{row.length}</span> : null}
-            {row.plays ? <span className="block text-xs text-zinc-500">{plays(row.plays, t)}<span className="sr-only"> {t("reproduções no Spotify", "plays on Spotify")}</span></span> : null}
+            {row.plays ? <span className="block text-xs text-zinc-400">{plays(row.plays, t)}<span className="sr-only"> {t("reproduções no Spotify", "plays on Spotify")}</span></span> : null}
           </div>
         </div>
       </li>
@@ -60,7 +60,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
 
   return (
     <main style={accentOf(release)} className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-5xl px-6 pb-16 pt-8 md:pt-12">
+      <div className="mx-auto max-w-5xl px-6 pb-16 pt-6 md:pt-12">
         <Link href="/discography" className="inline-flex min-h-10 items-center text-sm font-bold text-violet-300 hover:underline">← {t("Discografia", "Discography")}</Link>
         <header className="mt-3 grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-center">
           <div className="overflow-hidden rounded-2xl ring-1 ring-(--accent)/40"><ReleasePicture release={release} sizes="(max-width: 767px) 100vw, 540px" priority /></div>
@@ -86,7 +86,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
           <ol className={`mt-4 divide-y divide-white/[0.07] overflow-hidden ${panel}`}>
             {tracks.map((row, index) => <TrackItem key={`${index}-${row.title}`} row={row} number={index + 1} t={t} />)}
           </ol>
-          {showPlays ? <p className="mt-2 text-xs text-zinc-500">{t("O número menor é o total de reproduções no Spotify até {date}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p> : null}
+          {showPlays ? <p className="mt-2 text-xs text-zinc-400">{t("O número menor é o total de reproduções no Spotify até {date}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p> : null}
         </section>
 
         {release.editions?.length ? (
@@ -95,7 +95,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
               {release.editions.map((edition) => <li key={edition.en} className={`px-4 py-3 text-sm leading-6 text-zinc-200 ${panel}`}>{pick(edition, t)}</li>)}
             </ul>
-            <p className="mt-2 text-xs text-zinc-500">{t("Lojas podem ter edições próprias, que não entram nesta lista.", "Shops may have their own editions, not listed here.")}</p>
+            <p className="mt-2 text-xs text-zinc-400">{t("Lojas podem ter edições próprias, que não entram nesta lista.", "Shops may have their own editions, not listed here.")}</p>
           </section>
         ) : null}
 

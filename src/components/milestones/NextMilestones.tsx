@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { byProximity, formatForecast, formatGoal, formatLeft, type Milestone } from "@/lib/milestones/model";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon from "@/components/Icon";
 
 export type MilestoneItem = { id: string; title: string; color: string; href?: string; milestone: Milestone; passed: number | null };
 
@@ -47,7 +48,7 @@ export default function NextMilestones({ items, unit, forecast, t }: { items: Mi
                   {when ? <span className="mt-0.5 block text-xs text-zinc-400 first-letter:uppercase">{when}</span> : null}
                 </>
               ) : <span className="mt-3 block text-sm tabular-nums text-zinc-200">{number.format(item.milestone.total)}</span>}
-              {item.passed ? <span className="mt-2 inline-block rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">🎉 {t("Passou de {passed} esta semana", "Passed {passed} this week", { passed: formatGoal(item.passed, t) })}</span> : null}
+              {item.passed ? <span className="mt-2 inline-block rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200"><Icon name="party" className="mr-1" />{t("Passou de {passed} esta semana", "Passed {passed} this week", { passed: formatGoal(item.passed, t) })}</span> : null}
             </>
           );
           const card = "block h-full rounded-2xl border border-white/10 bg-white/[0.03] p-4";

@@ -4,6 +4,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { haptic } from "@/lib/app/native";
 import type { Bilingual } from "@/lib/shows/model";
 import { useChecklist } from "./useChecklist";
+import Icon from "@/components/Icon";
 
 /** "What to bring": tap to mark. Kept on this device, so it also works offline at the venue. */
 export default function GuideChecklist({ slug, items }: { slug: string; items: Bilingual[] }) {
@@ -15,7 +16,7 @@ export default function GuideChecklist({ slug, items }: { slug: string; items: B
   return (
     <section id="levar" aria-labelledby="guide-checklist" className="scroll-mt-24 rounded-3xl border border-fuchsia-300/25 bg-gradient-to-br from-fuchsia-950/50 via-[#140c1e] to-[#0a0810] p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="guide-checklist" className="text-3xl text-white"><span aria-hidden="true">🎒 </span>{t("O que levar", "What to bring")}</h2>
+        <h2 id="guide-checklist" className="text-3xl text-white"><Icon name="backpack" className="mr-2 text-violet-300" />{t("O que levar", "What to bring")}</h2>
         <p aria-live="polite" className="text-sm font-bold text-fuchsia-200">
           {ready ? t("Tudo pronto! 💜", "All set! 💜") : t("{done} de {count} prontos", "{done} of {count} ready", { done, count: items.length })}
         </p>

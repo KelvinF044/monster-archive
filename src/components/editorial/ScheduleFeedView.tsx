@@ -18,6 +18,7 @@ import NextEventHero from "./NextEventHero";
 import TimeModeToggle from "./TimeModeToggle";
 import GuideCard from "@/components/shows/GuideCard";
 import type { GuideCardData } from "@/lib/shows/data";
+import Icon from "@/components/Icon";
 
 const views: View[] = ["upcoming", "calendar", "history"];
 
@@ -81,7 +82,7 @@ export default function ScheduleFeedView({ result, tour, guides = [], f, celebra
             {groups.map(({ tour, events: group }) => {
               const rows = group.map(event => <EventRow key={event.id} event={event} now={f.view === "upcoming" ? nowDate : undefined}/>);
               return tour && group.length > 1
-                ? <div key={group[0].id} className="space-y-2 rounded-3xl border border-sky-300/20 bg-sky-300/[0.03] p-2"><p className="px-2 py-1 text-xs font-black text-sky-300"><span aria-hidden="true">🎤 </span>{tour}</p>{rows}</div>
+                ? <div key={group[0].id} className="space-y-2 rounded-3xl border border-sky-300/20 bg-sky-300/[0.03] p-2"><p className="px-2 py-1 text-xs font-black text-sky-300"><Icon name="mic" className="mr-1" />{tour}</p>{rows}</div>
                 : rows;
             })}
           </div>)}

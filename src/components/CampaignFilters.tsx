@@ -93,7 +93,7 @@ export function CampaignFilters({
             >
               {dot(color)}
               {group.label}
-              {linkedRelease && <span aria-hidden="true" className={`text-[10px] opacity-70 transition ${open?.id === group.id ? "rotate-180" : ""}`}>▾</span>}
+              {linkedRelease && <span aria-hidden="true" className={`text-[11px] opacity-70 transition ${open?.id === group.id ? "rotate-180" : ""}`}>▾</span>}
             </button>
           );
         })}

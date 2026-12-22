@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import type { VoteCampaign } from "@/lib/votes/data";
 import { kstDay, timeLeft, voteState } from "@/lib/votes/time";
 import { useVoteMarks } from "./useVoteMarks";
+import Icon from "@/components/Icon";
 
 /** Home card while at least one award vote is open: the closest deadline first, and today's progress. */
 export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: string }) {
@@ -26,7 +27,7 @@ export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: 
         href="/votes"
         className="group flex flex-col gap-4 rounded-3xl border border-violet-300/25 bg-gradient-to-r from-violet-950/70 via-[#140d22] to-[#0a0810] p-5 transition hover:border-violet-300/50 sm:flex-row sm:items-center sm:p-6"
       >
-        <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-3xl">🗳️</span>
+        <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-200"><Icon name="vote" className="size-8" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
             {(open.length === 1 ? t("Votação aberta", "Vote open") : t("{count} votações abertas", "{count} votes open", { count: open.length }))}

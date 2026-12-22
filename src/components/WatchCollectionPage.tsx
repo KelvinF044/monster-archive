@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 import WatchVideoGrid, { type WatchEra, type WatchVideo } from "@/components/WatchVideoGrid";
 
 type Props = {
@@ -49,34 +50,8 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
   return (
     <main className="min-h-screen bg-transparent text-white">
 
-      <section className="mx-auto max-w-7xl px-6 py-20">
-
-        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">
-          {t("VÍDEOS", "WATCH")} /{" "}
-          {categoryLabel.toUpperCase()}
-        </p>
-
-        <h1 className="max-w-4xl text-5xl font-black md:text-7xl">
-          {localizedTitle}
-          <span className="text-purple-400">.</span>
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-base leading-8 text-zinc-400">
-          {localizedDescription}
-        </p>
-
-        <div className="mt-9 flex flex-wrap gap-4 border-y border-white/10 py-5">
-
-          <span className="text-xs font-bold tracking-widest text-zinc-400">
-            {String(videos.length).padStart(2, "0")}{" "}
-            {copy.cataloguedVideos}
-          </span>
-
-          <span className="text-xs text-zinc-500">
-            {copy.independentArchive}
-          </span>
-
-        </div>
+      <section className={`mx-auto max-w-7xl px-6 pb-16 md:pb-20 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={`${t("VÍDEOS", "WATCH")} / ${categoryLabel}`} title={localizedTitle} intro={localizedDescription} />
 
         {videos.length > 0 ? (
           <WatchVideoGrid
@@ -119,10 +94,6 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
         </div>
 
       </section>
-
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
-        {copy.footerDisclaimer}
-      </footer>
 
     </main>
   );

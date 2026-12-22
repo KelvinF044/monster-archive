@@ -14,6 +14,7 @@ import { listsHref } from "@/lib/lists/model";
 import { profileMessages } from "@/lib/profiles/messages";
 import type { getAccountStats, getOwnProfile } from "@/lib/profiles/data";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
 
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-purple-400";
 
@@ -39,7 +40,7 @@ function ShareProfile({ handle, name }: { handle: string; name: string }) {
 
   return (
     <>
-      <button type="button" onClick={share} className={pill}>↗ {copy.share}</button>
+      <button type="button" onClick={share} className={pill}><Icon name="share" /> {copy.share}</button>
       {result && <span role="status" className="self-center text-xs text-white/80">{copy[result]}</span>}
     </>
   );
@@ -92,7 +93,7 @@ export default function AccountView({ data, stats, overview, startEditing, statu
                 <>
                   <button type="button" onClick={() => setEditing((value) => !value)} aria-expanded={editing} aria-controls="edit-profile"
                     className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-black hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400">
-                    ✎ {editing ? profileCopy.closeEdit : profileCopy.editProfile}
+                    <Icon name="pencil" /> {editing ? profileCopy.closeEdit : profileCopy.editProfile}
                   </button>
                   {profile?.is_public && <ShareProfile handle={profile.handle} name={profile.display_name} />}
                   {profile?.is_public && <Link href={`/u/${profile.handle}`} prefetch={false} className={pill}>{profileCopy.viewPublic}</Link>}

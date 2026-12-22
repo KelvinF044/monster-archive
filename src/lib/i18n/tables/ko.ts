@@ -197,7 +197,7 @@ const table: Table = {
 
   // components/BiasButton.tsx
   "Your favorite": "내 최애",
-  "Pick {name} as favorite": "{name} 최애로 선택",
+  "Pick as favorite": "최애로 선택",
 
   // components/BirthdayTheme.tsx
   "{name}'s birthday · View profile": "{name} 생일 · 프로필 보기",
@@ -251,6 +251,7 @@ const table: Table = {
 
   // components/MarathonToggle.tsx
   "When a video ends, the next one starts by itself": "영상이 끝나면 다음 영상이 자동으로 재생돼요",
+  "Marathon": "연속 재생",
   "Marathon mode": "연속 재생 모드",
   "on": "켜짐",
   "off": "꺼짐",
@@ -294,9 +295,15 @@ const table: Table = {
   "Link copied": "링크를 복사했어요",
   "Could not copy": "복사하지 못했어요",
 
-  // components/SiteHeader.tsx
+  // components/SiteFooter.tsx
   "Start here": "여기서 시작",
+  "Members": "멤버",
   "Discography": "디스코그래피",
+  "About": "소개",
+  "Footer": "바닥글",
+  "Independent fan-made project. Not affiliated with YG Entertainment.": "팬이 만든 독립 프로젝트입니다. YG엔터테인먼트와 관련이 없습니다.",
+
+  // components/SiteHeader.tsx
   "Main navigation": "주요 메뉴",
   "Account": "계정",
   "Log in": "로그인",
@@ -320,7 +327,6 @@ const table: Table = {
   "Results": "결과",
   "Recently opened": "최근에 연 항목",
   "Clear": "지우기",
-  "Members": "멤버",
   "Collections": "컬렉션",
   "Clear text": "입력 지우기",
 
@@ -339,6 +345,12 @@ const table: Table = {
   // components/WatchCollectionPage.tsx
   "No videos found for this era.": "이 시대의 영상이 없어요.",
   "WATCH": "영상",
+
+  // components/WatchVideoGrid.tsx
+  "Newest": "최신순",
+  "Oldest": "오래된 순",
+  "Load more": "더 보기",
+  "{shown} of {count} videos": "영상 {count}개 중 {shown}개",
 
   // components/WatchVideoPage.tsx
   "← Previous video": "← 이전 영상",
@@ -560,7 +572,6 @@ const table: Table = {
   "All songs": "모든 곡",
   "Sort songs": "곡 정렬",
   "Most played": "많이 들은 순",
-  "Newest": "최신순",
   "over ": "최소 ",
   "plays on Spotify": "Spotify 재생",
   "The numbers are Spotify plays up to {date}, adding up the versions of each song in the discography. Source: kworb.net.": "{date}까지의 Spotify 재생 수로, 디스코그래피에 있는 각 곡의 버전을 모두 더한 값이에요. 출처: kworb.net.",
@@ -724,8 +735,7 @@ const table: Table = {
 
   // components/shows/ShowGuideView.tsx
   "Source: ": "출처: ",
-  "🎒 What to bring": "🎒 준비물",
-  "🎧 Get ready": "🎧 예습하기",
+  "Get ready": "예습하기",
   "Setlist of each night": "날짜별 세트리스트",
   "SHOW GUIDE": "공연 가이드",
   "It is today": "오늘이에요",
@@ -733,7 +743,6 @@ const table: Table = {
   "Doors": "입장",
   "Add to calendar": "캘린더에 추가",
   "Parts of the guide": "가이드 구성",
-  "Get ready": "예습하기",
   "The songs of an earlier show of this tour, with the official videos to listen to beforehand.": "이번 투어 이전 공연의 곡들을 공식 영상과 함께 미리 들어 보세요.",
   "Show the songs (spoilers)": "곡 보기(스포일러)",
   "Checked on ": "확인일: ",
@@ -779,7 +788,6 @@ const table: Table = {
 
   // components/trophies/TrophyRoom.tsx
   "BABYMONSTER's music show wins, awards and certifications. Tap a trophy to see the details and the source.": "BABYMONSTER의 음악방송 1위, 수상, 인증 기록. 트로피를 누르면 상세 정보와 출처를 볼 수 있어요.",
-  "See the Charts": "차트 보기",
   "Music shows": "음악방송",
   "Awards": "시상식",
   "Certifications": "인증",
@@ -789,6 +797,15 @@ const table: Table = {
   "The shelf is still being built. Come back soon!": "아직 진열장을 만드는 중이에요. 곧 다시 찾아 주세요!",
   "Trophies drawn by Monster Archive, inspired by each award. They are not the official pieces.": "트로피는 각 상에서 영감을 받아 Monster Archive가 직접 그렸으며, 공식 트로피가 아닙니다.",
   "See details: {0}": "자세히 보기: {0}",
+  "Platinum": "플래티넘",
+  "2x Platinum": "더블 플래티넘",
+  "Nemo Platinum": "네모 플래티넘",
+  "2x Nemo Platinum": "네모 더블 플래티넘",
+  "RIAJ Gold": "RIAJ 골드",
+  "RIAJ Platinum": "RIAJ 플래티넘",
+  "1M subscribers": "구독자 100만",
+  "10M subscribers": "구독자 1,000만",
+  "1 million sold": "100만 장 판매",
 
   // components/votes/HomeVotes.tsx
   "Vote open": "투표 진행 중",
@@ -1160,9 +1177,7 @@ const table: Table = {
 
   // lib/i18n/messages.ts
   "Games": "게임",
-  "About": "소개",
   "GLOBAL FAN ARCHIVE": "글로벌 팬 아카이브",
-  "Select language": "언어 선택",
   "THE ULTIMATE BABYMONSTER ARCHIVE": "BABYMONSTER의 모든 것을 담은 아카이브",
   "EVERY ERA.": "모든 시대.",
   "EVERY STAGE.": "모든 무대.",
@@ -1172,9 +1187,6 @@ const table: Table = {
   "EXPLORE THE ARCHIVE →": "아카이브 둘러보기 →",
   "ABOUT THE PROJECT": "프로젝트 소개",
   "MEMBERS": "멤버",
-  "MEMORIES": "기억",
-  "GLOBAL": "글로벌",
-  "COMMUNITY": "커뮤니티",
   "DISCOVER SOMETHING NEW": "새로운 발견",
   "Explore the archive": "아카이브 둘러보기",
   "Every moment has a story.": "모든 순간에는 이야기가 있습니다.",
@@ -1195,7 +1207,6 @@ const table: Table = {
   "One group. One archive.": "하나의 그룹. 하나의 아카이브.",
   "A world of memories.": "기억으로 가득한 세계.",
   "An independent fan project dedicated to preserving and organizing information about BABYMONSTER for fans around the world.": "전 세계 팬을 위해 BABYMONSTER의 정보를 보존하고 정리하는 독립 팬 프로젝트입니다.",
-  "Independent fan-made project. Not affiliated with YG Entertainment.": "팬이 만든 독립 프로젝트입니다. YG엔터테인먼트와 관련이 없습니다.",
   "Official Music Videos": "공식 뮤직비디오",
   "OFFICIAL M/V": "공식 M/V",
   "Official BABYMONSTER music videos and official music video versions.": "BABYMONSTER의 공식 뮤직비디오와 공식 버전 모음.",
@@ -1221,9 +1232,7 @@ const table: Table = {
   "THE MEMBERS": "멤버",
   "Discover the seven members of BABYMONSTER. Explore their stories, performances, activities and unforgettable moments.": "BABYMONSTER의 일곱 멤버를 만나 보세요. 이야기와 무대, 활동, 잊지 못할 순간이 담겨 있습니다.",
   "ALL MEMBERS": "모든 멤버",
-  "MEMBER PROFILE": "멤버 프로필",
   "EXPLORE PROFILE": "프로필 보기",
-  "Explore the archive dedicated to {name}. Discover performances, interviews, activities and memorable moments throughout the BABYMONSTER journey.": "{name} 아카이브를 둘러보세요. BABYMONSTER의 여정 속 무대와 인터뷰, 활동, 기억에 남는 순간을 만날 수 있습니다.",
   "MEMBER INFORMATION": "멤버 정보",
   "ABOUT {name}": "{name} 소개",
   "This profile is dedicated to organizing verified information, official content and archive entries related to {name}. More information will be added as the archive develops.": "이 프로필은 {name}에 관한 확인된 정보와 공식 콘텐츠, 아카이브 자료를 정리합니다. 아카이브가 커지면서 정보도 더해집니다.",
@@ -1233,14 +1242,11 @@ const table: Table = {
   "Shows and interviews": "방송과 인터뷰",
   "BEHIND": "비하인드",
   "Behind the scenes and special content": "비하인드와 스페셜 콘텐츠",
-  "ARCHIVE COMING SOON": "아카이브 준비 중",
   "No videos in this category yet.": "이 분류에는 아직 영상이 없어요.",
   "Back to profile": "프로필로 돌아가기",
-  "Independent fan-made project.": "팬이 만든 독립 프로젝트.",
   "THE BABYMONSTER VIDEO ARCHIVE": "BABYMONSTER 영상 아카이브",
   "EVERY MOMENT.": "모든 순간.",
   "Explore performances, music shows, variety programs, interviews and unforgettable moments from the BABYMONSTER journey.": "BABYMONSTER의 여정 속 퍼포먼스, 음악방송, 예능, 인터뷰와 잊지 못할 순간을 만나 보세요.",
-  "EXPLORE CATALOGUE →": "영상 목록 보기 →",
   "DISCOVER THE ARCHIVE": "아카이브 만나기",
   "Explore collections": "컬렉션 둘러보기",
   "Find your favorite BABYMONSTER moments.": "좋아하는 BABYMONSTER의 순간을 찾아보세요.",
@@ -1257,8 +1263,6 @@ const table: Table = {
   "Unable to load collection": "컬렉션을 불러올 수 없음",
   "Unable to load collection videos": "컬렉션 영상을 불러올 수 없음",
   "Unable to load videos": "영상을 불러올 수 없음",
-  "CATALOGUED VIDEOS": "정리된 영상",
-  "Independent fan archive": "독립 팬 아카이브",
   "WATCH DETAILS ↗": "자세히 보기 ↗",
   "Sort by date": "날짜순 정렬",
   "Newest first": "최신순",
@@ -1271,10 +1275,8 @@ const table: Table = {
   "MADE FOR THE FANS": "팬을 위해 만들었습니다",
   "Every performance deserves a place.": "모든 무대에는 자리가 필요하니까.",
   "The archive organizes information and references to BABYMONSTER content. Videos are displayed through their original authorized sources.": "이 아카이브는 BABYMONSTER 콘텐츠의 정보와 링크를 정리합니다. 영상은 권한이 있는 원본 출처를 통해 재생됩니다.",
-  "MONSTER ARCHIVE · Independent fan-made project": "MONSTER ARCHIVE · 팬이 만든 독립 프로젝트",
   "Unable to load video": "영상을 불러올 수 없음",
   "Unable to verify video collection": "영상의 컬렉션을 확인할 수 없음",
-  "MONSTER ARCHIVE / WATCH": "MONSTER ARCHIVE / 영상",
   "ABOUT THIS VIDEO": "영상 소개",
   "No description available.": "설명이 없어요.",
   "VIDEO INFORMATION": "영상 정보",

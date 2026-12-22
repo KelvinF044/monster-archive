@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
 
 export const AUTOSTART_KEY = "ma-marathon-autostart";
 
@@ -58,7 +59,7 @@ export default function MarathonNext({ next, onCancel }: { next: { href: string;
             <span className="font-display text-2xl text-white">{seconds}</span>
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-violet-200">🍿 {t("Modo maratona · próximo vídeo", "Marathon mode · next video")}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-violet-200"><Icon name="marathon" /> {t("Modo maratona · próximo vídeo", "Marathon mode · next video")}</p>
             <p className="mt-1 line-clamp-2 text-base font-bold leading-snug">{next.title}</p>
           </div>
         </div>

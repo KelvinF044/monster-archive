@@ -11,6 +11,7 @@ import { eraAccent, memberAccent } from "@/lib/design/colors";
 import { formatPlaybackPosition, historyHref } from "@/lib/history/model";
 import { listsHref, ownerListHref } from "@/lib/lists/model";
 import type { AccountOverview as Overview } from "@/lib/profiles/overview";
+import Icon from "@/components/Icon";
 
 const copy = {
   "pt-BR": {
@@ -93,7 +94,7 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
         <section aria-labelledby="overview-summary" className="rounded-2xl border border-white/10 bg-gradient-to-br from-purple-950/60 via-[#140f1f] to-[#0d0a14] p-4 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="overview-summary" className="text-xl font-black sm:text-2xl">{text.summary}</h2>
-            <span className="text-[11px] text-zinc-500">{text.summaryNote}</span>
+            <span className="text-[11px] text-zinc-400">{text.summaryNote}</span>
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <li className="min-w-0 rounded-xl bg-white/[0.04] p-3">
@@ -124,9 +125,9 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
           <div className="min-w-0">
             <h2 id="overview-game" className="text-lg font-black">{text.game}</h2>
             <p className="mt-1 text-sm text-zinc-300">
-              <span className="text-2xl font-black tabular-nums text-white">🔥 {game.streak}</span> {text.gameStreak}
-              <span className="text-zinc-500"> · </span>{game.wins} {text.gameWins}
-              <span className="text-zinc-500"> · </span>{game.longest} {text.gameLongest}
+              <span className="text-2xl font-black tabular-nums text-white"><Icon name="flame" className="text-amber-300" /> {game.streak}</span> {text.gameStreak}
+              <span className="text-zinc-400"> · </span>{game.wins} {text.gameWins}
+              <span className="text-zinc-400"> · </span>{game.longest} {text.gameLongest}
             </p>
           </div>
           <Link href="/games/daily-archive" className="rounded-full bg-purple-600 px-4 py-2 text-sm font-bold hover:bg-purple-500">{text.gamePlay} →</Link>

@@ -24,6 +24,7 @@ import { historyHref } from "@/lib/history/model";
 import type { getWatchHistoryContext } from "@/lib/history/data";
 import type { getListChoices } from "@/lib/lists/data";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon from "@/components/Icon";
 
 type Props = {
   video: { id: string; title: string; description: string | null; published_at: string | null; youtube_video_id: string; source_name: string; source_url: string };
@@ -84,7 +85,7 @@ function ContextCard({ item, label, align = "left" }: { item: ContextVideo; labe
         <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" sizes="(max-width: 639px) 128px, 160px" fallbackGradient="from-purple-950 to-black" />
       </div>
       <div className="min-w-0 self-center">
-        {label && <p className="text-[10px] font-bold tracking-widest text-purple-400">{label}</p>}
+        {label && <p className="text-[11px] font-bold tracking-widest text-purple-400">{label}</p>}
         <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{item.title}</p>
         <p className="mt-1 text-[11px] text-zinc-400">{formatLocalizedDate(item.published_at, t)}</p>
       </div>
@@ -186,14 +187,14 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                 className="chip chip-accent min-h-9 gap-2 px-3.5 text-xs font-bold tracking-wider hover:brightness-125 focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
                 <span className="h-2 w-2 rounded-full bg-(--accent)" aria-hidden="true" />
-                <span className="text-[10px] opacity-70">{extra.era.toUpperCase()}</span>
+                <span className="text-[11px] opacity-70">{extra.era.toUpperCase()}</span>
                 {context.era.name}
                 {context.era.release && <span className="font-medium opacity-70">· {context.era.release}</span>}
               </Link>
             )}
             {song && (
               <Link href={`/songs/${song.slug}`} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-bold text-zinc-200 hover:border-purple-400/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400">
-                <span aria-hidden="true">🎵</span>{t("Sobre a música {title}", "About the song {title}", { title: song.title })}
+                <Icon name="note" />{t("Sobre a música {title}", "About the song {title}", { title: song.title })}
               </Link>
             )}
             {context.members.map((member) => (
@@ -206,7 +207,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={photoUrl(member.image_url, 96)} alt="" className="h-7 w-7 rounded-full object-cover object-top" />
                 ) : (
-                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-500/20 text-[10px]">{member.name.slice(0, 1)}</span>
+                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-500/20 text-[11px]">{member.name.slice(0, 1)}</span>
                 )}
                 {member.name}
               </Link>
@@ -237,7 +238,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
             <div className="mt-6 space-y-5">
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
+                <p className="text-[11px] font-bold tracking-widest text-zinc-400">
                   {copy.publicationDate}
                 </p>
 
@@ -247,7 +248,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
               </div>
 
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-zinc-500">
+                <p className="text-[11px] font-bold tracking-widest text-zinc-400">
                   {copy.originalSource}
                 </p>
 
@@ -258,7 +259,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
 
               {canSeeStaffDetails && (
                 <div>
-                  <p className="text-[10px] font-bold tracking-widest text-zinc-500">{copy.archiveStatus}</p>
+                  <p className="text-[11px] font-bold tracking-widest text-zinc-400">{copy.archiveStatus}</p>
                   <p className="mt-2 text-sm font-semibold text-green-400">{copy.published}</p>
                 </div>
               )}
@@ -296,7 +297,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                 <li key={item.href}>
                   <Link href={item.href} className="flex items-center justify-between gap-4 px-5 py-4 text-sm hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="min-w-0">
-                      <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, t)}</span>
+                      <span className="block text-[11px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, t)}</span>
                       <span className="mt-1 block truncate font-semibold text-zinc-100">{localTitle(item)}</span>
                     </span>
                     <span aria-hidden="true" className="text-purple-300">→</span>
@@ -315,7 +316,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                 <Link key={item.id} href={item.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400">
                   <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 280px" fallbackGradient="from-purple-950 to-black" />
                   <div className="p-4">
-                    <p className="text-[10px] font-bold tracking-widest text-purple-400">{formatLocalizedDate(item.published_at, t)}</p>
+                    <p className="text-[11px] font-bold tracking-widest text-purple-400">{formatLocalizedDate(item.published_at, t)}</p>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug">{item.title}</p>
                   </div>
                 </Link>
@@ -334,10 +335,6 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
         </div>
 
       </section>
-
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
-        {copy.footerDisclaimer}
-      </footer>
 
     </main>
   );

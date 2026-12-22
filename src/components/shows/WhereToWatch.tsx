@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/components/LanguageProvider";
 import type { WatchLink } from "@/lib/shows/data";
+import Icon from "@/components/Icon";
 
 /** Official places to follow an event (live or replay), added by the administrator. */
 export default function WhereToWatch({ links }: { links: WatchLink[] }) {
@@ -9,7 +10,7 @@ export default function WhereToWatch({ links }: { links: WatchLink[] }) {
   if (!links.length) return null;
   return (
     <section aria-labelledby="where-to-watch" className="rounded-xl border border-violet-300/25 bg-violet-500/[0.07] p-6">
-      <h2 id="where-to-watch" className="text-2xl text-white"><span aria-hidden="true">📺 </span>{t("Onde assistir", "Where to watch")}</h2>
+      <h2 id="where-to-watch" className="text-2xl text-white"><Icon name="tv" className="mr-2 text-violet-300" />{t("Onde assistir", "Where to watch")}</h2>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {links.map((link) => {
           const note = t.pick({ pt: link.notePt, en: link.noteEn });

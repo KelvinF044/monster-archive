@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { eraAccent } from "@/lib/design/colors";
 import MarathonToggle from "@/components/MarathonToggle";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CampaignFilters } from "@/components/CampaignFilters";
 import Link from "next/link";
@@ -15,6 +15,9 @@ import { setUrlParams } from "@/lib/app/url-params";
 import { filterFromParams, orderFromParams, paramsFromFilter, type SortOrder } from "@/lib/watch/video-filters";
 import type { Translate } from "@/lib/i18n/translate";
 import { useLanguage } from "@/components/LanguageProvider";
+
+/** Videos shown before "load more". */
+const PAGE_SIZE = 24;
 
 export type WatchEra = {
   id: string;
@@ -137,11 +140,18 @@ export default function WatchVideoGrid({
       .map((item) => item.video);
   }, [erasById, filter, sortOrder, videos]);
 
+  // Long collections open with 24 videos; changing the filter or the order starts over.
+  const view = `${filter?.type ?? ""}:${filter?.id ?? ""}:${sortOrder}`;
+  const [opened, setOpened] = useState({ view, count: PAGE_SIZE });
+  const count = opened.view === view ? opened.count : PAGE_SIZE;
+  const shown = filteredVideos.slice(0, count);
+  const left = filteredVideos.length - shown.length;
+
   return (
-    <div className="mt-6 sm:mt-10">
+    <div className="mt-5 sm:mt-8">
       {/* SORT ORDER */}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-3">
         <MarathonToggle />
         <div role="group" aria-label={sortLabel} className="inline-flex shrink-0 rounded-full border border-white/10 bg-white/[0.04] p-1">
           {(["newest", "oldest"] as SortOrder[]).map((order) => (
@@ -157,7 +167,8 @@ export default function WatchVideoGrid({
               }`}
             >
               <span aria-hidden="true">{order === "newest" ? "↓" : "↑"}</span>
-              {order === "newest" ? newestFirst : oldestFirst}
+              <span className="sm:hidden">{order === "newest" ? t("Recentes", "Newest") : t("Antigos", "Oldest")}</span>
+              <span className="hidden sm:inline">{order === "newest" ? newestFirst : oldestFirst}</span>
             </button>
           ))}
         </div>
@@ -179,7 +190,7 @@ export default function WatchVideoGrid({
 
       {filteredVideos.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-          {filteredVideos.map((video) => {
+          {shown.map((video) => {
             const eraSlug = video.era_id ? erasById.get(video.era_id)?.slug : undefined;
             const eraName =
               (video.era_id ? erasById.get(video.era_id)?.name : null) ??
@@ -200,12 +211,12 @@ export default function WatchVideoGrid({
 
                   <div className="p-3 sm:p-5">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <p className="text-[9px] font-bold tracking-widest text-purple-400 sm:text-[10px]">
+                      <p className="text-[11px] font-bold text-purple-400 sm:tracking-widest">
                         {formatLocalizedDate(video.published_at, t)}
                       </p>
 
                       {eraName && (
-                        <span style={{ "--accent": eraAccent(eraSlug) } as CSSProperties} className="chip chip-accent max-w-full truncate px-2 py-0.5 text-[9px] tracking-wider sm:text-[10px]">
+                        <span style={{ "--accent": eraAccent(eraSlug) } as CSSProperties} className="chip chip-accent max-w-full truncate px-1.5 py-0.5 text-[11px] tracking-tight sm:px-2 sm:tracking-wider">
                           {eraName}
                         </span>
                       )}
@@ -235,9 +246,19 @@ export default function WatchVideoGrid({
         </div>
       )}
 
-      <p className="mt-6 text-xs text-zinc-500">
-        {String(filteredVideos.length).padStart(2, "0")}{" "}
-        {filteredVideos.length === 1 ? videoSingular : videoPlural}
+      {left > 0 && (
+        <div className="mt-7 flex justify-center">
+          <button type="button" onClick={() => setOpened({ view, count: count + PAGE_SIZE })}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-violet-400/50 bg-violet-500/15 px-6 text-sm font-bold text-white transition hover:bg-violet-500/25 focus-visible:outline-2 focus-visible:outline-purple-400">
+            {t("Carregar mais", "Load more")}<span className="font-semibold text-zinc-300">+{Math.min(left, PAGE_SIZE)}</span>
+          </button>
+        </div>
+      )}
+
+      <p className="mt-6 text-center text-xs text-zinc-400" aria-live="polite">
+        {left > 0
+          ? t("{shown} de {count} vídeos", "{shown} of {count} videos", { shown: shown.length, count: filteredVideos.length })
+          : `${filteredVideos.length} ${filteredVideos.length === 1 ? videoSingular : videoPlural}`}
       </p>
     </div>
   );

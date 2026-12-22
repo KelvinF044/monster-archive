@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { mapsUrl, wazeUrl } from "@/lib/shows/model";
+import Icon from "@/components/Icon";
 
 const pill = "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-bold text-zinc-100 transition hover:border-violet-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-purple-400";
 
@@ -25,10 +26,10 @@ export default function PlaceActions({ venue, address }: { venue: string; addres
 
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" className={pill}><span aria-hidden="true">🗺️</span> Google Maps</a>
-      <a href={wazeUrl(place)} target="_blank" rel="noopener noreferrer" className={pill}><span aria-hidden="true">🚗</span> Waze</a>
+      <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" className={pill}><Icon name="map" /> Google Maps</a>
+      <a href={wazeUrl(place)} target="_blank" rel="noopener noreferrer" className={pill}><Icon name="car" /> Waze</a>
       <button type="button" onClick={copy} className={pill}>
-        <span aria-hidden="true">📋</span>
+        <Icon name="copy" />
         <span aria-live="polite">
           {status === "copied" ? t("Endereço copiado", "Address copied") : status === "failed" ? t("Não deu para copiar", "Could not copy") : t("Copiar endereço", "Copy address")}
         </span>

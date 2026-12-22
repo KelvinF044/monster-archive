@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { languageOf } from "@/lib/i18n/config";
+import Icon from "@/components/Icon";
 
 const copy = {
   "pt-BR": { share: "Compartilhar", copied: "Link copiado", failed: "Não foi possível copiar" },
@@ -11,8 +12,9 @@ const copy = {
 };
 
 /** Opens the phone's share sheet when available, otherwise copies the page link.
- *  The link carries ?lang so the preview (WhatsApp, X...) and the page open in the sharer's language. */
-export default function ShareButton({ path, title }: { path: string; title: string }) {
+ *  The link carries ?lang so the preview (WhatsApp, X...) and the page open in the sharer's language.
+ *  `compact`: only the icon on phones. */
+export default function ShareButton({ path, title, compact = false }: { path: string; title: string; compact?: boolean }) {
   const { lang, locale, t } = useLanguage();
   const text = t.all(copy[locale]);
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -42,12 +44,10 @@ export default function ShareButton({ path, title }: { path: string; title: stri
     <button
       type="button"
       onClick={share}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 px-3.5 text-sm font-semibold text-zinc-200 hover:border-purple-400/50 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-purple-400"
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/15 text-sm font-semibold text-zinc-200 hover:border-purple-400/50 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-purple-400 ${compact ? "min-w-10 sm:px-4" : "px-4"} ${status !== "idle" && compact ? "px-4" : ""}`}
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="m16 6-4-4-4 4" /><path d="M12 2v13" />
-      </svg>
-      <span aria-live="polite">{status === "copied" ? text.copied : status === "failed" ? text.failed : text.share}</span>
+      <Icon name="share" className="size-4" />
+      <span aria-live="polite" className={compact && status === "idle" ? "sr-only sm:not-sr-only" : ""}>{status === "copied" ? text.copied : status === "failed" ? text.failed : text.share}</span>
     </button>
   );
 }

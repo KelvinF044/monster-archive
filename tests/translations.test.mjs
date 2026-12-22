@@ -21,6 +21,14 @@ test("wrong or missing names, numbers and dates are refused", () => {
   assert.deepEqual(translationProblems("ja", SOURCE, JA.replace("BABYMONSTER", "ベビーモンスター")), ["names:BABYMONSTER"]);
 });
 
+test("a name with a letter the English text does not have is refused", () => {
+  const source = "BABYMONSTER brings the CHOOM world tour to ASIAWORLD-ARENA in HONG KONG.";
+  assert.deepEqual(translationProblems("ja", source, "BABYMONSTERがCHOOMワールドツアーで香港のASİAWORLD-ARENAに登場します。"), ["letters:İ"]);
+  assert.deepEqual(translationProblems("ja", source, "BABYMONSTERがCHOOMワールドツアーで香港のASIAWORLD-ARENAに登場します。"), []);
+  // The multiplication sign of a collaboration is not a letter, and accents of the English text stay.
+  assert.deepEqual(translationProblems("ja", "BABYMONSTER with FIFA in São Paulo", "BABYMONSTER × FIFA、São Pauloで"), []);
+});
+
 test("the wrong language, English leftovers and cut texts are refused", () => {
   assert.ok(translationProblems("ko", SOURCE, JA).includes("language"));
   assert.ok(translationProblems("ja", SOURCE, KO).includes("language"));

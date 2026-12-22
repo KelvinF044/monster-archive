@@ -24,7 +24,7 @@ export default function SnowToggle({ className = "" }: { className?: string }) {
         on ? "border-sky-200/40 bg-sky-300/10 text-sky-50" : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-200"
       } ${className}`}
     >
-      <SnowflakeIcon className={`h-4 w-4 ${on ? "text-sky-200" : "text-zinc-500"}`} />
+      <SnowflakeIcon className={`h-4 w-4 ${on ? "text-sky-200" : "text-zinc-400"}`} />
       {t("Tema de Natal", "Christmas theme")}
       <span aria-hidden="true" className={`relative h-4 w-7 rounded-full transition ${on ? "bg-sky-300/70" : "bg-zinc-700"}`}>
         <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-[left] ${on ? "left-3.5" : "left-0.5"}`} />

@@ -28,7 +28,7 @@ export default function MobileCalendar({ month, events, celebrations, members, t
 
   return <div>
     <div className="grid grid-cols-7 px-2 pb-1">
-      {c.days.map(day => <div key={day} className="py-1 text-center text-[10px] font-bold uppercase tracking-wider text-zinc-400">{day.slice(0, 3)}</div>)}
+      {c.days.map(day => <div key={day} className="py-1 text-center text-[11px] font-bold uppercase tracking-wider text-zinc-400">{day.slice(0, 3)}</div>)}
     </div>
     <div className="grid grid-cols-7 gap-1 px-2 pb-3">
       {days.map((day, index) => {

@@ -1,5 +1,6 @@
 import { useState, useTransition } from "react";
 
+import Icon from "@/components/Icon";
 import NavigationLink from "@/components/NavigationLink";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -47,7 +48,7 @@ export default function DailyArchiveRanking({ day }: { day: string }) {
         aria-controls="archive-rankings-panel"
         onClick={toggleBoard}
       >
-        <span className="daily-archive-ranking-trigger-icon" aria-hidden="true">🏆</span>
+        <span className="daily-archive-ranking-trigger-icon" aria-hidden="true"><Icon name="trophy" /></span>
         {open ? copy.rankClose : copy.rankOpen}
         <span className="daily-archive-ranking-chevron" aria-hidden="true" />
       </button>
@@ -108,7 +109,7 @@ export default function DailyArchiveRanking({ day }: { day: string }) {
               </ol>
             ) : (
               <div className="daily-archive-ranking-empty">
-                <span aria-hidden="true">🏆</span>
+                <Icon name="trophy" />
                 <p>{copy.rankEmpty}</p>
               </div>
             )}

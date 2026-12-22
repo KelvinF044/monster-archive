@@ -9,6 +9,7 @@ import ShareButton from "@/components/ShareButton";
 import { isUpcoming, releaseGroup, type ReleaseGroup } from "@/lib/discography/format";
 import type { ReleaseCardData, SongRow } from "@/lib/discography/model";
 import type { Translate } from "@/lib/i18n/translate";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 const GROUPS: { id: ReleaseGroup; anchor: string; pt: string; en: string }[] = [
   { id: "albums", anchor: "albuns", pt: "Álbuns", en: "Albums" },
@@ -44,15 +45,10 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-7xl px-6 pb-16 pt-10 md:pt-16">
-        <header>
-          <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">BABYMONSTER</p>
-          <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{title}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {t("Os {albums} álbuns oficiais e as {count} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.", "The group's {albums} official albums and {count} songs: tracks, versions, who wrote them and where to listen.", { albums, count: songs.length })}
-          </p>
-          <div className="mt-5"><ShareButton path="/discography" title={`${title} · BABYMONSTER`} /></div>
-        </header>
+      <div className={`mx-auto max-w-7xl px-6 pb-16 ${PAGE_TOP}`}>
+        <PageHeader eyebrow="BABYMONSTER" title={title}
+          intro={t("Os {albums} álbuns oficiais e as {count} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.", "The group's {albums} official albums and {count} songs: tracks, versions, who wrote them and where to listen.", { albums, count: songs.length })}
+          action={<ShareButton compact path="/discography" title={`${title} · BABYMONSTER`} />} />
 
         <nav aria-label={t("Partes da página", "Parts of the page")} className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {GROUPS.map((group) => <a key={group.id} href={`#${group.anchor}`} className={`${pill} shrink-0`}>{t.pick(group)}</a>)}
@@ -97,7 +93,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
             ))}
           </ul>
           {readOn ? (
-            <p className="mt-3 text-xs leading-5 text-zinc-500">
+            <p className="mt-3 text-xs leading-5 text-zinc-400">
               {t("Os números são as reproduções no Spotify até {date}, somando as versões de cada música que aparecem na discografia. Fonte: kworb.net.", "The numbers are Spotify plays up to {date}, adding up the versions of each song in the discography. Source: kworb.net.", { date: longDate(readOn, t) })}
             </p>
           ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -473,7 +474,7 @@ export default function DailyArchiveGame({
                   // eslint-disable-next-line @next/next/no-img-element -- generated per player, not optimizable
                   <img src={`${archivePath}/clue?m=${misses}&d=${day}`} alt={copy.visualAlt} width={320} height={180} />
                 ) : (
-                  <span><span aria-hidden="true">🔒</span> {copy.visualLocked}</span>
+                  <span><Icon name="lock" /> {copy.visualLocked}</span>
                 )}
               </div>
               {misses > 0 && <p className="daily-archive-visual-note">{copy.visualSharper}</p>}
@@ -488,7 +489,7 @@ export default function DailyArchiveGame({
                         <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
                         {hint ? <span>{hintText(hint, t)}</span> : (
                           <span className="daily-archive-hint-locked">
-                            <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
+                            <Icon name="lock" /> {copy.hintLocked(index + 1 - misses)}
                           </span>
                         )}
                       </li>

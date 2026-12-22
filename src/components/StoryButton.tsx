@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
 
-/** Makes a story image (1080x1920) and opens the phone's share sheet, or downloads it on a computer. */
-export default function StoryButton({ src, fileName, className = "" }: { src: string; fileName: string; className?: string }) {
+/** Makes a story image (1080x1920) and opens the phone's share sheet, or downloads it on a computer.
+ *  `compact`: only the icon on phones. */
+export default function StoryButton({ src, fileName, className = "", compact = false }: { src: string; fileName: string; className?: string; compact?: boolean }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
@@ -34,9 +36,9 @@ export default function StoryButton({ src, fileName, className = "" }: { src: st
 
   return (
     <button type="button" onClick={share} disabled={busy}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/20 px-4 text-xs font-bold text-white transition hover:bg-white/10 disabled:opacity-60 ${className}`}>
-      <span aria-hidden="true">{busy ? "⏳" : "📲"}</span>
-      {busy ? t("Gerando…", "Making…") : t("Cartão para story", "Story card")}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/20 text-xs font-bold text-white transition hover:bg-white/10 disabled:opacity-60 ${compact ? "min-w-10 sm:px-4" : "px-4"} ${className}`}>
+      <Icon name="story" className={`size-4 ${busy ? "animate-pulse" : ""}`} />
+      <span className={compact ? "sr-only sm:not-sr-only" : ""}>{busy ? t("Gerando…", "Making…") : t("Cartão para story", "Story card")}</span>
     </button>
   );
 }

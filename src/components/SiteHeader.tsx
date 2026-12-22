@@ -21,6 +21,7 @@ import { memberAccent } from "@/lib/design/colors";
 import { useMemberImages } from "@/lib/design/useMemberImages";
 
 import { isBeta, languageOf, LANGUAGES, type Lang } from "@/lib/i18n/config";
+import Icon, { type IconName } from "@/components/Icon";
 
 function LanguageSwitcher({
   lang,
@@ -90,7 +91,7 @@ function LanguageSwitcher({
         <div
           role="menu"
           aria-label="Available languages"
-          className="absolute right-0 top-full z-[60] mt-2 min-w-44 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+          className="absolute right-0 top-full z-[60] mt-2 min-w-44 overflow-hidden rounded-2xl border border-white/10 bg-night-800 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
           {LANGUAGES.map((option) => {
             const selected = lang === option.code;
@@ -114,7 +115,7 @@ function LanguageSwitcher({
               >
                 <span>
                   {option.name}
-                  {isBeta(option.code) && <span lang="en" className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300">beta</span>}
+                  {isBeta(option.code) && <span lang="en" className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-zinc-300">beta</span>}
                 </span>
 
                 {selected && (
@@ -132,7 +133,7 @@ function LanguageSwitcher({
 type NavigationEntry = {
   href: string;
   label: string;
-  icon?: string;
+  icon?: IconName;
   accent?: string;
   image?: string;
 };
@@ -220,7 +221,7 @@ function DesktopNavigationItem({
         <ul
           id={id}
           aria-label={item.label}
-          className={`relative grid gap-1 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/70 before:to-transparent ${
+          className={`relative grid gap-1 overflow-hidden rounded-2xl border border-white/10 bg-night-800 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/70 before:to-transparent ${
             item.children.length > 5 ? "min-w-80 grid-cols-2" : "min-w-56"
           }`}
         >
@@ -246,11 +247,11 @@ function DesktopNavigationItem({
                     </span>
                   ) : entry.icon ? (
                     <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-sm transition group-hover/item:scale-110">
-                      {entry.icon}
+                      <Icon name={entry.icon} className="size-4 text-violet-200" />
                     </span>
                   ) : null}
                   <span>{entry.label}</span>
-                  <span aria-hidden="true" className="ml-auto pl-2 text-xs text-zinc-500 opacity-0 transition group-hover/item:translate-x-0.5 group-hover/item:opacity-100">→</span>
+                  <span aria-hidden="true" className="ml-auto pl-2 text-xs text-zinc-400 opacity-0 transition group-hover/item:translate-x-0.5 group-hover/item:opacity-100">→</span>
                 </NavigationLink>
               </li>
             );
@@ -275,8 +276,8 @@ export default function SiteHeader({
   const { lang, setLang, dictionary, t } = useLanguage();
   const memberImages = useMemberImages();
 
-  const collectionIcons: Record<string, string> = {
-    MV: "🎬", "Pre-debut": "🌱", Stages: "🎤", Variety: "📺", Behind: "🎞️", Events: "🎪", Awards: "🏆",
+  const collectionIcons: Record<string, IconName> = {
+    MV: "clapper", "Pre-debut": "sprout", Stages: "mic", Variety: "tv", Behind: "reel", Events: "tent", Awards: "trophy",
   };
 
   const categoryFilterKeys = {
@@ -295,13 +296,13 @@ export default function SiteHeader({
       label: dictionary.navigation.home,
       href: "/",
       children: [
-        { label: t("Comece aqui", "Start here"), href: "/start-here", icon: "👋" },
-        { label: t("Discografia", "Discography"), href: "/discography", icon: "💿" },
-        { label: dictionary.navigation.news, href: "/news", icon: "📰" },
-        { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
-        { label: t("Novidades", "What's new"), href: "/whats-new", icon: "✨" },
-        { label: t("Votações", "Votes"), href: "/votes", icon: "🗳️" },
-        { label: t("Neste dia", "On this day"), href: "/on-this-day", icon: "⏳" },
+        { label: t("Comece aqui", "Start here"), href: "/start-here", icon: "compass" },
+        { label: t("Discografia", "Discography"), href: "/discography", icon: "disc" },
+        { label: dictionary.navigation.news, href: "/news", icon: "news" },
+        { label: dictionary.navigation.events, href: "/schedule", icon: "calendar" },
+        { label: t("Novidades", "What's new"), href: "/whats-new", icon: "sparkles" },
+        { label: t("Votações", "Votes"), href: "/votes", icon: "vote" },
+        { label: t("Neste dia", "On this day"), href: "/on-this-day", icon: "history" },
       ],
     },
     {
@@ -330,8 +331,8 @@ export default function SiteHeader({
       label: t("Status", "Status"),
       href: "/status/charts",
       children: [
-        { label: "Charts", href: "/status/charts", icon: "📊" },
-        { label: t("Sala de Troféus", "Trophy Room"), href: "/status/trophies", icon: "🏆" },
+        { label: "Charts", href: "/status/charts", icon: "chart" },
+        { label: t("Sala de Troféus", "Trophy Room"), href: "/status/trophies", icon: "trophy" },
       ],
     },
     {
@@ -484,13 +485,18 @@ export default function SiteHeader({
                             href={entry.href}
                             aria-current={pathname === entry.href ? "page" : undefined}
                             onClick={closeMobileNavigation}
-                            className={`flex min-h-11 items-center justify-center truncate rounded-full border px-3 text-center text-xs font-bold transition ${
+                            className={`flex min-h-11 items-center gap-2.5 rounded-full border px-3.5 text-[13px] font-bold transition ${
                               matchesPath(pathname, entry.href)
                                 ? "border-violet-400/50 bg-violet-500/20 text-white"
                                 : "border-white/10 bg-white/[0.03] text-zinc-200 hover:border-purple-400/50 hover:text-white"
                             }`}
                           >
-                            {entry.label}
+                            {entry.icon ? <Icon name={entry.icon} className="size-[18px] text-violet-300" /> : entry.accent ? (
+                              <span aria-hidden="true" className="-ml-1.5 h-7 w-7 shrink-0 overflow-hidden rounded-full ring-2" style={{ background: entry.accent, ["--tw-ring-color" as string]: entry.accent }}>
+                                {entry.image ? <Image src={entry.image} alt="" width={28} height={28} sizes="28px" className="h-full w-full object-cover object-top" /> : null}
+                              </span>
+                            ) : null}
+                            <span className="min-w-0 truncate">{entry.label}</span>
                           </NavigationLink>
                         </li>
                       ))}
@@ -529,7 +535,7 @@ export default function SiteHeader({
               </NavigationLink>
             )}
             <SeasonMenuItem />
-            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[10px] font-bold tracking-widest text-zinc-500">
+            <div className="mx-4 mt-2 border-t border-white/10 pt-4 text-[11px] font-bold tracking-widest text-zinc-400">
               {dictionary.navigation.globalArchive}
             </div>
           </div>

@@ -29,7 +29,7 @@ export default function EraTimeline({ eras }: { eras: TimelineEra[] }) {
             <Link href={era.href} className="group mt-3 block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-(--accent)/70 focus-visible:outline-2 focus-visible:outline-(--accent)">
               <div className="relative">
                 {era.cover && <YouTubeThumbnail videoId={era.cover.youtube_video_id} thumbnailUrl={era.cover.thumbnail_url} alt="" sizes="(max-width: 639px) 160px, 192px" fallbackGradient="from-purple-950 to-black" />}
-                <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">{String(index + 1).padStart(2, "0")}</span>
+                <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">{String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="border-t-2 border-(--accent) p-3">
                 <p className="truncate font-display text-lg uppercase leading-tight text-white">{era.name}</p>

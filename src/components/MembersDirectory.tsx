@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { memberAccent } from "@/lib/design/colors";
 import { useBias } from "@/lib/design/bias";
+import Icon from "@/components/Icon";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 type MemberCard = {
   slug: string;
@@ -25,27 +27,15 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
   return (
     <main className="min-h-screen bg-transparent text-white">
 
-      <section className="mx-auto max-w-7xl px-6 py-20">
+      <section className={`mx-auto max-w-7xl px-6 pb-16 md:pb-20 ${PAGE_TOP}`}>
 
         {/* PAGE INTRODUCTION */}
 
-        <div className="mb-14">
-          <p className="mb-4 text-xs font-bold tracking-[0.3em] text-purple-400">
-            {copy.eyebrow}
-          </p>
-
-          <h1 className="text-5xl font-black tracking-tight md:text-7xl">
-            {copy.title}<span className="text-purple-400">.</span>
-          </h1>
-
-          <p className="mt-5 max-w-xl text-base leading-7 text-zinc-400">
-            {copy.description}
-          </p>
-        </div>
+        <PageHeader eyebrow={copy.eyebrow} title={copy.title} intro={copy.description} />
 
         {/* MEMBERS HEADER */}
 
-        <div className="mb-8 flex items-center justify-between border-b border-white/10 pb-5">
+        <div className="mb-5 mt-7 flex items-center justify-between border-b border-white/10 pb-4 md:mb-8 md:mt-12 md:pb-5">
           <h2 className="text-sm font-bold tracking-widest">
             {copy.allMembers}
           </h2>
@@ -87,7 +77,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
                 )}
 
                 {bias === member.slug && (
-                  <span className="absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">💜 {t("Sua favorita", "Your favorite")}</span>
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-[11px] font-bold text-white backdrop-blur"><Icon name="heartFull" className="size-3 text-(--accent)" /> {t("Sua favorita", "Your favorite")}</span>
                 )}
 
                 {/* IMAGE OVERLAY */}
@@ -122,22 +112,6 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
 
         </div>
       </section>
-
-      {/* FOOTER */}
-
-      <footer className="border-t border-white/10 px-6 py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 text-xs text-zinc-500">
-
-          <span className="font-black tracking-widest">
-            MONSTER ARCHIVE
-          </span>
-
-          <span>
-            {copy.footerDisclaimer}
-          </span>
-
-        </div>
-      </footer>
 
     </main>
   );

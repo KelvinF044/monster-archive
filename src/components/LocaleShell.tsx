@@ -14,6 +14,7 @@ import BetaNotice from "@/components/translations/BetaNotice";
 import SeasonProvider from "@/components/season/SeasonProvider";
 import { SEASON_COOKIE, activeSeason } from "@/lib/season";
 import { shortContentTexts } from "@/lib/translations/content";
+import SiteFooter from "@/components/SiteFooter";
 
 export default async function LocaleShell({
   children,
@@ -33,6 +34,7 @@ export default async function LocaleShell({
         header={<SiteHeader signedIn={Boolean(claims)} memberLinks={members.map(({ slug, name }) => ({ slug, name }))} />}>
         {children}
         <BetaNotice />
+        <SiteFooter />
       </BirthdayTheme>
       </SeasonProvider>
     </LanguageProvider>

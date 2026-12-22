@@ -1,3 +1,5 @@
+import { PAGE_TOP } from "@/components/PageHeader";
+
 /**
  * Loading screens with the same measures as the real pages, so nothing jumps
  * when the content arrives. Keep each one in step with its page.
@@ -69,21 +71,28 @@ export function HomeFreshSkeleton() {
   );
 }
 
-/** /watch: cover, eras and collections. */
+/** Small label, title and short text (PageHeader). */
+function HeaderBlock() {
+  return (
+    <>
+        <div className={`h-3.5 w-48 md:h-4 ${soft}`} />
+        <div className={`mt-2 h-10 max-w-md md:mt-3 md:h-16 ${block}`} />
+        <div className={`mt-2.5 h-12 max-w-2xl md:mt-4 md:h-14 ${soft}`} />
+    </>
+  );
+}
+
+/** /watch: title, search, filters and collections. */
 export function WatchSkeleton() {
   return (
     <main aria-busy="true" className="min-h-screen bg-transparent text-white">
-      <section className="min-h-[560px] md:min-h-[clamp(650px,80svh,900px)]">
-        <div className="mx-auto max-w-7xl px-6 pt-28 pb-20 md:py-36">
-          <div className={`h-3 w-56 ${soft}`} />
-          <div className={`mt-9 h-28 max-w-2xl md:h-48 ${block}`} />
-          <div className={`mt-8 h-16 max-w-xl ${soft}`} />
-        </div>
-      </section>
-      <div className="mx-auto max-w-7xl px-6 pb-20">
-        <div className={`mb-8 h-10 w-56 ${block}`} />
+      <section className={`mx-auto max-w-7xl px-6 pb-16 ${PAGE_TOP}`}>
+        <HeaderBlock />
+        <div className={`mt-5 h-11 rounded-full md:mt-8 ${soft}`} />
+        <div className={`mt-3 h-10 md:hidden ${soft}`} />
+        <div className={`mb-4 mt-6 h-8 sm:mb-6 md:mt-9 ${soft}`} />
         <VideoCards />
-      </div>
+      </section>
     </main>
   );
 }
@@ -92,12 +101,9 @@ export function WatchSkeleton() {
 export function VideoListSkeleton() {
   return (
     <main aria-busy="true" className="min-h-screen bg-transparent text-white">
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <div className={`mb-5 h-4 w-40 ${soft}`} />
-        <div className={`h-12 max-w-xl md:h-[4.5rem] ${block}`} />
-        <div className={`mt-6 h-16 max-w-2xl md:h-8 ${soft}`} />
-        <div className={`mt-9 h-14 ${soft}`} />
-        <div className={`mt-6 mb-5 h-10 sm:mt-10 ${soft}`} />
+      <section className={`mx-auto max-w-7xl px-6 pb-16 md:pb-20 ${PAGE_TOP}`}>
+        <HeaderBlock />
+        <div className={`mt-5 mb-5 h-10 sm:mt-8 ${soft}`} />
         <div className={`mb-8 h-10 ${soft}`} />
         <VideoCards />
       </section>
@@ -124,11 +130,9 @@ export function VideoPageSkeleton() {
 export function PageSkeleton() {
   return (
     <main aria-busy="true" className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className={`mb-5 h-4 w-48 ${soft}`} />
-        <div className={`h-10 max-w-md md:h-16 ${block}`} />
-        <div className={`mt-4 h-12 max-w-2xl ${soft}`} />
-        <div className="mt-14 space-y-3">
+      <div className={`mx-auto max-w-7xl px-6 pb-16 ${PAGE_TOP}`}>
+        <HeaderBlock />
+        <div className="mt-8 space-y-3 md:mt-14">
           {[0, 1, 2, 3].map((item) => <div key={item} className={`h-24 rounded-xl ${soft}`} />)}
         </div>
       </div>
