@@ -6,9 +6,11 @@ import { GROUP_CHATS, getGroupChat } from "../src/app/games/monster-stage/conten
 import { getMemoryText } from "../src/app/games/monster-stage/content/memories-copy.ts";
 import { getDailyCopy } from "../src/app/games/monster-stage/content/daily-copy.ts";
 import { getP3Copy } from "../src/app/games/monster-stage/content/p3-copy.ts";
+import { KILLING_OF, KILLING_STYLES, SONG_THEMES, getRoadCopy, songSheet } from "../src/app/games/monster-stage/content/road-copy.ts";
+import { songCard } from "../src/app/games/monster-stage/stage/stage-copy.ts";
 import { getTutorialCopy } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { getCopy } from "../src/app/games/monster-stage/copy.ts";
-import { TRAITS } from "../src/app/games/monster-stage/engine.ts";
+import { ATTRS, TRAITS } from "../src/app/games/monster-stage/engine.ts";
 import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
 import { DAILY_SPOTS, DAILY_TRIES } from "../src/app/games/monster-stage/daily/rules.ts";
 import { TRAINEE_NAMES } from "../src/app/games/monster-stage/names.ts";
@@ -241,4 +243,42 @@ test("package 3 in Portuguese: the player has no gender, and it is Brazilian Por
   // What the player says.
   const labels = [...GROUP_CHATS, ...PHONE_MESSAGES].flatMap((c) => (c.text["pt-BR"].replies ?? []).map((r) => r.label));
   for (const label of labels) assert.doesNotMatch(label, /obrigad[oa]|cansad[oa]|orgulhos[oa]|sozinh[oa]|\bprontos?\b|\bpronta\b|\beu mesm[oa]\b/i, label);
+});
+
+test("road to the debut (draft for package 4): six videos, and a whole chorus for every choice", () => {
+  const [pt, en] = LOCALES.map(getRoadCopy);
+  sameShape(pt, en, "road");
+  assert.deepEqual(Object.keys(pt.videos).sort(), [...ATTRS].sort());
+  for (const copy of [pt, en]) {
+    for (const [attr, v] of Object.entries(copy.videos)) {
+      fits(v.title, 28, attr);
+      fits(v.idea, 110, attr);
+      fits(v.post, 90, attr);
+      for (const line of v.says) fits(line, 90, attr);
+      for (const line of v.comments) fits(line, 60, attr);
+      assert.ok(v.says.join(" ").includes("{n}") || v.post.includes("{n}"), attr);
+    }
+    for (const { name, hint } of [...Object.values(copy.themes), ...Object.values(copy.killing)]) { fits(name, 16, name); fits(hint, 90, name); }
+    for (const [key, text] of leaves(copy)) clean(text, key);
+  }
+  for (const attr of ATTRS) assert.ok(KILLING_STYLES.includes(KILLING_OF[attr]), attr);
+  const titles = new Set(), old = new Set();
+  for (const genre of ["ballad", "dance", "hiphop"]) {
+    for (let seed = 0; seed < 4; seed += 1) old.add(songCard("en", genre, seed).title);
+    for (const theme of SONG_THEMES) {
+      titles.add(songSheet("en", genre, theme, "voice").title);
+      for (const locale of LOCALES) {
+        const sheets = KILLING_STYLES.map((k) => songSheet(locale, genre, theme, k));
+        assert.equal(new Set(sheets.map((x) => x.chorus[3])).size, 3, `${genre} ${theme}: the killing part doesn't change`);
+        for (const { title, mood, chorus } of sheets) {
+          assert.equal(title, songSheet("pt-BR", genre, theme, "voice").title);
+          assert.equal(chorus.length, 4);
+          fits(mood, 80, title);
+          for (const line of chorus) { fits(line, 50, title); clean(line, title); }
+        }
+      }
+    }
+  }
+  assert.equal(titles.size, 12);
+  for (const title of titles) assert.ok(!old.has(title), `${title} is already a song of the Stage`);
 });

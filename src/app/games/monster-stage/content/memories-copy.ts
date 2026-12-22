@@ -255,7 +255,7 @@ const EN: Record<MemoryId, MemoryText> = {
   },
   firstStaff: {
     title: "One more mug",
-    caption: "{staff} walked in with a box and asked for an outlet. Two hours later, every name was already memorized.",
+    caption: "{staff} walked in with a box, looking for an outlet. In two hours we were all on a first-name basis.",
     hint: "We also need people who don't sing.",
   },
   staffStayed: {
