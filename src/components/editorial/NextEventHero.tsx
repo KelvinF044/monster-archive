@@ -12,6 +12,7 @@ import { dateParts } from "./EventRow";
 import LiveCountdown from "./LiveCountdown";
 import StoryButton from "@/components/StoryButton";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
 
 /** The next event, large: K-pop style D-day count, title, time in the chosen clock and quick actions. */
 export default function NextEventHero({ event, now }: { event: Event; now: Date }) {
@@ -41,7 +42,7 @@ export default function NextEventHero({ event, now }: { event: Event; now: Date 
           <h2 className="mt-1 font-sans text-xl font-bold leading-snug sm:text-2xl">{localText(event.title_pt, event.title_en, t)}</h2>
           <p className="mt-2 text-sm text-zinc-200"><span className="capitalize">{date}</span> · {time}</p>
           {event.time_kind === "timed" && <LiveCountdown target={event.starts_at} className="mt-2 rounded-full bg-black/30 px-3 py-1 text-sm text-white" />}
-          {place && <p className="mt-1 truncate text-xs text-zinc-400"><span aria-hidden="true">📍</span> {place}</p>}
+          {place && <p className="mt-1 truncate text-xs text-zinc-400"><Icon name="pin" /> {place}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={`/schedule/${event.slug}`} className={`${action} bg-white text-black hover:bg-violet-100`}>{c.details}</Link>
             <StoryButton src={`/schedule/${event.slug}/story`} fileName={`${event.slug}-story`} />

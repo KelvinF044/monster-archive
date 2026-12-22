@@ -416,15 +416,15 @@ export default function TourMap({ tour, now }: { tour: { name: string; stops: To
             data-show="0"
             className="globe-balloon absolute left-0 top-0 z-10 w-max max-w-[11rem] rounded-xl border border-white/15 bg-night-800/95 px-2.5 py-1.5 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.8)] backdrop-blur"
           >
-            <span className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-zinc-400">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
               <span className={`h-1.5 w-1.5 rounded-full ${city.upcoming ? "bg-hot" : "bg-violet-400/70"}`} />
               {showsLabel(city)}{city.stops.length > 1 ? `${shortDay(city.stops[0])} – ${shortDay(city.stops[city.stops.length - 1])}` : day(city.main)}
             </span>
             <span className="mt-0.5 block truncate text-xs font-bold text-white">{city.name}</span>
-            <span className="block text-[10px] font-bold text-violet-200">{t("Ver evento →", "View event →")}</span>
+            <span className="block text-[11px] font-bold text-violet-200">{t("Ver evento →", "View event →")}</span>
           </Link>
         ))}
-        <p className="pointer-events-none absolute left-3 top-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">{t("Arraste para girar · aproxime para ver detalhes", "Drag to spin · zoom in for details")}</p>
+        <p className="pointer-events-none absolute left-3 top-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{t("Arraste para girar · aproxime para ver detalhes", "Drag to spin · zoom in for details")}</p>
         <div className="absolute bottom-3 right-3 z-20 flex flex-col gap-2">
           <button type="button" onClick={() => zoomBy(1.5)} className={zoomButton} aria-label={t("Aproximar", "Zoom in")}>+</button>
           <button type="button" onClick={() => zoomBy(1 / 1.5)} className={zoomButton} aria-label={t("Afastar", "Zoom out")}>−</button>
@@ -435,7 +435,7 @@ export default function TourMap({ tour, now }: { tour: { name: string; stops: To
           <span className="flex min-w-0 items-center gap-3">
             <span className={`h-3 w-3 shrink-0 rounded-full ${current.upcoming ? "bg-hot" : "bg-violet-400/70"}`} />
             <span className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400">{showsLabel(current)}{day(current.main)}</span>
+              <span className="block text-[11px] font-bold uppercase tracking-widest text-zinc-400">{showsLabel(current)}{day(current.main)}</span>
               <span className="block truncate text-sm font-bold">{current.name}</span>
             </span>
           </span>

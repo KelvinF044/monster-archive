@@ -1,3 +1,5 @@
+import type { IconName } from "@/components/Icon";
+
 type Text = { pt: string; en: string };
 
 /** The ten videos for a new fan, in order. Chosen by hand; a video that is not published in the archive is skipped. */
@@ -51,10 +53,10 @@ export const MEMBER_LINES: Record<string, Text> = {
   chiquita: { pt: "A maknae, a mais nova do grupo. Gosta de ser chamada de Canny.", en: "The maknae, the youngest. She likes to be called Canny." },
 };
 
-export const FACTS: { icon: string; title: Text; text: Text }[] = [
-  { icon: "🎤", title: { pt: "Sete integrantes", en: "Seven members" }, text: { pt: "Três da Coreia do Sul, duas do Japão e duas da Tailândia, na YG Entertainment.", en: "Three from South Korea, two from Japan and two from Thailand, at YG Entertainment." } },
-  { icon: "📅", title: { pt: "Estreia em duas partes", en: "A debut in two parts" }, text: { pt: "BATTER UP saiu em 27/11/2023, com seis. A estreia oficial com as sete foi em 01/04/2024.", en: "BATTER UP came out on Nov 27, 2023, with six members. The official debut with all seven was on Apr 1, 2024." } },
-  { icon: "💜", title: { pt: "Os fãs são MONSTIEZ", en: "Fans are MONSTIEZ" }, text: { pt: "É “MONS”, de BABYMONSTER, com “TIES”, laços em inglês. O nome foi anunciado em julho de 2024.", en: "It joins “MONS”, from BABYMONSTER, and “TIES”. The name was announced in July 2024." } },
+export const FACTS: { icon: IconName; title: Text; text: Text }[] = [
+  { icon: "mic", title: { pt: "Sete integrantes", en: "Seven members" }, text: { pt: "Três da Coreia do Sul, duas do Japão e duas da Tailândia, na YG Entertainment.", en: "Three from South Korea, two from Japan and two from Thailand, at YG Entertainment." } },
+  { icon: "calendar", title: { pt: "Estreia em duas partes", en: "A debut in two parts" }, text: { pt: "BATTER UP saiu em 27/11/2023, com seis. A estreia oficial com as sete foi em 01/04/2024.", en: "BATTER UP came out on Nov 27, 2023, with six members. The official debut with all seven was on Apr 1, 2024." } },
+  { icon: "heartFull", title: { pt: "Os fãs são MONSTIEZ", en: "Fans are MONSTIEZ" }, text: { pt: "É “MONS”, de BABYMONSTER, com “TIES”, laços em inglês. O nome foi anunciado em julho de 2024.", en: "It joins “MONS”, from BABYMONSTER, and “TIES”. The name was announced in July 2024." } },
 ];
 
 export const GLOSSARY: { term: string; text: Text }[] = [
@@ -84,14 +86,14 @@ export const OFFICIAL_ACCOUNTS: { name: string; url: string }[] = [
   { name: "Weverse", url: "https://weverse.io/babymonster/" },
 ];
 
-export const SUPPORT: { icon: string; title: Text; text: Text; links: { label: Text; url: string }[] }[] = [
+export const SUPPORT: { icon: IconName; title: Text; text: Text; links: { label: Text; url: string }[] }[] = [
   {
-    icon: "▶️", title: { pt: "Veja no canal oficial", en: "Watch on the official channel" },
+    icon: "play", title: { pt: "Veja no canal oficial", en: "Watch on the official channel" },
     text: { pt: "Os players aqui do site tocam o próprio vídeo do canal oficial. Cópias em outros canais não somam visualizações para o grupo.", en: "The players on this site play the official channel’s own video. Copies on other channels do not add views for the group." },
     links: [],
   },
   {
-    icon: "🎧", title: { pt: "Ouça nas plataformas", en: "Stream the music" },
+    icon: "headphones", title: { pt: "Ouça nas plataformas", en: "Stream the music" },
     text: { pt: "Siga o perfil oficial e coloque as músicas nas suas playlists.", en: "Follow the official profile and add the songs to your playlists." },
     links: [
       { label: { pt: "Spotify", en: "Spotify" }, url: "https://open.spotify.com/artist/1SIocsqdEefUTE6XKGUiVS" },
@@ -99,12 +101,12 @@ export const SUPPORT: { icon: string; title: Text; text: Text; links: { label: T
     ],
   },
   {
-    icon: "🗳️", title: { pt: "Vote nas premiações", en: "Vote in award shows" },
+    icon: "vote", title: { pt: "Vote nas premiações", en: "Vote in award shows" },
     text: { pt: "A Central de Votações mostra o que está aberto, até quando e em qual app.", en: "Our vote center shows what is open, until when and in which app." },
     links: [{ label: { pt: "Ver votações", en: "See votes" }, url: "/votes" }],
   },
   {
-    icon: "🛍️", title: { pt: "Compre em lojas oficiais", en: "Buy from official stores" },
+    icon: "bag", title: { pt: "Compre em lojas oficiais", en: "Buy from official stores" },
     text: { pt: "Álbuns, produtos do grupo e o fã-clube MONSTIEZ MEMBERSHIP, que costuma dar acesso à pré-venda de shows.", en: "Albums, merch and the MONSTIEZ MEMBERSHIP fan club, which usually gives access to concert presales." },
     links: [
       { label: { pt: "Weverse Shop", en: "Weverse Shop" }, url: "https://shop.weverse.io/en/shop/USD/artists/172" },

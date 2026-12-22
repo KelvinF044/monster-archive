@@ -6,6 +6,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 import type { VoteCampaign } from "@/lib/votes/data";
 import { voteState } from "@/lib/votes/time";
 import VoteCampaignCard from "./VoteCampaignCard";
+import Icon from "@/components/Icon";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 const TEXT = {
   pt: {
@@ -43,13 +45,9 @@ export default function VotesView({ current, past, now }: { current: VoteCampaig
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 md:py-14">
-        <p className="mb-3 text-xs font-bold tracking-[0.3em] text-purple-400">MONSTER ARCHIVE / {text.title.toUpperCase()}</p>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-5xl md:text-7xl">🗳️ {text.title}</h1>
-          <Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10">🏆 {text.trophies}</Link>
-        </div>
-        <p className="mt-3 max-w-2xl text-zinc-400">{text.intro}</p>
+      <div className={`mx-auto max-w-4xl px-4 pb-14 sm:px-6 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={`MONSTER ARCHIVE / ${text.title}`} title={text.title} intro={text.intro}
+          action={<Link href="/status/trophies" className="chip text-zinc-300 hover:bg-white/10"><Icon name="trophy" />{text.trophies}</Link>} />
 
         <section aria-labelledby="votes-open" className="mt-10">
           <h2 id="votes-open" className="text-2xl text-white">{text.open}</h2>
@@ -61,7 +59,7 @@ export default function VotesView({ current, past, now }: { current: VoteCampaig
         </section>
 
         <p className="mt-6 rounded-2xl border border-violet-300/20 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
-          🔔 {text.reminder}{" "}
+          <Icon name="bell" className="mr-1" />{text.reminder}{" "}
           <Link href="/app#notificacoes" className="font-bold underline underline-offset-2">{text.reminderLink}</Link>
         </p>
 
@@ -79,7 +77,7 @@ export default function VotesView({ current, past, now }: { current: VoteCampaig
           </section>
         ) : null}
 
-        <p className="mt-10 text-xs leading-5 text-zinc-500">{text.disclaimer}</p>
+        <p className="mt-10 text-xs leading-5 text-zinc-400">{text.disclaimer}</p>
       </div>
     </main>
   );

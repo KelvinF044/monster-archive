@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import MomentCard from "@/components/on-this-day/MomentCard";
 import ShareButton from "@/components/ShareButton";
 import { momentTitle, monthDayLabel, shiftMonthDay, type ComingDay, type Moment } from "@/lib/on-this-day/model";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 const dayLink = (monthDay: string) => `/on-this-day?dia=${monthDay}`;
 const button = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-sm font-bold text-zinc-200 transition hover:border-fuchsia-300/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400";
@@ -21,14 +22,10 @@ export default function OnThisDayView({ monthDay, moments, coming, today }: { mo
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-5xl px-6 pb-16 pt-10 md:pt-16">
-        <header>
-          <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">{(isToday ? t("Neste dia, hoje", "On this day, today") : title).toLocaleUpperCase(t.tag)}</p>
-          <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{label}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {t("O que aconteceu com o BABYMONSTER nesta data: lançamentos, MVs, vitórias, eventos, notícias e vídeos.", "What happened to BABYMONSTER on this date: releases, M/Vs, wins, events, news and videos.")}
-          </p>
-        </header>
+      <div className={`mx-auto max-w-5xl px-6 pb-16 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={isToday ? t("Neste dia, hoje", "On this day, today") : title} title={label}
+          intro={t("O que aconteceu com o BABYMONSTER nesta data: lançamentos, MVs, vitórias, eventos, notícias e vídeos.", "What happened to BABYMONSTER on this date: releases, M/Vs, wins, events, news and videos.")}
+          action={<ShareButton compact path={dayLink(monthDay)} title={`${title}: ${label} · BABYMONSTER`} />} />
 
         <nav aria-label={t("Escolher o dia", "Choose the day")} className="mt-6 flex flex-wrap items-center gap-2">
           <Link href={dayLink(before)} scroll={false} className={button}>← {monthDayLabel(before, t, "short")}</Link>
@@ -39,7 +36,6 @@ export default function OnThisDayView({ monthDay, moments, coming, today }: { mo
             <input type="date" key={monthDay} defaultValue={`${today.slice(0, 4)}-${monthDay}`} className="min-h-8 bg-transparent text-white [color-scheme:dark] focus:outline-none"
               onChange={(event) => { const value = event.target.value.slice(5); if (value) router.push(dayLink(value), { scroll: false }); }} />
           </label>
-          <ShareButton path={dayLink(monthDay)} title={`${title}: ${label} · BABYMONSTER`} />
         </nav>
 
         <section aria-label={label} className="mt-8">

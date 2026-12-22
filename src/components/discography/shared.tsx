@@ -41,7 +41,7 @@ export function ReleasePicture({ release, sizes, priority = false }: { release: 
 function CreditLine({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[7rem_1fr] sm:gap-3">
-      <dt className="text-xs font-bold leading-6 text-zinc-500">{label}</dt>
+      <dt className="text-xs font-bold leading-6 text-zinc-400">{label}</dt>
       <dd className="text-sm leading-6 text-zinc-200">
         {names(value).map((name, index) => {
           // The members sign with their stage names, the same as the address of their profiles.
@@ -66,7 +66,7 @@ export function CreditList({ credits, t }: { credits: Credits; t: Translate }) {
         <CreditLine label={t("Composição", "Music")} value={credits.music} />
         <CreditLine label={t("Arranjo", "Arrangement")} value={credits.arrangement} />
       </dl>
-      {credits.note ? <p className="mt-2 text-xs text-zinc-500">{pick(credits.note, t)}</p> : null}
+      {credits.note ? <p className="mt-2 text-xs text-zinc-400">{pick(credits.note, t)}</p> : null}
     </>
   );
 }
@@ -80,7 +80,7 @@ export function AwardList({ awards, t }: { awards: Trophy[]; t: Translate }) {
           <div className="min-w-0">
             <p className="font-bold text-white">{award.ceremony}</p>
             <p className="text-sm leading-5 text-zinc-300">{t.pick({ pt: award.categoryPt, en: award.category })}</p>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-zinc-400">
               {award.date ? longDate(award.date, t) : award.year} · <a href={award.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline-offset-4 hover:underline">{t("Fonte", "Source")}</a>
             </p>
           </div>

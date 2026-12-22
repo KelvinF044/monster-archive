@@ -73,7 +73,7 @@ export default function OfflineView() {
       {saved.length > 0 && (
         <section className="mt-12 w-full text-left">
           <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400">{text.saved}</h2>
-          <p className="mt-1 text-xs text-zinc-500">{text.savedHint}</p>
+          <p className="mt-1 text-xs text-zinc-400">{text.savedHint}</p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {saved.map((page) => (
               <li key={page.href}>

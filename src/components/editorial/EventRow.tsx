@@ -9,6 +9,7 @@ import { useDisplayZone } from "@/lib/editorial/useTimeMode";
 import { EventCategory, EventCountdown, eventVisual } from "./EventVisual";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon from "@/components/Icon";
 
 function validZone(zone: string | null) {
   if (!zone) return false;
@@ -64,9 +65,9 @@ export default function EventRow({ event, now, featured = false, nextLabel }: {
     >
       <div className={`flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-black/35 py-2 text-center leading-none ${featured ? "sm:w-16" : ""}`}>
         {parts ? <>
-          <span className={`text-[10px] font-bold tracking-widest ${visual.color}`}>{parts.month}</span>
+          <span className={`text-[11px] font-bold tracking-widest ${visual.color}`}>{parts.month}</span>
           <span className={`font-display text-white ${featured ? "text-3xl" : "text-2xl"}`}>{parts.day}</span>
-          <span className="text-[10px] font-semibold capitalize text-zinc-400">{parts.weekday}</span>
+          <span className="text-[11px] font-semibold capitalize text-zinc-400">{parts.weekday}</span>
         </> : <span className="text-xs font-bold text-zinc-400">TBA</span>}
       </div>
       <div className="min-w-0 flex-1">
@@ -82,7 +83,7 @@ export default function EventRow({ event, now, featured = false, nextLabel }: {
         </h3>
         <p className="mt-1 truncate text-xs text-zinc-400">
           {status && <span className="mr-1 font-bold text-amber-300">{status} ·</span>}
-          {when}{place ? <> · <span aria-hidden="true">📍</span> {place}</> : null}
+          {when}{place ? <> · <Icon name="pin" /> {place}</> : null}
         </p>
       </div>
     </Link>

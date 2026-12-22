@@ -66,7 +66,7 @@ function ThumbnailImage({
           </span>
 
           {showLabels && (
-            <span className="text-[10px] font-bold tracking-widest text-white/60">
+            <span className="text-[11px] font-bold tracking-widest text-white/60">
               {t("MINIATURA INDISPONÍVEL", "THUMBNAIL UNAVAILABLE")}
             </span>
           )}

@@ -4,7 +4,9 @@ import Link from "next/link";
 
 import { formatShortDate, RecentVideoCard } from "@/components/HomeFresh";
 import { useLanguage } from "@/components/LanguageProvider";
+import { photoUrl } from "@/lib/app/site-photos";
 import type { RecentVideo } from "@/lib/watch/recent";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 type Item = { href: string; title_pt: string | null; title_en: string | null; date: string | null; image: string | null };
 
@@ -53,10 +55,10 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
           <Link href={item.href} className="flex items-center gap-4 px-4 py-3 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
             {item.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
+              <img src={photoUrl(item.image, 160)} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
             )}
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, t)}</span>
+              <span className="block text-[11px] font-bold tracking-widest text-zinc-400">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, t)}</span>
               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{title(item)}</span>
             </span>
             <span aria-hidden="true" className="text-purple-300">→</span>
@@ -68,12 +70,10 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">{text.label}</p>
-        <h1 className="text-4xl font-black md:text-6xl">{text.title}</h1>
-        <p className="mt-4 max-w-2xl text-zinc-400">{text.intro(days)}</p>
+      <div className={`mx-auto max-w-7xl px-6 pb-16 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={text.label} title={text.title} intro={text.intro(days)} />
 
-        <section aria-labelledby="new-videos" className="mt-14">
+        <section aria-labelledby="new-videos" className="mt-8 md:mt-14">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="new-videos" className="text-2xl font-black">{text.videos}{videos?.length ? <span className="ml-2 text-base font-bold text-zinc-400">{videos.length}</span> : null}</h2>
             <Link href="/watch" className="text-sm font-bold text-purple-300 hover:text-purple-200">{text.allVideos} <span aria-hidden="true">→</span></Link>

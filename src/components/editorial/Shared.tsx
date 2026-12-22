@@ -9,15 +9,17 @@ import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { Catalogs, Event, Relations } from "@/lib/editorial/data";
 import { eventVisual } from "./EventVisual";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
+import PageHeader from "@/components/PageHeader";
 
 export const panel = "rounded-xl border border-white/10 bg-white/[0.03]";
 export const button = "inline-flex items-center justify-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold transition hover:border-purple-400 hover:text-purple-300 focus-visible:outline-2 focus-visible:outline-purple-400";
 const control = "mt-2 min-w-0 w-full rounded-lg border border-white/15 bg-[#111217] px-3 text-sm text-white focus:border-purple-400 focus:outline-none";
-export function PageFrame({ children }: { children: ReactNode }) { return <main className="min-h-screen bg-transparent px-5 py-12 text-white md:px-10 md:py-20"><div className="mx-auto max-w-7xl">{children}</div></main>; }
+export function PageFrame({ children }: { children: ReactNode }) { return <main className="min-h-screen bg-transparent px-5 pb-14 pt-7 text-white md:px-10 md:pb-20 md:pt-14"><div className="mx-auto max-w-7xl">{children}</div></main>; }
 export function Heading({ section }: { section:"news"|"schedule" }) {
   const { t } = useLanguage();
   const c = editorialCopy(t);
-  return <header className="mb-10"><p className="mb-4 text-xs font-bold tracking-[0.26em] text-purple-400">MONSTER ARCHIVE / {c[section].toUpperCase()}</p><h1 className="text-5xl font-black tracking-tight md:text-7xl">{c[section]}<span className="text-purple-400">.</span></h1><p className="mt-5 max-w-2xl leading-7 text-zinc-400">{section === "news" ? c.newsIntro : c.scheduleIntro}</p></header>;
+  return <div className="mb-6 md:mb-10"><PageHeader eyebrow={`MONSTER ARCHIVE / ${c[section]}`} title={c[section]} intro={section === "news" ? c.newsIntro : c.scheduleIntro}/></div>;
 }
 export function Loading() { return <PageFrame><div className="h-16 w-56 animate-pulse rounded bg-white/5"/><div className="mt-10 grid gap-5 md:grid-cols-3">{[1,2,3].map(i=><div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-white/5"/>)}</div></PageFrame>; }
 export function Message({ text, hint }: { text:string; hint?:string }) { return <div className={panel+" p-10 text-center"}><p className="font-bold">{text}</p>{hint && <p className="mt-3 text-sm text-zinc-400">{hint}</p>}</div>; }
@@ -64,13 +66,13 @@ export function FilterForm({ section, f, catalog }: { section:"news"|"schedule";
     </div>
     {active.length > 0 && <div className="flex flex-wrap gap-2">
       {active.map(item => <Link key={item.key} href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={t("Remover filtro ", "Remove filter ")+item.text} className="tap-target inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
-        {item.text}<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[11px]">✕</span>
+        {item.text}<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[11px]"><Icon name="close" className="size-3" /></span>
       </Link>)}
     </div>}
     <nav aria-label={c.category} className="-mx-5 flex snap-x gap-2 overflow-x-auto scroll-px-5 px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
       <Link href={editorialHref(section,f,{category:"",page:1})} aria-current={!f.category ? "page" : undefined} className={chip(!f.category)}>{c.all}</Link>
       {categories.map(id => <Link key={id} href={editorialHref(section,f,{category:id,page:1})} aria-current={f.category===id ? "page" : undefined} className={chip(f.category===id)}>
-        {section === "schedule" && <span aria-hidden="true">{eventVisual(id as Event["category"]).icon}</span>}{label(id,t)}
+        {section === "schedule" && <Icon name={eventVisual(id as Event["category"]).icon} className="size-3.5" />}{label(id,t)}
       </Link>)}
     </nav>
   </form>;
@@ -80,9 +82,9 @@ export function Pagination({ section, f, total }: { section:"news"|"schedule"; f
   const c = editorialCopy(t), pages = Math.max(1,Math.ceil(total/PUBLIC_PAGE_SIZE));
   if (pages===1 && f.page===1) return null;
   return <nav aria-label={t("Paginação", "Pagination")} className="mt-8 flex items-center justify-center gap-4">
-    {f.page>1 ? <Link className={button} href={editorialHref(section,f,{page:Math.min(pages,f.page-1)})}>{c.previous}</Link> : <span className="text-sm text-zinc-500">{c.previous}</span>}
+    {f.page>1 ? <Link className={button} href={editorialHref(section,f,{page:Math.min(pages,f.page-1)})}>{c.previous}</Link> : <span className="text-sm text-zinc-400">{c.previous}</span>}
     <span className="text-sm tabular-nums text-zinc-400">{f.page} / {pages}</span>
-    {f.page<pages ? <Link className={button} href={editorialHref(section,f,{page:f.page+1})}>{c.next}</Link> : <span className="text-sm text-zinc-500">{c.next}</span>}
+    {f.page<pages ? <Link className={button} href={editorialHref(section,f,{page:f.page+1})}>{c.next}</Link> : <span className="text-sm text-zinc-400">{c.next}</span>}
   </nav>;
 }
 export function ExternalLink({ url, children }: { url:string|null;children:ReactNode }) {
@@ -98,12 +100,12 @@ export function RelationPanel({ relations, section }: { relations:Relations; sec
     {relations.editorial.length>0 && <section className={panel+" p-5"}>
       <h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{title}</h2>
       <ul className="space-y-3 text-sm">{relations.editorial.map(item=><li key={item.href}>
-        <Link className="text-purple-300 hover:underline" href={item.href}>{localText(item.title_pt,item.title_en,t)} ↗</Link>
+        <Link className="text-purple-300 hover:underline" href={item.href}>{localText(item.title_pt,item.title_en,t)} →</Link>
       </li>)}</ul>
     </section>}
-    {relations.sources.length>0&&<section className="px-1"><h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{c.source}</h2><ul className="space-y-1.5 text-xs">{relations.sources.map((s,i)=><li key={i}><ExternalLink url={s.source_url}>{s.source_name}</ExternalLink></li>)}</ul></section>}
+    {relations.sources.length>0&&<section className="px-1"><h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{c.source}</h2><ul className="space-y-1.5 text-xs">{relations.sources.map((s,i)=><li key={i}><ExternalLink url={s.source_url}>{s.source_name}</ExternalLink></li>)}</ul></section>}
     {relations.members.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedMembers}</h2><div className="flex flex-wrap gap-2">{relations.members.map(m=><Link key={m.id} className={button} href={"/members/"+encodeURIComponent(m.slug)}>{m.name}</Link>)}</div></section>}
-    {relations.videos.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedVideos}</h2><ul className="space-y-3 text-sm">{relations.videos.map(v=><li key={v.href}><Link className="text-purple-300 hover:underline" href={v.href}>{v.title} ↗</Link></li>)}</ul></section>}
+    {relations.videos.length>0&&<section className={panel+" p-5"}><h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-400">{c.relatedVideos}</h2><ul className="space-y-3 text-sm">{relations.videos.map(v=><li key={v.href}><Link className="text-purple-300 hover:underline" href={v.href}>{v.title} →</Link></li>)}</ul></section>}
   </aside>;
 }
 export function BackLink({ section }: { section:"news"|"schedule" }) {

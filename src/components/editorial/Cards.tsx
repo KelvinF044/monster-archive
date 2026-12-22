@@ -19,7 +19,7 @@ export function NewsCard({ item, catalog, featured=false }: {item:News; catalog:
       <p className="mb-3 text-xs font-bold tracking-wide text-purple-300">{featured ? c.featured+" · " : ""}{label(item.category,t)}{era?" · "+era.name:""}</p>
       <h2 className={`font-black leading-tight group-hover:text-purple-300 ${featured?"text-2xl md:text-4xl":"text-xl"}`}>{localText(item.title_pt,item.title_en,t)}</h2>
       <p className="mt-3 line-clamp-3 text-sm leading-6 text-zinc-400">{localText(item.summary_pt,item.summary_en,t)}</p>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs"><time className="text-zinc-400" dateTime={item.display_date??undefined}>{displayDate(item.display_date,t)}</time><span className="font-bold text-purple-300">{c.read} ↗</span></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs"><time className="text-zinc-400" dateTime={item.display_date??undefined}>{displayDate(item.display_date,t)}</time><span className="font-bold text-purple-300">{c.read} →</span></div>
     </div>
   </Link>;
 }
@@ -36,7 +36,7 @@ export function EventCard({event,catalog,now}:{event:Event; catalog:Catalogs;now
       <h3 className="text-xl font-black group-hover:underline">{localText(event.title_pt,event.title_en,t)}</h3>
       <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-400">{localText(event.summary_pt,event.summary_en,t)}</p>
       <div className="mt-2"><EventLocation event={event}/></div>
-      <span className="mt-3 inline-block text-xs font-bold text-purple-300">{c.details} ↗</span>
+      <span className="mt-3 inline-block text-xs font-bold text-purple-300">{c.details} →</span>
     </div>
   </Link>;
 }

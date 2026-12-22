@@ -11,6 +11,8 @@ import KeepOffline from "./KeepOffline";
 import PlaceActions from "./PlaceActions";
 import Setlist from "./Setlist";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon, { EmojiIcon } from "@/components/Icon";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 const dayFormat = (t: Translate, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(t.tag, { timeZone: "UTC", ...options });
@@ -26,7 +28,7 @@ function Section({ section, id, t }: { section: GuideSection; id: string; t: Tra
   const tone = TONE[section.tone];
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={`scroll-mt-24 rounded-3xl border p-5 sm:p-6 ${tone.card}`}>
-      <h2 id={`${id}-title`} className="text-2xl text-white"><span aria-hidden="true">{section.icon} </span>{t.pick({ pt: section.titlePt, en: section.titleEn })}</h2>
+      <h2 id={`${id}-title`} className="text-2xl text-white"><EmojiIcon emoji={section.icon} className={`mr-2 ${tone.markColor}`} />{t.pick({ pt: section.titlePt, en: section.titleEn })}</h2>
       <ul className="mt-4 space-y-2.5 text-[15px] leading-6 text-zinc-200">
         {section.items.map((item) => (
           <li key={item.en} className="flex gap-3">
@@ -55,15 +57,15 @@ export default function ShowGuideView({ guide, videos, now }: { guide: ShowGuide
   const note = t.pick({ pt: guide.tourSongsNotePt, en: guide.tourSongsNoteEn });
   const played = guide.dates.filter((date) => date.setlist.length > 0);
   const jumps = [
-    ...(played.length ? [{ id: "setlist", label: "🎶 Setlist" }] : []),
-    ...(guide.checklist.length ? [{ id: "levar", label: t("🎒 O que levar", "🎒 What to bring") }] : []),
-    ...guide.sections.map((section, index) => ({ id: `s${index + 1}`, label: `${section.icon} ${t.pick({ pt: section.titlePt, en: section.titleEn })}` })),
-    ...(guide.tourSongs.length ? [{ id: "musicas", label: t("🎧 Para se preparar", "🎧 Get ready") }] : []),
+    ...(played.length ? [{ id: "setlist", icon: "🎶", label: "Setlist" }] : []),
+    ...(guide.checklist.length ? [{ id: "levar", icon: "🎒", label: t("O que levar", "What to bring") }] : []),
+    ...guide.sections.map((section, index) => ({ id: `s${index + 1}`, icon: section.icon, label: t.pick({ pt: section.titlePt, en: section.titleEn }) })),
+    ...(guide.tourSongs.length ? [{ id: "musicas", icon: "🎧", label: t("Para se preparar", "Get ready") }] : []),
   ];
 
   const setlists = played.length ? (
     <section id="setlist" aria-labelledby="guide-setlist" className="scroll-mt-24 rounded-3xl border border-violet-300/25 bg-violet-500/[0.07] p-5 sm:p-6">
-      <h2 id="guide-setlist" className="text-3xl text-white"><span aria-hidden="true">🎶 </span>{t("Setlist de cada noite", "Setlist of each night")}</h2>
+      <h2 id="guide-setlist" className="text-3xl text-white"><Icon name="note" className="mr-2 text-violet-300" />{t("Setlist de cada noite", "Setlist of each night")}</h2>
       {played.map((date) => (
         <div key={date.eventId} className="mt-6 first-of-type:mt-4">
           <h3 className="text-xl text-fuchsia-200 first-letter:uppercase">{longDate(date.startsOn, t)}</h3>
@@ -76,10 +78,11 @@ export default function ShowGuideView({ guide, videos, now }: { guide: ShowGuide
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 md:py-14">
-        <Link href="/schedule" className="mb-6 inline-flex text-xs font-bold uppercase tracking-widest text-zinc-400 hover:text-purple-300">← {t("Agenda", "Schedule")}</Link>
-        <header>
-          <p className="flex flex-wrap items-center gap-3 text-xs font-bold tracking-[0.3em] text-fuchsia-300">
+      <div className={`mx-auto max-w-5xl px-4 pb-14 sm:px-6 ${PAGE_TOP}`}>
+        <Link href="/schedule" className="mb-4 inline-flex text-xs font-bold uppercase tracking-widest text-zinc-400 hover:text-purple-300 md:mb-6">← {t("Agenda", "Schedule")}</Link>
+        <PageHeader title={title} intro={intro}
+          action={<ShareButton compact path={`/shows/${guide.slug}`} title={title} />}
+          eyebrow={<>
             {t("GUIA DO SHOW", "SHOW GUIDE")}
             {next ? (
               <span className="chip chip-hot font-display text-base tracking-wide">
@@ -87,11 +90,9 @@ export default function ShowGuideView({ guide, videos, now }: { guide: ShowGuide
                 <span className="sr-only">{next.days === 0 ? t("É hoje", "It is today") : t("Faltam {days} dias", "{days} days to go", { days: next.days })}</span>
               </span>
             ) : null}
-          </p>
-          <h1 className="mt-3 text-5xl leading-[1.1] md:text-7xl">{title}</h1>
-          {intro ? <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">{intro}</p> : null}
-          <div className="mt-5 flex items-center gap-4"><ShareButton path={`/shows/${guide.slug}`} title={title} /><KeepOffline path={`/shows/${guide.slug}`} /></div>
-        </header>
+          </>}>
+          <div className="mt-3"><KeepOffline path={`/shows/${guide.slug}`} /></div>
+        </PageHeader>
 
         {/* Once the shows are over, the setlist is what people come for. */}
         {next ? null : <div className="mt-7">{setlists}</div>}
@@ -116,13 +117,13 @@ export default function ShowGuideView({ guide, videos, now }: { guide: ShowGuide
         </ul>
 
         <section aria-labelledby="guide-place" className="mt-3 rounded-3xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-          <h2 id="guide-place" className="text-2xl text-white"><span aria-hidden="true">📍 </span>{guide.venueName}</h2>
+          <h2 id="guide-place" className="text-2xl text-white"><Icon name="pin" className="mr-2 text-violet-300" />{guide.venueName}</h2>
           <p className="mt-2 text-zinc-300">{guide.address}</p>
           <PlaceActions venue={guide.venueName} address={guide.address} />
         </section>
 
         <nav aria-label={t("Partes do guia", "Parts of the guide")} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          {jumps.map((jump) => <a key={jump.id} href={`#${jump.id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-sm font-bold text-zinc-200 hover:border-fuchsia-300/50 hover:text-white">{jump.label}</a>)}
+          {jumps.map((jump) => <a key={jump.id} href={`#${jump.id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-sm font-bold text-zinc-200 hover:border-fuchsia-300/50 hover:text-white"><EmojiIcon emoji={jump.icon} className="mr-2" />{jump.label}</a>)}
         </nav>
 
         <div className="mt-6 space-y-4">
@@ -134,7 +135,7 @@ export default function ShowGuideView({ guide, videos, now }: { guide: ShowGuide
 
           {guide.tourSongs.length ? (
             <section id="musicas" aria-labelledby="guide-songs" className="scroll-mt-24 rounded-3xl border border-violet-300/25 bg-violet-500/[0.07] p-5 sm:p-6">
-              <h2 id="guide-songs" className="text-3xl text-white"><span aria-hidden="true">🎧 </span>{t("Para se preparar", "Get ready")}</h2>
+              <h2 id="guide-songs" className="text-3xl text-white"><Icon name="headphones" className="mr-2 text-violet-300" />{t("Para se preparar", "Get ready")}</h2>
               <p className="mt-2 max-w-2xl text-zinc-300">{t("As músicas de um show anterior da mesma turnê, com os vídeos oficiais para ouvir antes.", "The songs of an earlier show of this tour, with the official videos to listen to beforehand.")}</p>
               {spoiler ? (
                 <>

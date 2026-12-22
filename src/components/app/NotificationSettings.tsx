@@ -129,7 +129,7 @@ export default function NotificationSettings({ id = "notificacoes" }: { id?: str
 
       <div className="mt-4">
         {support === null ? (
-          <p className="text-sm text-zinc-500">{text.loading}</p>
+          <p className="text-sm text-zinc-400">{text.loading}</p>
         ) : support === "needs-install" ? (
           <p className="text-sm leading-relaxed text-zinc-300">
             {text.needsInstall}{" "}

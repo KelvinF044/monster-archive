@@ -61,7 +61,7 @@ export default function MobileTabBar({
   ];
 
   const item = (active: boolean) =>
-    `group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-[10.5px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-purple-400 ${
+    `group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-purple-400 ${
       active ? "text-white" : "text-zinc-400 hover:text-zinc-200"
     }`;
   const pill = (active: boolean) =>

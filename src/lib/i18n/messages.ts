@@ -17,7 +17,6 @@ export type Dictionary = {
     games: string;
     about: string;
     globalArchive: string;
-    selectLanguage: string;
   };
 
   home: {
@@ -31,9 +30,6 @@ export type Dictionary = {
     aboutProject: string;
 
     membersStat: string;
-    memoriesStat: string;
-    communityValue: string;
-    communityStat: string;
 
     discoverEyebrow: string;
     catalogTitle: string;
@@ -66,7 +62,6 @@ export type Dictionary = {
     aboutSubtitle: string;
     aboutDescription: string;
 
-    footerDisclaimer: string;
 
     collectionContent: Record<string, CollectionTranslation>;
   };
@@ -77,15 +72,11 @@ export type Dictionary = {
     description: string;
     allMembers: string;
     memberCount: string;
-    profileLink: string;
-    footerDisclaimer: string;
   };
 
   memberProfile: {
-    archiveLabel: string;
     exploreProfile: string;
     allMembers: string;
-    profileDescription: string;
 
     informationEyebrow: string;
     aboutTitle: string;
@@ -100,10 +91,8 @@ export type Dictionary = {
     behindTitle: string;
     behindDescription: string;
 
-    comingSoon: string;
     archiveEmpty: string;
     backToProfile: string;
-    footerDisclaimer: string;
   };
 
   watch: {
@@ -111,7 +100,6 @@ export type Dictionary = {
     heroTitleLine1: string;
     heroTitleLine2: string;
     heroDescription: string;
-    exploreCatalogue: string;
 
     discoverEyebrow: string;
     catalogTitle: string;
@@ -146,8 +134,6 @@ export type Dictionary = {
     collectionVideosErrorTitle: string;
     videosErrorTitle: string;
 
-    cataloguedVideos: string;
-    independentArchive: string;
     videoDetails: string;
     sortLabel: string;
     newestFirst: string;
@@ -165,7 +151,6 @@ export type Dictionary = {
     informationTitle: string;
     informationDescription: string;
 
-    footerDisclaimer: string;
   };
 
   videoPage: {
@@ -173,7 +158,6 @@ export type Dictionary = {
     videoErrorTitle: string;
     relationshipErrorTitle: string;
 
-    archiveLabel: string;
     aboutVideo: string;
     noDescription: string;
 
@@ -185,7 +169,6 @@ export type Dictionary = {
 
     watchOriginal: string;
     backToCollection: string;
-    footerDisclaimer: string;
   };
 };
 
@@ -200,7 +183,6 @@ export const messages: Record<Locale, Dictionary> = {
       games: "Games",
       about: "About",
       globalArchive: "GLOBAL FAN ARCHIVE",
-      selectLanguage: "Select language",
     },
 
     home: {
@@ -215,9 +197,6 @@ export const messages: Record<Locale, Dictionary> = {
       aboutProject: "ABOUT THE PROJECT",
 
       membersStat: "MEMBERS",
-      memoriesStat: "MEMORIES",
-      communityValue: "GLOBAL",
-      communityStat: "COMMUNITY",
 
       discoverEyebrow: "DISCOVER SOMETHING NEW",
       catalogTitle: "Explore the archive",
@@ -253,8 +232,6 @@ export const messages: Record<Locale, Dictionary> = {
       aboutDescription:
         "An independent fan project dedicated to preserving and organizing information about BABYMONSTER for fans around the world.",
 
-      footerDisclaimer:
-        "Independent fan-made project. Not affiliated with YG Entertainment.",
 
       collectionContent: {
         "music-videos": {
@@ -309,17 +286,11 @@ export const messages: Record<Locale, Dictionary> = {
         "Discover the seven members of BABYMONSTER. Explore their stories, performances, activities and unforgettable moments.",
       allMembers: "ALL MEMBERS",
       memberCount: "MEMBERS",
-      profileLink: "MEMBER PROFILE",
-      footerDisclaimer:
-        "Independent fan-made project. Not affiliated with YG Entertainment.",
     },
 
     memberProfile: {
-      archiveLabel: "MEMBER ARCHIVE",
       exploreProfile: "EXPLORE PROFILE",
       allMembers: "ALL MEMBERS",
-      profileDescription:
-        "Explore the archive dedicated to {name}. Discover performances, interviews, activities and memorable moments throughout the BABYMONSTER journey.",
 
       informationEyebrow: "MEMBER INFORMATION",
       aboutTitle: "ABOUT {name}",
@@ -336,10 +307,8 @@ export const messages: Record<Locale, Dictionary> = {
       behindDescription:
         "Behind the scenes and special content",
 
-      comingSoon: "ARCHIVE COMING SOON",
       archiveEmpty: "No videos in this category yet.",
       backToProfile: "Back to profile",
-      footerDisclaimer: "Independent fan-made project.",
     },
 
     watch: {
@@ -348,7 +317,6 @@ export const messages: Record<Locale, Dictionary> = {
       heroTitleLine2: "EVERY MOMENT.",
       heroDescription:
         "Explore performances, music shows, variety programs, interviews and unforgettable moments from the BABYMONSTER journey.",
-      exploreCatalogue: "EXPLORE CATALOGUE →",
 
       discoverEyebrow: "DISCOVER THE ARCHIVE",
       catalogTitle: "Explore collections",
@@ -405,8 +373,6 @@ export const messages: Record<Locale, Dictionary> = {
         "Unable to load collection videos",
       videosErrorTitle: "Unable to load videos",
 
-      cataloguedVideos: "CATALOGUED VIDEOS",
-      independentArchive: "Independent fan archive",
       videoDetails: "WATCH DETAILS ↗",
       sortLabel: "Sort by date",
       newestFirst: "Newest first",
@@ -428,8 +394,6 @@ export const messages: Record<Locale, Dictionary> = {
       informationDescription:
         "The archive organizes information and references to BABYMONSTER content. Videos are displayed through their original authorized sources.",
 
-      footerDisclaimer:
-        "MONSTER ARCHIVE · Independent fan-made project",
     },
 
     videoPage: {
@@ -438,7 +402,6 @@ export const messages: Record<Locale, Dictionary> = {
       relationshipErrorTitle:
         "Unable to verify video collection",
 
-      archiveLabel: "MONSTER ARCHIVE / WATCH",
       aboutVideo: "ABOUT THIS VIDEO",
       noDescription: "No description available.",
 
@@ -450,8 +413,6 @@ export const messages: Record<Locale, Dictionary> = {
 
       watchOriginal: "WATCH ORIGINAL ON YOUTUBE ↗",
       backToCollection: "← BACK TO COLLECTION",
-      footerDisclaimer:
-        "MONSTER ARCHIVE · Independent fan-made project",
     },
   },
 
@@ -465,7 +426,6 @@ export const messages: Record<Locale, Dictionary> = {
       games: "Jogos",
       about: "Sobre",
       globalArchive: "ARQUIVO GLOBAL DE FÃS",
-      selectLanguage: "Selecionar idioma",
     },
 
     home: {
@@ -480,9 +440,6 @@ export const messages: Record<Locale, Dictionary> = {
       aboutProject: "SOBRE O PROJETO",
 
       membersStat: "INTEGRANTES",
-      memoriesStat: "MEMÓRIAS",
-      communityValue: "GLOBAL",
-      communityStat: "COMUNIDADE",
 
       discoverEyebrow: "DESCUBRA ALGO NOVO",
       catalogTitle: "Explore o arquivo",
@@ -518,8 +475,6 @@ export const messages: Record<Locale, Dictionary> = {
       aboutDescription:
         "Um projeto independente de fãs dedicado a preservar e organizar informações sobre o BABYMONSTER para fãs de todo o mundo.",
 
-      footerDisclaimer:
-        "Projeto independente feito por fãs. Sem afiliação com a YG Entertainment.",
 
       collectionContent: {
         "music-videos": {
@@ -574,17 +529,11 @@ export const messages: Record<Locale, Dictionary> = {
         "Conheça as sete integrantes do BABYMONSTER. Explore suas histórias, performances, atividades e momentos inesquecíveis.",
       allMembers: "TODAS AS INTEGRANTES",
       memberCount: "INTEGRANTES",
-      profileLink: "PERFIL DA INTEGRANTE",
-      footerDisclaimer:
-        "Projeto independente feito por fãs. Sem afiliação com a YG Entertainment.",
     },
 
     memberProfile: {
-      archiveLabel: "ARQUIVO DA INTEGRANTE",
       exploreProfile: "EXPLORAR PERFIL",
       allMembers: "TODAS AS INTEGRANTES",
-      profileDescription:
-        "Explore o arquivo dedicado a {name}. Descubra apresentações, entrevistas, atividades e momentos marcantes ao longo da trajetória do BABYMONSTER.",
 
       informationEyebrow: "INFORMAÇÕES DA INTEGRANTE",
       aboutTitle: "SOBRE {name}",
@@ -602,10 +551,8 @@ export const messages: Record<Locale, Dictionary> = {
       behindDescription:
         "Conteúdos dos bastidores e materiais especiais",
 
-      comingSoon: "CONTEÚDO EM BREVE",
       archiveEmpty: "Ainda não há vídeos nesta categoria.",
       backToProfile: "Voltar ao perfil",
-      footerDisclaimer: "Projeto independente feito por fãs.",
     },
 
     watch: {
@@ -614,7 +561,6 @@ export const messages: Record<Locale, Dictionary> = {
       heroTitleLine2: "CADA MOMENTO.",
       heroDescription:
         "Explore apresentações, programas musicais, programas de variedades, entrevistas e momentos inesquecíveis da trajetória do BABYMONSTER.",
-      exploreCatalogue: "EXPLORAR CATÁLOGO →",
 
       discoverEyebrow: "DESCUBRA O ARQUIVO",
       catalogTitle: "Explore as coleções",
@@ -673,8 +619,6 @@ export const messages: Record<Locale, Dictionary> = {
       videosErrorTitle:
         "Não foi possível carregar os vídeos",
 
-      cataloguedVideos: "VÍDEOS CATALOGADOS",
-      independentArchive: "Arquivo independente de fãs",
       videoDetails: "VER DETALHES ↗",
       sortLabel: "Ordenar por data",
       newestFirst: "Mais recentes primeiro",
@@ -696,8 +640,6 @@ export const messages: Record<Locale, Dictionary> = {
       informationDescription:
         "O arquivo organiza informações e referências sobre os conteúdos do BABYMONSTER. Os vídeos são exibidos por meio de suas fontes originais autorizadas.",
 
-      footerDisclaimer:
-        "MONSTER ARCHIVE · Projeto independente feito por fãs",
     },
 
     videoPage: {
@@ -708,7 +650,6 @@ export const messages: Record<Locale, Dictionary> = {
       relationshipErrorTitle:
         "Não foi possível verificar a coleção do vídeo",
 
-      archiveLabel: "MONSTER ARCHIVE / VÍDEOS",
       aboutVideo: "SOBRE ESTE VÍDEO",
       noDescription: "Descrição não disponível.",
 
@@ -720,8 +661,6 @@ export const messages: Record<Locale, Dictionary> = {
 
       watchOriginal: "ASSISTIR ORIGINAL NO YOUTUBE ↗",
       backToCollection: "← VOLTAR À COLEÇÃO",
-      footerDisclaimer:
-        "MONSTER ARCHIVE · Projeto independente feito por fãs",
     },
   },
 };

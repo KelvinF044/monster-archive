@@ -14,6 +14,8 @@ import type { GuideCardData } from "@/lib/shows/data";
 import { FACTS, GLOSSARY, MEMBER_LINES, OFFICIAL_ACCOUNTS, SOURCES, SUPPORT } from "@/lib/start/content";
 import type { EssentialVideo } from "@/lib/start/data";
 import type { TimelineEra } from "@/lib/watch/era-timeline";
+import Icon from "@/components/Icon";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 export type StartMember = { slug: string; name: string; birthday: string; country: { "pt-BR": string; en: string }; photo: string | null };
 
@@ -40,15 +42,10 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-7xl px-6 pt-10 md:pt-16">
-        <header>
-          <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">{t("NOVO POR AQUI?", "NEW HERE?")}</p>
-          <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{title}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {t("Tudo o que você precisa para virar fã do BABYMONSTER: quem são elas, o que ver primeiro e o que os fãs querem dizer com cada palavra.", "Everything you need to become a BABYMONSTER fan: who they are, what to watch first and what fans mean by each word.")}
-          </p>
-          <div className="mt-5"><ShareButton path="/start-here" title={`${title} · BABYMONSTER`} /></div>
-        </header>
+      <div className={`mx-auto max-w-7xl px-6 ${PAGE_TOP}`}>
+        <PageHeader eyebrow={t("NOVO POR AQUI?", "NEW HERE?")} title={title}
+          intro={t("Tudo o que você precisa para virar fã do BABYMONSTER: quem são elas, o que ver primeiro e o que os fãs querem dizer com cada palavra.", "Everything you need to become a BABYMONSTER fan: who they are, what to watch first and what fans mean by each word.")}
+          action={<ShareButton compact path="/start-here" title={`${title} · BABYMONSTER`} />} />
 
         <nav aria-label={t("Partes da página", "Parts of the page")} className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {jumps.map((jump) => <a key={jump.id} href={`#${jump.id}`} className={`${pill} shrink-0`}>{jump.label}</a>)}
@@ -57,7 +54,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
         <ul className="mt-8 grid gap-3 md:grid-cols-3">
           {FACTS.map((fact) => (
             <li key={fact.title.en} className="flex gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:block md:p-5">
-              <span aria-hidden="true" className="text-2xl">{fact.icon}</span>
+              <Icon name={fact.icon} className="size-7 text-violet-300" />
               <div className="min-w-0 md:mt-3">
                 <h2 className="text-xl text-white">{pick(fact.title)}</h2>
                 <p className="mt-1 text-sm leading-6 text-zinc-300">{pick(fact.text)}</p>
@@ -110,7 +107,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
           <ul className="mt-5 grid gap-3 md:grid-cols-2">
             {SUPPORT.map((item) => (
               <li key={item.title.en} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <h3 className="font-display text-xl text-white"><span aria-hidden="true">{item.icon} </span>{pick(item.title)}</h3>
+                <h3 className="font-display text-xl text-white"><Icon name={item.icon} className="mr-2 text-violet-300" />{pick(item.title)}</h3>
                 <p className="mt-2 text-sm leading-6 text-zinc-300">{pick(item.text)}</p>
                 {item.links.length ? <div className="mt-4 flex flex-wrap gap-2">{item.links.map((link) => <SupportLink key={link.url} url={link.url} label={pick(link.label)} />)}</div> : null}
               </li>

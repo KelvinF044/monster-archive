@@ -111,7 +111,7 @@ export default function NotificationBell() {
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" />
         </svg>
         {unread > 0 && (
-          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-hot px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#07060b]">
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-hot px-1 text-[11px] font-bold leading-none text-white ring-2 ring-[#07060b]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -145,7 +145,7 @@ export default function NotificationBell() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className={`truncate text-sm ${item.read ? "font-semibold text-zinc-200" : "font-bold text-white"}`}>{item.title}</span>
-                    <span className="shrink-0 text-[11px] text-zinc-500">{ago(item.at, text)}</span>
+                    <span className="shrink-0 text-[11px] text-zinc-400">{ago(item.at, text)}</span>
                   </span>
                   {item.body && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-400">{item.body}</span>}
                 </span>

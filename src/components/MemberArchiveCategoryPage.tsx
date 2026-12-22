@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import WatchVideoGrid, { type WatchEra, type WatchVideo } from "@/components/WatchVideoGrid";
 import { getMemberArchiveCategory, type MemberArchiveCategory } from "@/lib/watch/member-archive-categories";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
 type Props = {
   slug: string;
@@ -22,16 +23,14 @@ export default function MemberArchiveCategoryPage({ slug, memberName, category, 
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      <section className="mx-auto max-w-7xl px-6 py-16">
+      <section className={`mx-auto max-w-7xl px-6 pb-16 ${PAGE_TOP}`}>
         <Link
           href={`/members/${slug}#member-videos`}
           className="text-sm font-bold text-purple-400 hover:text-purple-300"
         >
           ← {dictionary.memberProfile.backToProfile}
         </Link>
-        <p className="mt-9 text-sm font-bold tracking-widest text-purple-400">{memberName}</p>
-        <h1 className="mt-2 text-4xl font-black md:text-6xl">{title}</h1>
-        <p className="mt-4 text-zinc-400">{description}</p>
+        <div className="mt-5 md:mt-8"><PageHeader eyebrow={memberName} title={title} intro={description} /></div>
 
         {videos.length > 0 ? (
           <WatchVideoGrid

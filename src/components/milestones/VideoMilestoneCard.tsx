@@ -26,7 +26,7 @@ export default function VideoMilestoneCard({ data, color, t }: { data: VideoMile
             {data.forecast ? `. ${formatLeft(next.missing, t)}` : ""}
             {when ? `, ${when}.` : data.forecast ? "." : ""}
           </p>
-          {when ? <p className="mt-1 text-xs text-zinc-500">{t("Previsão nossa, pela média da última semana. Não é um dado do YouTube.", "Our own forecast, from last week's average. Not a YouTube number.")}</p> : null}
+          {when ? <p className="mt-1 text-xs text-zinc-400">{t("Previsão nossa, pela média da última semana. Não é um dado do YouTube.", "Our own forecast, from last week's average. Not a YouTube number.")}</p> : null}
         </>
       ) : null}
     </section>

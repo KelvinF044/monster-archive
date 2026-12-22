@@ -12,7 +12,7 @@ export default async function WatchPage() {
 
   const supabase = await createClient();
 
-  const [collectionsResult, heroResult, timeline] = await Promise.all([
+  const [collectionsResult, timeline] = await Promise.all([
     supabase
       .from("watch_collections")
       .select(`
@@ -29,12 +29,6 @@ export default async function WatchPage() {
       .eq("is_active", true)
       .order("display_order"),
 
-    supabase
-      .from("site_assets")
-      .select("image_url")
-      .eq("asset_key", "home_hero")
-      .maybeSingle(),
-
     eraTimeline(supabase).catch(() => []),
   ]);
 
@@ -43,17 +37,9 @@ export default async function WatchPage() {
     return <WatchPageError section="watch" title="errorTitle" />;
   }
 
-  if (heroResult.error) {
-    console.error(
-      "Error loading Watch hero image:",
-      heroResult.error.message
-    );
-  }
-
   return (
     <WatchCatalog
       collections={collectionsResult.data ?? []}
-      heroImageUrl={heroResult.data?.image_url ?? null}
       timeline={timeline}
     />
   );

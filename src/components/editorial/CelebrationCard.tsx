@@ -6,6 +6,7 @@ import { fullGroupDebut, type Celebration } from "@/lib/editorial/birthdays";
 import type { MemberCatalog } from "@/lib/editorial/data";
 import { displayDate } from "@/lib/editorial/model";
 import { useLanguage } from "@/components/LanguageProvider";
+import Icon from "@/components/Icon";
 
 export default function CelebrationCard({ item, members, calendar = false }: {
   item: Celebration;
@@ -31,7 +32,7 @@ export default function CelebrationCard({ item, members, calendar = false }: {
       })}
     </div>
     <div>
-      <p className={`wrap-break-word font-black group-hover:underline ${calendar ? "text-xs" : "text-sm"}`}><span aria-hidden="true">{debut ? "🎉 " : "🎂 "}</span>{title}</p>
+      <p className={`wrap-break-word font-black group-hover:underline ${calendar ? "text-xs" : "text-sm"}`}><Icon name={debut ? "party" : "cake"} className="mr-1" />{title}</p>
       <p className="mt-1 text-xs text-zinc-300">{note}</p>
       {!calendar && <time className="mt-1 block text-xs text-zinc-300" dateTime={item.date}>{displayDate(item.date, t)}</time>}
     </div>

@@ -45,7 +45,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
 
   return (
     <main style={accentOf({ accent })} className="min-h-screen bg-transparent text-white">
-      <div className="mx-auto max-w-5xl px-6 pb-16 pt-8 md:pt-12">
+      <div className="mx-auto max-w-5xl px-6 pb-16 pt-6 md:pt-12">
         <Link href="/discography#musicas" className="inline-flex min-h-10 items-center text-sm font-bold text-violet-300 hover:underline">← {t("Todas as músicas", "All songs")}</Link>
         <header className={`mt-3 grid gap-6 ${mv ? "md:grid-cols-[1fr_1.1fr] md:items-center" : ""}`}>
           <div className="min-w-0">
@@ -88,7 +88,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
                       </p>
                     </>
                   )}
-                  <p className="mt-2 text-xs leading-5 text-zinc-500">{forecast ? t("Previsão nossa, pela média da última semana. ", "Our own forecast, from last week's average. ") : ""}{uncounted
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">{forecast ? t("Previsão nossa, pela média da última semana. ", "Our own forecast, from last week's average. ") : ""}{uncounted
                     ? t("Soma das versões com número listadas abaixo, até {date}. Fonte: kworb.net.", "Sum of the versions with a number listed below, up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })
                     : t("Soma das versões listadas abaixo, até {date}. Fonte: kworb.net.", "Sum of the versions listed below, up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p>
                 </div>
@@ -117,7 +117,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
                   </span>
                   <span className="shrink-0 text-right text-sm tabular-nums text-zinc-400">
                     {version.length ? <span className="block">{version.length}</span> : null}
-                    {version.plays ? <span className="block text-xs text-zinc-500">{plays(version.plays, t)}<span className="sr-only"> {t("reproduções no Spotify", "plays on Spotify")}</span></span> : null}
+                    {version.plays ? <span className="block text-xs text-zinc-400">{plays(version.plays, t)}<span className="sr-only"> {t("reproduções no Spotify", "plays on Spotify")}</span></span> : null}
                   </span>
                 </Link>
               </li>

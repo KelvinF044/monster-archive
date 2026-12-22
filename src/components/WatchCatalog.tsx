@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 import { setUrlParams } from "@/lib/app/url-params";
 
 type Collection = {
@@ -26,7 +27,6 @@ type Collection = {
 
 type Props = {
   collections: Collection[];
-  heroImageUrl: string | null;
   timeline?: TimelineEra[];
 };
 
@@ -94,7 +94,7 @@ function CollectionCover({
 
       {/* CATEGORY */}
 
-      <span className="absolute bottom-5 left-5 hidden rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] sm:inline font-bold tracking-widest text-white backdrop-blur-sm">
+      <span className="absolute bottom-5 left-5 hidden rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[11px] sm:inline font-bold tracking-widest text-white backdrop-blur-sm">
         {categoryLabel.toUpperCase()}
       </span>
     </div>
@@ -103,7 +103,6 @@ function CollectionCover({
 
 export default function WatchCatalog({
   collections,
-  heroImageUrl,
   timeline = [],
 }: Props) {
   // Filter and search live in the address (?categoria=mv&busca=drip): reload, share and "back" keep them.
@@ -180,148 +179,48 @@ export default function WatchCatalog({
   return (
     <main className="min-h-screen bg-transparent text-white">
 
-      {/* HERO */}
+      <section id="catalog" className={`mx-auto max-w-7xl px-6 pb-12 md:pb-16 ${PAGE_TOP}`}>
+        <PageHeader
+          eyebrow={copy.heroEyebrow}
+          title={<>{copy.heroTitleLine1}{" "}<span className="bg-gradient-to-r from-purple-300 via-fuchsia-400 to-white bg-clip-text text-transparent">{copy.heroTitleLine2.replace(/[.。]$/, "")}</span></>}
+          intro={copy.heroDescription}
+        />
 
-      <section className="relative isolate min-h-[560px] overflow-hidden bg-transparent md:min-h-[clamp(650px,80svh,900px)]">
-
-        {/* RESPONSIVE BACKGROUND IMAGE */}
-
-        <div className="fade-bottom pointer-events-none absolute inset-x-0 top-0 aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b] md:aspect-auto md:h-[clamp(650px,80svh,900px)]">
-
-          {heroImageUrl ? (
-            <Image
-              src={heroImageUrl}
-              alt={dictionary.home.heroImageAlt}
-              fill
-              priority
-              sizes="100vw"
-              className="archive-hero-image object-contain object-top md:object-cover md:object-top"
-            />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#151020] via-[#0c0c12] to-[#07060b]" />
-          )}
-
-          {/* IMAGE FADE - SAME AS HOME */}
-
-          <div className="absolute inset-0 bg-gradient-to-b from-[#07060b]/10 via-[#07060b]/25 to-[#07060b] md:bg-gradient-to-t md:from-[#07060b]/85 md:via-transparent md:to-[#07060b]/15" />
-
-        </div>
-
-        {/* DARK HORIZONTAL OVERLAY - SAME AS HOME */}
-
-        <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07060b]/65 via-[#07060b]/35 to-[#07060b]/20 md:from-[#07060b]/85 md:via-[#07060b]/55 md:to-[#07060b]/20" />
-
-        {/* BOTTOM DARK OVERLAY - SAME AS HOME */}
-
-        <div className="fade-bottom pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07060b]/45 via-transparent to-transparent" />
-
-        {/* PURPLE EFFECTS - SAME AS HOME */}
-
-        <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(124,58,237,0.22),transparent_55%)]" />
-
-        <div className="fade-bottom pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_90%,rgba(88,28,135,0.15),transparent_50%)]" />
-
-        {/* HERO CONTENT */}
-
-        <div className="relative z-10 mx-auto max-w-7xl px-6 pt-28 pb-20 md:py-36">
-
-          <div className="w-full max-w-5xl">
-
-            <div className="mb-8 flex items-center gap-3">
-              <span className="h-px w-10 bg-purple-400" />
-
-              <span className="text-xs font-bold tracking-[0.3em] text-purple-300">
-                {copy.heroEyebrow}
-              </span>
-            </div>
-
-            {/* HERO TITLE */}
-
-            <h1 className="w-full max-w-5xl text-[clamp(3.2rem,10vw,7.5rem)] font-black leading-[0.92] tracking-tight">
-              <span className="block max-w-full break-words">
-                {copy.heroTitleLine1}
-              </span>
-
-              <span className="mt-1 block max-w-full break-words bg-gradient-to-r from-purple-300 via-fuchsia-400 to-white bg-clip-text text-transparent">
-                {copy.heroTitleLine2}
-              </span>
-            </h1>
-
-            <p className="mt-8 max-w-2xl text-base leading-8 text-zinc-300 md:text-lg">
-              {copy.heroDescription}
-            </p>
-
-            <a
-              href="#catalog"
-              className="mt-10 inline-block rounded-full bg-white px-7 py-4 text-sm font-bold text-black transition hover:bg-purple-200"
-            >
-              {copy.exploreCatalogue}
-            </a>
-
-          </div>
-        </div>
-      </section>
-
-      {/* ERA TIMELINE */}
-
-      <EraTimeline eras={timeline} />
-
-      {/* CATALOGUE */}
-
-      <section
-        id="catalog"
-        className="mx-auto max-w-7xl px-6 py-20"
-      >
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
-          <div>
-            <p className="mb-3 text-xs font-bold tracking-[0.25em] text-purple-400">
-              {copy.discoverEyebrow}
-            </p>
-
-            <h2 className="text-3xl font-black md:text-4xl">
-              {copy.catalogTitle}
-            </h2>
-
-            <p className="mt-3 text-sm text-zinc-400">
-              {copy.catalogDescription}
-            </p>
-          </div>
-
-          <div className="w-full md:w-80">
+        <div className="mt-5 md:mt-8 md:flex md:flex-row-reverse md:items-center md:justify-between md:gap-6">
+          <label className="relative block md:w-80 md:shrink-0">
+            <span className="sr-only">{copy.searchPlaceholder}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input
               type="search"
               placeholder={copy.searchPlaceholder}
-              aria-label={copy.searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-500 focus:border-purple-400"
+              className="h-11 w-full rounded-full border border-white/12 bg-white/[0.04] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-purple-400"
             />
+          </label>
+
+          <div className="-mx-6 mt-3 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] md:mx-0 md:mt-0 md:min-w-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+            {categories.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setCategory(item.value)}
+                aria-pressed={category === item.value}
+                className={`tap-target inline-flex h-10 shrink-0 snap-start items-center rounded-full border px-4 text-xs font-bold transition ${
+                  category === item.value
+                    ? "border-violet-400 bg-violet-500/25 text-white"
+                    : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        {/* FILTERS */}
-
-        <div className="-mx-6 mb-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-          {categories.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setCategory(item.value)}
-              aria-pressed={category === item.value}
-              className={`tap-target shrink-0 snap-start rounded-full px-5 py-3 text-xs font-bold transition ${
-                category === item.value
-                  ? "bg-purple-500 text-white"
-                  : "border border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
         </div>
 
         {/* COLLECTION COUNT */}
 
-        <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-5">
+        <div className="mb-4 mt-6 flex items-center justify-between border-b border-white/10 pb-3 sm:mb-6 md:mt-9">
           <span className="text-xs font-bold tracking-widest text-zinc-300">
             {copy.collectionHeaders[category] ||
               copy.collectionHeaders.All}
@@ -371,7 +270,7 @@ export default function WatchCatalog({
                   {/* COLLECTION INFORMATION */}
 
                   <div className="p-3 sm:p-6">
-                    <p className="mb-1 text-[9px] font-bold tracking-[0.2em] text-purple-400 sm:mb-3 sm:text-[10px]">
+                    <p className="mb-1 text-[11px] font-bold tracking-wide text-purple-400 sm:mb-3 sm:tracking-[0.2em]">
                       {localizedLabel}
                     </p>
 
@@ -384,7 +283,7 @@ export default function WatchCatalog({
                     </p>
 
                     <div className="mt-6 hidden items-center justify-between border-t border-white/10 pt-5 sm:flex">
-                      <span className="text-[10px] font-bold tracking-widest text-zinc-400">
+                      <span className="text-[11px] font-bold tracking-widest text-zinc-400">
                         {copy.collectionSingular}
                       </span>
 
@@ -423,6 +322,10 @@ export default function WatchCatalog({
         )}
       </section>
 
+      {/* ERA TIMELINE */}
+
+      <div className="border-t border-white/10 pt-8 md:pt-12"><EraTimeline eras={timeline} /></div>
+
       {/* INFORMATION */}
 
       <section className="border-t border-white/10 bg-white/[0.02]">
@@ -440,12 +343,6 @@ export default function WatchCatalog({
           </p>
         </div>
       </section>
-
-      {/* FOOTER */}
-
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-zinc-500">
-        {copy.footerDisclaimer}
-      </footer>
 
     </main>
   );

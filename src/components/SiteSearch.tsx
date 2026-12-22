@@ -11,6 +11,7 @@ import { haptic } from "@/lib/app/native";
 import { photoUrl } from "@/lib/app/site-photos";
 import { isSearchable } from "@/lib/search-term";
 import type { PublicSearchResult } from "@/app/api/search/route";
+import Icon, { type IconName } from "@/components/Icon";
 
 type Kind = "member" | "collection" | PublicSearchResult["kind"];
 type Entry = { key: string; kind: Kind; href: string; title: string; detail: string; thumbnail: string | null };
@@ -36,8 +37,8 @@ function saveRecent(entry: Entry) {
   }
 }
 
-const collectionIcons: Record<string, string> = {
-  MV: "🎬", "Pre-debut": "🌱", Stages: "🎤", Variety: "📺", Behind: "🎞️", Events: "🎪", Awards: "🏆",
+const collectionIcons: Record<string, IconName> = {
+  MV: "clapper", "Pre-debut": "sprout", Stages: "mic", Variety: "tv", Behind: "reel", Events: "tent", Awards: "trophy",
 };
 
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
@@ -227,7 +228,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <kbd className="hidden rounded border border-white/15 px-1.5 text-[10px] font-semibold text-zinc-400 xl:inline">/</kbd>
+        <kbd className="hidden rounded border border-white/15 px-1.5 text-[11px] font-semibold text-zinc-400 xl:inline">/</kbd>
       </button>
 
       <dialog
@@ -296,9 +297,9 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
                 </span>
               ) : entry.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={entry.thumbnail} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded object-cover" />
+                <img src={photoUrl(entry.thumbnail, 160)} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded object-cover" />
               ) : (
-                <span aria-hidden="true" className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white/[0.05] text-[10px] font-bold uppercase tracking-wider text-purple-300">
+                <span aria-hidden="true" className="flex h-10 w-16 shrink-0 items-center justify-center rounded bg-white/[0.05] text-[11px] font-bold uppercase tracking-wider text-purple-300">
                   {text.groups[entry.kind].slice(0, 3)}
                 </span>
               )}
@@ -322,9 +323,9 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
                     {recent.map((entry) => (
                       <li key={entry.key}>
                         <button type="button" onClick={() => go(entry)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-zinc-300 hover:bg-white/[0.05]">
-                          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
                           <span className="min-w-0 flex-1 truncate font-semibold">{entry.title}</span>
-                          <span className="shrink-0 text-[11px] text-zinc-500">{text.groups[entry.kind]}</span>
+                          <span className="shrink-0 text-[11px] text-zinc-400">{text.groups[entry.kind]}</span>
                         </button>
                       </li>
                     ))}
@@ -365,7 +366,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
                           onClick={() => go({ key: `collection:${collection.slug}`, kind: "collection", href: `/watch/${collection.slug}`, title: label, detail: text.groups.collection, thumbnail: null })}
                           className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-zinc-200 hover:border-violet-400/50"
                         >
-                          <span aria-hidden="true">{collectionIcons[collection.category]}</span>
+                          <Icon name={collectionIcons[collection.category]} />
                           {label}
                         </button>
                       </li>

@@ -7,6 +7,7 @@ import { PLATFORM_NAMES, platformGuide } from "@/lib/votes/platforms";
 import { kstDay, liveStreak, timeLeft, voteState } from "@/lib/votes/time";
 import { useVoteMarks } from "./useVoteMarks";
 import type { Translate } from "@/lib/i18n/translate";
+import Icon from "@/components/Icon";
 
 const brt = (t: Translate) => new Intl.DateTimeFormat(t.tag, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const kst = (t: Translate) => new Intl.DateTimeFormat(t.tag, { timeZone: "Asia/Seoul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -47,11 +48,11 @@ export default function VoteCampaignCard({ vote, now }: { vote: VoteCampaign; no
 
       <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
         <div className="rounded-2xl bg-black/30 px-4 py-3">
-          <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">{t("Horário de Brasília", "Brasília time")}</dt>
+          <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">{t("Horário de Brasília", "Brasília time")}</dt>
           <dd className="mt-1 text-zinc-200">{brt(t).format(new Date(vote.opensAt))} → {brt(t).format(new Date(vote.closesAt))}</dd>
         </div>
         <div className="rounded-2xl bg-black/30 px-4 py-3">
-          <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">{t("Horário da Coreia", "Korea time (KST)")}</dt>
+          <dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">{t("Horário da Coreia", "Korea time (KST)")}</dt>
           <dd className="mt-1 text-zinc-200">{kst(t).format(new Date(vote.opensAt))} → {kst(t).format(new Date(vote.closesAt))}</dd>
         </div>
       </dl>
@@ -60,13 +61,13 @@ export default function VoteCampaignCard({ vote, now }: { vote: VoteCampaign; no
 
       {vote.platforms.length ? (
         <div className="mt-4 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">{t("Onde votar", "Where to vote")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-400">{t("Onde votar", "Where to vote")}</p>
           {vote.platforms.map((platform) => {
             const name = platform === "other" ? t("O app da premiação", "The award's app") : PLATFORM_NAMES[platform];
             return (
               <details key={platform} className="group rounded-2xl border border-white/10 bg-white/[0.03]">
                 <summary className="tap-target flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-white">
-                  <span>📱 {name}</span>
+                  <span><Icon name="phone" className="mr-1.5" />{name}</span>
                   <span className="text-xs font-semibold text-zinc-400 group-open:hidden">{t("Como votar", "How to vote")}</span>
                 </summary>
                 <ol className="list-decimal space-y-1.5 px-9 pb-4 text-sm leading-6 text-zinc-300">
@@ -88,7 +89,7 @@ export default function VoteCampaignCard({ vote, now }: { vote: VoteCampaign; no
               votedToday ? "bg-emerald-400 text-black" : "bg-white text-black hover:bg-violet-100"
             }`}
           >
-            {votedToday ? "✓" : "🗳️"} {votedToday ? t("Votei hoje!", "Voted today!") : t("Marcar: votei hoje", "Mark: I voted today")}
+            <Icon name={votedToday ? "check" : "vote"} className="size-4" /> {votedToday ? t("Votei hoje!", "Voted today!") : t("Marcar: votei hoje", "Mark: I voted today")}
           </button>
         ) : null}
         {vote.voteUrl && state !== "closed" ? (
@@ -97,16 +98,16 @@ export default function VoteCampaignCard({ vote, now }: { vote: VoteCampaign; no
           </a>
         ) : null}
         {streak > 0 && state === "open" ? (
-          <span className="text-sm font-bold text-amber-200">🔥 {(streak === 1 ? t("1 dia seguido", "1 day in a row") : t("{streak} dias seguidos", "{streak} days in a row", { streak }))}</span>
+          <span className="text-sm font-bold text-amber-200"><Icon name="flame" className="mr-1" />{(streak === 1 ? t("1 dia seguido", "1 day in a row") : t("{streak} dias seguidos", "{streak} days in a row", { streak }))}</span>
         ) : null}
       </div>
       {state === "open" && vote.dailyReset ? (
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-zinc-400">
           {t("Fica salvo só neste aparelho e zera ao meio-dia de Brasília, quando o dia vira na Coreia.", "Saved on this device only; it resets when the day starts in Korea.")}
         </p>
       ) : null}
 
-      <p className="mt-4 text-xs text-zinc-500">
+      <p className="mt-4 text-xs text-zinc-400">
         {t("Fonte", "Source")}:{" "}
         <a href={vote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-violet-300 hover:underline">{host} ↗</a>
       </p>

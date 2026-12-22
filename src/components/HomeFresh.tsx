@@ -48,7 +48,7 @@ export function RecentVideoCard({ video, label, className = "", sizes = STRIP_SI
     <Link href={video.href} className={`${card} ${className}`}>
       <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes={sizes} priority={priority} fallbackGradient="from-purple-950 to-black" />
       <div className="p-3 sm:p-4">
-        <p className="text-[10px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.published_at, t)}</p>
+        <p className="text-[11px] font-bold tracking-widest text-purple-400">{label} {formatShortDate(video.published_at, t)}</p>
         <p className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
       </div>
     </Link>
@@ -78,7 +78,7 @@ export default function HomeFresh({ recent, continueWatching }: { recent: Recent
                     <span className="absolute right-2 bottom-2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold text-white">▶ {formatPlaybackPosition(video.position_seconds)}</span>
                   </div>
                   <div className="p-4">
-                    <p className="text-[10px] font-bold tracking-widest text-purple-400">{text.continueAt.toUpperCase()} {formatPlaybackPosition(video.position_seconds)}</p>
+                    <p className="text-[11px] font-bold tracking-widest text-purple-400">{text.continueAt.toUpperCase()} {formatPlaybackPosition(video.position_seconds)}</p>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
                   </div>
                 </Link>

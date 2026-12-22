@@ -104,24 +104,24 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
 
         {/* HERO BUTTONS */}
 
-        <div className="mt-8 flex flex-wrap gap-3 md:mt-10 md:gap-4">
+        <div className="mt-8 flex flex-wrap gap-2.5 md:mt-10 md:gap-4">
           <a
             href="#watch"
-            className="rounded-full bg-white px-6 py-3.5 text-xs font-bold text-black shadow-[0_0_0_0_rgba(255,46,136,0)] transition hover:bg-violet-100 hover:shadow-[0_0_28px_rgba(255,46,136,0.35)] sm:px-7 sm:py-4 sm:text-sm"
+            className="rounded-full bg-white px-4 py-3.5 text-xs font-bold text-black shadow-[0_0_0_0_rgba(255,46,136,0)] transition hover:bg-violet-100 hover:shadow-[0_0_28px_rgba(255,46,136,0.35)] sm:px-7 sm:py-4 sm:text-sm"
           >
             {home.exploreArchive}
           </a>
 
           <a
             href="#about"
-            className="rounded-full border border-white/30 bg-black/10 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-white/10 sm:px-7 sm:py-4 sm:text-sm"
+            className="rounded-full border border-white/30 bg-black/10 px-4 py-3.5 text-xs font-bold text-white transition hover:bg-white/10 sm:px-7 sm:py-4 sm:text-sm"
           >
             {home.aboutProject}
           </a>
 
           <Link
             href="/start-here"
-            className="rounded-full border border-fuchsia-300/45 bg-fuchsia-500/15 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-fuchsia-500/25 sm:px-7 sm:py-4 sm:text-sm"
+            className="rounded-full border border-fuchsia-300/45 bg-fuchsia-500/15 px-4 py-3.5 text-xs font-bold text-white transition hover:bg-fuchsia-500/25 sm:px-7 sm:py-4 sm:text-sm"
           >
             {t("Novo por aqui? Comece aqui", "New here? Start here")}
           </Link>
@@ -135,7 +135,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
               <Link href={`/schedule/${nextEvent.slug}`} className={quick}>
                 <span className="grid h-14 min-w-16 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-600 to-hot px-2 text-center font-display text-lg leading-none text-white">{badge}</span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200">{t("A seguir", "Next up")}</span>
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-violet-200">{t("A seguir", "Next up")}</span>
                   <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{localText(nextEvent.title_pt, nextEvent.title_en, t)}</span>
                   {nextEvent.time_kind === "timed" && <LiveCountdown target={nextEvent.starts_at} className="mt-1 text-xs text-hot-soft" />}
                 </span>
@@ -147,7 +147,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
                   <YouTubeThumbnail videoId={latest.youtube_video_id} thumbnailUrl={latest.thumbnail_url} alt="" sizes="100px" fallbackGradient="from-purple-950 to-black" />
                 </span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{t("Novo no arquivo", "New in the archive")}</span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{t("Novo no arquivo", "New in the archive")}</span>
                   <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{latest.title}</span>
                 </span>
               </Link>
@@ -160,7 +160,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
         <dl className="mt-8 grid w-full max-w-2xl grid-cols-3 gap-2 border-t border-white/10 pt-6 sm:gap-6 md:mt-12 md:pt-7">
           {statItems.map((item) => (
             <div key={item.label} className="flex min-w-0 flex-col-reverse">
-              <dt className="mt-2 break-words text-[9px] font-bold tracking-widest text-zinc-400 sm:text-xs">{item.label}</dt>
+              <dt className="mt-2 break-words text-[11px] font-bold tracking-wide text-zinc-400 sm:text-xs sm:tracking-widest">{item.label}</dt>
               <dd className="font-display text-2xl leading-none tabular-nums sm:text-4xl">{item.value}</dd>
             </div>
           ))}
