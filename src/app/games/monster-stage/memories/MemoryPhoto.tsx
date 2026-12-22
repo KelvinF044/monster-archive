@@ -6,6 +6,6 @@ import { getMemoryText } from "../content/memories-copy";
 import type { Memory } from "../memories";
 
 /** One photo of the album, composed from the place, the people and the light of the moment. */
-export default function MemoryPhoto({ memory, locale, className = "" }: { memory: Memory; locale: Locale; className?: string }) {
-  return <figure className={className}><figcaption>{getMemoryText(locale, memory.id).title}</figcaption></figure>;
+export default function MemoryPhoto({ memory, locale, className = "", size }: { memory: Memory; locale: Locale; className?: string; size?: "small" | "large" }) {
+  return <figure data-size={size} className={className}><figcaption>{getMemoryText(locale, memory.id).title}</figcaption></figure>;
 }

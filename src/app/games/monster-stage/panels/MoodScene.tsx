@@ -1,21 +1,13 @@
 import { useLanguage } from "@/components/LanguageProvider";
 
-import type { RoomKey } from "../agency/room-life";
-import { trainedAttr, type GameState, type Trainee } from "../engine";
+import { placeOf } from "../agency/place-of";
+import type { GameState, Trainee } from "../engine";
 import { expressionOf } from "../expressions";
 import { FACE_BOX } from "../face-box";
 import MoodMarks from "../mood-marks";
 import Portrait, { faceOf } from "../portrait";
-import { ROOM_OF } from "../routine";
-import { ROOM_PICTURE, roomUrl } from "../sheets/look";
+import { roomUrl } from "../sheets/look";
 import { getP3ExtraCopy } from "../sheets/p3-extra-copy";
-
-/** Where she is right now: the room of her practice, the rest room, or the street when she is out on a job. */
-export function placeOf(t: Trainee, building?: GameState["building"]): RoomKey | "street" {
-  const attr = trainedAttr(t.activity);
-  if (attr) return ROOM_PICTURE[ROOM_OF[attr]];
-  return t.activity.kind === "job" ? "street" : building?.done.includes("dorm") ? "dorm" : "rest";
-}
 
 /** Her day in one look: the place, her face and one word about it. */
 export default function MoodScene({ trainee: t, building }: { trainee: Trainee; building?: GameState["building"] }) {
