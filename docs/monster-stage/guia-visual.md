@@ -60,8 +60,10 @@ Revelação da audição, resultado da avaliação mensal, showcase. Uma `timeli
 dentro de `gsap.context()` num `useLayoutEffect` (ou `useGSAP` se `@gsap/react` for instalado) e
 desfeita com `ctx.revert()` ao sair. Toque em qualquer lugar = `timeline.progress(1)` (pular).
 
-**CSS (`game.css`)**: loops ambiente do prédio (idle, dança, respiração, pulo), barra do dia,
-faíscas. Continuam em CSS porque são baratos e não dependem de estado.
+**CSS (`game.css`)**: loops ambiente do prédio (pessoas, salas, estação), barra do dia,
+faíscas. Continuam em CSS porque são baratos e não dependem de estado. Detalhes na seção 10.
+
+**Canvas 2D (`stage/scene/`)**: só o Palco. Detalhes na seção 9.
 
 Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 
@@ -78,7 +80,7 @@ Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 
 ## 6. `prefers-reduced-motion`
 
-- CSS: todo loop infinito e "pop" vira `animation: none` (já vale para idle, dança, braços, pulo, respiração, pop, faíscas, anel do tutorial e bolha de ganho).
+- CSS: todo loop infinito e "pop" vira `animation: none` (já vale para tudo dentro de `.ms-agency`, dança do showcase, pop, faíscas, anel do tutorial e bolha de ganho).
 - Motion: `MotionConfig reducedMotion="user"` (tira movimento e escala, mantém opacidade).
 - GSAP: `gsap.matchMedia()` com `REDUCED_MOTION_QUERY`; nesse caso a cena vira troca de opacidade de 150 ms e já mostra o resultado final. Sem tremer, sem zoom, sem confete, sem paralaxe.
 - Números vão direto ao valor final. Nenhuma informação pode existir só no movimento.
@@ -108,3 +110,59 @@ Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 Tabelas prontas: `TAB_ICONS`, `ATTR_ICONS`, `ACTIVITY_ICONS`, `RESOURCE_ICONS`.
 Abaixo de 20 px usar `duo={false}`. Ícone sozinho num botão precisa de `title` ou `aria-label`.
 Sem texto dentro dos desenhos (o ₩ da moeda é traço, não letra).
+
+## 9. O Palco (`stage/scene/`)
+
+Laboratório: `/games/monster-stage/lab/palco-visual` (fora de produção). Endereço para fotos:
+`?venue=hall&style=dance&section=chorus&hype=1&cast=7,27,23&bare=1`.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `StageScene.tsx` | Componente React com as props e o `ref` do contrato. Não redesenha nada pelo React |
+| `render.ts` | Laço de animação, câmera, ordem das camadas, luz, partículas, qualidade automática |
+| `set.ts` | O cenário de cada lugar, desenhado uma vez: rua, showcase, arena |
+| `led.ts` | Telão: lua e seda (balada), túnel de estrelas (dança), blocos e retícula (hip-hop); na killing part, close ao vivo |
+| `crowd.ts` | Plateia em silhueta, bastões de luz próprios, celulares, mesas dos investidores |
+| `performers.ts` | Integrantes: recorte, luz de contorno, microfone, brilho na roupa, pose por batida |
+| `notes.ts` | Notas, anéis e explosão do acerto |
+| `palette.ts` · `plan.ts` · `sprites.ts` · `marks.ts` | Cores por estilo · medidas da tela · brilhos prontos · posição do ouvido e da boca em cada retrato |
+
+Ordem das camadas, do fundo para a frente: fundo → telão → treliça e refletores → fachos e fumaça →
+integrantes com reflexo no chão → plateia → confete → sombra do terço de baixo (as notas ficam ali).
+
+**Paletas.** Balada: azul noite, lilás, âmbar da lua. Dança: magenta, violeta, ciano. Hip-hop: vermelho,
+laranja, verde-limão. A cor do bastão de luz acompanha a paleta, nunca uma cor única (não lembrar grupo real).
+
+**Notas.** Cada faixa tem cor **e** desenho, para quem não distingue as cores: esquerda `#b394ff` ◀,
+centro `#ff3d95` ◆, direita `#35d0ff` ▶. A forma diz o tipo: redonda = toque, quadrado arredondado com
+cauda = segurar, estrela com chifres dourada = estrela. Contorno escuro sempre, para ler em qualquer fundo.
+
+**Regras de desempenho.**
+1. Tudo que não muda é desenhado uma vez (`buildSet`, sprites). Nada de `shadowBlur`, `filter` ou objeto novo por quadro.
+2. Densidade de pixels: no máximo 2, e 1,5 em tela pequena. Fachos e fumaça ficam numa tela à parte com cerca de 1/3 do tamanho.
+3. O telão é pintado em um quadro e a luz de uma integrante no outro, em rodízio.
+4. Se os quadros demoram, a qualidade desce sozinha (4 níveis): só muda tamanho de tela e detalhes, nunca refaz o cenário no meio da música.
+
+**Regras de segurança.** Clarão: no máximo um a cada 0,9 s (o limite seguro é 3 por segundo).
+Com `prefers-reduced-motion`: câmera parada, sem clarão, sem tremor, sem confete; só a luz muda, devagar.
+
+**Recortes.** `scripts/monster-stage-cutouts.py` gera os 37 recortes a partir de `faces/`. Retrato novo:
+colocar em `faces/`, rodar com `--only f34 --debug /tmp/x`, conferir, e só então `--write`. Depois somar o rosto em
+`performers.ts` (`FACES`) e o ouvido e a boca em `marks.ts` (`MICS`).
+
+## 10. O prédio vivo (`building.tsx` e `agency/`)
+
+Laboratório: `/games/monster-stage/lab/palco-visual/agency` (mês, hora, subir rank, terminar trabalho, trocar de sala).
+
+- **Luz do dia (`sky.ts`)**: camadas com `data-sky="sun | dusk | night"`, só opacidade. Uma volta acompanha a barra
+  do dia; nas velocidades rápidas uma volta leva mais dias, para nunca girar em menos de 10 s. Pausou o jogo, a luz para onde está.
+- **Salas à noite**: `rooms/*-night.webp`, feitas por `scripts/monster-stage-rooms.py` (a pintura original é
+  iluminada de novo: luz fria geral mais as lâmpadas da sala). Arte nova de sala: descrever as lâmpadas em `ROOM` e rodar com `--write`.
+- **Estação (`season.tsx`)**, pelo mês do jogo: neve de dezembro a fevereiro (luzinhas em dezembro), pétalas em março e
+  abril, folhas novas em maio, vaga-lumes em junho e agosto, chuva em julho, folhas de setembro a novembro. Tudo em SVG feito por código.
+- **Salas (`room-life.tsx`)**: posições em % da própria pintura, então continuam no lugar em qualquer tamanho. O refeitório
+  já tem vapor, o estúdio luzes de mesa e o dormitório luz de teto: aparecem quando a sala abrir.
+- **Pessoas**: classe `ms-live-*` por atividade. `--k` é o ritmo de cada uma (cansada = mais lenta) e `--d` o ponto de
+  partida. Quem dança segue a mesma contagem. Rank novo ou trabalho concluído: dois pulos e um selo, uma vez.
+- **Custo**: animar caixas HTML, nunca partes de um SVG (não saem da linha principal do navegador). Preferir um
+  loop longo a muitos curtos: cada fim de volta acorda o navegador. Fora da tela ou com a aba escondida, `data-asleep` para tudo.
