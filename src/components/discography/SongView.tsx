@@ -33,8 +33,8 @@ function ClipGrid({ clips }: { clips: SongClip[] }) {
   );
 }
 
-export default function SongView({ song, accent, versions, plays: spotify, readOn, links, clips, milestone, awards }: {
-  song: Song; accent: Release["accent"]; versions: VersionRow[]; plays: Milestone | null; readOn: string | null; links: Release["links"];
+export default function SongView({ song, accent, versions, plays: spotify, uncounted, readOn, links, clips, milestone, awards }: {
+  song: Song; accent: Release["accent"]; versions: VersionRow[]; plays: Milestone | null; uncounted: Pick<Release, "title" | "label" | "date"> | null; readOn: string | null; links: Release["links"];
   clips: { mv: SongClip[]; stages: SongClip[]; extras: SongClip[] }; milestone: VideoMilestone | null; awards: Trophy[];
 }) {
   const { locale } = useLanguage();
@@ -42,7 +42,8 @@ export default function SongView({ song, accent, versions, plays: spotify, readO
   const mv = clips.mv[0] ?? null;
   const studio = versions.filter((version) => !version.live);
   const live = versions.filter((version) => version.live);
-  const forecast = spotify ? formatForecast(spotify, pt) : null;
+  // Without every recording the goal would be wrong, so only the known plays are shown.
+  const forecast = spotify && !uncounted ? formatForecast(spotify, pt) : null;
 
   return (
     <main style={accentOf({ accent })} className="min-h-screen bg-transparent text-white">
@@ -77,11 +78,19 @@ export default function SongView({ song, accent, versions, plays: spotify, readO
                     <span className="font-display text-2xl leading-none tabular-nums text-white sm:text-3xl">{new Intl.NumberFormat(pt ? "pt-BR" : "en-US").format(spotify.total)}</span>
                     <span className="text-xs text-zinc-400">{pt ? "reproduções no Spotify" : "plays on Spotify"}</span>
                   </p>
-                  <div className="mt-3"><MilestoneBar percent={spotify.percent} color={eraAccent(accent)} /></div>
-                  <p className="mt-3 text-sm text-zinc-300">
-                    {pt ? "Próximo marco: " : "Next milestone: "}<strong className="text-white">{formatMilestone(spotify.goal, pt ? "pt-BR" : "en")}</strong>. {formatLeft(spotify.missing, pt)}{forecast ? `, ${forecast}` : ""}.
-                  </p>
-                  <p className="mt-2 text-xs leading-5 text-zinc-500">{forecast ? (pt ? "Previsão nossa, pela média da última semana. " : "Our own forecast, from last week's average. ") : ""}{pt ? `Soma das versões listadas abaixo, até ${longDate(readOn!, pt)}. Fonte: kworb.net.` : `Sum of the versions listed below, up to ${longDate(readOn!, pt)}. Source: kworb.net.`}</p>
+                  {uncounted ? (
+                    <p className="mt-3 text-sm leading-6 text-zinc-300">
+                      {pt ? `O total real é maior: falta ${uncounted.title} (${pick(uncounted.label, pt).toLowerCase()}, ${uncounted.date.slice(0, 4)}), que a fonte não informa.` : `The real total is higher: ${uncounted.title} (${pick(uncounted.label, pt).toLowerCase()}, ${uncounted.date.slice(0, 4)}) is missing, because the source does not list it.`}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="mt-3"><MilestoneBar percent={spotify.percent} color={eraAccent(accent)} /></div>
+                      <p className="mt-3 text-sm text-zinc-300">
+                        {pt ? "Próximo marco: " : "Next milestone: "}<strong className="text-white">{formatMilestone(spotify.goal, pt ? "pt-BR" : "en")}</strong>. {formatLeft(spotify.missing, pt)}{forecast ? `, ${forecast}` : ""}.
+                      </p>
+                    </>
+                  )}
+                  <p className="mt-2 text-xs leading-5 text-zinc-500">{forecast ? (pt ? "Previsão nossa, pela média da última semana. " : "Our own forecast, from last week's average. ") : ""}{pt ? `Soma das versões${uncounted ? " com número" : ""} listadas abaixo, até ${longDate(readOn!, pt)}. Fonte: kworb.net.` : `Sum of the versions${uncounted ? " with a number" : ""} listed below, up to ${longDate(readOn!, pt)}. Source: kworb.net.`}</p>
                 </div>
               ) : null}
               {milestone ? <VideoMilestoneCard data={milestone} color={eraAccent(accent)} pt={pt} /> : null}

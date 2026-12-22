@@ -38,5 +38,5 @@ export default function DiscographyPage() {
 async function DiscographyContent() {
   await connection();
   const streams = await loadStreams(createStatelessAuthClient()).catch((error) => { console.error("Could not load the Spotify plays:", error.message); return NO_STREAMS; });
-  return <DiscographyView releases={RELEASES.map(releaseCard)} songs={SONGS.map((song) => songRow(song, streams.byTrack))} readOn={streams.readOn} today={archiveToday(new Date())} />;
+  return <DiscographyView releases={RELEASES.map(releaseCard)} songs={SONGS.map((song) => songRow(song, streams))} readOn={streams.readOn} today={archiveToday(new Date())} />;
 }

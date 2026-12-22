@@ -91,7 +91,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
                     <span className="block truncate font-bold text-white group-hover:underline">{song.title}</span>
                     <span className="block truncate text-xs text-zinc-400">{song.firstTitle === song.title ? "" : `${song.firstTitle} · `}{song.firstDate.slice(0, 4)}</span>
                   </span>
-                  {song.total ? <span className="shrink-0 text-sm tabular-nums text-zinc-300">{plays(song.total, pt)}<span className="sr-only"> {pt ? "reproduções no Spotify" : "plays on Spotify"}</span></span> : null}
+                  {song.total ? <span className="shrink-0 text-sm tabular-nums text-zinc-300">{song.partial ? (pt ? "mais de " : "over ") : ""}{plays(song.total, pt)}<span className="sr-only"> {pt ? "reproduções no Spotify" : "plays on Spotify"}</span></span> : null}
                 </Link>
               </li>
             ))}
