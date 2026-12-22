@@ -227,7 +227,7 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       "pt-BR": {
         lines: ["Último lugar.", "Na minha escola antiga, quem ficava em último ia embora.", "Aqui também é assim?"],
         replies: [
-          { label: "Aqui, não. Nunca", after: ["Então eu posso desfazer a cara de enterro.", "Obrigada. De verdade."] },
+          { label: "Aqui, não. Nunca", after: ["Então eu já posso desfazer essa cara.", "Obrigada. De verdade."] },
           { label: "Aqui a gente treina", after: ["Combinado.", "Amanhã eu começo pelo básico."] },
         ],
       },
@@ -568,7 +568,7 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       en: {
         lines: ["Sixty million.", "SIXTY.", "Do you know how much fried chicken that is?", "And you said no. For me."],
         replies: [
-          { label: "Chicken runs out", after: ["And I don't. Got it.", "I'm stitching that on a pillow."] },
+          { label: "Chicken runs out", after: ["And I don't. Got it. That's going on a pillow."] },
           { label: "Make it worth it", after: ["I will.", "Starting with going to bed on time. See? Worth it already."] },
         ],
       },
@@ -584,8 +584,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "vanta-no-other", trigger: "vantaRefused", traits: ["competitive", "cheerful", "natural"], when: { about: "other" }, repeat: "once",
     text: {
-      "pt-BR": { lines: ["Soube que a Vanta queria a {o}.", "SÓ a {o}?", "Brincadeira.", "Obrigada por não vender a gente."] },
-      en: { lines: ["I heard Vanta wanted {o}.", "ONLY {o}?", "Kidding.", "Thank you for not selling us."] },
+      "pt-BR": { lines: ["Soube que a Vanta queria a {o}.", "SÓ a {o}?", "Brincadeira.", "Obrigada por segurar a gente aqui."] },
+      en: { lines: ["I heard Vanta wanted {o}.", "ONLY {o}?", "Kidding.", "Thank you for holding on to us."] },
     },
   },
   {

@@ -622,7 +622,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
         label: "Ficar e conversar",
         hint: "+18 humor para ela, +3 harmonia · −10 energia para ela (a conversa vai longe)",
         after: [[
-          ["narrator", "Vocês falam de medo, de sopa e dos piores nomes de grupo possíveis. À uma da manhã, ela está rindo."],
+          ["narrator", "Vocês falam de medo, de sopa e dos piores nomes de grupo possíveis. À meia-noite, ela está rindo."],
           ["t", "Se eu ficar na reserva, eu continuo aqui. Mas eu vou fazer você pensar MUITO antes de escolher."],
         ]],
       },
@@ -1111,7 +1111,7 @@ const en: Record<Phase1SceneId, SceneText> = {
         label: "Stay and talk",
         hint: "+18 mood for her, +3 harmony · −10 energy for her (it's a long talk)",
         after: [[
-          ["narrator", "You talk about fear, soup and the worst group names ever. By one in the morning, she's laughing."],
+          ["narrator", "You talk about fear, soup and the worst group names ever. By midnight, she's laughing."],
           ["t", "If I end up a reserve, I'm staying. But I'm going to make you think REALLY hard before you choose."],
         ]],
       },
