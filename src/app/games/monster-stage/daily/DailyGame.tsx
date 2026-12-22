@@ -113,13 +113,15 @@ export default function DailyGame({ locale, inside = false, day: fixed, header }
       {header?.(puzzle ? <NumberTag text={c.number(puzzle.number)} /> : null)}
       <p className="sr-only" role="status">{said}</p>
       <div ref={scroller} data-testid="daily-scroll" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+        {/* The light of the last place is wider than a phone: cut here, so nothing scrolls sideways. */}
+        <div className="flex min-h-full flex-col overflow-x-clip lg:h-full">
         {puzzle && over ? (
           <Result puzzle={puzzle} record={record} just={just} says={record.done === "won" ? version(c.won(record.guesses.length), puzzle.number) : version(c.lost, puzzle.number)}
             locale={locale} copy={c} extra={x} fresh={fresh !== null} onFresh={openFresh}>
             {inside ? null : <div className="lg:hidden"><PlayLink text={c.play} /></div>}
           </Result>
         ) : (
-          <div className="mx-auto flex min-h-full w-full max-w-[34rem] flex-col gap-2 px-3 pb-3 md:max-w-[42rem] lg:h-full lg:max-w-[118rem] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)_25rem] lg:grid-rows-[minmax(0,1fr)_auto_minmax(0,15.5rem)] lg:gap-x-7 lg:gap-y-3 lg:px-7 lg:pb-6">
+          <div className="mx-auto flex w-full max-w-[34rem] grow flex-col gap-2 px-3 pb-3 md:max-w-[42rem] lg:h-full lg:max-w-[118rem] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)_25rem] lg:grid-rows-[minmax(0,1fr)_auto_minmax(0,15.5rem)] lg:gap-x-7 lg:gap-y-3 lg:px-7 lg:pb-6">
             {/* A tap on the stage while the lights turn shows everything at once. */}
             <div onClick={reveal ? finish : undefined} className="relative flex shrink-0 flex-col lg:col-start-2 lg:row-start-1 lg:min-h-0">
               <Stage puzzle={puzzle} picks={reveal ? reveal.guess : picks} marks={reveal ? reveal.marks.slice(0, reveal.step) : null} calling={waiting} copy={c} extra={x} onSpot={onSpot} />
@@ -144,6 +146,7 @@ export default function DailyGame({ locale, inside = false, day: fixed, header }
             </div>
           </div>
         )}
+        </div>
       </div>
       {fresh && !over ? (
         <div role="status" className="relative z-20 flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 bg-[#fff2a8] px-3 py-2 text-sm font-semibold text-[#3d2a00] lg:text-lg">
@@ -178,7 +181,7 @@ function Mentor({ says }: { says: string }) {
   return (
     <div className="relative hidden min-h-0 flex-1 items-end lg:flex">
       <Portrait look="mentor" cutout crop="full" title="Han Seol" className="ms-daily-person ms-daily-breath -ml-4 h-[min(19rem,100%)] w-auto shrink-0 object-contain object-bottom" />
-      <p key={says} className="ms-fade absolute bottom-[min(13rem,68%)] left-[9.5rem] max-w-[12rem] rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-lg font-semibold leading-snug text-[#3a1a5e] shadow-xl">{says}</p>
+      <p key={says} className={`ms-fade absolute bottom-[min(13rem,68%)] left-[9.5rem] max-w-[12.5rem] rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 font-semibold leading-snug text-[#3a1a5e] shadow-xl ${says.length > 50 ? "text-base" : "text-lg"}`}>{says}</p>
     </div>
   );
 }

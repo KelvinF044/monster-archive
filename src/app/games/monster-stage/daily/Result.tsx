@@ -32,7 +32,7 @@ export default function Result({ puzzle, record, just, says, locale, copy: c, ex
   return (
     <div data-testid="daily-result" data-result={record.done} className="relative mx-auto grid w-full max-w-[34rem] gap-4 px-3 pb-4 md:max-w-[42rem] lg:h-full lg:max-w-[100rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch lg:gap-10 lg:px-10 lg:pb-8">
       <section aria-label={c.answer} className="relative flex min-w-0 flex-col lg:min-h-0">
-        <h2 ref={title} tabIndex={-1} className="order-1 mt-1 text-balance text-center font-display text-[1.7rem] font-normal leading-tight text-white outline-none [text-shadow:0_2px_12px_#0b0520,0_0_2.4rem_rgba(255,95,162,0.55)] lg:mt-4 lg:text-6xl">{says}</h2>
+        <h2 ref={title} tabIndex={-1} className={`order-1 mt-1 text-balance text-center font-display font-normal leading-tight text-white outline-none [text-shadow:0_2px_12px_#0b0520,0_0_2.4rem_rgba(255,95,162,0.55)] lg:mt-4 ${says.length > 44 ? "text-[1.35rem] lg:text-[2.9rem]" : "text-[1.7rem] lg:text-6xl"}`}>{says}</h2>
         <div className="relative order-2 mt-2 grid h-[17rem] grid-cols-3 lg:mt-4 lg:h-auto lg:min-h-0 lg:flex-1">
           {puzzle.answer.map((who, i) => {
             const spot = DAILY_SPOTS[i], { colour, Icon } = SPOT_LOOK[spot], her = puzzle.candidates[who];

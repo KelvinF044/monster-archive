@@ -27,8 +27,8 @@ function Page({ day }: { day?: string }) {
     <main data-testid="daily-page" onClickCapture={onClick} className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#12081f]">
       <DailyGame locale={locale} day={day} header={(badge) => (
         <header className="relative z-10 flex shrink-0 items-center gap-1.5 px-3 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] lg:gap-3 lg:px-7 lg:pt-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:gap-4">
-            <h1 className="truncate pb-1 font-display text-[1.6rem] font-normal leading-tight text-white [text-shadow:0_2px_10px_#0b0520] lg:text-5xl">{c.title}</h1>
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
+            <h1 className="truncate pb-1 font-display text-[1.6rem] font-normal leading-tight text-white [text-shadow:0_2px_10px_#0b0520] max-[400px]:text-[1.45rem] max-[375px]:text-[1.2rem] lg:text-5xl">{c.title}</h1>
             {badge}
           </div>
           <Link href="/games/monster-stage" data-testid="daily-play" className="mr-2 hidden min-h-[max(3rem,44px)] items-center rounded-full bg-[#ff2e88] px-6 text-lg font-bold text-white hover:bg-[#ff4d9b] lg:flex">{c.play}</Link>

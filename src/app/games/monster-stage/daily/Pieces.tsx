@@ -51,14 +51,14 @@ export function Face({ face, className = "" }: { face: number; className?: strin
   return <img src={faceUrl(face)} alt="" draggable={false} className={`shrink-0 rounded-full bg-violet-200 object-cover object-[50%_18%] ${className}`} />;
 }
 
-/** Han Seol's sheet: the clues arrive one by one and none leaves. What she thinks of the last try goes on top. */
+/** Han Seol's sheet: the clues arrive one by one and none leaves. On phones what she thinks of the last try takes the place of the title. */
 export function Notes({ puzzle, clues, says, copy: c, className = "" }: { puzzle: DailyPuzzle; clues: DailyClue[]; says: string | null; copy: DailyCopy; className?: string }) {
   return (
     <section aria-label={c.clueTitle} className={`ms-daily-paper -rotate-[0.6deg] rounded-md px-3 pb-2 pt-2 lg:px-5 lg:pb-4 lg:pt-3 ${className}`}>
       <div className="flex min-h-7 items-center gap-2">
         <Portrait look="mentor" className="h-8 w-8 shrink-0 rounded-full border-2 border-white bg-violet-300 shadow lg:hidden" title="Han Seol" />
-        <h3 className="font-display text-lg font-normal leading-7 text-[#5a2a86] lg:text-2xl">{c.clueTitle}</h3>
-        {says ? <p key={says} className="ms-fade min-w-0 flex-1 text-right text-[0.8rem] font-semibold italic leading-tight text-[#b3135f] lg:hidden">{says}</p> : null}
+        <h3 className={`font-display text-lg font-normal leading-7 text-[#5a2a86] lg:text-2xl ${says ? "max-lg:sr-only" : ""}`}>{c.clueTitle}</h3>
+        {says ? <p key={says} className="ms-fade min-w-0 flex-1 text-balance py-0.5 text-[0.86rem] font-bold italic leading-tight text-[#b3135f] lg:hidden">{says}</p> : null}
       </div>
       <ol className="mt-0.5">
         {clues.map((clue, i) => (
