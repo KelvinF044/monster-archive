@@ -35,7 +35,7 @@
  *   much cash must be left after paying a renovation and in which order they come, `staff` how many people it
  *   hires in Fase 1, whether it goes for the experienced ones, and the cash it keeps. `poach` is the answer to
  *   Vanta. The balanced player also follows Han Seol's advice when the cash does not cover the next bills: open
- *   classes until there is air again (without that, 25 to 35% of them went broke on renovations). --no-p2 plays the same games without any of it: the old balance must still hold.
+ *   classes until there is air again (in the first tuning runs, without that, about 3 in 10 went broke on renovations). --no-p2 plays the same games without any of it: the old balance must still hold.
  */
 
 import {

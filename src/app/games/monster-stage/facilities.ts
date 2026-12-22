@@ -21,7 +21,7 @@ export const WORKS: WorkId[] = ["cafe", "practice-dance", "practice-vocal", "pra
  * style, days 0 to 273, seeds 1 and 3). By the end of June the balanced player finished 2.3 to 2.4 works,
  * has 1.9 people in the team and went broke in 3.5 to 3.7% of the games (3.0% without this package): the
  * café around day 40, the dorm around day 108. The dorm pays for itself in under 4 months, ₩17.5 mi of
- * allowance per month with 7 trainees. Cautious: 2.2 works, never broke. Spender: 1.3 works, 52% broke.
+ * allowance per month with 7 trainees. Cautious: 2.2 works, never broke. Spender: 1.3 works, 52 to 56% broke.
  */
 export const WORK: Record<WorkId, { cost: number; days: number }> = {
   studio: { cost: 80 * M, days: 20 },
