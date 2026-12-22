@@ -6,6 +6,7 @@ import VideoReactions from "@/components/VideoReactions";
 import MarathonNext, { AUTOSTART_KEY } from "@/components/MarathonNext";
 import { useMarathon } from "@/lib/design/bias";
 import { eraAccent } from "@/lib/design/colors";
+import { photoUrl } from "@/lib/app/site-photos";
 import Link from "next/link";
 
 import { AddToListPicker } from "@/components/CommunityListForms";
@@ -191,7 +192,7 @@ export default function WatchVideoPage({ video, context, slug, watchPath, origin
               >
                 {member.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={member.image_url} alt="" className="h-7 w-7 rounded-full object-cover object-top" />
+                  <img src={photoUrl(member.image_url, 96)} alt="" className="h-7 w-7 rounded-full object-cover object-top" />
                 ) : (
                   <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-500/20 text-[10px]">{member.name.slice(0, 1)}</span>
                 )}
