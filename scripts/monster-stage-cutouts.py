@@ -39,7 +39,7 @@ FACE = {
 PALE = {"f01", "f02", "f07", "f09", "f10", "f11", "f12", "f13", "f28", "f29", "f30", "f31", "f32", "f33", "mentor", "t-rap"}
 # More protected boxes (x0, y0, x1, y1): clothes and accessories.
 CLOTHES = {
-    "f01": [(90, 330, 448, 608)], "f02": [(30, 400, 448, 608)], "f07": [(90, 330, 345, 608)], "f28": [(12, 372, 448, 608)],
+    "f01": [(90, 330, 448, 608), (320, 285, 448, 400), (90, 285, 130, 400)], "f02": [(30, 400, 448, 608)], "f07": [(90, 330, 345, 608)], "f28": [(12, 372, 448, 608)],
     "f29": [(20, 400, 430, 608)], "f30": [(130, 340, 448, 608), (20, 440, 448, 608)], "f31": [(20, 400, 400, 608)],
     "f32": [(20, 460, 448, 608), (120, 400, 340, 608)], "f33": [(165, 330, 448, 608)], "t-dance": [(0, 200, 448, 608)], "f22": [(60, 330, 448, 608)],
 }
@@ -52,6 +52,8 @@ WALL = {
 }
 # No loose hair below the shoulders: the edge of the sweater stays crisp.
 CRISP = {"f03", "f04", "f05", "f12", "f13", "f14", "f18", "f19", "t-vocal", "mentor", "t-rap", "f24", "f26"}
+# Dark clothes and red hair: anything pale and thin at the edge is background.
+RED = {"f24", "f25", "f26"}
 # The picture border below this height is clothes, not background (left, right).
 EDGE = {"f28": (400, 430), "f32": (430, 440), "f02": (540, 460), "f01": (520, 540), "f30": (460, 440), "t-dance": (420, 420), "f29": (560, 560), "f22": (330, 330)}
 # Points of background the rules miss: everything of that colour around the point goes.
@@ -217,7 +219,7 @@ def cut(name, debug=None):
     col = np.where((soft & (alpha > 0.02))[..., None], (img - (1 - alpha)[..., None] * bg) / np.maximum(alpha, 0.12)[..., None], img)
     col = np.clip(col, 0, 255)
     # Slivers of white between two strands: paint them with the hair (or cloth) next to them.
-    white = (col.mean(-1) > (212 if name in CRISP else 190)) & (col.max(-1) - col.min(-1) < 36) & (alpha > 0.03) & ~safe & ~wall
+    white = (col.mean(-1) > (165 if name in RED else 212 if name in CRISP else 190)) & (col.max(-1) - col.min(-1) < (75 if name in RED else 36)) & (alpha > 0.03) & ~safe & ~wall
     depth = 4 if name == "f33" else 3
     white &= ~ndi.binary_dilation(ndi.binary_opening(white, iterations=depth), iterations=depth + 1)
     white &= ndi.binary_dilation(region, iterations=11)
@@ -230,9 +232,12 @@ def cut(name, debug=None):
         sizes = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
         small = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s < 110])
         alpha = np.where(ndi.binary_dilation(small, iterations=2) & (alpha < 1.01) & ~np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 110]), 0, alpha)
+    # Smooth the edge: single half-transparent pixels would glitter when the stage lights the outline.
+    rim = ndi.binary_dilation(alpha < 0.95, iterations=1) & ndi.binary_dilation(alpha > 0.05, iterations=1)
+    alpha = np.where(rim, np.clip(ndi.gaussian_filter(alpha, 0.62) * 1.12 - 0.05, 0, 1), alpha)
     # Colour under fully transparent pixels: nearest visible one, so scaling never brings a halo back.
     idx = ndi.distance_transform_edt(alpha < 0.5, return_distances=False, return_indices=True)
-    col = np.where((alpha < 0.04)[..., None], col[idx[0], idx[1]], col)
+    col = np.where((alpha < 0.3)[..., None], col[idx[0], idx[1]], col)
 
     out = Image.fromarray(np.dstack([col, alpha * 255]).round().astype(np.uint8), "RGBA")
     if debug:
