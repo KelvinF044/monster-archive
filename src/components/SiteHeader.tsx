@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import { preloadLanguage } from "@/lib/i18n/tables";
 import { watchCollections } from "@/data/watch";
 import { memberAccent } from "@/lib/design/colors";
 import { useMemberImages } from "@/lib/design/useMemberImages";
@@ -28,9 +29,11 @@ const CLOSE_DELAY = 300;
 
 function LanguageSwitcher({
   lang,
+  changing,
   onChange,
 }: {
   lang: Lang;
+  changing: boolean;
   onChange: (lang: Lang) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -83,9 +86,10 @@ function LanguageSwitcher({
         aria-label={`Selected language: ${current.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-busy={changing}
         className="tap-target flex h-10 w-10 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
       >
-        <span lang={current.tag}>{current.short}</span>
+        <span lang={current.tag} className={changing ? "animate-pulse" : undefined}>{current.short}</span>
 
         <svg
           className={`hidden h-3 w-3 transition-transform sm:block ${
@@ -119,6 +123,7 @@ function LanguageSwitcher({
                   role="menuitemradio"
                   aria-checked={selected}
                   lang={option.tag}
+                  onPointerEnter={() => preloadLanguage(option.code)}
                   onClick={() => {
                     onChange(option.code);
                     setOpen(false);
@@ -290,7 +295,7 @@ export default function SiteHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [desktopGroup, setDesktopGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
-  const { lang, setLang, dictionary, t } = useLanguage();
+  const { lang, setLang, changing, dictionary, t } = useLanguage();
   const memberImages = useMemberImages();
 
   const collectionIcons: Record<string, IconName> = {
@@ -409,7 +414,7 @@ export default function SiteHeader({
         <div className="flex items-center gap-2 sm:gap-3 lg:justify-self-end">
           <NotificationBell />
           <SiteSearch memberLinks={memberLinks} />
-          <LanguageSwitcher lang={lang} onChange={setLang} />
+          <LanguageSwitcher lang={lang} changing={changing} onChange={setLang} />
           <NavigationLink
             href={signedIn ? "/account" : "/login"}
             prefetch={false}
