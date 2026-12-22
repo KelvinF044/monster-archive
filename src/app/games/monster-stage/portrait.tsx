@@ -1,4 +1,7 @@
-import { FACE_COUNT, type Look, type TeacherRole } from "./engine";
+import type { Look, TeacherRole } from "./engine";
+import { faceOf } from "./face";
+
+export { faceOf };
 
 /**
  * Anime-style portraits: original illustrations made for this game (fictional people), stored in
@@ -11,12 +14,6 @@ export const HAIR = ["#1c1820", "#3a2a24", "#6b4630", "#a8714a", "#e7c27d", "#f1
 
 /** Fixed look for the mentor character (former singer, now the agency's adviser). */
 export const MENTOR_LOOK: Look = { skin: 1, hair: 0, hairStyle: 4, bangs: 1, eyes: 1, outfit: 2, accessory: 2 };
-
-/** Saves made before the illustrated portraits get a stable picture from their old look. */
-export function faceOf(look: Look) {
-  if (look.face !== undefined) return look.face % FACE_COUNT;
-  return (look.skin * 131 + look.hair * 31 + look.hairStyle * 7 + look.outfit * 3 + look.eyes) % FACE_COUNT;
-}
 
 export function portraitSrc(look: Look | "mentor" | "rival" | TeacherRole, cutout = false) {
   const dir = `/games/monster-stage/${cutout ? "cutouts" : "faces"}`;

@@ -12,6 +12,7 @@ import {
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import { poachedPerson, workBlocked } from "../facilities";
+import PhoneDock from "../hud/PhoneDock";
 import TabRail from "../hud/TabRail";
 import TimeBar from "../hud/TimeBar";
 import Toasts from "../hud/Toasts";
@@ -97,7 +98,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   ];
   // Two scenes of package P2 wait for the player: a new room opens, or Vanta calls someone of the team.
   const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null;
-  // Each window of P2 explains itself the first time it opens.
+  // Each window of P2 and P3 explains itself the first time it opens.
   const sheetHint = sheet && tutStep === null && !waiting && !helpSeen.includes(sheet.id) ? sheet.id : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
@@ -226,7 +227,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         </section>
 
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
-        <div className="order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
+        <div className="relative order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
+          <PhoneDock game={game} setGame={setGame} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
           <div data-tut="building" data-testid="building" onClickCapture={onBuildingClick} className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div style={{ width: "min(100cqw, 160cqh)" }}>

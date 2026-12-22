@@ -219,6 +219,9 @@ export type GameState = {
   poach?: { staffId: import("./facilities").StaffId; day: number } | null;
   /** Days on which Vanta called, answered or not. */
   poachCalls?: number[];
+  /** P3 (phone.ts, memories.ts): chats of the manager's phone and the album. Undefined until the first one. */
+  phone?: import("./phone").PhoneState;
+  memories?: import("./memories").Memory[];
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;

@@ -8,22 +8,30 @@ import type { Locale } from "@/lib/i18n/config";
 import type { GameState } from "../engine";
 import { poachedPerson, type StaffRole, type WorkId } from "../facilities";
 import type { Copy } from "../ui/shared";
+import type { MemoryId } from "../memories";
+import Album from "./Album";
+import DailySheet from "./DailySheet";
 import GroupTraining from "./GroupTraining";
 import Harmony from "./Harmony";
 import Moment from "./Moment";
 import Opening from "./Opening";
+import Phone from "./Phone";
 import Planner from "./Planner";
 import Poach from "./Poach";
 import Staff from "./Staff";
 import Works from "./Works";
 
-/** Windows of package P2 over the agency. The clock stops while one is open. */
+/** Windows of packages P2 and P3 over the agency. The clock stops while one is open. */
 export type Sheet =
   | { id: "planner"; traineeId?: string }
   | { id: "group" }
   | { id: "harmony" }
   | { id: "works"; work?: WorkId }
-  | { id: "staff"; role?: StaffRole };
+  | { id: "staff"; role?: StaffRole }
+  /** `chat` = key in game.phone.chats, to open straight in that conversation. */
+  | { id: "phone"; chat?: string }
+  | { id: "album"; memory?: MemoryId }
+  | { id: "daily" };
 
 /**
  * Shows the open window, the opening scene of a finished room (game.building.opening), Vanta's call to
@@ -40,6 +48,9 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
   if (sheet?.id === "harmony") open = <Harmony key="harmony" game={game} locale={locale} onClose={close} onOpen={onOpen} />;
   if (sheet?.id === "works") open = <Works key="works" {...base} first={sheet.work} />;
   if (sheet?.id === "staff") open = <Staff key="staff" {...base} first={sheet.role} />;
+  if (sheet?.id === "phone") open = <Phone key="phone" game={game} setGame={setGame} locale={locale} chat={sheet.chat} onClose={close} onOpen={onOpen} />;
+  if (sheet?.id === "album") open = <Album key="album" game={game} setGame={setGame} locale={locale} first={sheet.memory} onClose={close} />;
+  if (sheet?.id === "daily") open = <DailySheet key="daily" locale={locale} onClose={close} />;
   const done = game.building?.opening, wanted = poachedPerson(game);
   if (wanted) open = <Poach key={`poach-${wanted.id}`} person={wanted} game={game} setGame={setGame} copy={copy} locale={locale} />;
   // A finished room is seen before anything else.

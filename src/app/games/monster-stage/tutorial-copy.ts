@@ -16,7 +16,9 @@ export type TutStepId = (typeof TUT_STEP_IDS)[number];
 /** One-time hints, saved in GameState.helpSeen so they never repeat. */
 export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goalsTab", "money", "tired", "speedKeys", "evaluation", "loanSoon", "nationalOpen",
   // P2, routine and building.
-  "planner", "group", "harmony", "works", "staff", "cafe"] as const;
+  "planner", "group", "harmony", "works", "staff", "cafe",
+  // P3, the phone and what is inside it.
+  "phone", "album", "daily"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -51,6 +53,10 @@ const pt: TutorialCopy = {
     works: "Uma obra por vez, e o valor sai do caixa na hora. Antes, separe o dinheiro das contas do dia 1º.",
     staff: "Cada pessoa da equipe cuida de uma área e recebe todo mês. Quem fica com a gente sobe de nível.",
     cafe: "Já dá para reformar o refeitório! O café anima todas, todo dia, e junta o grupo uma vez por semana.",
+    // P3: the same two uses.
+    phone: "O seu celular! Elas escrevem quando algo acontece. Responda quando quiser: o tempo não espera por isso.",
+    album: "Os momentos importantes viram foto aqui. Os quadros vazios dão uma dica do que falta viver.",
+    daily: "Um quebra-cabeça por dia, igual para todo mundo. Ele não muda nada na sua agência.",
   },
 };
 
@@ -82,6 +88,10 @@ const en: TutorialCopy = {
     works: "One renovation at a time, and the money goes out right away. First, set aside the bills of the 1st.",
     staff: "Each person on the team looks after one area and gets paid every month. Whoever stays with us levels up.",
     cafe: "We can renovate the cafeteria now! The café cheers everyone up daily and gathers the group once a week.",
+    // P3: the same two uses.
+    phone: "Your phone! They write when something happens. Answer whenever you like: time doesn't wait for it.",
+    album: "The moments that matter turn into photos here. Empty frames hint at what is left to live.",
+    daily: "One puzzle a day, the same for everybody. It changes nothing in your agency.",
   },
 };
 
