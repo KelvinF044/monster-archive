@@ -70,6 +70,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   let section: SectionId = "intro", since0 = props.time() / props.beat, sectionDone = 0;
   let hypeTo = 0.25, hype = 0.25, burst = 0, burstAt = -9, ended = false, endGood = true, end = 0;
   let relit = 0, slow = 0, frames = 0, avg = 16;
+  /** 1 when the one in the middle stands in front of the other two (phone only). */
+  let upfront = 0;
   const cam = { x: 0, y: 0, z: 1, shot: -1, fromX: 0, fromZ: 0, at: 0 };
   let camZ = 0;
   const lamps: number[] = [];
@@ -144,7 +146,9 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     const tx = who < 0 || ended ? 0 : (actors[who].px - L.W / 2) * 0.92 + shot.dx * L.ph * (at / shot.beats - 0.5);
     const key = index + (section === "chorus" ? 10 : section === "verse" ? 20 : section === "killing" ? 30 : 40);
     // A clean cut when the section changes; quick eased moves inside it.
-    if (cam.shot === -1 || sectionDone === 0) { camZ = tz; cam.x = tx; sectionDone = 1; }
+    const middle = who === 1 && !ended ? 1 : 0;
+    if (cam.shot === -1 || sectionDone === 0) { camZ = tz; cam.x = tx; sectionDone = 1; upfront = middle; }
+    upfront = clamp(upfront + (middle ? dt : -dt) * 3.2, 0, 1);
     cam.shot = key;
     const k = 1 - Math.exp(-dt * 5.5);
     camZ += (tz - camZ) * k; cam.x += (tx - cam.x) * k;
@@ -406,26 +410,29 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     }
 
     /*
-     * Performers. Whoever has the killing part stands on top. On a phone three people are tight, so the
-     * one in the middle goes behind the other two: nobody's face ends up under somebody else's hair.
+     * Performers. Whoever leads stands on top. On a phone three people are tight, so the one in the middle
+     * goes behind the other two (nobody's face ends up under somebody else's hair) and comes to the front,
+     * fading in, only when the camera closes in on her.
      */
-    const back = L.portrait && count === 3 && !kill;
+    const tight = L.portrait && count === 3 && !kill;
     const lead = kill ? Math.min(props.killing, count - 1) : Math.floor(count / 2);
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < actors.length; i++) {
-      if ((i === lead) !== (pass === (back ? 0 : 1))) continue;
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < actors.length; i++) {
+      if (tight ? (i === lead) !== (pass !== 1) : pass === 2 || (i === lead) !== (pass === 1)) continue;
+      if (tight && ((pass === 0 && upfront >= 1) || (pass === 2 && upfront <= 0))) continue;
+      const shown = tight && pass === 2 ? upfront : 1;
       const a = actors[i], px = ox + (a.x - ox - cam.x) * cam.z, py = L.base + (a.y - L.base) * cam.z + cam.y;
       const size = L.ph * a.s * cam.z;
       // Light behind them: always a little, much more on a hit.
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.globalCompositeOperation = "lighter";
       const g = size * (1.5 + a.flash * 0.35);
-      x.globalAlpha = 0.16 + a.flash * 0.62 + a.spot * 0.2;
+      x.globalAlpha = (0.16 + a.flash * 0.62 + a.spot * 0.2) * shown;
       x.drawImage(halo[count === 3 ? i : lane(i)], px - g / 2, py - size * 0.6 - g / 2, g, g);
-      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = shown;
       drawActor(x, a, px * dpr, py * dpr, cam.z * dpr, L.ph);
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.globalCompositeOperation = "lighter";
-      drawGlitter(x, a, glint, px, py, cam.z, L.ph, calm ? 1 : t, (0.55 + a.flash * 0.45) * (1 - a.dim));
+      drawGlitter(x, a, glint, px, py, cam.z, L.ph, calm ? 1 : t, (0.55 + a.flash * 0.45) * (1 - a.dim) * shown);
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     }
     // The same light once more over everybody, very low: they stand inside it, not in front of it.
