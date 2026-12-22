@@ -15,6 +15,11 @@ import type { RoomId } from "./effects";
  * {client} the company of the job, {attr} what she trains today (copy.attrs).
  * In PT the player has no gender: never "obrigado/obrigada" or an adjective in the player's mouth.
  *
+ * What has to be true for a text to make sense: with {attr}, she trains it today (not resting, not on a
+ * job); with {o}, there is another trainee in the house, and in showcaseGood and showcaseBad with about
+ * "self" she was on stage too; about "other" is for who watched. A showcase graded B has no message.
+ * lastPlace needs two or more people in the evaluation.
+ *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
 
@@ -105,6 +110,40 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       },
     },
   },
+  {
+    id: "rest-trip", trigger: "restAfterTired", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Acordei, comi, dormi, acordei e comi de novo.", "As meninas acharam que eu tinha viajado."],
+        replies: [
+          { label: "Traz uma lembrancinha", after: ["Trouxe uma marca de travesseiro na bochecha. Serve?"] },
+          { label: "Fica mais um pouquinho", after: ["Você é que manda.", "zzz"] },
+        ],
+      },
+      en: {
+        lines: ["I woke up, ate, slept, woke up and ate again.", "The girls thought I'd left town."],
+        replies: [
+          { label: "Bring me a souvenir", after: ["I brought a pillow crease on my cheek. Will that do?"] },
+          { label: "Stay a little longer", after: ["You're the boss.", "zzz"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rest-cheerful", trigger: "restAfterTired", traits: ["cheerful", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Relatório completo da minha folga:", "1. nada", "2. nada, mas de lado", "Recomendo muito."] },
+      en: { lines: ["Full report on my day off:", "1. nothing", "2. nothing, but on my side", "Highly recommend."] },
+    },
+  },
+  {
+    id: "rest-competitive", trigger: "restAfterTired", traits: ["competitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Hoje eu descansei mais do que todo mundo.", "Não era competição?", "Enfim, ganhei."] },
+      en: { lines: ["I out-rested everybody today.", "It wasn't a competition?", "Anyway, I won."] },
+    },
+  },
 
   /* ---------------- Sent to work exhausted ---------------- */
   {
@@ -166,6 +205,40 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Trabalhar com sono é contra os meus princípios.", "E mesmo assim eu fui.", "Quero isso escrito na minha biografia."] },
       en: { lines: ["Working while sleepy is against my principles.", "And I went anyway.", "I want that in my biography."] },
+    },
+  },
+  {
+    id: "work-afternoon", trigger: "workTired", repeat: "repeatable",
+    effects: [{ energy: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Acabou o trabalho ({client}).", "Me perguntaram se eu tava cansada e eu respondi “boa tarde”.", "Eram nove da noite."],
+        replies: [
+          { label: "Come alguma coisa e cama", after: ["Comi. Deitei. Boa tarde."] },
+          { label: "Boa tarde pra você", after: ["Para, eu tô rindo sozinha no metrô.", "Eu precisava disso. Obrigada."] },
+        ],
+      },
+      en: {
+        lines: ["The job's done ({client}).", "They asked if I was tired and I said “good afternoon”.", "It was nine at night."],
+        replies: [
+          { label: "Eat something, then bed", after: ["Ate. Lying down. Good afternoon."] },
+          { label: "Good afternoon to you", after: ["Stop, I'm laughing by myself on the subway.", "I needed that. Thank you."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "work-perfectionist", trigger: "workTired", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Fiz tudo certo e conferi duas vezes.", "Aí fui embora com o crachá deles no pescoço.", "Amanhã eu devolvo. Com um pedido de desculpas por escrito."] },
+      en: { lines: ["I did everything right and checked it twice.", "Then I walked out still wearing their badge.", "I'll return it tomorrow. With a written apology."] },
+    },
+  },
+  {
+    id: "work-natural", trigger: "workTired", traits: ["natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Dei um bocejo enorme no meio do trabalho.", "Disseram que ficou “muito espontâneo”.", "Vou bocejar mais."] },
+      en: { lines: ["I let out a huge yawn in the middle of the job.", "They said it felt “so spontaneous”.", "I'm going to yawn more often."] },
     },
   },
 
@@ -299,8 +372,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "street-any", trigger: "firstStreet", repeat: "once",
     text: {
-      "pt-BR": { lines: ["Eu cantei na rua hoje.", "NA RUA.", "Um senhor parou, ouviu tudo e pediu nosso nome. Você precisava ter visto."] },
-      en: { lines: ["I sang on the street today.", "ON THE STREET.", "An old man stopped, heard the whole thing and asked our name. Wild."] },
+      "pt-BR": { lines: ["Eu cantei na rua hoje.", "NA RUA.", "Um senhor parou, ouviu até o fim e perguntou o meu nome.", "O MEU."] },
+      en: { lines: ["I sang on the street today.", "ON THE STREET.", "An old man stopped, listened to the end and asked for my name.", "MINE."] },
     },
   },
   {
@@ -498,8 +571,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "arrived-lazy", trigger: "arrived", traits: ["lazy", "natural"], when: { about: "self" }, repeat: "once",
     text: {
-      "pt-BR": { lines: ["Cheguei no dormitório! É a {n}.", "Fiquei com a cama de cima. Dizem que ela range.", "De manhã eu também. A gente vai se entender."] },
-      en: { lines: ["Made it to the dorm! It's {n}.", "I got the top bunk. They say it creaks.", "So do I in the morning. We'll get along."] },
+      "pt-BR": { lines: ["Cheguei no dormitório! É a {n}.", "Fiquei com a cama de cima.", "Já avisei que de manhã eu desço devagar. Bem devagar."] },
+      en: { lines: ["Made it to the dorm! It's {n}.", "I got the top bunk.", "I warned everyone that I come down slowly in the morning. Very slowly."] },
     },
   },
   {
@@ -593,16 +666,16 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 3 }, { mood: 5, energy: -4 }],
     text: {
       "pt-BR": {
-        lines: ["A Vanta tirou um trabalho da gente porque você ficou com a {o}.", "Se precisar, eu trabalho dobrado.", "Tô falando sério."],
+        lines: ["Você disse não pra Vanta por causa da {o}.", "Eles vão querer dar o troco. Se faltar trabalho, eu faço o de duas.", "Tô falando sério."],
         replies: [
-          { label: "Deixa que eu resolvo", after: ["Tá bom.", "Mas a oferta não tem prazo de validade."] },
-          { label: "Topo. Só desta vez", after: ["Já calcei o tênis!"] },
+          { label: "Deixa que eu resolvo", after: ["Tá bom.", "Mas a minha oferta não vence."] },
+          { label: "Topo. Uma vez só", after: ["Já calcei o tênis!"] },
         ],
       },
       en: {
-        lines: ["Vanta took a job from us because you kept {o}.", "If you need it, I'll work double.", "I'm serious."],
+        lines: ["You said no to Vanta because of {o}.", "They'll want to get back at us. If jobs dry up, I'll work for two.", "I'm serious."],
         replies: [
-          { label: "I'll handle this one", after: ["Okay.", "But the offer has no expiry date."] },
+          { label: "I'll handle this one", after: ["Okay.", "But my offer doesn't expire."] },
           { label: "Deal. Just this once", after: ["My shoes are already on!"] },
         ],
       },
@@ -750,6 +823,53 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       en: { lines: ["{o} and I have a bet on which one of us you'd text first.", "It's been days. Nobody's winning.", "Help me out here."] },
     },
   },
+  {
+    id: "silence-knock", trigger: "longSilence", traits: ["cheerful", "lazy"], repeat: "repeatable",
+    effects: [{ mood: 5, energy: -2 }, { mood: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Testando. Um, dois, três.", "Se você estiver aí, dá uma batidinha na parede."],
+        replies: [
+          { label: "*toc toc*", after: ["ESCUTEI!", "A casa inteira escutou. Agora tá todo mundo acordado."] },
+          { label: "Tô aqui. Fala comigo", after: ["Era só saudade mesmo.", "Mas já que perguntou: acabou o papel higiênico."] },
+        ],
+      },
+      en: {
+        lines: ["Testing. One, two, three.", "If you're there, knock on the wall."],
+        replies: [
+          { label: "*knock knock*", after: ["I HEARD IT!", "The whole house heard it. Everybody's up now."] },
+          { label: "I'm here. Talk to me", after: ["I just missed you, really.", "But since you asked: we're out of toilet paper."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "silence-subject", trigger: "longSilence", traits: ["hardworking", "perfectionist"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 5, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Assunto: notícias (nada grave).", "Estou bem. Dormi direito. Treinei direito.", "Falta só uma resposta direito. Um “oi” já serve."],
+        replies: [
+          { label: "Oi", after: ["Recebido. Muito obrigada.", "(Eu sorri.)"] },
+          { label: "Assunto: desculpa", after: ["Assunto: tudo bem.", "Assunto 2: você jantou?"] },
+        ],
+      },
+      en: {
+        lines: ["Subject: news (nothing serious).", "I'm well. I slept properly. I practiced properly.", "All that's missing is a proper reply. A “hi” will do."],
+        replies: [
+          { label: "Hi", after: ["Received. Thank you very much.", "(I smiled.)"] },
+          { label: "Subject: sorry", after: ["Subject: it's okay.", "Subject 2: have you had dinner?"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "silence-pudding", trigger: "longSilence", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Oi, {m}! Outro dia eu deixei um pudim na sua mesa.", "Voltei mais tarde e ele tinha sumido.", "Se foi você, de nada. Se não foi, a gente tem um problema."] },
+      en: { lines: ["Hi, {m}! The other day I left a pudding on your desk.", "I came back later and it was gone.", "If it was you, you're welcome. If it wasn't, we have a problem."] },
+    },
+  },
 
   /* ---------------- Good morning ---------------- */
   {
@@ -793,20 +913,81 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       en: { lines: ["Good morning! I'm already here.", "The room was still locked, so I practiced {attr} in the hallway.", "The janitor clapped at the end."] },
     },
   },
+  {
+    id: "morning-socks", trigger: "goodMorning", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Bom dia! Saí do quarto com uma meia de cada cor.", "Só percebi agora.", "Se alguém perguntar, é estilo."] },
+      en: { lines: ["Good morning! I left my room in two different socks.", "I only just noticed.", "If anyone asks, it's fashion."] },
+    },
+  },
+  {
+    id: "morning-eyes", trigger: "goodMorning", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Bom dia! Pergunta rápida.", "Quanto tempo dá pra ficar de olho fechado em pé antes de virar sono?"],
+        replies: [
+          { label: "Uns cinco segundos", after: ["Então eu dormi no elevador.", "Três vezes."] },
+          { label: "Lava o rosto, vai", after: ["Lavei.", "Era isso. Agora sim, bom dia."] },
+        ],
+      },
+      en: {
+        lines: ["Good morning! Quick question.", "How long can you stand with your eyes closed before it counts as sleep?"],
+        replies: [
+          { label: "About five seconds", after: ["Then I slept in the elevator.", "Three times."] },
+          { label: "Go wash your face", after: ["Done.", "That was it. Okay, NOW good morning."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "morning-shy", trigger: "goodMorning", traits: ["shy", "sensitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["bom dia", "bate um solzinho na escada, no terceiro degrau", "se você passar lá, eu deixei o lugar quente"] },
+      en: { lines: ["good morning", "there's a patch of sun on the stairs, on the third step", "if you walk by, I left it warm for you"] },
+    },
+  },
+  {
+    id: "morning-competitive", trigger: "goodMorning", traits: ["competitive"], repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Bom dia. Fui a primeira a acordar.", "A {o} diz que foi ela, mas ela acordou com o MEU despertador.", "Quem ganhou?"],
+        replies: [
+          { label: "Ganhou o despertador", after: ["...", "Justo. Vou dar os parabéns pra ele."] },
+          { label: "Empate. Café pras duas", after: ["Empate não existe.", "Café existe. Já tô indo."] },
+        ],
+      },
+      en: {
+        lines: ["Good morning. I was the first one up.", "{o} says it was her, but she woke up to MY alarm.", "So who wins?"],
+        replies: [
+          { label: "The alarm clock wins", after: ["...", "Fair. I'll go congratulate it."] },
+          { label: "It's a tie. Breakfast?", after: ["There's no such thing as a tie.", "There is such a thing as breakfast. On my way."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "morning-giraffe", trigger: "goodMorning", traits: ["natural", "cheerful"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Bom dia! Sonhei com uma coreografia inteira.", "Levantei e fiz. Ficou boa!", "Só não sei explicar a parte da girafa."] },
+      en: { lines: ["Good morning! I dreamed up a whole routine.", "I got up and tried it. It's good!", "I just can't explain the part with the giraffe."] },
+    },
+  },
 
   /* ---------------- Good night ---------------- */
   {
     id: "night-any", trigger: "goodNight", repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Boa noite, {m}.", "Hoje foi puxado, mas foi bom. Amanhã tem mais."] },
-      en: { lines: ["Good night, {m}.", "Today was a lot, but a good lot. More tomorrow."] },
+      "pt-BR": { lines: ["Boa noite, {m}.", "Contei os degraus da escada hoje. Trinta e dois.", "Amanhã eu confiro."] },
+      en: { lines: ["Good night, {m}.", "I counted the stairs today. Thirty-two.", "I'll double-check tomorrow."] },
     },
   },
   {
     id: "night-sensitive", trigger: "goodNight", traits: ["sensitive", "shy"], repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["da janela do dormitório dá pra ver a luz da sua sala", "enquanto ela tá acesa eu durmo tranquila", "mas apaga logo, tá? boa noite"] },
-      en: { lines: ["you can see your office light from the dorm window", "I sleep fine while it's on", "but turn it off soon, okay? good night"] },
+      "pt-BR": { lines: ["da janela do dormitório dá pra ver a luz da sua sala na calçada", "enquanto ela tá acesa eu durmo tranquila", "mas apaga logo, tá? boa noite"] },
+      en: { lines: ["from the dorm window I can see your office light on the sidewalk", "I sleep fine while it's on", "but turn it off soon, okay? good night"] },
     },
   },
   {
@@ -834,6 +1015,67 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Boa noite! Chegou a minha hora de brilhar.", "Ninguém dorme melhor do que eu."] },
       en: { lines: ["Good night! My time to shine.", "Nobody out-sleeps me."] },
+    },
+  },
+  {
+    id: "night-three", trigger: "goodNight", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Boa noite! Três coisas boas de hoje:", "Sobrou arroz. Ninguém usou a minha toalha. A {o} riu da minha piada.", "Eu não tinha contado piada nenhuma, mas vou contar essa."] },
+      en: { lines: ["Good night! Three good things about today:", "There was rice left. Nobody used my towel. {o} laughed at my joke.", "I hadn't told a joke, but I'm counting it."] },
+    },
+  },
+  {
+    id: "night-yogurt", trigger: "goodNight", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Boa noite! Alguém escreveu “não é seu” no meu iogurte.", "Era meu."],
+        replies: [
+          { label: "Fui eu. Era um teste", after: ["E EU PASSEI?", "Vou comer com calma, então. Boa noite."] },
+          { label: "Dorme. Eu investigo", after: ["Obrigada, detetive.", "O iogurte fica de prova."] },
+        ],
+      },
+      en: {
+        lines: ["Good night! Somebody wrote “not yours” on my yogurt.", "It was mine."],
+        replies: [
+          { label: "Me. It was a test", after: ["DID I PASS?", "Then I'm eating it in peace. Good night."] },
+          { label: "Sleep. I'll look into it", after: ["Thank you, detective.", "The yogurt stays as evidence."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-hello", trigger: "goodNight", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["boa noite", "hoje eu dei bom dia primeiro. pra duas pessoas", "ninguém percebeu, mas eu queria te contar"],
+        replies: [
+          { label: "Amanhã, três pessoas?", after: ["calma", "duas e meia"] },
+          { label: "Dorme com esse orgulho", after: ["tá", "ele é quentinho"] },
+        ],
+      },
+      en: {
+        lines: ["good night", "today I said good morning first. to two people", "nobody noticed, but I wanted to tell you"],
+        replies: [
+          { label: "Three people tomorrow?", after: ["easy", "two and a half"] },
+          { label: "Go to sleep proud", after: ["okay", "it's warm in here"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-tuesday", trigger: "goodNight", traits: ["cheerful", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Boa noite! O quarto inteiro dormiu e eu tô rindo no travesseiro.", "Lembrei de uma coisa engraçada de terça.", "Na terça não foi engraçada. Agora é."] },
+      en: { lines: ["Good night! The whole room's asleep and I'm laughing into my pillow.", "I remembered something funny from Tuesday.", "It wasn't funny on Tuesday. It is now."] },
+    },
+  },
+  {
+    id: "night-let-her-win", trigger: "goodNight", traits: ["competitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Boa noite. A {o} dormiu primeiro.", "Eu deixei ela ganhar.", "Anota isso em algum lugar."] },
+      en: { lines: ["Good night. {o} fell asleep first.", "I let her win.", "Write that down somewhere."] },
     },
   },
 ];

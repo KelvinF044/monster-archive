@@ -54,9 +54,9 @@ const pt: TutorialCopy = {
     staff: "Cada pessoa da equipe cuida de uma área e recebe todo mês. Quem fica com a gente sobe de nível.",
     cafe: "Já dá para reformar o refeitório! O café anima todas, todo dia, e junta o grupo uma vez por semana.",
     // P3: the same two uses.
-    phone: "O seu celular! Elas escrevem quando algo acontece. Responda quando quiser: o tempo não espera por isso.",
-    album: "Os momentos importantes viram foto aqui. Os quadros vazios dão uma dica do que falta viver.",
-    daily: "Um quebra-cabeça por dia, igual para todo mundo. Ele não muda nada na sua agência.",
+    phone: "Seu celular! As meninas escrevem quando algo acontece. Responda quando puder: ninguém perde nada por esperar.",
+    album: "O que marca a agência vira foto aqui. Os quadros vazios dão uma dica do que ainda vem.",
+    daily: "Um quebra-cabeça por dia, igual para todo mundo. É só diversão: não muda nada na agência.",
   },
 };
 
@@ -89,9 +89,9 @@ const en: TutorialCopy = {
     staff: "Each person on the team looks after one area and gets paid every month. Whoever stays with us levels up.",
     cafe: "We can renovate the cafeteria now! The café cheers everyone up daily and gathers the group once a week.",
     // P3: the same two uses.
-    phone: "Your phone! They write when something happens. Answer whenever you like: time doesn't wait for it.",
-    album: "The moments that matter turn into photos here. Empty frames hint at what is left to live.",
-    daily: "One puzzle a day, the same for everybody. It changes nothing in your agency.",
+    phone: "Your phone! The girls text when something happens. Reply when you can: nobody loses anything by waiting.",
+    album: "The big moments turn into photos here. The empty frames hint at what's still to come.",
+    daily: "One puzzle a day, the same for everyone. It's just for fun: it changes nothing at the agency.",
   },
 };
 
