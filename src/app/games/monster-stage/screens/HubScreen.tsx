@@ -34,6 +34,7 @@ import { FirstTimeHint, TUT_STEPS, TutorialOverlay } from "../tutorial";
 import { getTutorialCopy, type HintId } from "../tutorial-copy";
 import { SPEED_MS, TAB_ICON, type Copy, type HelpKey, type Tab } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
+import Sheets, { type Sheet } from "../sheets/Sheets";
 import StoryScene from "./StoryScene";
 import StreetStageScreen from "./StreetStageScreen";
 
@@ -48,6 +49,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const [selected, setSelected] = useState<string | null>(null);
   /** The street stage is open over the agency (never saved: a reload comes back to the agency). */
   const [street, setStreet] = useState(false);
+  /** Window of the routine or of the building that is open. */
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   /** One-time hints set off by something the player did (clicked the building, a trainee got exhausted). */
   const [triggered, setTriggered] = useState<HintId[]>([]);
   const trigger = useCallback((id: HintId) => setTriggered((list) => (list.includes(id) ? list : [...list, id])), []);
@@ -86,11 +89,11 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     ["speedKeys", speed >= 2],
     ["mentor", mentorWarns],
   ];
-  const quiet = tutStep === null && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
+  const quiet = tutStep === null && !sheet && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : contextHint;
   const showHelp = help !== null;
-  const paused = frozen || street || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
+  const paused = frozen || street || sheet !== null || Boolean(game.building?.opening) || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -203,9 +206,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} /> : null}
+            {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} onOpen={setSheet} /> : null}
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
-            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} /> : null}
+            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} onOpen={setSheet} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
             {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
           </div>
@@ -216,7 +219,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           <div data-tut="building" data-testid="building" onClickCapture={onBuildingClick} className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div style={{ width: "min(100cqw, 160cqh)" }}>
-                <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} />
+                <Building game={game} labels={labels} selectedId={selected} onSelect={select} dayMs={paused ? 0 : SPEED_MS[speed]} onOpen={setSheet} />
               </div>
             </div>
           </div>
@@ -246,6 +249,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           onSkip={() => setGame({ ...game, tutorial: "skipped" })} />
       ) : null}
 
+      <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} />
       <Toasts toasts={toasts} />
     </div>
   );

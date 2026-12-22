@@ -39,7 +39,13 @@ export type Look = {
 export type Activity =
   | { kind: "rest" }
   | { kind: "train"; attr: Attr }
+  /** P2: together with everyone who has the same attribute today (routine.ts), or a day with the teacher. */
+  | { kind: "group"; attr: Attr }
+  | { kind: "class"; attr: TeacherRole }
   | { kind: "job"; jobId: string; daysLeft: number };
+
+/** The attribute she works on today, alone, together or with the teacher (null: resting or on a job). */
+export const trainedAttr = (a: Activity): Attr | null => ("attr" in a ? a.attr : null);
 
 export type Trainee = {
   id: string;
@@ -192,6 +198,19 @@ export type GameState = {
   showcase?: ShowcaseRecord | null;
   /** Street stage (see phase0.ts): the last one played and how many so far. Undefined until the first. */
   street?: StreetRecord;
+  /** P2 (routine.ts): weekly plan and harmony 0..100. Undefined = no plan yet, HARMONY.start. */
+  routine?: import("./routine").RoutineState;
+  harmony?: number;
+  /** Day of the last group session. */
+  lastSessionDay?: number;
+  /** P2 (facilities.ts): renovations, staff, and who left for good (they do not come back as candidates). */
+  building?: import("./facilities").BuildingState;
+  staff?: import("./facilities").StaffMember[];
+  staffGone?: import("./facilities").StaffId[];
+  /** Two trainees clicked or clashed today: a tiny scene over the agency (never stops the clock). */
+  moment?: { n: string; o: string; kind: "click" | "clash"; version: number; day: number } | null;
+  /** Vanta wants someone from the team: the scene waits for the player's answer. */
+  poach?: { staffId: import("./facilities").StaffId; day: number } | null;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;

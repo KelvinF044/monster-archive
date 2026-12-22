@@ -15,13 +15,15 @@ import Portrait from "../portrait";
 import { getHudCopy } from "../hud/hud-copy";
 import { ACTIVITY_ICONS, ATTR_ICONS, IconEnergy, IconHelp, IconMood, type IconComponent } from "../icons";
 import { DUR, EASE } from "../motion-tokens";
+import type { Sheet } from "../sheets/Sheets";
 import PanelFade from "../ui/PanelFade";
 import SkillTiles from "../ui/SkillTiles";
 import TraitChips from "../ui/TraitChips";
 import { RANK_STYLE, type Copy } from "../ui/shared";
 
 /** Trainees tab: sortable list, each card with energy, mood, activity picker and attributes. */
-export default function TraineePanel({ game, setGame, copy, selected, onSelect, onToast }: {
+export default function TraineePanel({ game, setGame, copy, selected, onSelect, onToast, onOpen }: {
+  onOpen: (sheet: Sheet) => void;
   game: GameState; setGame: (g: GameState) => void; copy: Copy; selected: string | null; onSelect: (id: string | null) => void;
   /** R4: shows a toast in the hub (farewell after a contract ends). */
   onToast?: (text: string) => void;

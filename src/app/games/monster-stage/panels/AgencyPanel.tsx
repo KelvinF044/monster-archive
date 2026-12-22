@@ -7,10 +7,12 @@ import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleC
 import { IconCalendar, IconCap } from "../icons";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
+import type { Sheet } from "../sheets/Sheets";
 import PanelFade from "../ui/PanelFade";
 
 /** Agency tab: staff (hire teachers, open classes), finances, tutorial replay; save/load and new game on phones. */
-export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave }: {
+export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave, onOpen }: {
+  onOpen: (sheet: Sheet) => void;
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn; reset: () => void; openSave?: () => void;
 }) {
   const offers = useMemo(() => teacherOffers(game), [game]);

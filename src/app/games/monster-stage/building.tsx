@@ -9,6 +9,7 @@ import { dateOf, RANKS, rankOf, type Attr, type GameState, type Look, type Rank,
 import { ACTIVITY_ICONS, IconLock, IconMoney, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
+import type { Sheet } from "./sheets/Sheets";
 import { MICS } from "./stage/scene/marks";
 import { RANK_STYLE } from "./ui/shared";
 
@@ -69,7 +70,9 @@ function newCheers(before: Trainee[], now: Trainee[], day: number, old: Cheer[])
   return list;
 }
 
-export default function Building({ game, labels, selectedId, onSelect, dayMs }: {
+export default function Building({ game, labels, selectedId, onSelect, dayMs, onOpen }: {
+  /** Opens a window of the building (a room to renovate, the team). */
+  onOpen?: (sheet: Sheet) => void;
   game: GameState; labels: Labels; selectedId: string | null; onSelect: (id: string) => void; dayMs: number;
 }) {
   const month = dateOf(game.day).getUTCMonth();
