@@ -1,4 +1,4 @@
-import type { BetaLang } from "../config";
+import { isBeta, type BetaLang, type Lang } from "../config";
 import type { Table } from "../translate";
 
 /** Each language is its own file, downloaded only by who uses it. */
@@ -17,4 +17,9 @@ export function loadTable(lang: BetaLang): Promise<Table> {
     ready.catch(() => loaded.delete(lang));
   }
   return ready;
+}
+
+/** Brings the language file when the visitor is about to choose it. */
+export function preloadLanguage(lang: Lang) {
+  if (isBeta(lang)) loadTable(lang).catch(() => {});
 }
