@@ -24,7 +24,8 @@ import { createRun, type Run, type RunHit } from "./run";
 import { LANE_COLORS, drawBurst, drawNote, drawRing } from "./scene/notes";
 import StageScene from "./scene/StageScene";
 import SoundSwitch from "./SoundSwitch";
-import { COMBO_STEPS, getStageCopy, getStageExtraCopy, songCard } from "./stage-copy-temp";
+import { COMBO_STEPS, getStageCopy, songCard } from "./stage-copy";
+import { getStageExtraCopy } from "./stage-ui-copy";
 
 /** Seconds a note takes from the crowd to the ring. */
 const APPROACH: Record<StageLevel, number> = { easy: 1.9, normal: 1.5 };

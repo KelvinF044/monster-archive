@@ -10,7 +10,8 @@ import { STREET_ENERGY, STREET_MAX, STREET_MIN_ENERGY, canStreet, runStreetStage
 import Portrait from "../portrait";
 import StageBreakdown from "../stage/StageBreakdown";
 import StageFlow from "../stage/StageFlow";
-import { getStageCopy, getStageExtraCopy } from "../stage/stage-copy-temp";
+import { getStageCopy } from "../stage/stage-copy";
+import { getStageExtraCopy } from "../stage/stage-ui-copy";
 import RankBadge from "../ui/RankBadge";
 import type { Copy } from "../ui/shared";
 import LineupPicker, { lineupPower } from "./LineupPicker";

@@ -4,7 +4,7 @@ import { IconLock, IconMic } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
 import { canStreet, streetDay, streetOpen } from "../phase0";
 import { RankTag } from "../proposal";
-import { getStageCopy } from "../stage/stage-copy-temp";
+import { getStageCopy } from "../stage/stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
 

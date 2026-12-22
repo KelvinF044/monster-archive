@@ -109,7 +109,7 @@ export function createLed(pal: Palette, w: number, h: number) {
     stamp(sun, cx, my, mr * 6.4, 0.5 + 0.12 * pulse);
     // Rings that leave the moon every two beats.
     for (let i = 0; i < 4; i++) {
-      const k = ((s.b / 2 + i) % 4) / 4;
+      const k = ((((s.b / 2 + i) % 4) + 4) % 4) / 4; // the count-in has negative beats
       line(light, 1 + (1 - k) * 1.6, (1 - k) * 0.34 * power);
       x.beginPath(); x.arc(cx, my, mr * (1.1 + k * 3.2), 0, TAU); x.stroke();
     }

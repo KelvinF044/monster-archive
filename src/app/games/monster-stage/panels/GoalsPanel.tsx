@@ -7,7 +7,7 @@ import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
-import { getStageCopy } from "../stage/stage-copy-temp";
+import { getStageCopy } from "../stage/stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import { IconGoals } from "../icons";
 import PanelFade from "../ui/PanelFade";

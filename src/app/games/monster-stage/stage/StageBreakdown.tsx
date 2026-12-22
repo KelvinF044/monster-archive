@@ -4,7 +4,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import type { StagePerformance } from "./contract";
 import { STAGE_BASE, STAGE_BONUS } from "./judge";
-import { accuracyBand, getStageCopy, getStageExtraCopy, trainingBand } from "./stage-copy-temp";
+import { accuracyBand, getStageCopy, trainingBand } from "./stage-copy";
+import { getStageExtraCopy } from "./stage-ui-copy";
 
 /**
  * How much of the score is training and how much is the performance, on the same 0..100 bar, so the

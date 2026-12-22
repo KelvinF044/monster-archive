@@ -5,7 +5,7 @@ import { IconAuditions, IconCalendar, IconMic, IconMoney, IconSparkle, IconTroph
 import { upcomingDays, type DayMarkerKind } from "../phase1";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
-import { getStageCopy } from "../stage/stage-copy-temp";
+import { getStageCopy } from "../stage/stage-copy";
 
 const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
   eval: { Icon: IconTrophy, cls: "bg-amber-400/20 text-amber-200" },

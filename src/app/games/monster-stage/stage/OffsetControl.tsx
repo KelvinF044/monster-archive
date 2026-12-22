@@ -3,7 +3,7 @@
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { OFFSET_MAX, OFFSET_STEP, clampOffset } from "./prefs";
-import { getStageCopy } from "./stage-copy-temp";
+import { getStageCopy } from "./stage-copy";
 
 /** Timing for headphones that deliver the sound late (Bluetooth): moves the notes, not the music. */
 export default function OffsetControl({ value, onChange }: { value: number; onChange: (ms: number) => void }) {

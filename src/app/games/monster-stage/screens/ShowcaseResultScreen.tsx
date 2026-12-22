@@ -17,7 +17,7 @@ import { GSAP_EASE, SPRING } from "../motion-tokens";
 import Portrait from "../portrait";
 import { renderShowcaseCard, shareButton, shareOrDownload } from "../share-card";
 import StageBreakdown from "../stage/StageBreakdown";
-import { getStageCopy } from "../stage/stage-copy-temp";
+import { getStageCopy } from "../stage/stage-copy";
 import RankBadge from "../ui/RankBadge";
 import type { Copy } from "../ui/shared";
 

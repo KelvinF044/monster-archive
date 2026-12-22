@@ -4,7 +4,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import { IconSoundOff, IconSoundOn } from "../icons";
 import { useSfx } from "../sfx/useSfx";
-import { getStageCopy, getStageExtraCopy } from "./stage-copy-temp";
+import { getStageCopy } from "./stage-copy";
+import { getStageExtraCopy } from "./stage-ui-copy";
 
 /**
  * Sound of the stage. It is the same preference as the ⚙ menu, so the player has only one switch to

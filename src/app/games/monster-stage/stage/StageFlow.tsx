@@ -10,7 +10,7 @@ import { castStage } from "./cast";
 import type { SongStyle, StageLevel, StageMode, StagePerformance, Venue } from "./contract";
 import { loadStagePrefs, saveStagePrefs, type StagePrefs } from "./prefs";
 import RhythmStage from "./RhythmStage";
-import { getStageCopy } from "./stage-copy-temp";
+import { getStageCopy } from "./stage-copy";
 
 /**
  * From "who is going" to the result: the start window (level, play or automatic, killing part) over

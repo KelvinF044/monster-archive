@@ -48,7 +48,8 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
           {!proactive ? <button type="button" data-testid="proposal-close" onClick={onLater} aria-label={copy.cancel} title={copy.cancel} className="grid h-9 w-9 place-items-center rounded-full text-white/90 hover:bg-white/20"><IconClose size={20} duo={false} /></button> : null}
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[minmax(0,15rem)_1fr]">
+        {/* Phone: small cover beside the terms, so the choice of who goes fits on the first screen. */}
+        <div className="block min-h-0 flex-1 overflow-y-auto p-4 sm:grid sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-4">
           <JobArt kind={job.kind} client={client} />
           <div className="min-w-0">
             <p className="text-sm text-zinc-300">{copy.proposalFrom(client)}</p>
@@ -61,7 +62,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
               <Term label={copy.proposalNeed} value={job.need ? copy.jobNeeds(copy.attrs[job.need.attr], job.need.min) : copy.jobAnyone} />
             </dl>
 
-            <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[#ff7ab8]">{copy.proposalPick}</p>
+            <p className="clear-both mb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-[#ff7ab8]">{copy.proposalPick}</p>
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {game.trainees.map((t) => {
                 const ok = canTakeJob(t, job);
@@ -119,7 +120,7 @@ function Term({ label, value, accent }: { label: string; value: string; accent?:
 function JobArt({ kind, client }: { kind: JobKind; client: string }) {
   const title = client.toUpperCase();
   return (
-    <svg viewBox="0 0 150 190" className="mx-auto h-auto w-full max-w-[15rem] rounded-xl shadow-lg" role="img" aria-label={client}>
+    <svg viewBox="0 0 150 190" className="float-left mr-3 h-auto w-24 rounded-xl shadow-lg sm:float-none sm:mx-auto sm:w-full sm:max-w-[15rem]" role="img" aria-label={client}>
       <defs>
         <linearGradient id={`ja-${kind}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={kind === "model" ? "#fbcfe8" : kind === "backing" ? "#1e293b" : kind === "dancer" ? "#312e81" : "#0f766e"} />
