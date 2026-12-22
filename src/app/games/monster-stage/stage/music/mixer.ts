@@ -452,10 +452,11 @@ export function createMixer(ctx: BaseAudioContext, song: StageSong, kit: Kit, op
       // A note of the chord that is sounding, one per lane, so tapping plays along with the song.
       const chord = song.score.chords.find((c) => songTime < c.end - 0.03) ?? song.score.chords[song.score.chords.length - 1];
       const perfect = judgement === "perfect";
-      const pitches = chord.pcs.slice(0, 3).map((pc) => 79 + mod12(pc - 79)).sort((a, b) => a - b);
-      const hz = midiToHz(pitches[lane] + (perfect ? 12 : 0));
-      const parts: OscillatorNode[] = [oscillator("sine", hz, 0, 0.8, amp, nodes), oscillator(perfect ? "triangle" : "sine", hz * 2, 4, perfect ? 0.3 : 0.08, amp, nodes)];
-      amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(perfect ? 0.17 : 0.1, at + 0.0015); amp.gain.setTargetAtTime(0, at + 0.003, perfect ? 0.05 : 0.03);
+      const low = perfect ? 84 : 74;
+      const pitches = chord.pcs.slice(0, 3).map((pc) => low + mod12(pc - low)).sort((a, b) => a - b);
+      const hz = midiToHz(pitches[lane]);
+      const parts: OscillatorNode[] = [oscillator("sine", hz, 0, 0.8, amp, nodes), oscillator(perfect ? "triangle" : "sine", hz * 2, 4, perfect ? 0.36 : 0.07, amp, nodes)];
+      amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(perfect ? 0.16 : 0.1, at + 0.0015); amp.gain.setTargetAtTime(0, at + 0.003, perfect ? 0.05 : 0.03);
       for (const o of parts) o.start(at);
       run(parts, nodes, at + (perfect ? 0.36 : 0.22));
     },

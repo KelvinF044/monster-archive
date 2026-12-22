@@ -177,7 +177,6 @@ function chooser(style: SongStyle, seed: number) {
   const random = seededRandom(seed * 977 + { ballad: 11, dance: 23, hiphop: 37 }[style]);
   return <T,>(options: readonly T[]): T => { const r = random(); return seed === 1 ? options[0] : options[Math.floor(r * options.length)]; };
 }
-type Choose = ReturnType<typeof chooser>;
 
 /** Sustained chords with smooth voice leading, one voicing per chord. */
 function sustain(s: Sheet, inst: Instrument, bar: number, bars: number, low: number, high: number, vel: number, gate = 1.02) {

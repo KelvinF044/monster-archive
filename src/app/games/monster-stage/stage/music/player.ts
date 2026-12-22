@@ -40,6 +40,8 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
   /** AudioContext time of t = 0. */
   let origin = 0;
   let next = 0;
+  /** Pause asked while the browser was still unlocking the sound. */
+  let pauseSoon = false;
   let state: "ready" | "starting" | "running" | "paused" | "stopped" = "ready";
   /** Last position given, and when: `time()` moves smoothly between the jumps of the audio clock. */
   let shown = first, shownAt = 0;
@@ -90,6 +92,16 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
     silent = { at: shown, from: now() };
   };
 
+  const pause = () => {
+    if (state === "starting") pauseSoon = true;
+    if (state !== "running") return;
+    time();
+    state = "paused";
+    clearInterval(looking);
+    // Suspending freezes every sound and the audio clock at the same point: nothing to reschedule.
+    if (ctx) void ctx.suspend().catch(() => {});
+  };
+
   const applyVolume = () => mixer?.setVolume(muted ? 0 : volume);
 
   return {
@@ -100,8 +112,7 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
       try {
         // Everything up to the first `await` runs inside the tap: that is what unlocks the sound.
         ctx = new AudioContext({ latencyHint: "interactive" });
-        const works = unlocked(ctx);
-        if (!(await works)) throw new Error("no sound");
+        if (!(await unlocked(ctx))) throw new Error("no sound");
         if ((state as string) === "stopped") return;
         mixer = createMixer(ctx, full, kit);
         mixer.setVolume(muted ? 0 : volume, 0);
@@ -117,19 +128,14 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
         goSilent();
         state = "running";
       }
+      if (pauseSoon) { pauseSoon = false; pause(); }
     },
-    pause: () => {
-      if (state !== "running") return;
-      time();
-      state = "paused";
-      clearInterval(looking);
-      // Suspending freezes every sound and the audio clock at the same point: nothing to reschedule.
-      if (ctx) void ctx.suspend().catch(() => {});
-    },
+    pause,
     resume: async () => {
+      pauseSoon = false;
       if (state !== "paused") {
         // A phone call or another app can stop the sound without asking us.
-        if (state === "running" && ctx && ctx.state !== "running") await ctx.resume().catch(() => {});
+        if (state === "running" && ctx && ctx.state !== "running" && !(await unlocked(ctx)) && (state as string) === "running") goSilent();
         return;
       }
       if (ctx && !(await unlocked(ctx))) { if ((state as string) === "paused") goSilent(); }

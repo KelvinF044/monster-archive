@@ -135,3 +135,17 @@ test("without an AudioContext the player is a silent clock that counts in, pause
   await sleep(20);
   assert.equal(player.time(), end);
 });
+
+test("when the browser never unlocks the sound, the game goes on with the silent clock", async () => {
+  let closed = 0;
+  globalThis.AudioContext = class { state = "suspended"; currentTime = 0; resume() { return new Promise(() => {}); } suspend() { return Promise.resolve(); } close() { closed += 1; return Promise.resolve(); } };
+  try {
+    const player = createStagePlayer(buildSong("ballad", 1), { muted: false, volume: 1 });
+    await player.start();
+    const t = player.time();
+    await new Promise((done) => setTimeout(done, 50));
+    assert.ok(player.time() > t + 0.03);
+    assert.equal(closed, 1);
+    player.stop();
+  } finally { delete globalThis.AudioContext; }
+});
