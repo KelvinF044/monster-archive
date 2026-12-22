@@ -23,8 +23,11 @@ import type { ChoiceEffect } from "./effects";
  * In PT the player has no gender. Lines up to 140 characters, buttons up to 24, hints up to 110.
  */
 
-/** "guest" is whoever `guest` names in that scene; "teacher" is {teacher}. */
-export type SceneSpeaker = Line["speaker"] | "t" | "o" | "vocal" | "dance" | "rap" | "teacher" | "guest";
+/**
+ * "guest" is whoever `guest` names in that scene; "teacher" is {teacher}; "staff" is the person of
+ * the new team that Vanta wants (only in staff-poach.ts).
+ */
+export type SceneSpeaker = Line["speaker"] | "t" | "o" | "vocal" | "dance" | "rap" | "teacher" | "guest" | "staff";
 export type SceneLine = [SceneSpeaker, string];
 
 export type Phase1SceneId =

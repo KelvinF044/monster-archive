@@ -9,6 +9,11 @@ import { BM_NEWS, getBmNews } from "../src/app/games/monster-stage/content/bm-ne
 import {
   CHEMISTRY, HARMONY_LEVELS, STAFF_CANDIDATES, chemistryOf, getFacilitiesCopy, harmonyLevel,
 } from "../src/app/games/monster-stage/content/facilities-copy.ts";
+import { POACH_CHOICES, POACH_RESULTS, fillPoach, getPoachCopy } from "../src/app/games/monster-stage/content/staff-poach.ts";
+import { p2Text, workName } from "../src/app/games/monster-stage/content/p2-copy.ts";
+import { getTutorialCopy } from "../src/app/games/monster-stage/tutorial-copy.ts";
+import { STAFF_GROWS, WORKS } from "../src/app/games/monster-stage/facilities.ts";
+import { HARMONY } from "../src/app/games/monster-stage/routine.ts";
 
 /**
  * Texts of Fase 1 (story team): same keys in PT and EN, sizes for a phone, five follow-ups where a
@@ -223,10 +228,105 @@ test("harmony helpers: levels and chemistry", () => {
   assert.ok(Object.values(CHEMISTRY).some((c) => c.kind === "clash"));
 });
 
+test("facilities: the planner fits Fase 0, and the numbers in the text are the ones of the rules", () => {
+  for (const locale of LOCALES) {
+    const { planner, group, harmony, staff } = getFacilitiesCopy(locale);
+    for (const [key, text] of leaves({ planner, group })) {
+      if (!key.endsWith("warnings.evaluation")) assert.doesNotMatch(text, /avalia|evaluation|fase 1|phase 1/i, `${key} assumes Fase 1: ${text}`);
+    }
+    assert.ok(harmony.down[0].startsWith(`${HARMONY.coldAfter} `), harmony.down[0]);
+    assert.ok(staff.hint.includes(` ${STAFF_GROWS} `), staff.hint);
+    for (const lines of Object.values(group.lines)) assert.equal(new Set(lines).size, 3);
+  }
+});
+
+test("Vanta and the team: versions, speakers, sizes and placeholders", () => {
+  const [pt, en] = LOCALES.map(getPoachCopy);
+  sameShape(pt, en, "poach");
+  const speakers = new Set(["narrator", "mentor", "rival", "staff"]);
+  const same = (a, b, where) => {
+    sameLines(a, b, 140, where);
+    for (const [who] of a) assert.ok(speakers.has(who), `${where}: ${who} speaks`);
+  };
+  assert.equal(pt.openings.length, 3);
+  pt.openings.forEach((lines, i) => {
+    same(lines, en.openings[i], `opening ${i}`);
+    for (const copy of [pt, en]) assert.ok(JSON.stringify(copy.openings[i]).includes("{name}"), `opening ${i} doesn't say who`);
+  });
+  assert.deepEqual(Object.keys(pt.personal), Object.keys(STAFF_CANDIDATES));
+  assert.deepEqual(Object.keys(pt.choices), [...POACH_CHOICES]);
+  assert.deepEqual(Object.keys(pt.after), [...POACH_RESULTS]);
+  for (const copy of [pt, en]) {
+    for (const line of Object.values(copy.personal)) fits(line, 140, "poach personal");
+    for (const { label, hint } of Object.values(copy.choices)) {
+      fits(label, 24, "poach label");
+      fits(hint, 110, "poach hint");
+      assert.equal(hint.split(" · ").length, 2, `one gain and one cost: ${hint}`);
+    }
+    assert.ok(copy.choices.raise.hint.includes("20%"));
+    const filled = leaves(copy).map(([, text]) => fillPoach(text, { name: "Gil Dongpil", salary: "₩7M", extra: "₩1.4M", fame: 3 })).join(" ");
+    assert.doesNotMatch(filled, /\{\w/, "poach: a placeholder was left");
+  }
+  for (const result of POACH_RESULTS) {
+    assert.equal(pt.after[result].length, 5, result);
+    assert.equal(new Set(pt.after[result].map((v) => JSON.stringify(v))).size, 5, `${result}: repeated follow-up`);
+    pt.after[result].forEach((lines, i) => same(lines, en.after[result][i], `${result} ${i}`));
+  }
+  // The same lines are said by men and women.
+  assert.doesNotMatch(JSON.stringify([pt.openings, pt.after]), /obrigad[oa]/i);
+});
+
+test("day notices and log of package 2: every key and id, in both languages, always the same version", () => {
+  const money = (n) => `₩${n / 1e6}M`;
+  const ATTRS = ["vocal", "dance", "rap", "visual", "charisma", "variety"];
+  const lines = [
+    ...WORKS.flatMap((work) => ["eventWorkDone", "logWorkStart", "logWorkDone"].map((key) => ({ key, vars: { work } }))),
+    ...HARMONY_LEVELS.flatMap(({ id: level }) => ["eventHarmonyUp", "eventHarmonyDown"].map((key) => ({ key, vars: { level } }))),
+    ...Object.keys(STAFF_CANDIDATES).flatMap((id) => [
+      { key: "eventStaffUp", vars: { name: STAFF_CANDIDATES[id].name, level: "B" } },
+      { key: "logStaffHired", vars: { name: STAFF_CANDIDATES[id].name } }, { key: "logStaffHired", vars: { name: id } }, { key: "logStaffLeft", vars: { name: id } },
+    ]),
+    ...["vocal", "dance", "rap"].map((room) => ({ key: "eventNoSeat", vars: { name: "Ploy", room } })),
+    { key: "eventSocialNight", vars: { n: "Ploy", o: "Mio" } },
+    ...ATTRS.map((attr) => ({ key: "logSession", day: 40, vars: { n: "Ploy", o: "Mio", attr } })),
+  ];
+  for (const locale of LOCALES) {
+    for (const line of lines) {
+      const text = p2Text(locale, line, money), where = `${locale} ${JSON.stringify(line)}`;
+      assert.ok(text, `${where}: no text`);
+      assert.doesNotMatch(text, /\{\w|undefined|NaN|practice-|oneVoice/, `${where}: ${text}`);
+      assert.ok(text.length <= (line.key.startsWith("log") ? 140 : 120), `${where}: ${text.length}`);
+      assert.equal(text, p2Text(locale, structuredClone(line), money), "the same line reads the same");
+      if (line.vars.name && !STAFF_CANDIDATES[line.vars.name]) assert.ok(text.includes(line.vars.name), where);
+      if (STAFF_CANDIDATES[line.vars.name]) assert.ok(text.includes(STAFF_CANDIDATES[line.vars.name].name), where);
+    }
+    assert.ok(p2Text(locale, { key: "logWorkStart", vars: { work: "cafe" } }, money).includes("₩30M"));
+    assert.equal(new Set(WORKS.map((id) => workName(locale, id))).size, WORKS.length, "every work has its own name");
+    // Every version turns up: names and days change it.
+    const seen = (key, vars, days = [undefined]) => new Set(days.flatMap((day) => vars.map((v) => {
+      const text = p2Text(locale, { key, day, vars: v }, money);
+      return Object.values(v).reduce((s, value) => s.replaceAll(String(value), "_"), text);
+    }))).size;
+    const names = ["Ploy", "Mio", "Sofia", "Yena", "Grace", "Lin", "Aom"];
+    assert.equal(seen("eventSocialNight", names.flatMap((n) => names.filter((o) => o !== n).map((o) => ({ n, o })))), 6);
+    assert.equal(seen("logSession", [{ n: "Ploy", o: "Mio", attr: "rap" }], Array.from({ length: 40 }, (_, i) => i)), 3);
+    for (const line of [{ key: "eventBills", vars: { cost: 1 } }, { key: "eventWorkDone", vars: { work: "pool" } }, { key: "eventHarmonyUp" }, { key: "logSession", vars: { attr: "luck" } }]) {
+      assert.equal(p2Text(locale, line, money), null, line.key);
+    }
+  }
+});
+
+test("first-time hints: same keys, short enough for the note over the game", () => {
+  const [pt, en] = LOCALES.map((locale) => getTutorialCopy(locale).hints);
+  sameShape(pt, en, "hints");
+  for (const id of ["planner", "group", "harmony", "works", "staff", "cafe"]) for (const hints of [pt, en]) fits(hints[id], 120, `hint ${id}`);
+});
+
 test("no text in Portuguese gives the player a gender or uses European Portuguese", () => {
   const all = [
     ...leaves(getStageCopy("pt-BR")), ...leaves(PHONE_MESSAGES.map((m) => [m.id, m.text["pt-BR"]])), ...leaves(getPhase1Scenes("pt-BR")),
     ...leaves(getPhase1EventTexts("pt-BR")), ...leaves(BM_NEWS.map((n) => n.text["pt-BR"])), ...leaves(getFacilitiesCopy("pt-BR")),
+    ...leaves(getPoachCopy("pt-BR")), ...leaves(getTutorialCopy("pt-BR")),
   ];
   const wrong = /\b(chefe|seja bem-vind[oa]|você (está|tá|é|ficou|parece) (cansad|preocupad|animad|pront|sozinh|loc|louc)[oa]|telemóvel|ecrã|autocarro|equipa|casa de banho)\b/i;
   for (const [key, text] of all) assert.doesNotMatch(String(text), wrong, key);

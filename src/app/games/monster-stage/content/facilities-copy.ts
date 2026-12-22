@@ -9,11 +9,14 @@ import type { SceneLine } from "./phase1-scenes";
  * and the four new staff roles.
  *
  * Costs, days, seats and salaries belong to the game code: here they are placeholders ({cost},
- * {days}, {seats}, {salary}), so balancing never needs a text change. The one number written in the
- * text is the dorm's +50% rest, from the approved proposal.
+ * {days}, {seats}, {salary}), so balancing never needs a text change. The numbers written in the
+ * text come from the agreement (docs/monster-stage/pacote-2.md): 50% (dorm), 10% and twice the
+ * spots (practice rooms), 7 days without group practice, 90 days for a staff level.
  *
  * Other placeholders: {n} and {o} trainees, {room} a practice room name (copy.ts), {day} a weekday,
  * {name} a staff member. In PT the player has no gender and "você" is the manager.
+ * The planner opens in Fase 0: nothing in `planner` or `group` may assume Fase 1 (the evaluation
+ * warning only shows when there is one). An effect that comes in a later package says so ("later on").
  * Limits: buttons and names up to 24 characters, hints up to 110, lines up to 120.
  */
 
@@ -99,11 +102,13 @@ export type FacilitiesCopy = {
     pick: string;
     seats: string;
     full: string;
+    /** The room is being renovated: people train there alone, not together. */
+    inWorks: string;
     needTwo: string;
     start: string;
     gain: string;
     /** After a group session, by attribute. {n} and {o} were in the room. */
-    lines: Record<Attr, [string, string]>;
+    lines: Record<Attr, Three<string>>;
   };
   harmony: {
     title: string;
@@ -183,39 +188,39 @@ const pt: FacilitiesCopy = {
     },
     blocks: {
       train: { name: "Treino", hint: "Um atributo, no ritmo dela." },
-      group: { name: "Treino em grupo", hint: "Todas na mesma sala. Sobe a harmonia." },
-      class: { name: "Aula", hint: "Um dia com o professor da área." },
-      job: { name: "Trabalho", hint: "Dia livre para um trabalho pago." },
+      group: { name: "Treino em grupo", hint: "Na mesma sala. Rende um pouco menos e sobe a harmonia." },
+      class: { name: "Aula", hint: "Com professor da área. Rende mais e cansa um pouco mais." },
+      job: { name: "Trabalho", hint: "A melhor proposta que ela aguenta. Sem proposta, ela descansa." },
       rest: { name: "Descanso", hint: "Dormir, comer, existir." },
     },
     presetsTitle: "Semanas prontas",
     presets: {
-      balanced: { name: "Equilibrada", hint: "Quatro treinos, um em grupo, um trabalho e um descanso." },
-      evaluation: { name: "Semana de avaliação", hint: "Mais aula e treino em grupo. Descanso logo antes da avaliação." },
-      light: { name: "Semana leve", hint: "Três descansos. Para quando o grupo todo está no limite." },
+      balanced: { name: "Equilibrada", hint: "Quatro treinos, mais um em grupo, um trabalho e um descanso." },
+      evaluation: { name: "Semana puxada", hint: "Duas aulas, dois treinos e dois em grupo. Descanso, só no domingo." },
+      light: { name: "Semana leve", hint: "Três descansos. Para quando está todo mundo no limite." },
     },
     copyTo: "Copiar para as outras",
     clear: "Limpar semana",
     save: "Salvar agenda",
-    saved: "Agenda na geladeira!",
+    saved: "Salva na geladeira!",
     repeats: "Repete toda semana",
     todayOnly: "Só hoje: {n} saiu da agenda. Amanhã volta ao normal.",
     ownWeek: "{n} tem uma semana só dela.",
     backToGroup: "Voltar para a do grupo",
-    empty: "Semana em branco. As trainees chamam isso de férias.",
+    empty: "Semana em branco. Sem agenda, cada uma segue no que já está fazendo.",
     warnings: {
-      noRest: "Sete dias e nenhum descanso. A cama delas mandou lembranças.",
+      noRest: "Sete dias e nenhum descanso. A cama mandou lembranças.",
       allRest: "Só descanso? A sala de dança vai criar teia de aranha.",
       evaluation: "Avaliação {day}! Um descanso na véspera cai bem.",
-      noTeacher: "Ainda não tem professor nessa área. Contrate um ou troque a aula por treino.",
-      roomFull: "Tem mais gente do que lugar na {room} ({day}).",
+      noTeacher: "Sem professor livre na {room} ({day}). A aula vira treino comum.",
+      roomFull: "Falta lugar na {room} ({day}). Quem sobrar treina sozinha.",
     },
     tips: [
       "Uma semana boa cabe na geladeira. Se precisar de duas folhas, tem coisa demais.",
       "Descanso não é prêmio. É parte do treino.",
-      "Ponha o mais difícil na terça. Na segunda, ninguém é ninguém.",
+      "Ponha o mais difícil na terça. Na segunda, ninguém acordou ainda.",
       "Quer que elas cantem juntas? Comece fazendo elas suarem juntas.",
-      "Trabalho paga a conta. Treino paga o futuro. Dá pra caber os dois.",
+      "Trabalho paga a conta. Treino paga o futuro. Na semana, cabem os dois.",
     ],
     reactions: {
       heavy: [
@@ -229,7 +234,7 @@ const pt: FacilitiesCopy = {
         "Essa semana parece possível. Que sensação estranha.",
       ],
       light: [
-        "Três descansos? Tá tudo bem com você?",
+        "Tudo isso de descanso? Tá tudo bem com você?",
         "Vou dormir tanto que vou acordar no refrão.",
         "Prometo voltar com energia. E com pão da padaria.",
       ],
@@ -237,10 +242,11 @@ const pt: FacilitiesCopy = {
   },
   group: {
     title: "Treino em grupo",
-    hint: "Junte quem você quiser na mesma sala. Treinar junto sobe um pouco a harmonia.",
+    hint: "Cada uma aprende um pouco menos, mas a harmonia sobe. Com agenda, vale só por hoje.",
     pick: "Quem vai?",
     seats: "{n} de {seats} lugares",
-    full: "Sala cheia. Uma reforma abre espaço para mais gente.",
+    full: "Sala cheia. Salas reformadas têm mais lugares.",
+    inWorks: "Sala em obra. Até abrir, ali só dá para treinar sozinha.",
     needTwo: "Escolha pelo menos duas.",
     start: "Treinar juntas",
     gain: "Harmonia +{n}",
@@ -248,32 +254,38 @@ const pt: FacilitiesCopy = {
       vocal: [
         "{n} e {o} acertaram a harmonia no susto. As duas pararam pra comemorar e perderam a música.",
         "O aquecimento virou coral. O coral virou karaokê. Contou como treino.",
+        "{o} segurou a nota até {n} entrar. {n} demorou de propósito.",
       ],
       dance: [
         "Na décima vez, todas viraram para o mesmo lado. O espelho agradeceu.",
         "{n} errou, {o} errou junto pra ela não ficar sozinha. Saiu um passo novo.",
+        "Ensaiaram sem música, só no estalo dos dedos. {o} estalou no tempo errado com muita classe.",
       ],
       rap: [
         "{n} começou o verso, {o} terminou. Ninguém tinha combinado.",
         "Treinaram com a caneta na boca. Só se entendia o entusiasmo.",
+        "{o} rimou “{n}” com quatro palavras. Uma delas existe.",
       ],
       visual: [
         "Meia hora de câmera imaginária. {n} já sabe o lado bom de todas.",
         "{o} ensinou a pose. {n} ensinou a segurar o riso na pose.",
+        "Fizeram cem fotos de mentira. Na última, {o} piscou.",
       ],
       charisma: [
         "Cada uma entrou pela porta como se fosse um palco. A porta nunca se sentiu tão importante.",
         "{n} olhou firme por dez segundos. {o} riu no terceiro.",
+        "Treinaram a entrada no palco. A plateia era a vassoura. Ela ficou de pé o tempo todo.",
       ],
       variety: [
         "Brincaram de entrevista. {o} fez uma pergunta tão boa que {n} pediu intervalo.",
         "Teste de reação: caiu uma garrafa. Todas gritaram no ritmo. Aprovadas.",
+        "{n} fez uma imitação. {o} adivinhou antes de ela abrir a boca.",
       ],
     },
   },
   harmony: {
     title: "Harmonia do grupo",
-    hint: "O quanto elas funcionam juntas. Pesa nas notas em grupo e na avaliação final.",
+    hint: "O quanto elas funcionam juntas. Vale pontos nas avaliações do mês e um bônus no Palco.",
     levels: {
       strangers: { name: "Cada uma no seu fone", line: "Boa gente, mesma sala, playlists diferentes." },
       warming: { name: "Quebrando o gelo", line: "Já sabem o nome, o signo e quem demora no banho." },
@@ -283,11 +295,11 @@ const pt: FacilitiesCopy = {
     },
     levelUp: "A harmonia subiu: {level}!",
     levelDown: "A harmonia caiu: {level}. Hora de juntar todo mundo.",
-    bonus: "Nota do grupo +{n}",
+    bonus: "+{n} em cada avaliação",
     upTitle: "O que ajuda",
-    up: ["Treinar em grupo", "Passeios e jantares juntas", "Duplas que combinam", "Resolver as coisas conversando"],
+    up: ["Treino em grupo, quanto mais gente melhor", "Duplas que combinam na mesma sala", "Café aberto: um encontro por semana", "Momentos bons com o grupo todo"],
     downTitle: "O que atrapalha",
-    down: ["Uma trainee sempre treinando sozinha", "Humor baixo por muitos dias", "Duplas que se estranham sem uma conversa", "Alguém deixar a agência"],
+    down: ["7 dias sem treino em grupo", "Humor do grupo lá embaixo", "Duplas que se estranham (o treino junto rende menos)", "Alguém deixar a agência"],
     chemistryTitle: "Química",
     chemistryHidden: "Conviva mais alguns dias para descobrir.",
     clickBadge: "Combina",
@@ -320,7 +332,7 @@ const pt: FacilitiesCopy = {
   },
   renovations: {
     title: "Reformas",
-    hint: "Cada sala fechada é uma meta. Escolha a próxima.",
+    hint: "Cada obra é uma meta. Uma de cada vez, e o efeito fica para sempre.",
     cost: "Custo: {cost}",
     time: "Prazo: {days} dias",
     start: "Começar a obra",
@@ -335,7 +347,7 @@ const pt: FacilitiesCopy = {
       studio: {
         name: "Estúdio",
         before: "Uma lâmpada queimada, um microfone sem fio. Sem fio porque alguém perdeu o fio.",
-        effect: "Libera gravar a música de pré-debut · produzir música custa menos",
+        effect: "Notas um pouco maiores no Palco · mais tarde, grava a primeira música do grupo",
         start: [
           ["narrator", "Entram dois eletricistas, uma parede de espuma e uma mesa de som maior que o sofá."],
           ["mentor", "{days} dias de barulho pra gente ter, enfim, silêncio."],
@@ -351,13 +363,13 @@ const pt: FacilitiesCopy = {
           ["narrator", "A porta fecha com um “tum” macio. Do lado de fora, não se ouve nada."],
           ["t", "ALÔ? DÁ PRA ME OUVIR?"],
           ["narrator", "Não dava. {n} sai de braços pra cima, como quem fez um gol."],
-          ["mentor", "Agora, sim. Vamos gravar a nossa música."],
+          ["mentor", "Agora, sim. Um dia, a nossa primeira música vai sair daqui."],
         ],
       },
       dorm: {
         name: "Dormitório",
         before: "Beliches que rangem e um chuveiro com opinião própria.",
-        effect: "Descanso recupera +50% de energia · acaba a ajuda de moradia no fim do mês",
+        effect: "Descanso rende 50% mais · acaba a ajuda de custo paga todo dia 1º",
         start: [
           ["mentor", "Esse chuveiro só esquenta quando quer. Hoje ele se aposenta."],
           ["o", "Vou sentir falta dele."],
@@ -380,7 +392,7 @@ const pt: FacilitiesCopy = {
       cafe: {
         name: "Café",
         before: "Um refeitório com cadeiras bambas e um micro-ondas que apita sozinho.",
-        effect: "Quem passa por lá ganha humor todo dia · abre eventos de convivência",
+        effect: "Humor para todas, todo dia · um encontro do grupo por semana, que sobe a harmonia",
         start: [
           ["mentor", "O refeitório vai virar café. Mesma comida boa, cadeira que não balança."],
           ["narrator", "{n} se despede da cadeira bamba. Ela tinha nome."],
@@ -401,8 +413,8 @@ const pt: FacilitiesCopy = {
       },
       practice: {
         name: "Sala maior",
-        before: "Dá para dançar, desde que ninguém abra os braços.",
-        effect: "Mais trainees na mesma sala · o treino ali rende um pouco mais",
+        before: "Dá para treinar, desde que ninguém abra os braços.",
+        effect: "O dobro de lugares · treino 10% melhor nos dois atributos da sala",
         start: [
           ["mentor", "A parede da {room} vai andar dois metros pra lá."],
           ["t", "Andar?"],
@@ -410,13 +422,13 @@ const pt: FacilitiesCopy = {
           ["narrator", "A parede cai. Atrás dela, uma sapatilha perdida desde o século passado."],
         ],
         progress: [
-          "Enquanto isso, o ensaio é no corredor. O entregador já sabe a coreografia.",
+          "Meia sala em obra, então nada de treino em grupo aqui. O pedreiro já decorou o refrão.",
           "O espelho novo passou pela porta com um dedo de folga. Todo mundo prendeu a respiração.",
           "Piso novo. É proibido pisar. Todo mundo já pisou.",
         ],
         opening: [
           ["narrator", "O dobro de espelho. Cada uma descobre um ângulo novo de si mesma."],
-          ["t", "Dá pra fazer a coreografia inteira sem pedir desculpa!"],
+          ["t", "Dá pra ensaiar de braço aberto sem pedir desculpa!"],
           ["o", "Desculpa. Força do hábito."],
           ["mentor", "Lugar tem. Agora é encher."],
         ],
@@ -425,7 +437,7 @@ const pt: FacilitiesCopy = {
   },
   staff: {
     title: "Equipe",
-    hint: "Além dos professores, quatro áreas podem ter alguém só para cuidar delas.",
+    hint: "Uma pessoa por área. O primeiro salário sai na hora. A cada 90 dias de casa, sobe um nível.",
     empty: "Vaga aberta",
     salary: "{salary} por mês",
     level: "Nível {level}",
@@ -433,27 +445,27 @@ const pt: FacilitiesCopy = {
     dismiss: "Encerrar contrato",
     dismissConfirm: "Encerrar o contrato com {name}? A vaga fica aberta.",
     replace: "{name} já cuida dessa área. Quer trocar?",
-    beginner: "Salário menor · a Vanta leva com mais facilidade",
-    veteran: "Salário maior · mais difícil a Vanta levar",
+    beginner: "Salário e ajuda menores no começo · a Vanta costuma ligar mais",
+    veteran: "Salário maior, ajuda grande desde já · a Vanta liga menos",
     roles: {
       choreographer: {
         area: "Coreografia",
-        effect: "Sobe a nota de dança nas avaliações e no showcase",
+        effect: "Nota maior nas avaliações de dança e nas músicas de dança do Palco",
         missing: "Por enquanto, a coreografia é de quem lembrar primeiro.",
       },
       producer: {
         area: "Produção musical",
-        effect: "A música de pré-debut fica melhor e custa menos",
+        effect: "Nota um pouco maior em todas as músicas do Palco",
         missing: "Por enquanto, a base é uma palma e muita esperança.",
       },
       stylist: {
         area: "Estilo",
-        effect: "Bônus de Visual em trabalhos de modelo e nos vídeos",
+        effect: "Mais Visual para conseguir trabalhos de modelo, que também pagam mais",
         missing: "Por enquanto, o figurino é “o que estiver limpo”.",
       },
       social: {
         area: "Redes sociais",
-        effect: "Os vídeos de apresentação alcançam mais gente e sobem a expectativa",
+        effect: "Mais fãs com tudo o que o grupo faz",
         missing: "Por enquanto, a Han Seol posta. Com o dedo na frente da lente.",
       },
     },
@@ -527,7 +539,7 @@ const pt: FacilitiesCopy = {
       "do-yeram": {
         job: "Gerente de redes",
         personality: "Conhece todo gato famoso da internet pelo nome.",
-        hello: "Postei o gato da padaria. Ele já passou a gente. Por enquanto.",
+        hello: "Postei o gato da padaria. Ele já tem mais seguidores que a gente. Por enquanto.",
         work: [
           "Doze segundos de bastidor. O tropeço ficou, porque é o melhor.",
           "Uma pessoa viu o vídeo vinte vezes. Oi, mãe da {n}!",
@@ -544,7 +556,7 @@ const pt: FacilitiesCopy = {
           "O vídeo foi bem. Tenho nove gráficos e um sorriso.",
           "Improviso marcado para quinta. Cheguem no horário.",
         ],
-        bye: "Deixei os posts prontos até março. A saudade está na linha 40.",
+        bye: "Deixei três meses de posts prontos. A saudade está na linha 40.",
       },
     },
   },
@@ -562,32 +574,32 @@ const en: FacilitiesCopy = {
     },
     blocks: {
       train: { name: "Practice", hint: "One skill, at her own pace." },
-      group: { name: "Group practice", hint: "Everyone in one room. Raises harmony." },
-      class: { name: "Class", hint: "A day with that skill's teacher." },
-      job: { name: "Job", hint: "Keeps the day free for a paid job." },
+      group: { name: "Group practice", hint: "In the same room. A little less progress, more harmony." },
+      class: { name: "Class", hint: "With that skill's teacher. More progress, a bit more tiring." },
+      job: { name: "Job", hint: "The best offer she can handle. No offer, and she rests." },
       rest: { name: "Rest", hint: "Sleep, eat, exist." },
     },
     presetsTitle: "Ready-made weeks",
     presets: {
-      balanced: { name: "Balanced", hint: "Four practices, one as a group, one job and one rest day." },
-      evaluation: { name: "Evaluation week", hint: "More classes and group practice. Rest right before the evaluation." },
-      light: { name: "Light week", hint: "Three rest days. For when the whole group is running on empty." },
+      balanced: { name: "Balanced", hint: "Four practices, plus one as a group, one job and one rest day." },
+      evaluation: { name: "Tough week", hint: "Two classes, two practices, two as a group. The only rest is on Sunday." },
+      light: { name: "Light week", hint: "Three rest days. For when everyone is running on empty." },
     },
     copyTo: "Copy to the others",
     clear: "Clear week",
     save: "Save plan",
-    saved: "It's on the fridge!",
+    saved: "Saved on the fridge!",
     repeats: "Repeats every week",
     todayOnly: "Today only: {n} is off the plan. Back to normal tomorrow.",
     ownWeek: "{n} has a week of her own.",
     backToGroup: "Use the group's week",
-    empty: "A blank week. The trainees call this a vacation.",
+    empty: "A blank week. With no plan, everyone keeps doing what she's doing now.",
     warnings: {
       noRest: "Seven days, zero rest. Their beds send their regards.",
       allRest: "Nothing but rest? The dance room will grow cobwebs.",
       evaluation: "There's an evaluation on {day}. A rest day right before would help.",
-      noTeacher: "No teacher for that skill yet. Hire one, or swap the class for practice.",
-      roomFull: "More people than spots in the {room} ({day}).",
+      noTeacher: "No teacher free in the {room} ({day}). The class turns into regular practice.",
+      roomFull: "Not enough spots in the {room} ({day}). Whoever is left over practices alone.",
     },
     tips: [
       "A good week fits on the fridge. If it needs a second page, it's too much.",
@@ -608,7 +620,7 @@ const en: FacilitiesCopy = {
         "This week looks... doable? What a strange feeling.",
       ],
       light: [
-        "Three rest days? Are you feeling okay?",
+        "This much rest? Are you feeling okay?",
         "I'm going to sleep so hard I'll wake up in the chorus.",
         "I promise I'll come back full of energy. And with pastries.",
       ],
@@ -616,10 +628,11 @@ const en: FacilitiesCopy = {
   },
   group: {
     title: "Group practice",
-    hint: "Put anyone you like in the same room. Practicing together raises harmony a little.",
+    hint: "Each one learns a little less, but harmony goes up. With a weekly plan, it's just for today.",
     pick: "Who's going?",
     seats: "{n} of {seats} spots",
-    full: "The room's full. A renovation makes space for more.",
+    full: "The room's full. Renovated rooms have more spots.",
+    inWorks: "Work in progress. Until it opens, she can only practice there alone.",
     needTwo: "Pick at least two.",
     start: "Practice together",
     gain: "Harmony +{n}",
@@ -627,32 +640,38 @@ const en: FacilitiesCopy = {
       vocal: [
         "{n} and {o} hit the harmony by accident. They stopped to celebrate and lost the song.",
         "The warm-up turned into a choir. The choir turned into karaoke. It counts.",
+        "{o} held the note until {n} came in. {n} took her time on purpose.",
       ],
       dance: [
         "On the tenth try, everyone turned the same way. The mirror was grateful.",
         "{n} slipped, so {o} slipped too, to keep her company. It's a new move now.",
+        "They rehearsed with no music, just finger snaps. {o} snapped off the beat, very elegantly.",
       ],
       rap: [
         "{n} started the verse and {o} finished it. Nobody had planned that.",
         "They practiced with pens in their mouths. Only the enthusiasm was clear.",
+        "{o} rhymed “{n}” with four words. One of them exists.",
       ],
       visual: [
         "Half an hour with an imaginary camera. {n} knows everyone's good side now.",
         "{o} taught the pose. {n} taught how not to laugh during the pose.",
+        "They took a hundred pretend photos. In the last one, {o} blinked.",
       ],
       charisma: [
         "They each walked in as if the door were a stage. The door has never felt so important.",
         "{n} held the stare for ten seconds. {o} laughed at three.",
+        "They practiced walking on stage. The audience was a broom. It stood the whole time.",
       ],
       variety: [
         "They played talk show. {o} asked such a good question that {n} called a break.",
         "Reaction test: a bottle fell over. Everyone screamed on the beat. Full marks.",
+        "{n} did an impression. {o} guessed it before she opened her mouth.",
       ],
     },
   },
   harmony: {
     title: "Group harmony",
-    hint: "How well they work as one. It counts in group scores and in the final evaluation.",
+    hint: "How well they work as one. It adds points in monthly evaluations and a bonus on the Stage.",
     levels: {
       strangers: { name: "Separate playlists", line: "Nice people, same room, different headphones." },
       warming: { name: "Breaking the ice", line: "They know each other's names, snacks and shower times." },
@@ -662,11 +681,11 @@ const en: FacilitiesCopy = {
     },
     levelUp: "Harmony is up: {level}!",
     levelDown: "Harmony is down: {level}. Time to get everyone together.",
-    bonus: "Group score +{n}",
+    bonus: "+{n} on every evaluation",
     upTitle: "What helps",
-    up: ["Practicing as a group", "Outings and dinners together", "Pairs that click", "Talking things through"],
+    up: ["Group practice, the more the merrier", "Pairs that click in the same room", "The café: one get-together a week", "Good moments with the whole group"],
     downTitle: "What hurts",
-    down: ["One trainee always practicing alone", "Low mood for days on end", "Pairs that clash and never talk", "Someone leaving the agency"],
+    down: ["7 days without group practice", "The group's mood running low", "Pairs that clash (practicing together helps less)", "Someone leaving the agency"],
     chemistryTitle: "Chemistry",
     chemistryHidden: "Give them a few more days together to find out.",
     clickBadge: "They click",
@@ -699,7 +718,7 @@ const en: FacilitiesCopy = {
   },
   renovations: {
     title: "Renovations",
-    hint: "Every closed room is a goal. Pick the next one.",
+    hint: "Every project is a goal. One at a time, and the effect is for good.",
     cost: "Cost: {cost}",
     time: "Takes {days} days",
     start: "Start the work",
@@ -714,7 +733,7 @@ const en: FacilitiesCopy = {
       studio: {
         name: "Studio",
         before: "One dead light bulb and a wireless mic. Wireless because somebody lost the wire.",
-        effect: "Lets you record the pre-debut song · producing music costs less",
+        effect: "Slightly better scores on the Stage · later on, records the group's first song",
         start: [
           ["narrator", "In come two electricians, a wall's worth of foam and a mixing desk bigger than the couch."],
           ["mentor", "{days} days of noise, so we can finally have some quiet."],
@@ -730,13 +749,13 @@ const en: FacilitiesCopy = {
           ["narrator", "The door shuts with a soft thump. From outside, you can't hear a thing."],
           ["t", "HELLO? CAN YOU HEAR ME?"],
           ["narrator", "Nobody could. {n} walks out with both arms up, like she just scored a goal."],
-          ["mentor", "There we go. Let's record our song."],
+          ["mentor", "There we go. One day, our first song will come out of this room."],
         ],
       },
       dorm: {
         name: "Dorm",
         before: "Creaky bunk beds and a shower with a mind of its own.",
-        effect: "Rest restores +50% energy · no more housing allowance at the end of the month",
+        effect: "Rest works 50% better · no more allowances to pay on the 1st",
         start: [
           ["mentor", "That shower only gets hot when it feels like it. Today it retires."],
           ["o", "I'm going to miss it."],
@@ -759,7 +778,7 @@ const en: FacilitiesCopy = {
       cafe: {
         name: "Café",
         before: "A cafeteria with wobbly chairs and a microwave that beeps for no reason.",
-        effect: "Anyone who stops by gains mood every day · unlocks living-together events",
+        effect: "Better mood for everyone, every day · one group get-together a week, which raises harmony",
         start: [
           ["mentor", "The cafeteria is turning into a café. Same good food, chairs that stand still."],
           ["narrator", "{n} says goodbye to the wobbly chair. It had a name."],
@@ -780,8 +799,8 @@ const en: FacilitiesCopy = {
       },
       practice: {
         name: "Bigger room",
-        before: "Fine for dancing, as long as nobody spreads their arms.",
-        effect: "More trainees in the same room · practice there pays off a little more",
+        before: "Fine for practice, as long as nobody spreads their arms.",
+        effect: "Twice the spots · practice is 10% better for both of the room's skills",
         start: [
           ["mentor", "{room}: that wall is moving two meters over."],
           ["t", "Moving?"],
@@ -789,13 +808,13 @@ const en: FacilitiesCopy = {
           ["narrator", "The wall comes down. Behind it: a dance shoe, missing since the last century."],
         ],
         progress: [
-          "Meanwhile, rehearsals are in the hallway. The delivery guy knows the routine by now.",
+          "Half the room is a construction site, so no group practice here. The builder knows the chorus by now.",
           "The new mirror cleared the door by an inch. Everyone held their breath.",
           "New floor. Do not step on it. Everyone has stepped on it.",
         ],
         opening: [
           ["narrator", "Twice the mirror. Everyone finds an angle of herself she'd never seen."],
-          ["t", "I did the whole routine without saying sorry once!"],
+          ["t", "I can spread my arms without saying sorry!"],
           ["o", "Sorry. Force of habit."],
           ["mentor", "We've got the space. Now let's fill it."],
         ],
@@ -804,7 +823,7 @@ const en: FacilitiesCopy = {
   },
   staff: {
     title: "Staff",
-    hint: "Besides the teachers, four areas can have someone looking after them full time.",
+    hint: "One person per area. The first salary is paid right away. Every 90 days here is one level up.",
     empty: "Open position",
     salary: "{salary} a month",
     level: "Level {level}",
@@ -812,27 +831,27 @@ const en: FacilitiesCopy = {
     dismiss: "End contract",
     dismissConfirm: "End the contract with {name}? The position will be open again.",
     replace: "{name} already runs this area. Want to switch?",
-    beginner: "Lower salary · easier for Vanta to lure away",
-    veteran: "Higher salary · harder for Vanta to lure away",
+    beginner: "Lower salary, smaller help at first · Vanta tends to call more",
+    veteran: "Higher salary, big help from day one · Vanta calls less",
     roles: {
       choreographer: {
         area: "Choreography",
-        effect: "Raises the dance score in evaluations and at the showcase",
+        effect: "Higher scores in dance evaluations and in dance songs on the Stage",
         missing: "For now, the choreography belongs to whoever remembers it first.",
       },
       producer: {
         area: "Music production",
-        effect: "The pre-debut song turns out better and costs less",
+        effect: "A slightly higher score for every song on the Stage",
         missing: "For now, the beat is one clap and a lot of hope.",
       },
       stylist: {
         area: "Styling",
-        effect: "Visual bonus in modeling jobs and in videos",
+        effect: "Extra Visual to land modeling jobs, which also pay more",
         missing: "For now, the stage outfit is “whatever's clean”.",
       },
       social: {
         area: "Social media",
-        effect: "Intro videos reach more people and build more hype",
+        effect: "More fans from everything the group does",
         missing: "For now, Han Seol does the posting. Thumb over the lens and all.",
       },
     },
@@ -923,7 +942,7 @@ const en: FacilitiesCopy = {
           "The video did well. I have nine charts and one smile.",
           "Improvising is on Thursday. Please be on time.",
         ],
-        bye: "The posts are ready through March. Missing you is on row 40.",
+        bye: "I left you three months of posts. Missing you is on row 40.",
       },
     },
   },

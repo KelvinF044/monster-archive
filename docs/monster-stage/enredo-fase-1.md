@@ -15,6 +15,8 @@ Pasta: `src/app/games/monster-stage/`.
 | `content/phase1-events.ts` | Eventos de convivência | 8, com 5 continuações por escolha | `PHASE1_EVENTS` e `getPhase1Event(locale, id, n, o)` |
 | `content/bm-news.ts` | Notícias reais do BABYMONSTER | 21 | `getBmNews(locale, { n, o })` |
 | `content/facilities-copy.ts` | Agenda, treino em grupo, harmonia, reformas e equipe | 5 níveis, 9 duplas, 4 obras, 8 candidatos | `getFacilitiesCopy(locale)`, `harmonyLevel()`, `chemistryOf()` |
+| `content/staff-poach.ts` | A Vanta tenta levar alguém da equipe nova | 3 aberturas, 8 falas pessoais, 4 escolhas, 5 continuações por resultado | `getPoachCopy(locale)`, `fillPoach(texto, vars)` |
+| `content/p2-copy.ts` | Avisos do dia e diário do pacote 2 | 11 chaves, encontro no café com 6 versões | `p2Text(locale, evento, money)`, `workName(locale, obra)` |
 | `content/effects.ts` | Tipos do efeito de cada escolha | | o teste confere se o número do efeito está no texto do botão |
 
 Variáveis: `{m}` gerente, `{n}` e `{o}` trainees, `{agency}`, `{teacher}`, `{date}`, `{reason}`, `{client}`, `{attr}`, `{room}`, `{day}`,
@@ -59,11 +61,13 @@ sem conversar (3). Escolher pela personalidade quando houver, senão a versão g
 ## 4. Agenda, prédio e equipe
 
 - **Agenda**: cinco blocos (treino, treino em grupo, aula, trabalho, descanso) e três semanas prontas. As semanas prontas são ideia nova.
+  A agenda abre na Fase 0, então nenhum texto dela supõe a Fase 1. A semana pronta `evaluation` agora se chama “Semana puxada”.
 - **Harmonia**: níveis em 0, 20, 40, 60 e 80. Cinco duplas combinam e quatro se estranham. A proposta trazia só duas; as outras sete são novas.
 - **Reformas**: cada obra tem começo, três recados durante e abertura. Custo e prazo vêm do código. Hoje o jogo chama o café de “Refeitório”
   (`copy.ts`, `rooms.cafe`): trocar para “Café” quando a obra abrir.
 - **Equipe**: um nome iniciante (nível C) e um experiente (nível A) por área. `look` é o pedido para o retrato e não aparece no jogo.
-  A Vanta levar alguém da equipe nova ainda não tem cena própria: hoje só existe a do professor.
+  A Vanta tentar levar alguém da equipe nova tem cena própria em `content/staff-poach.ts` (pacote 2). Quem sai pode fechar a cena com a
+  própria despedida (`staff.people[id].bye`).
 
 | Área | Iniciante | Experiente |
 |---|---|---|
@@ -131,4 +135,4 @@ estavam bloqueados no ambiente.
 2. Os personagens novos estão aprovados? Pyo Gwangsik, investidor, e Dona Ryu, da associação do bairro.
 3. Os 12 títulos de música e os 8 nomes da equipe estão aprovados?
 4. Na notícia de 12/01, pode ficar “Haram”, com a nota “hoje ela usa o nome artístico Rami”?
-5. Quer uma cena da Vanta tentando levar alguém da equipe nova? A proposta fala nisso e ela ainda não foi escrita.
+5. Resolvida no pacote 2: a cena da Vanta tentando levar alguém da equipe nova está em `content/staff-poach.ts`.
