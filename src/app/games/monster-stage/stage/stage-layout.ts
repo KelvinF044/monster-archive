@@ -21,8 +21,8 @@ export function stageLayout(width: number, height: number): StageLayout {
   // Each ring in front of its performer (same spread as scene/plan.ts). On a phone that is also right under the thumbs.
   const step = width / height < 0.86 ? width * 0.32 : Math.min(width * 0.24, height * 0.36);
   const r = Math.max(26, Math.min(step * 0.34, height * 0.062, 54));
-  // Low enough for the thumbs, with room for the names under the rings.
-  const y = Math.round(Math.min(height * 0.8, height - r - 64));
+  // Low enough for the thumbs, with room for the names and the combo under the rings.
+  const y = Math.round(Math.min(height * 0.8, height - r - 84));
   return { width, height, x: [cx - step, cx, cx + step], y, r, vanish: { x: cx, y: -height * 0.12 } };
 }
 

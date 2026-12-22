@@ -35,6 +35,8 @@ const END_MS = 2200;
 const COUNT_MS = 550;
 /** The song clock standing still for this long pauses the stage (longer than any browser takes to unlock the sound). */
 const STUCK_MS = 3000;
+/** How far a late note goes past its ring (1 is on the ring): close enough to see what was lost. */
+const PAST_RING = 1.045;
 const KEY_LANE: Record<string, Lane> = { a: 0, s: 1, d: 2, arrowleft: 0, arrowdown: 1, arrowright: 2 };
 
 type Phase = "ready" | "playing" | "paused" | "resuming" | "ending";
@@ -212,7 +214,9 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       beams = LANES.map((lane) => {
         const g = ctx.createLinearGradient(0, top, 0, layout.y * ratio);
         g.addColorStop(0, `${LANE_COLORS[lane]}00`);
-        g.addColorStop(0.8, `${LANE_COLORS[lane]}80`);
+        // Faint over the performers, clear where the timing is read.
+        g.addColorStop(0.5, `${LANE_COLORS[lane]}1c`);
+        g.addColorStop(0.86, `${LANE_COLORS[lane]}80`);
         g.addColorStop(1, `${LANE_COLORS[lane]}10`);
         return g;
       });
@@ -250,7 +254,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       show(word, hit.judgement === "miss" ? copy.judgement.miss : hit.tail ? copy.held : hit.kind === "star" ? copy.star : copy.judgement[hit.judgement], 520);
       if (comboText.current) comboText.current.textContent = String(hit.combo);
       if (comboBox.current) {
-        comboBox.current.style.opacity = hit.combo >= 3 ? "0.75" : "0";
+        comboBox.current.style.opacity = hit.combo >= 3 ? "1" : "0";
         if (hit.combo >= 3 && !calm) comboBox.current.animate([{ transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 140, easing: "ease-out" });
       }
       if (accuracyText.current && l.run) accuracyText.current.textContent = `${Math.round(accuracySoFar(l.run.tally) * 100)}%`;
@@ -260,7 +264,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     };
 
     /** The song time of an input: when the finger landed, even if the page was busy for a moment. */
-    const at = (e: Event) => songTime() - Math.min(0.1, Math.max(0, (performance.now() - e.timeStamp) / 1000));
+    const at = (e: Event) => songTime() - Math.min(0.25, Math.max(0, (performance.now() - e.timeStamp) / 1000));
 
     const press = (id: number | string, lane: Lane, e: Event) => {
       const l = live.current;
@@ -347,17 +351,17 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         if (n.state === "hit" || n.t - time > approach) continue;
         const end = n.t + (n.dur ?? 0);
         const p = progressOf(n.t);
-        // A lost note goes on past the ring and fades: the song did not stop for it.
+        // A lost note stops just past the ring and fades there, where the player is looking.
         const lost = n.state === "missed" ? Math.max(0, 1 - (time - (n.dur ? end : n.t) - 0.1) / 0.3) : 1;
         if (lost <= 0) continue;
-        const head = notePosition(layout, n.lane, n.state === "held" ? 1 : n.dur && n.state === "missed" ? Math.min(p, 1.02) : Math.min(p, 1.18));
+        const head = notePosition(layout, n.lane, n.state === "held" ? 1 : Math.min(p, PAST_RING));
         const tail = n.dur ? notePosition(layout, n.lane, Math.max(0, Math.min(1, progressOf(end)))) : null;
         const twin = notes[i + 1];
         const alpha = Math.min(1, Math.max(0, p) / 0.12) * (n.state === "missed" ? 0.35 * Math.min(1, lost) : 1);
         ctx.save();
         ctx.globalAlpha = alpha;
         if (twin && twin.t === n.t && twin.state === "coming" && n.state === "coming") {
-          const other = notePosition(layout, twin.lane, Math.min(p, 1.18));
+          const other = notePosition(layout, twin.lane, Math.min(p, PAST_RING));
           ctx.strokeStyle = "rgba(255,255,255,0.55)";
           ctx.lineWidth = Math.max(1, head.r * 0.16) * ratio;
           ctx.beginPath(); ctx.moveTo(head.x * ratio, head.y * ratio); ctx.lineTo(other.x * ratio, other.y * ratio); ctx.stroke();
@@ -457,13 +461,6 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       className="fixed inset-0 z-[105] select-none overflow-hidden bg-[#0b0814] text-zinc-100 [-webkit-touch-callout:none]">
       <StageScene ref={scene} venue={venue} style={style} beat={song.beat} performers={performers} laneOf={laneOf} killing={killing} time={songTime}
         paused={phase === "paused" || phase === "resuming"} />
-      {/* The combo is big but stays behind the notes: it can never hide one. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[17%]">
-        <div ref={comboBox} data-testid="stage-combo" className={`mx-auto w-fit text-center leading-none opacity-0 [text-shadow:0_2px_10px_#000] ${auto || !inSong ? "hidden" : ""}`}>
-          <span ref={comboText} className="block font-display text-6xl tabular-nums text-white sm:text-7xl" />
-          <span className="text-xs font-semibold text-pink-200">{t.play.comboLabel}</span>
-        </div>
-      </div>
       <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${inSong ? "" : "opacity-0"}`} />
 
       {/* Name and key of each lane, under its ring. */}
@@ -478,6 +475,14 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
           <span key={lane} ref={(el) => { words.current[lane] = el; }} data-testid="stage-word"
             className="absolute whitespace-nowrap font-display text-xl [transform:translateX(-50%)] sm:text-2xl tracking-wide opacity-0 [text-shadow:0_2px_8px_#000] data-[judgement=good]:text-sky-200 data-[judgement=miss]:text-zinc-400 data-[judgement=perfect]:text-amber-200" />
         ))}
+      </div>
+
+      {/* Between the thumbs, close to where the eyes are, and never over a face or a note. */}
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 bottom-[max(0.6rem,env(safe-area-inset-bottom))] ${auto || !inSong ? "hidden" : ""}`}>
+        <div ref={comboBox} data-testid="stage-combo" className="mx-auto w-fit text-center leading-none opacity-0 [text-shadow:0_2px_10px_#000]">
+          <span ref={comboText} className="block font-display text-4xl tabular-nums text-white sm:text-5xl" />
+          <span className="text-xs font-semibold text-pink-200">{t.play.comboLabel}</span>
+        </div>
       </div>
 
       {/* The whole screen answers to touch: each finger plays the closest lane. */}
@@ -542,7 +547,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       <AnimatePresence>
         {phase === "paused" ? (
           <ModalFrame key="pause" label={t.pause.title} testId="stage-pause-window" cardClass="w-full max-w-[22rem]">
-            <div className="space-y-3 rounded-2xl border border-white/15 bg-[#15101f] p-4 text-sm shadow-2xl">
+            <div className="max-h-[calc(100dvh-1.5rem)] space-y-3 overflow-y-auto rounded-2xl border border-white/15 bg-[#15101f] p-4 text-sm shadow-2xl">
               <h2 className="font-display text-2xl tracking-wide text-violet-100">{t.pause.title}</h2>
               <p className="text-zinc-300">{t.pause.text}</p>
               <button type="button" data-testid="stage-resume" autoFocus onClick={resume} className="h-12 w-full rounded-full bg-[#ff2e88] text-base font-semibold text-white hover:bg-[#ff4d9b]">{t.pause.resume}</button>

@@ -18,13 +18,14 @@
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix r3-prog-] [--stage-only]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
 
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 
 import {
   ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
@@ -45,10 +46,11 @@ const arg = (name, fallback) => {
 };
 const BASE = arg("url", "http://localhost:3101").replace(/\/$/, "");
 const URL = `${BASE}/games/monster-stage`;
-const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
+// A temporary folder unless one is given, so a test never overwrites delivered screenshots.
+const OUT = arg("out", `${tmpdir()}/monster-stage-playtest/`).replace(/\/?$/, "/");
 const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
 const ONLY = arg("only", "");
-const PREFIX = arg("prefix", "r4-prog-");
+const PREFIX = arg("prefix", "prog-");
 const SAVE_KEY = "monster-stage:v1";
 /** Only the opening and the Stage (skips the evaluation, roster and loan parts). */
 const STAGE_ONLY = args.includes("--stage-only");
@@ -327,7 +329,11 @@ async function run(vp, browser, report) {
     if (day >= 8) break;
     await sleep(300);
   }
-  await click("speed-0");
+  // The new day may have opened a popup over the time bar after the last check.
+  for (let i = 0; i < 6; i += 1) {
+    if (await page.locator(`${live("speed-0")}:visible`).first().click({ timeout: 1500 }).then(() => true, () => false)) break;
+    await handlePopups();
+  }
   await snap("primeira-semana-agencia");
   await click("tab-goals");
   await page.waitForSelector(tid("weekly-goal"));
@@ -359,6 +365,11 @@ async function run(vp, browser, report) {
     await sleep(300);
   };
   const songAt = (t) => page.waitForFunction((x) => (window.__msStage?.time() ?? -99) >= x, t, { polling: 30, timeout: 90000 });
+  const clockRuns = () => page.evaluate(() => new Promise((done) => {
+    const from = window.__msStage.time();
+    const look = () => (window.__msStage.time() > from + 0.05 ? done() : setTimeout(look, 10));
+    look();
+  }));
 
   /**
    * Plays the song from where it is: plans every press from the song clock and sends real input. On
@@ -366,6 +377,7 @@ async function run(vp, browser, report) {
    */
   const cdp = vp.hasTouch ? await context.newCDPSession(page) : null;
   const playNotes = async () => {
+    await clockRuns(); // the clock stands still while the browser unlocks the sound
     const { notes, lanes, t, early } = await page.evaluate(() => {
       const s = window.__msStage;
       return { notes: s.notes().filter((n) => n.state === "coming"), lanes: s.lanes(), t: s.time(), early: 0.008 };
@@ -465,6 +477,12 @@ async function run(vp, browser, report) {
   await click("stage-resume");
   await page.waitForSelector(tid("stage-count"));
   await songAt(frozen + 0.5);
+  // Restart from the pause window: the same song, from the count-in, with nothing counted yet.
+  await click("stage-pause");
+  await click("stage-restart");
+  await page.waitForFunction(() => window.__msStage.time() < 0, null, { timeout: 5000 });
+  if ((await page.evaluate(() => window.__msStage.notes().some((n) => n.state !== "coming")))) throw new Error("restart kept notes already played");
+  await songAt(1);
   // Reload in the middle of the song: back to the choice, nothing spent.
   await page.reload();
   await page.waitForSelector(tid("showcase-setup"));
@@ -676,6 +694,7 @@ for (const vp of VIEWPORTS) {
     await run(vp, browser, report);
   } catch (e) {
     failed = true;
+    await browser.contexts().at(-1)?.pages()[0]?.screenshot({ path: `${OUT}${PREFIX}${vp.name}-failed.png` }).catch(() => {});
     report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n").filter((l) => /Timeout|locator|intercepts/.test(l)).slice(0, 3).join(" / ")} ${(e.stack ?? "").split("\n").find((l) => l.includes("playtest.mjs:")) ?? ""}`);
   }
   summary.push({ viewport: vp.name, ...report });

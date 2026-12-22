@@ -37,15 +37,17 @@ export default function StreetStageScreen({ game, setGame, copy, locale, onClose
     <section data-testid="street-setup" className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="street" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
-        <div>
-          <h1 className="font-display text-2xl text-violet-100 drop-shadow lg:text-3xl">{t.name}</h1>
-          <p className="text-sm text-zinc-200 drop-shadow">{t.description}</p>
+        <div className="w-fit rounded-xl bg-black/65 px-4 py-2.5">
+          <h1 className="font-display text-2xl text-violet-100 lg:text-3xl">{t.name}</h1>
+          <p className="text-sm text-zinc-200">{t.description}</p>
           <p className="mt-1 text-xs text-zinc-300">{t.card.gain} · {x.energyEach(STREET_ENERGY)}</p>
         </div>
         <LineupPicker prefix="street" copy={copy} song={song} onSong={setSong} trainees={available} picked={picked} onToggle={toggle} />
         {available.length ? null : <p data-testid="street-nobody" className="w-fit rounded-xl bg-black/70 px-4 py-2 text-sm">{x.nobodyFree(STREET_MIN_ENERGY)}</p>}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          <span className="w-full text-right text-sm drop-shadow sm:w-auto">{picked.length ? `${x.pickUpTo(picked.length, STREET_MAX)} · ${copy.stagePower} ${lineupPower(available, picked, song)}` : t.pick}</span>
+          <div className="w-full text-right sm:w-auto">
+            <span className="inline-block rounded-full bg-black/60 px-3 py-1 text-sm">{picked.length ? `${x.pickUpTo(picked.length, STREET_MAX)} · ${copy.stagePower} ${lineupPower(available, picked, song)}` : t.pick}</span>
+          </div>
           <button type="button" data-testid="street-back" onClick={onClose} className="rounded-full border border-white/25 bg-black/60 px-5 py-2.5 font-semibold hover:bg-white/10">{start.back}</button>
           <button type="button" data-testid="street-start" disabled={!picked.length} onClick={() => setOnStage(true)}
             className="rounded-full bg-[#ff2e88] px-6 py-2.5 font-semibold text-white enabled:hover:bg-[#ff4d9b] disabled:opacity-50">{t.card.button}</button>

@@ -13,10 +13,10 @@ export default function LineupPicker({ prefix, copy, song, onSong, trainees, pic
   const [a, b] = SONG_ATTRS[song];
   return (
     <>
-      <div className="flex flex-wrap gap-2" role="group">
+      <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex sm:flex-wrap" role="group">
         {SONGS.map((sg) => (
           <button key={sg} type="button" data-fx="song" data-testid={`${prefix}-song-${sg}`} onClick={() => onSong(sg)} aria-pressed={song === sg}
-            className={`rounded-xl border px-4 py-2 text-left ${song === sg ? "border-[#ff2e88] bg-[#ff2e88]/25" : "border-white/15 bg-black/60 hover:border-violet-400"}`}>
+            className={`rounded-xl border px-2.5 py-2 text-left sm:px-4 ${song === sg ? "border-[#ff2e88] bg-[#ff2e88]/25" : "border-white/15 bg-black/60 hover:border-violet-400"}`}>
             <span className="block font-semibold">{copy.songs[sg]}</span>
             <span className="block text-xs text-zinc-300">{copy.songAttrs[sg]}</span>
           </button>
