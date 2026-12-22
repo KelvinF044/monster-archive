@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "../backdrops";
 import type { GameState } from "../engine";
+import type { Expression } from "../expressions";
 import { getEventCopy, getFollowUps, type Who } from "../events-copy";
 import Stamp from "../fx/Stamp";
 import { getFxUiCopy } from "../fx/ui-copy";
@@ -15,6 +16,23 @@ import { nextVariant, resolveEvent, type EventId } from "../phase0";
 import Portrait from "../portrait";
 import ModalFrame from "../ui/ModalFrame";
 import type { Copy } from "../ui/shared";
+
+/**
+ * The face each scene asks for: before the choice (t, o), and after it (t, o) for each answer. The story of
+ * the moment counts more than her mood of the day.
+ */
+const FACE: Record<EventId, { now: [Expression, Expression?]; after: [[Expression, Expression?], [Expression, Expression?]] }> = {
+  homesick: { now: ["sad"], after: [["happy"], ["sad"]] },
+  solo: { now: ["normal", "normal"], after: [["excited", "sad"], ["happy", "happy"]] },
+  cover: { now: ["excited"], after: [["excited"], ["sad"]] },
+  cold: { now: ["tired"], after: [["tired"], ["tired"]] },
+  birthday: { now: ["happy"], after: [["excited"], ["happy"]] },
+  scout: { now: ["excited"], after: [["excited"], ["sad"]] },
+  lateNight: { now: ["tired"], after: [["excited"], ["sad"]] },
+  chicken: { now: ["normal"], after: [["happy"], ["sad"]] },
+  fanLetter: { now: ["happy"], after: [["happy"], ["excited"]] },
+  vanta: { now: ["sad"], after: [["sad"], ["happy"]] },
+};
 
 /** A small story event with two choices, then a short follow-up scene. */
 export default function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: Copy; locale: Locale; onChoose: (c: 0 | 1, variant: number, variants: number) => void }) {
@@ -50,6 +68,7 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
   const EFFECT_ICON = { money: IconMoney, fame: IconFame, fans: IconFans, mood: IconMood, energy: IconEnergy } as const;
   const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
   const speakerName = (who: Who) => (who === "t" ? t.name : who === "o" ? o?.name : who === "mentor" ? copy.mentor : who === "rival" ? copy.rival : "");
+  const [faceT, faceO = "normal"] = chosen === null ? FACE[ev.id as EventId].now : FACE[ev.id as EventId].after[chosen];
   const portraitCls = "aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]";
 
   const next = () => {
@@ -66,14 +85,14 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
             {current ? (
               speakerLook(current[0]) ? (
                 <m.div key={current[0]} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel, ease: EASE.out } }}>
-                  <Portrait look={speakerLook(current[0])!} crop="full" className={portraitCls} title={speakerName(current[0])} />
+                  <Portrait look={speakerLook(current[0])!} crop="full" className={portraitCls} title={speakerName(current[0])} expression={current[0] === "o" ? faceO : faceT} />
                 </m.div>
               ) : null
             ) : (
               <m.div className="flex items-end" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel * 1.4, ease: EASE.out, delay: 0.08 } }}>
                 {isVanta ? <Portrait look="rival" crop="full" className={portraitCls} /> : null}
-                <Portrait look={t.look} crop="full" className={portraitCls} title={t.name} />
-                {o ? <Portrait look={o.look} crop="full" className={`-ml-6 ${portraitCls}`} title={o.name} /> : null}
+                <Portrait look={t.look} crop="full" className={portraitCls} title={t.name} expression={faceT} />
+                {o ? <Portrait look={o.look} crop="full" className={`-ml-6 ${portraitCls}`} title={o.name} expression={faceO} /> : null}
               </m.div>
             )}
           </div>

@@ -11,6 +11,7 @@ import { Abandoned, UnderWorks } from "./agency/works";
 import { getFacilitiesCopy, STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy";
 import { formatWon } from "./copy";
 import { dateOf, RANKS, rankOf, trainedAttr, type Attr, type GameState, type Look, type Rank, type TeacherRole } from "./engine";
+import { expressionOf, type Expression } from "./expressions";
 import { CAFE, hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } from "./facilities";
 import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
@@ -62,6 +63,8 @@ type Person = {
   bubble?: Attr | "rest";
   resting?: boolean;
   tired?: boolean;
+  /** Trainees only: how she is today, on her face. */
+  mood?: Expression;
   staff?: boolean;
   /** Good news of this trainee, shown over her head for a moment. */
   cheer?: Cheer;
@@ -103,7 +106,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
   const sessionOf = (id: string) => { const i = sessions.findIndex((g) => g.members.some((t) => t.id === id)); return i < 0 ? undefined : i; };
 
   const trainee = (t: Trainee): Person => ({
-    key: t.id, id: t.id, look: t.look, name: t.name, tired: t.energy < 30,
+    key: t.id, id: t.id, look: t.look, name: t.name, tired: t.energy < 30, mood: expressionOf(t),
     bubble: t.activity.kind === "rest" ? "rest" : trainedAttr(t.activity) ?? undefined,
     resting: t.activity.kind === "rest",
     session: sessionOf(t.id), lesson: t.activity.kind === "class",
@@ -228,7 +231,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
               {away.map((t) => (
                 <button key={t.id} type="button" onClick={() => onSelect(t.id)} title={t.name} aria-label={t.name} data-walk={t.id}
                   className={`h-[3.2cqw] w-[3.2cqw] overflow-hidden rounded-full border-2 ${selectedId === t.id ? "border-[#ff2e88]" : "border-white/80"}`}>
-                  <Portrait look={t.look} className="h-full w-full" />
+                  <Portrait look={t.look} expression={expressionOf(t)} className="h-full w-full" />
                 </button>
               ))}
             </div>
@@ -409,7 +412,7 @@ function People({ list, selectedId, onSelect, onStaff }: { list: Person[]; selec
                 {(() => { const Icon = p.meal ? IconMood : ACTIVITY_ICONS[p.bubble]; return <Icon size="1.7cqw" duo={false} />; })()}{p.lesson ? <IconBoard size="1.7cqw" duo={false} /> : null}
               </span>
             ) : null}
-            {p.hired ? <StaffPortrait id={p.hired} bare className="h-full w-full drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)]" /> : <Portrait look={p.look} crop="full" cutout title={p.name}
+            {p.hired ? <StaffPortrait id={p.hired} bare className="h-full w-full drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)]" /> : <Portrait look={p.look} crop="full" cutout title={p.name} expression={p.cheer ? "excited" : p.mood}
               className={`h-full w-full object-contain object-bottom drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)] ${p.tired ? "saturate-50" : ""} ${p.staff ? "brightness-95" : ""}`} />}
             {/* In-ear monitor: a small light that blinks while she sings or raps. */}
             {ear ? <i aria-hidden="true" className="ms-ear absolute aspect-square w-[7.5%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff_12%,#35e0ff_26%,rgba(53,224,255,0.4)_44%,transparent_70%)]" style={{ left: `${(ear[0] / 448) * 100 + (ear[0] > 224 ? 2.5 : -2.5)}%`, top: `${(ear[1] / 608) * 100}%` }} /> : null}

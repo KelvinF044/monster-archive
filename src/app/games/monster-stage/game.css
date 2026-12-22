@@ -392,3 +392,21 @@
 /* Portraits cut at the shoulders: no hard line at the sides either. */
 .ms-poach-soft { mask-image: linear-gradient(to bottom, #000 86%, transparent), linear-gradient(to right, transparent, #000 var(--soft, 14%), #000 calc(100% - var(--soft, 14%)), transparent); mask-composite: intersect; }
 @media (prefers-reduced-motion: reduce) { .ms-poach-light, .ms-poach-spot { transition: none; } }
+
+/* ------------------------------------------------------------------------------------------------
+   Package P3. Comic marks beside a face (mood-marks.tsx). Transform and opacity only.
+   ------------------------------------------------------------------------------------------------ */
+[class*="ms-comic-"] { animation: 2.6s ease-in-out calc(var(--d, 0) * -1s) infinite; }
+@keyframes ms-comic-beat { 0%, 60%, 100% { transform: scale(1); } 12% { transform: scale(1.22); } 24% { transform: scale(0.98); } 36% { transform: scale(1.12); } }
+@keyframes ms-comic-glow { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.55) rotate(24deg); opacity: 0.55; } }
+@keyframes ms-comic-drop { 0% { transform: translateY(-30%) scale(0.6); opacity: 0; } 20%, 62% { transform: none; opacity: 1; } 100% { transform: translateY(95%); opacity: 0; } }
+@keyframes ms-comic-puff { 0% { transform: translate(-25%, 45%) scale(0.45); opacity: 0; } 30%, 72% { opacity: 1; } 100% { transform: translate(18%, -40%) scale(1.08); opacity: 0; } }
+@keyframes ms-comic-hang { 0%, 100% { transform: translate(-3%, 0); } 50% { transform: translate(4%, 5%); } }
+@keyframes ms-comic-rain { 0% { transform: translateY(-35%); opacity: 0; } 35%, 60% { opacity: 1; } 100% { transform: translateY(55%); opacity: 0; } }
+.ms-comic-beat { animation-name: ms-comic-beat; }
+.ms-comic-glow { animation-name: ms-comic-glow; }
+.ms-comic-drop { animation-name: ms-comic-drop; }
+.ms-comic-puff { animation-name: ms-comic-puff; }
+.ms-comic-hang { animation-name: ms-comic-hang; animation-duration: 5s; }
+.ms-comic-rain { animation-name: ms-comic-rain; animation-duration: 1.4s; }
+@media (prefers-reduced-motion: reduce) { [class*="ms-comic-"] { animation: none; } }
