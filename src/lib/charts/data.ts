@@ -32,6 +32,8 @@ export type ChartAlbum = Omit<ChartTrack, "albumId"> & { eraSlug: string | null;
 export type SpotifyCharts = {
   dataDate: string;
   firstDate: string;
+  /** Days covered by the weekly gain: more than 7 when kworb skipped the exact day. */
+  weekDays: number;
   artist: Omit<ChartTrack, "id" | "title" | "albumId" | "color"> & { tracks: number };
   listeners: { value: number; dailyChange: number | null; rank: number | null; peakListeners: number | null; date: string; gains: Gains } | null;
   albums: ChartAlbum[];
@@ -40,10 +42,12 @@ export type SpotifyCharts = {
 
 type StreamRow = { item_type: string; spotify_id: string; data_date: string; total_streams: number; daily_streams: number | null };
 
-const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+export const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** Latest stored date on or before the target. */
-function dateOnOrBefore(dates: string[], target: string) {
+export function dateOnOrBefore(dates: string[], target: string) {
   return dates.find((date) => date <= target) ?? null;
 }
 
@@ -153,6 +157,7 @@ export async function loadSpotifyCharts(db: Db): Promise<SpotifyCharts | null> {
 
   return {
     dataDate: latest,
+    weekDays: refs.week ? daysBetween(refs.week, latest) : PERIOD_DAYS.week,
     firstDate: dates[dates.length - 1],
     artist: { ...artist, tracks: chartTracks.length },
     listeners: listenerData,

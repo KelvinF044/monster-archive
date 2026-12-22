@@ -4,12 +4,15 @@ import Link from "next/link";
 
 import { accentOf, AwardList, CreditList, ListenLinks, longDate, panel, pick, plays, Sources } from "@/components/discography/shared";
 import { useLanguage } from "@/components/LanguageProvider";
+import { MilestoneBar } from "@/components/milestones/NextMilestones";
 import VideoMilestoneCard from "@/components/milestones/VideoMilestoneCard";
 import ShareButton from "@/components/ShareButton";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
+import { formatMilestone } from "@/lib/admin/milestones/format";
 import { eraAccent } from "@/lib/design/colors";
 import type { Release, Song } from "@/lib/discography/content";
 import type { SongClip, VersionRow } from "@/lib/discography/model";
+import { formatForecast, formatLeft, type Milestone } from "@/lib/milestones/model";
 import type { VideoMilestone } from "@/lib/milestones/youtube";
 import type { Trophy } from "@/lib/trophies/data";
 
@@ -30,8 +33,8 @@ function ClipGrid({ clips }: { clips: SongClip[] }) {
   );
 }
 
-export default function SongView({ song, accent, versions, total, readOn, links, clips, milestone, awards }: {
-  song: Song; accent: Release["accent"]; versions: VersionRow[]; total: number; readOn: string | null; links: Release["links"];
+export default function SongView({ song, accent, versions, plays: spotify, readOn, links, clips, milestone, awards }: {
+  song: Song; accent: Release["accent"]; versions: VersionRow[]; plays: Milestone | null; readOn: string | null; links: Release["links"];
   clips: { mv: SongClip[]; stages: SongClip[]; extras: SongClip[] }; milestone: VideoMilestone | null; awards: Trophy[];
 }) {
   const { locale } = useLanguage();
@@ -39,6 +42,7 @@ export default function SongView({ song, accent, versions, total, readOn, links,
   const mv = clips.mv[0] ?? null;
   const studio = versions.filter((version) => !version.live);
   const live = versions.filter((version) => version.live);
+  const forecast = spotify ? formatForecast(spotify, pt) : null;
 
   return (
     <main style={accentOf({ accent })} className="min-h-screen bg-transparent text-white">
@@ -63,17 +67,21 @@ export default function SongView({ song, accent, versions, total, readOn, links,
           ) : null}
         </header>
 
-        {total || milestone ? (
+        {spotify || milestone ? (
           <section aria-labelledby="song-numbers" className="mt-12">
             <h2 id="song-numbers" className="text-3xl text-white">{pt ? "Números" : "Numbers"}</h2>
             <div className="mt-4 grid gap-3 md:grid-cols-2 [&>section]:mt-0 [&>section]:max-w-none">
-              {total ? (
+              {spotify ? (
                 <div className={`p-4 sm:p-5 ${panel}`}>
                   <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="font-display text-2xl leading-none tabular-nums text-white sm:text-3xl">{new Intl.NumberFormat(pt ? "pt-BR" : "en-US").format(total)}</span>
+                    <span className="font-display text-2xl leading-none tabular-nums text-white sm:text-3xl">{new Intl.NumberFormat(pt ? "pt-BR" : "en-US").format(spotify.total)}</span>
                     <span className="text-xs text-zinc-400">{pt ? "reproduções no Spotify" : "plays on Spotify"}</span>
                   </p>
-                  <p className="mt-3 text-xs leading-5 text-zinc-500">{pt ? `Soma das versões listadas abaixo, até ${longDate(readOn!, pt)}. Fonte: kworb.net.` : `Sum of the versions listed below, up to ${longDate(readOn!, pt)}. Source: kworb.net.`}</p>
+                  <div className="mt-3"><MilestoneBar percent={spotify.percent} color={eraAccent(accent)} /></div>
+                  <p className="mt-3 text-sm text-zinc-300">
+                    {pt ? "Próximo marco: " : "Next milestone: "}<strong className="text-white">{formatMilestone(spotify.goal, pt ? "pt-BR" : "en")}</strong>. {formatLeft(spotify.missing, pt)}{forecast ? `, ${forecast}` : ""}.
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-500">{forecast ? (pt ? "Previsão nossa, pela média da última semana. " : "Our own forecast, from last week's average. ") : ""}{pt ? `Soma das versões listadas abaixo, até ${longDate(readOn!, pt)}. Fonte: kworb.net.` : `Sum of the versions listed below, up to ${longDate(readOn!, pt)}. Source: kworb.net.`}</p>
                 </div>
               ) : null}
               {milestone ? <VideoMilestoneCard data={milestone} color={eraAccent(accent)} pt={pt} /> : null}

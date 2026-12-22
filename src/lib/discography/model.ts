@@ -1,5 +1,6 @@
 import { RELEASES, SONGS, type Release, type Song, type Text, type Track } from "./content.ts";
 import { titleKey } from "./format.ts";
+import { milestoneOf, pacePerDay, type Milestone } from "../milestones/model.ts";
 
 export const releaseBySlug = (slug: string) => RELEASES.find((release) => release.slug === slug) ?? null;
 export const songBySlug = (slug: string) => SONGS.find((song) => song.slug === slug) ?? null;
@@ -24,6 +25,26 @@ export function songStreams(songSlug: string, streams: Record<string, number>): 
   }
   const recordings = [...found.values()].sort((a, b) => b.total - a.total);
   return { total: recordings.reduce((sum, item) => sum + item.total, 0), recordings };
+}
+
+export type Streams = {
+  byTrack: Record<string, number>;
+  /** Plays gained on the latest day, and the totals of about a week before it. */
+  daily: Record<string, number>; weekAgo: Record<string, number>; weekDays: number;
+  readOn: string | null;
+};
+export const NO_STREAMS: Streams = { byTrack: {}, daily: {}, weekAgo: {}, weekDays: 7, readOn: null };
+
+/** Next round number for the plays of a song, all its recordings together. */
+export function songMilestone(songSlug: string, streams: Streams): Milestone | null {
+  if (!streams.readOn) return null;
+  const { total, recordings } = songStreams(songSlug, streams.byTrack);
+  // Each recording has its own pace, so one that came out this week does not count its whole total as a gain.
+  const pace = recordings.reduce((sum, { spotifyId, total: now }) => {
+    const before = streams.weekAgo[spotifyId];
+    return sum + (pacePerDay({ day: streams.daily[spotifyId] ?? null, week: before === undefined ? null : now - before }, streams.weekDays) ?? 0);
+  }, 0);
+  return milestoneOf(total, pace, streams.readOn);
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

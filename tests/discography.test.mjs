@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { RELEASES, SONGS } from "../src/lib/discography/content.ts";
 import { names, releaseGroup, releaseLength } from "../src/lib/discography/format.ts";
-import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songOfVideo, songStreams, trackRows, versionRows } from "../src/lib/discography/model.ts";
+import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, versionRows } from "../src/lib/discography/model.ts";
 import { isSearchable } from "../src/lib/search-term.ts";
 import { archiveToday, comingDays, momentsOn, parseMonthDay, pastDates, shiftMonthDay, yearsLabel } from "../src/lib/on-this-day/model.ts";
 
@@ -136,4 +136,17 @@ test("on this day: dates from the address and labels", () => {
 test("one Korean or Japanese character is enough to search, one letter is not", () => {
   for (const term of ["춤", "夢", "dr"]) assert.ok(isSearchable(term), term);
   for (const term of ["", "d", "ㅊ", "1"]) assert.ok(!isSearchable(term), term);
+});
+
+test("the next Spotify milestone adds every recording and never counts a new one as a gain", () => {
+  const [main, remix] = [...new Set(appearances("drip").flatMap(({ track }) => track.spotifyId ?? []))];
+  const streams = { byTrack: { [main]: 337_000_000, [remix]: 3_000_000 }, weekAgo: { [main]: 334_600_000 }, daily: { [remix]: 100_000 }, weekDays: 8, readOn: "2026-12-20" };
+  const next = songMilestone("drip", streams);
+  assert.deepEqual([next.total, next.goal, next.missing, next.days], [340_000_000, 400_000_000, 60_000_000, 150]);
+  assert.equal(songMilestone("drip", { ...streams, byTrack: {} }), null);
+  assert.equal(songMilestone("drip", { ...streams, readOn: null }), null);
+});
+
+test("the discography sentence counts albums and mini albums only", () => {
+  assert.deepEqual(RELEASES.filter((release) => releaseGroup(release) === "albums").map((release) => release.slug), ["babymons7er", "drip", "we-go-up", "choom"]);
 });

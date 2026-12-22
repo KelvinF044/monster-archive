@@ -2,8 +2,10 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { SongClip } from "@/lib/discography/model";
+import { dateOnOrBefore, daysBetween, shiftDate } from "@/lib/charts/data";
+import { BABYMONSTER_SPOTIFY_ARTIST_ID } from "@/lib/charts/kworb";
 import { RELEASES } from "@/lib/discography/content";
+import { NO_STREAMS, type SongClip, type Streams } from "@/lib/discography/model";
 
 type Row = {
   id: string; slug: string; title: string; youtube_video_id: string; thumbnail_url: string | null; published_at: string | null;
@@ -27,18 +29,24 @@ export async function loadClips(db: SupabaseClient): Promise<SongClip[]> {
   });
 }
 
-export type Streams = { byTrack: Record<string, number>; readOn: string | null };
-
-/** Latest Spotify plays of every track in the discography. */
+/** Latest Spotify plays of every track in the discography, with what is needed for their pace. */
 export async function loadStreams(db: SupabaseClient): Promise<Streams> {
   const ids = [...new Set(RELEASES.flatMap((release) => release.tracks.flatMap((track) => track.spotifyId ?? [])))];
-  const latest = await db.from("spotify_daily_streams").select("data_date").eq("item_type", "track").order("data_date", { ascending: false }).limit(1).maybeSingle();
-  if (latest.error) throw latest.error;
-  if (!latest.data) return { byTrack: {}, readOn: null };
-  const { data, error } = await db.from("spotify_daily_streams").select("spotify_id, total_streams")
-    .eq("item_type", "track").eq("data_date", latest.data.data_date).in("spotify_id", ids);
+  // The artist has one row per day, so its rows are the days with data.
+  const days = await db.from("spotify_daily_streams").select("data_date").eq("item_type", "artist").eq("spotify_id", BABYMONSTER_SPOTIFY_ARTIST_ID)
+    .order("data_date", { ascending: false }).limit(30);
+  if (days.error) throw days.error;
+  const dates = (days.data ?? []).map((row) => row.data_date as string);
+  if (!dates.length) return NO_STREAMS;
+  const readOn = dates[0];
+  const weekAgo = dateOnOrBefore(dates, shiftDate(readOn, 7));
+  const { data, error } = await db.from("spotify_daily_streams").select("spotify_id, data_date, total_streams, daily_streams")
+    .eq("item_type", "track").in("data_date", weekAgo ? [readOn, weekAgo] : [readOn]).in("spotify_id", ids);
   if (error) throw error;
-  return { byTrack: Object.fromEntries((data ?? []).map((row) => [row.spotify_id, Number(row.total_streams)])), readOn: latest.data.data_date };
+  const rows = data ?? [];
+  const totals = (date: string | null) => Object.fromEntries(rows.filter((row) => row.data_date === date).map((row) => [row.spotify_id, Number(row.total_streams)]));
+  return {
+    byTrack: totals(readOn), weekAgo: totals(weekAgo), weekDays: weekAgo ? daysBetween(weekAgo, readOn) : 7, readOn,
+    daily: Object.fromEntries(rows.flatMap((row) => row.data_date === readOn && row.daily_streams !== null ? [[row.spotify_id, Number(row.daily_streams)]] : [])),
+  };
 }
-
-export const NO_STREAMS: Streams = { byTrack: {}, readOn: null };

@@ -39,6 +39,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
   const pt = locale === "pt-BR";
   const [order, setOrder] = useState<"plays" | "date">(readOn ? "plays" : "date");
   const title = pt ? "Discografia" : "Discography";
+  const albums = releases.filter((release) => releaseGroup(release) === "albums" && !isUpcoming(release, today)).length;
   const listed = [...songs].sort((a, b) => (order === "plays" ? b.total - a.total : b.firstDate.localeCompare(a.firstDate)));
 
   return (
@@ -48,7 +49,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
           <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">BABYMONSTER</p>
           <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {pt ? `Os ${releases.length} lançamentos oficiais e as ${songs.length} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.` : `The group's ${releases.length} official releases and ${songs.length} songs: tracks, versions, who wrote them and where to listen.`}
+            {pt ? `Os ${albums} álbuns oficiais e as ${songs.length} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.` : `The group's ${albums} official albums and ${songs.length} songs: tracks, versions, who wrote them and where to listen.`}
           </p>
           <div className="mt-5"><ShareButton path="/discography" title={`${title} · BABYMONSTER`} /></div>
         </header>

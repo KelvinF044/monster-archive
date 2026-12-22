@@ -238,7 +238,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
     if (!readOn) return [];
     const videoPath = new Map((youtube?.mvs ?? []).map((mv) => [mv.id, `/watch/music-videos/${encodeURIComponent(mv.slug)}`]));
     return rows.flatMap((row) => {
-      const milestone = milestoneOf(row.total, forecast ? pacePerDay(row.gains) : null, readOn);
+      const milestone = milestoneOf(row.total, forecast ? pacePerDay(row.gains, platform === "spotify" ? spotify?.weekDays : undefined) : null, readOn);
       return milestone ? [{
         id: row.id, title: row.title, color: row.color, milestone,
         href: platform === "youtube" ? videoPath.get(row.id) : undefined,
