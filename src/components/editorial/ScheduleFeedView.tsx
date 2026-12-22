@@ -16,12 +16,15 @@ import CelebrationCard from "./CelebrationCard";
 import EventRow from "./EventRow";
 import NextEventHero from "./NextEventHero";
 import TimeModeToggle from "./TimeModeToggle";
+import GuideCard from "@/components/shows/GuideCard";
+import type { GuideCardData } from "@/lib/shows/data";
 
 const views: View[] = ["upcoming", "calendar", "history"];
 
-export default function ScheduleFeedView({ result, tour, f, celebrations, now, today: serverToday }: {
+export default function ScheduleFeedView({ result, tour, guides = [], f, celebrations, now, today: serverToday }: {
   result: [Catalogs, Awaited<ReturnType<typeof eventFeed>>] | null;
   tour?: { name: string; stops: TourStop[] } | null;
+  guides?: GuideCardData[];
   f: Filters;
   celebrations: Celebration[];
   now: string;
@@ -48,6 +51,8 @@ export default function ScheduleFeedView({ result, tour, f, celebrations, now, t
     </div>
 
     {hero && <NextEventHero event={hero} locale={locale} now={nowDate}/>}
+
+    {!filtered && guides.map(guide => <GuideCard key={guide.slug} guide={guide} now={now} className="mb-7"/>)}
 
     {f.view === "upcoming" && celebrations.length > 0 && <section className="mb-7" aria-labelledby="upcoming-celebrations">
       <h2 id="upcoming-celebrations" className="mb-3 font-sans text-sm font-bold uppercase tracking-widest text-zinc-300">{pt ? "Próximas celebrações" : "Upcoming celebrations"}</h2>

@@ -9,6 +9,8 @@ import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
 import { getLocale } from "@/lib/i18n/server";
+import { loadGuideCards, loadWatchLinks } from "@/lib/shows/data";
+import { createStatelessAuthClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   await connection();
@@ -32,10 +34,17 @@ async function EventContent({params}:Props){
   const {slug}=await params;
   const event=await eventBySlug(slug,new Date()).catch(()=>undefined);
   if(event===null)notFound();
-  const info=event ? await Promise.all([catalogs(),relations("schedule",event.id)]).catch(()=>null) : null;
+  const now=new Date();
+  const db=createStatelessAuthClient();
+  const [info,guides,watchLinks]=event ? await Promise.all([
+    Promise.all([catalogs(),relations("schedule",event.id)]).catch(()=>null),
+    loadGuideCards(db).catch(()=>[]),
+    loadWatchLinks(db,event.id).catch(()=>[]),
+  ]) : [null,[],[]];
+  const guide=guides.find(item=>item.dates.some(date=>date.eventId===event?.id));
   const start=event?(event.time_kind==="timed"&&event.starts_at?event.starts_at:event.starts_on):null;
   const end=event?(event.time_kind==="timed"&&event.ends_at?event.ends_at:event.ends_on):null;
   const place=event?.venue_name||event?.location;
   const data=event&&start&&place?{"@type":"Event",name:event.title_en||event.title_pt,description:describe(event.summary_en||event.summary_pt,300)||undefined,startDate:start,...(end?{endDate:end}:{}),eventStatus:`https://schema.org/${statusMap[event.event_status??""]??"EventScheduled"}`,eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",location:{"@type":"Place",name:place,address:event.location||place},performer:babymonster,url:`${SITE_URL}/schedule/${event.slug}`,...(event.official_event_url?{sameAs:event.official_event_url}:{})}:null;
-  return <>{data&&<JsonLd data={data}/>}<ScheduleEventView event={event} info={info} /></>;
+  return <>{data&&<JsonLd data={data}/>}<ScheduleEventView event={event} info={info} guide={guide} watchLinks={watchLinks} now={now.toISOString()} /></>;
 }

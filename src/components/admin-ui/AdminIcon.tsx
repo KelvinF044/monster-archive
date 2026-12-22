@@ -23,6 +23,7 @@ const paths: Record<string, string> = {
   medal: "M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm-3-1l-2 8 5-2 5 2-2-8",
   trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4M12 13v4m-4 3h8m-6-3h4",
   chart: "M4 20h16M7 16v-5m5 5V7m5 9v-8",
+  ticket: "M4 8a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 0 0 3V16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.5a1.5 1.5 0 0 0 0-3zM14 7v2m0 2v2m0 2v2",
   ballot: "M4 13h16v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v8M10 9l1.5 1.5L14 8M8 17h8",
 };
 

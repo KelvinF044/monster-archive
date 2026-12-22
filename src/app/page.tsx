@@ -14,6 +14,9 @@ import { HomeEditorialSkeleton, HomeFreshSkeleton } from "@/components/Skeletons
 import HolidayGreeting from "@/components/season/HolidayGreeting";
 import HomeVotes from "@/components/votes/HomeVotes";
 import { loadCurrentVotes } from "@/lib/votes/data";
+import GuideCard from "@/components/shows/GuideCard";
+import { loadGuideCards } from "@/lib/shows/data";
+import { guideIsCurrent } from "@/lib/shows/model";
 import { getAccount } from "@/lib/auth/session";
 import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
 import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
@@ -139,6 +142,10 @@ async function HomeContent() {
       <HolidayGreeting />
 
       <Suspense fallback={null}>
+        <HomeGuideContent />
+      </Suspense>
+
+      <Suspense fallback={null}>
         <HomeVotesContent />
       </Suspense>
 
@@ -179,6 +186,19 @@ async function HomeVotesContent() {
   const now = new Date();
   const votes = await loadCurrentVotes(supabase, now, 0).catch(() => []);
   return votes.length ? <HomeVotes votes={votes} now={now.toISOString()} /> : null;
+}
+
+/** The show guide comes to the Home in the month before the show and stays a few days after it, for the setlist. */
+async function HomeGuideContent() {
+  const supabase = await createClient();
+  const now = new Date();
+  const guides = (await loadGuideCards(supabase).catch(() => [])).filter((guide) => guideIsCurrent(guide, now, 30, 5));
+  if (!guides.length) return null;
+  return (
+    <div className="mx-auto max-w-7xl space-y-3 px-4 pt-6 sm:px-6">
+      {guides.map((guide) => <GuideCard key={guide.slug} guide={guide} now={now.toISOString()} />)}
+    </div>
+  );
 }
 
 async function HomeFreshContent() {

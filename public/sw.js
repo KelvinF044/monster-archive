@@ -4,6 +4,7 @@
  * - Pages: always try the network first, so fans see fresh content. A copy of public pages
  *   they visited is kept, and shown only when there is no connection. Without a copy, the
  *   "Sem conexão / You're offline" page opens instead of the browser's error screen.
+ * - Show guides save themselves whole (page, scripts and styles) when opened, to work at the venue.
  * - Build files (/_next/static) never change once published, so they come from the cache.
  * - Images are shown from the cache right away and refreshed in the background.
  * - Admin, account, login and API requests are never cached.
@@ -22,6 +23,18 @@ const MAX_IMAGES = 150;
 const PRIVATE = /^\/(admin|api|auth|account|library|login|signup|forgot-password|reset-password|offline|share)(\/|$)/;
 const FILE_ROUTE = /\/(og|story|ics)$|\.(ics|xml|txt|webmanifest)$/;
 
+// Scripts and styles a page needs: the tags in its HTML plus the chunks listed inside the page's data (loaded later).
+async function saveAssets(html) {
+  const assets = new Set();
+  for (const match of html.matchAll(/\/?_next\/static\/[\w\-./]+?\.(?:js|css|woff2)/g)) {
+    assets.add(match[0].startsWith("/") ? match[0] : `/${match[0]}`);
+  }
+  const files = await caches.open(STATIC);
+  await Promise.all([...assets].map(async (asset) => {
+    if (!(await files.match(asset))) await files.add(asset).catch(() => undefined);
+  }));
+}
+
 // Saves the offline page together with the scripts and styles it needs, so it works with no connection at all.
 async function precacheShell() {
   const shell = await caches.open(SHELL);
@@ -30,14 +43,26 @@ async function precacheShell() {
   if (!response.ok) return;
   const html = await response.clone().text();
   await shell.put(OFFLINE_URL, response);
-  const assets = new Set();
-  // Script tags plus the chunks listed inside the page's data (loaded later by the page).
-  for (const match of html.matchAll(/\/?_next\/static\/[\w\-./]+?\.(?:js|css|woff2)/g)) {
-    assets.add(match[0].startsWith("/") ? match[0] : `/${match[0]}`);
-  }
-  const files = await caches.open(STATIC);
-  await Promise.all([...assets].map((asset) => files.add(asset).catch(() => undefined)));
+  await saveAssets(html);
 }
+
+// Show guides ask to be kept as soon as they open, also on the very first visit (before this worker saw the page load).
+async function keepPage(path) {
+  if (typeof path !== "string" || !/^\/shows\/[a-z0-9-]+$/.test(path)) return false;
+  const response = await fetch(path, { headers: { Accept: "text/html" } });
+  if (!response.ok || response.redirected) return false;
+  const html = await response.clone().text();
+  await (await caches.open(PAGES)).put(path, response);
+  await saveAssets(html);
+  return true;
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "keep-page") return;
+  event.waitUntil(
+    keepPage(event.data.path).catch(() => false).then((kept) => event.ports[0]?.postMessage(kept)),
+  );
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(precacheShell().then(() => self.skipWaiting()));

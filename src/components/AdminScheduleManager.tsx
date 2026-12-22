@@ -11,6 +11,7 @@ import { FUJI_HOMEPAGE, FUJI_SOURCE, SBS_HOMEPAGE, SBS_SOURCE, YG_JAPAN_HOMEPAGE
 import { searchAllEvents } from "@/lib/admin/schedule/discovery-batch";
 import { AGENDA_BATCH_LIMIT, EVENT_PROVIDERS, type EventDiscoveryResult, type EventProvider, type EventSuggestion } from "@/lib/admin/schedule/discovery";
 import { AdminPageHeader } from "@/components/admin-ui";
+import AdminEventWatchLinks from "@/components/AdminEventWatchLinks";
 
 const fieldClass="w-full rounded-lg border border-white/10 bg-[#101116] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-purple-400/70 focus:outline-none disabled:opacity-60";
 const buttonClass="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-purple-400/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40";
@@ -565,6 +566,7 @@ function EventEditor({detail,discoveredFields,discoverySourceId,catalogs,copy,lo
           {searched&&<div className="mt-3 max-h-52 space-y-1 overflow-y-auto">{videoResults.filter(v=>!detail.videos.some(x=>x.id===v.id)).length===0?<p className="text-xs text-zinc-500">{c.noVideoResults}</p>:videoResults.filter(v=>!detail.videos.some(x=>x.id===v.id)).map(v=><div key={v.id} className="flex items-center justify-between gap-2 rounded border border-white/5 p-2"><span className="min-w-0 text-xs text-zinc-300">{v.title}</span><button type="button" disabled={busy} className={buttonClass} onClick={()=>void relation("video",v.id,"add")}>{c.add}</button></div>)}</div>}</>}
         </section>
       </div>
+      <AdminEventWatchLinks eventId={event.id}/>
       <EventArticles
         articles={detail.articles}
         copy={copy}
