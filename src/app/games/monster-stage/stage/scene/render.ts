@@ -21,8 +21,8 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const soft = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 /** For the lab page only: freeze the quality level, read frame times, step frame by frame. */
-export const STAGE_LAB: { lockQuality: boolean; manual: boolean; step: ((t: number, dt: number) => void) | null; times: number[] | null; quality: number } = {
-  lockQuality: false, manual: false, step: null, times: null, quality: 0,
+export const STAGE_LAB: { lockQuality: boolean; manual: boolean; step: ((t: number, dt: number) => void) | null; times: number[] | null; quality: number; build: number } = {
+  lockQuality: false, manual: false, step: null, times: null, quality: 0, build: 0,
 };
 
 type Shot = { who: number; z: number; to: number; beats: number; dx: number };
@@ -67,7 +67,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   /* --------------------------------- state -------------------------------- */
   let section: SectionId = "intro", since0 = props.time() / props.beat, sectionDone = 0;
   let hypeTo = 0.25, hype = 0.25, burst = 0, burstAt = -9, ended = false, endGood = true, end = 0;
-  let relit = 0, ledTick = 0, slow = 0, frames = 0, avg = 16;
+  let relit = 0, slow = 0, frames = 0, avg = 16;
   const cam = { x: 0, y: 0, z: 1, shot: -1, fromX: 0, fromZ: 0, at: 0 };
   let camZ = 0;
   const lamps: number[] = [];
@@ -84,14 +84,21 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   /* --------------------------------- setup -------------------------------- */
   props.performers.forEach((p, i) => actors.push(createActor(p, i, 608)));
 
-  function build() {
-    const W = Math.max(1, target.clientWidth), H = Math.max(1, target.clientHeight);
-    L = makeLayout(W, H, props.venue, count);
-    const small = Math.min(W, H) < 560;
+  /** Size of the picture for the current quality. Cheap: the painted set is kept. */
+  function measure() {
+    const { W, H } = L, small = Math.min(W, H) < 560;
     const cap = [small ? 1.5 : 2, 1.25, 1, 0.8][quality];
     // Never more than about 2.6 million pixels: big screens do not need every one of them.
     dpr = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality ? 1.5e6 : 2.6e6) / (W * H)));
     target.width = Math.round(W * dpr); target.height = Math.round(H * dpr);
+    x.imageSmoothingQuality = "medium";
+    ls = quality > 1 ? 0.24 : 0.34;
+    [light, lx] = canvas(W * ls, H * ls);
+  }
+
+  function build() {
+    L = makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), props.venue, count);
+    measure();
     set = buildSet(pal, L, Math.min(dpr, 1.6), street);
     crowd = createCrowd(props.venue, pal, L, dpr);
     const lw = L.portrait ? 300 : 460;
@@ -103,11 +110,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     mk.fillStyle = side; mk.fillRect(0, 0, mask.width, mask.height); mk.globalCompositeOperation = "destination-in";
     const deep = mk.createLinearGradient(0, 0, 0, mask.height); deep.addColorStop(0, "#000"); deep.addColorStop(1, "rgba(0,0,0,0)"); mk.fillStyle = deep; mk.fillRect(0, 0, mask.width, mask.height);
     mirrorMask = mask;
-    ls = quality > 1 ? 0.24 : 0.34;
-    [light, lx] = canvas(W * ls, H * ls);
     lamps.length = 0;
     for (let i = 0; i < set.heads.length; i++) lamps.push(0);
-    x.imageSmoothingQuality = "medium";
   }
 
   async function load() {
@@ -115,7 +119,9 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     if (props.venue === "street") jobs.push(loadImage("/games/monster-stage/rooms/street.webp").then((img) => { street = img; }));
     await Promise.all(jobs);
     if (dead) return;
+    const t0 = performance.now();
     build();
+    STAGE_LAB.build = performance.now() - t0;
     ready = true;
   }
 
@@ -314,10 +320,11 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       const amp = ended ? 1 : section === "intro" ? 0.35 : section === "verse" ? 0.72 : section === "pre" ? 0.85 : chorus ? 1.12 : kill ? (star ? 1.05 : 0.7) : 0.55;
       poseActor(a, i, count, b, dt, props.style, section, amp * (0.86 + hype * 0.22), L.ph, end, endGood, calm, t);
     }
-    // Re-light one performer per frame.
-    relit = (relit + 1) % actors.length;
+    // Work is shared between frames: one paints the wall, the next one re-lights a performer.
+    const wallTurn = frames % 2 === 0;
+    if (!wallTurn) relit = (relit + 1) % actors.length;
     for (let i = 0; i < actors.length; i++) {
-      if (i !== relit && frames > 6) continue;
+      if (frames > 6 && (wallTurn || i !== relit)) continue;
       const a = actors[i], swing = calm ? 0.5 : 0.5 + 0.5 * Math.sin(b * Math.PI * 0.25 + i * 1.3);
       const level = section === "verse" || section === "outro" ? 0.62 : 0.86;
       lightActor(a, level * (0.45 + 0.55 * swing) + a.dim * 0.4, level * (1 - 0.5 * swing) + a.dim * 0.4, chorus || ended ? 0.5 + 0.5 * (calm ? 0 : Math.sin(b * Math.PI * 0.125)) : 0, a.dim - a.spot * 0.05 + a.low * 0.22, pal);
@@ -331,8 +338,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     x.drawImage(set.back, X(-mx), Y(-my), (W + mx * 2) * zb, (H + my * 2) * zb);
 
     if (props.venue !== "street") {
-      // LED wall: fewer updates on slow phones, nobody notices.
-      if (ledTick++ % (quality ? 2 : 1) === 0) {
+      if (wallTurn && (quality < 2 || frames % 4 === 0)) {
         ledState.t = t; ledState.b = b; ledState.section = section; ledState.since = since; ledState.hype = hype; ledState.end = ended ? soft(end) : 0;
         const star = actors[Math.min(props.killing, count - 1)];
         ledState.live = star.live; ledState.faceX = star.fx; ledState.faceY = star.fy + 0.04;
@@ -341,7 +347,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       const q = L.wall, wx = X(q.x), wy = Y(q.y), ww = q.w * zb, wh = q.h * zb;
       x.drawImage(led.canvas, wx, wy, ww, wh);
       // The wall lights the floor: the same picture upside down, stretched and fading.
-      if (ledTick % 2) {
+      if (frames % 4 === 0) {
         const w = mirror.width, h = mirror.height;
         mrx.globalCompositeOperation = "copy"; mrx.setTransform(1, 0, 0, -1, 0, h);
         mrx.drawImage(led.canvas, 0, led.canvas.height * 0.3, led.canvas.width, led.canvas.height * 0.7, 0, 0, w, h);
@@ -365,12 +371,14 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       for (let i = 0; i < set.lamps.length; i++) { const [px, py, s] = set.lamps[i], z = 150 * s * zb; x.globalAlpha = 0.9; x.drawImage(bulb, X(px) - z / 2, Y(py) - z / 2, z, z); }
       x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     }
-    x.drawImage(set.mid, X(-mx), Y(-my), (W + mx * 2) * zb, (H + my * 2) * zb);
+    x.drawImage(set.mid, X(-mx), Y(-my), (W + mx * 2) * zb, (my + L.base + H * 0.04) * zb);
 
     paintLight(b, t);
     x.globalCompositeOperation = "lighter";
     x.globalAlpha = 1;
-    x.drawImage(light, 0, 0, W, H);
+    // Below the performers it would only be covered by the audience.
+    const lit = Math.min(1, (L.base + H * 0.05) / H);
+    x.drawImage(light, 0, 0, light.width, light.height * lit, 0, 0, W, H * lit);
 
     // Pools of light on the floor.
     const poolY = L.base - L.ph * 0.16;
@@ -416,7 +424,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     }
     // The same light once more over everybody, very low: they stand inside it, not in front of it.
     x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.17;
-    x.drawImage(light, 0, 0, W, H);
+    x.drawImage(light, 0, 0, light.width, light.height * lit, 0, 0, W, H * lit);
     x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
 
     // Edge of the stage, then the air, then the people.
@@ -446,7 +454,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     if (ready && frames > 40 && ms < 250 && !STAGE_LAB.lockQuality) {
       avg += (ms - avg) * 0.05;
       slow = avg > 23 ? slow + 1 : Math.max(0, slow - 2);
-      if (slow > 50 && quality < 3) { quality++; slow = 0; avg = 17; build(); }
+      if (slow > 50 && quality < 3) { quality++; slow = 0; avg = 17; measure(); }
     }
   }
 

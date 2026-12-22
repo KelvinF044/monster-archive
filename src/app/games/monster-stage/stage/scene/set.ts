@@ -31,14 +31,15 @@ const INK = "#05030d";
 export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLImageElement | null): StageSet {
   const { W, H } = L;
   const mx = W * MARGIN, my = H * MARGIN;
-  const make = () => {
-    const [c, x] = canvas((W + mx * 2) * scale, (H + my * 2) * scale);
+  const make = (tall = H + my * 2) => {
+    const [c, x] = canvas((W + mx * 2) * scale, tall * scale);
     x.scale(scale, scale); x.translate(mx, my);
     x.lineJoin = "round"; x.lineCap = "round";
     return [c, x] as const;
   };
   const [back, b] = make();
-  const [mid, m] = make();
+  // Nothing of `mid` is lower than the performers: a shorter picture is less to paint.
+  const [mid, m] = make(my + L.base + H * 0.04);
   const heads: { x: number; y: number }[] = [];
   const bulbs: number[] = [];
   const windows: number[][] = [];
@@ -230,8 +231,8 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
     // Cables of fairy lights across the street.
     const top = L.portrait ? 0.1 : 0.045;
     fairy(m, -mx, H * (top + 0.02), W + mx, H * top, H * 0.055, L.portrait ? 15 : 26);
-    fairy(m, -mx, H * (top + 0.12), W * 0.62, H * (top - 0.04), H * 0.05, L.portrait ? 9 : 17);
-    fairy(m, W * 0.38, H * (top - 0.05), W + mx, H * (top + 0.13), H * 0.05, L.portrait ? 9 : 17);
+    fairy(m, -mx, H * (top + 0.1), W + mx, H * (top - 0.02), H * 0.045, L.portrait ? 13 : 24);
+    if (!L.portrait) fairy(m, -mx, H * (top - 0.05), W + mx, H * (top + 0.12), H * 0.05, 25);
     // The only gear: a small amplifier and a microphone on a stand, on each side.
     const a = H * (L.portrait ? 0.058 : 0.1), ax = L.portrait ? W * 0.05 : W * 0.5 - L.ph * 1.13, ay = L.base - L.ph * 0.12;
     m.fillStyle = "#1a1226"; m.strokeStyle = INK; m.lineWidth = ink * 1.4; m.beginPath(); m.roundRect(ax - a / 2, ay - a * 0.95, a, a, a * 0.08); m.fill(); m.stroke();

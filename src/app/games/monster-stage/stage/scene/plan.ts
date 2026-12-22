@@ -25,10 +25,10 @@ export function makeLayout(W: number, H: number, venue: Venue, count: number): L
   const ph = portrait ? Math.min(H * 0.375, W * 0.84) : Math.min(H * 0.535, W * 0.42);
   const base = H * (portrait ? 0.655 : 0.725);
   const horizon = base - ph * (portrait ? 0.42 : 0.4);
-  const spread = portrait ? 0.325 : Math.min(0.24, (ph * 0.68) / W);
+  const spread = portrait ? 0.348 : Math.min(0.24, (ph * 0.68) / W);
   const boost = count === 1 ? 1.12 : count === 2 ? 1.05 : 1;
   const xs = count === 1 ? [W / 2] : count === 2 ? [W * (0.5 - spread * 0.66), W * (0.5 + spread * 0.66)] : [W * (0.5 - spread), W * 0.5, W * (0.5 + spread)];
-  const sizes = count === 3 ? portrait ? [0.88, 1, 0.88] : [0.94, 1.04, 0.94] : [boost, boost];
+  const sizes = count === 3 ? portrait ? [0.87, 0.98, 0.87] : [0.94, 1.04, 0.94] : [boost, boost];
   const small = venue === "showcase";
   const wallW = portrait ? W * (small ? 0.94 : 1.16) : Math.min(W * (small ? 0.52 : 0.64), H * (small ? 0.98 : 1.2));
   const wallTop = H * (portrait ? 0.105 : 0.075);
