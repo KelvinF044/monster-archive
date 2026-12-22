@@ -31,7 +31,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
   const [pick, setPick] = useState<string | null>(null);
   const client = copy.clients[job.client % copy.clients.length];
   const chosen = game.trainees.find((t) => t.id === pick);
-  const fit = chosen ? jobFit(chosen, job) : 1;
+  const fit = chosen ? jobFit(chosen, job, game) : 1;
   const { locale } = useLanguage();
   const r4 = getR4Copy(locale);
   const exhaust = chosen ? jobWouldExhaust(chosen, job) : false;
@@ -65,7 +65,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
             <p className="clear-both mb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-[#ff7ab8]">{copy.proposalPick}</p>
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {game.trainees.map((t) => {
-                const ok = canTakeJob(t, job);
+                const ok = canTakeJob(t, job, game);
                 const on = pick === t.id;
                 const tiring = ok && jobWouldExhaust(t, job);
                 return (
@@ -76,7 +76,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
                       <span className="min-w-0 flex-1 text-xs">
                         <span className="block truncate font-semibold text-zinc-100">{t.name}</span>
                         <span className="block text-zinc-400">
-                          {ok ? `${copy.proposalFit} ×${jobFit(t, job)}` : copy.cantNow}
+                          {ok ? `${copy.proposalFit} ×${jobFit(t, job, game)}` : copy.cantNow}
                           {job.need ? ` · ${Math.floor(t.attrs[job.need.attr])}` : ""}
                         </span>
                         {tiring ? <span className="mt-0.5 flex items-center gap-0.5 text-[0.65rem] font-semibold text-orange-300"><IconEnergy size={11} duo={false} />{Math.round(t.energy)} → {Math.max(0, Math.round(t.energy - JOB_ENERGY_PER_DAY * job.days))}</span> : null}

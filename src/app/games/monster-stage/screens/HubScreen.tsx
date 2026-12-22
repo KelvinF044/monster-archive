@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Building from "../building";
+import { p2Text } from "../content/p2-copy";
 import { formatWon } from "../copy";
 import {
   M, ROSTER_MAX, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates,
-  nationalOpen, rosterRoom, togglePopups,
+  nationalOpen, rosterRoom, togglePopups, trainedAttr,
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
+import { poachedPerson } from "../facilities";
 import TabRail from "../hud/TabRail";
 import TimeBar from "../hud/TimeBar";
 import Toasts from "../hud/Toasts";
@@ -74,7 +76,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const popupHelp: HelpKey | null = tutStep !== null ? null
     : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
   // One-time hints of the short tutorial, when nothing else is on screen (first match wins).
-  const mentorWarns = game.trainees.some((x) => x.energy < 25 && x.activity.kind === "train")
+  const mentorWarns = game.trainees.some((x) => x.energy < 25 && trainedAttr(x.activity))
     || game.jobs.some((j) => j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
   const hintWhen: [HintId, boolean][] = [
     // R4: Han Seol's line when national auditions open (after the YG news), once per save.
@@ -89,11 +91,13 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     ["speedKeys", speed >= 2],
     ["mentor", mentorWarns],
   ];
-  const quiet = tutStep === null && !sheet && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
+  // Two scenes of package P2 wait for the player: a new room opens, or Vanta calls someone of the team.
+  const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null;
+  const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : contextHint;
   const showHelp = help !== null;
-  const paused = frozen || street || sheet !== null || Boolean(game.building?.opening) || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
+  const paused = frozen || street || sheet !== null || waiting || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
@@ -114,8 +118,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     if (!events.length) return;
     if (events.some((e) => e.key === "eventExhausted")) trigger("tired");
     const texts = events.map((e) => {
-      const fin = financeText(locale, e, money);
-      if (fin) return fin;
+      const text = financeText(locale, e, money) ?? p2Text(locale, e, money);
+      if (text) return text;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
     });

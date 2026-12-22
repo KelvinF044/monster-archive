@@ -5,6 +5,7 @@
  * Run (no extra dependency; Node strips the TypeScript types of the rules by itself):
  *   node scripts/monster-stage-sim.mjs                 # 1000 games per style, days 0 to 273
  *   node scripts/monster-stage-sim.mjs --games 200 --days 150 --seed 7 --json
+ *   node scripts/monster-stage-sim.mjs --style equilibrado --no-p2   # one style, without package P2
  * Needs Node 22.18 or newer (on Node 22.6 to 22.17 add --experimental-strip-types).
  *
  * The loan is repaid from day 365 (1 Oct 2023): use --days 425 (end of Nov 2023) to see it.
@@ -29,6 +30,12 @@
  *   gastador    - all 3 teachers at once, national auditions as soon as possible, best candidates,
  *                 always the generous event choice, bank loan when cash drops below half of the next
  *                 month's bills (R3; it used to wait until cash was under ₩20 mi, a bill away from zero).
+ *   Package P2 (weekly plan, renovations, staff): `plan` is the ready-made week each style puts on the fridge once
+ *   the planner opens (made again every 30 days; tired trainees are sent to rest by hand, as before), `works` how
+ *   much cash must be left after paying a renovation and in which order they come, `staff` how many people it
+ *   hires in Fase 1, whether it goes for the experienced ones, and the cash it keeps. `poach` is the answer to
+ *   Vanta. The balanced player also follows Han Seol's advice when the cash does not cover the next bills: open
+ *   classes until there is air again (in the first tuning runs, without that, about 3 in 10 went broke on renovations). --no-p2 plays the same games without any of it: the old balance must still hold.
  */
 
 import {
@@ -36,6 +43,10 @@ import {
   hireCandidates, hireTeacher, jobFit, monthlyCost, newGame, openAudition, auditionLocked, rollFirstAudition, setActivity,
   takeBankLoan, teacherOffers, toggleClasses,
 } from "../src/app/games/monster-stage/engine.ts";
+import {
+  STAFF_ROLES, WORKS, WORK, answerPoach, closeOpening, hireStaff, poachBlocked, poachedPerson, staffCandidates, staffIn, staffOf, startWork, workBlocked,
+} from "../src/app/games/monster-stage/facilities.ts";
+import { harmonyOf, plannerOpen, presetWeek, setWeek } from "../src/app/games/monster-stage/routine.ts";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import {
@@ -57,6 +68,9 @@ const END_DAY = opt("days", 273); // 30 Jun 2023: six monthly evaluations (Jan t
 const SEED = opt("seed", 1);
 const AS_JSON = args.includes("--json");
 const STREET = !args.includes("--no-street");
+/** One style alone: --style equilibrado. */
+const ONLY = args.includes("--style") ? args[args.indexOf("--style") + 1] : "";
+const P2 = !args.includes("--no-p2");
 const ACCURACY = opt("accuracy", NaN);
 /** Tuning aid: --econ rent=20,allowance=3 overrides ECONOMY values (in millions) for this run only. */
 const ECON = args.includes("--econ") ? args[args.indexOf("--econ") + 1] : "";
@@ -91,6 +105,9 @@ const STYLES = {
     jobEnergy: 40, jobFromTraining: true, minJobPay: 0,
     eventChoice: "cheap", vanta: 0, loanBelow: () => null,
     accuracy: "auto", streetCheck: 0.3, streetEnergy: 50,
+    // Saves first: a renovation only with a full bank, one beginner in the team.
+    plan: "balanced", works: { keep: 260 * M, order: () => ["cafe", "practice-vocal", "dorm", "practice-dance", "practice-rap", "studio"] },
+    staff: { max: 1, veterans: false, keep: 200 * M }, poach: ["talk"],
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -98,8 +115,11 @@ const STYLES = {
     jobEnergy: 60, jobFromTraining: false, minJobPay: 0,
     eventChoice: "mixed", vanta: "coin", loanBelow: () => 0,
     // A real player: explores a few days before the first paid audition and does not open the jobs board every day.
-    firstAuditionDay: [7, 21], jobCheck: 0.5,
+    firstAuditionDay: [7, 21], jobCheck: 0.5, planJobCheck: 0,
     accuracy: [0.45, 0.85], streetCheck: 0.5, streetEnergy: 45,
+    // The café is the first goal; in Fase 1 the dorm usually comes next (it takes the allowance off the bills).
+    plan: "balanced", planWait: 14, works: { keep: 80 * M, order: () => ["cafe", ...(Math.random() < 0.7 ? ["dorm", "practice-dance"] : ["practice-dance", "dorm"]), "practice-vocal", "practice-rap", "studio"] },
+    staff: { max: 2, veterans: false, keep: 80 * M }, poach: ["talk", "raise"], classesWhenBroke: true,
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -107,6 +127,10 @@ const STYLES = {
     jobEnergy: 60, jobFromTraining: false, minJobPay: 10 * M * JOB_PAY_SCALE, // skips small jobs (2M when JOB_PAY_SCALE was 0.2)
     eventChoice: "a", vanta: 1, loanBelow: (g) => monthlyCost(g) / 2,
     accuracy: [0.3, 0.8], streetCheck: 0.7, streetEnergy: 30,
+    // Classes all week and no job block: small jobs are beneath this agency, a big one pulls her out of the room.
+    planPullsForJobs: true,
+    plan: "evaluation", works: { keep: 70 * M, order: () => ["cafe", "practice-dance", "studio", "practice-vocal", "practice-rap", "dorm"] },
+    staff: { max: 3, veterans: true, keep: 70 * M }, poach: ["raise"],
   },
 };
 
@@ -125,6 +149,39 @@ function pickEventChoice(style, g) {
   return COSTLY_A.has(id) && g.money < 30 * M ? 1 : 0;
 }
 
+/** P2: the weekly plan does the training; the player only sends the tired ones to rest, by hand. */
+function followPlan(style, g, memo) {
+  if (memo.planDay === undefined || g.day - memo.planDay >= 30) {
+    g = setWeek(g, null, presetWeek(style.plan, g.trainees));
+    memo.planDay = g.day;
+  }
+  for (const t of g.trainees) if (t.activity.kind !== "job" && t.activity.kind !== "rest" && t.energy < 30) g = setActivity(g, t.id, { kind: "rest" });
+  return g;
+}
+
+function renovate(style, g, memo) {
+  if (g.day % 3) return g; // Nobody opens the building window every day.
+  const next = (memo.order ??= style.works.order()).find((id) => !["done", "running"].includes(workBlocked(g, id)));
+  return next && !workBlocked(g, next) && g.money - WORK[next].cost >= style.works.keep ? startWork(g, next) : g;
+}
+
+function manageTeam(style, g, memo) {
+  if (g.day % 5 || staffOf(g).length >= style.staff.max || g.money < style.staff.keep) return g;
+  const free = STAFF_ROLES.filter((r) => !staffIn(g, r));
+  const role = free[Math.floor(Math.random() * free.length)];
+  const options = staffCandidates(g, role).filter((c) => !c.blocked).sort((a, b) => (style.staff.veterans ? b.salary - a.salary : a.salary - b.salary));
+  if (!options.length) return g;
+  memo.hired += 1;
+  return hireStaff(g, options[0].id);
+}
+
+/** Han Seol's advice when the cash does not cover the next bills: open classes until there is air again. */
+function rescue(g) {
+  const bills = monthlyCost(g), short = g.money < bills, fine = g.money > bills * 1.5;
+  for (const t of g.teachers) if ((short && !t.teaching) || (fine && t.teaching)) g = toggleClasses(g, t.id);
+  return g;
+}
+
 /** Training plan: rest below 30 energy, back to work at 85; train the weakest attribute with a teacher. */
 function planTraining(g) {
   const roles = g.teachers.map((t) => t.role);
@@ -140,12 +197,14 @@ function planTraining(g) {
 }
 
 function takeJobs(style, g) {
-  if (style.jobCheck !== undefined && Math.random() >= style.jobCheck) return g;
+  // With a week on the fridge the plan sends people to jobs and the player leaves the board to it (big offers still come as a popup).
+  const check = P2 && g.routine?.group ? style.planJobCheck ?? style.jobCheck : style.jobCheck;
+  if (check !== undefined && Math.random() >= check) return g;
   const jobs = [...g.jobs].sort((a, b) => b.pay - a.pay);
   for (const job of jobs) {
     if (job.pay < style.minJobPay) continue;
     const free = g.trainees
-      .filter((t) => canTakeJob(t, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || t.activity.kind === "rest"))
+      .filter((t) => canTakeJob(t, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || (style.planPullsForJobs && g.routine?.group) || t.activity.kind === "rest"))
       .sort((a, b) => jobFit(b, job) - jobFit(a, job));
     if (free.length) g = assignJob(g, job.id, free[0].id);
   }
@@ -231,12 +290,16 @@ function playGame(styleName, seed) {
   const [lo, hi] = style.firstAuditionDay ?? [0, 0];
   const firstAuditionDay = lo + Math.floor(Math.random() * (hi - lo + 1));
   const out = { street: 0, streetFans: 0, streetMoney: 0, jobIncome: 0, jobsDone: 0, bills: 0, late: 0, fansAt90: null, fameAt90: null, money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, byGoal: {}, evals: [], loans: 0, loanPaid: 0, phase0Goal: false, showcase: null };
+  // Nobody finds the planner on the very day it opens.
+  const memo = { hired: 0, planWait: P2 && style.planWait ? Math.floor(Math.random() * style.planWait) : 0 };
+  Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0 });
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
     out.minMoney = Math.min(out.minMoney, g.money);
     if (g.money < 0 && !out.everNegative) { out.everNegative = true; out.firstNegativeDay = g.day; }
     if (CHECKPOINTS.includes(g.day) && out.money[g.day] === undefined) out.money[g.day] = g.money;
+    if (g.day % 30 === 0) out.harmonyAt[g.day] ??= harmonyOf(g);
     if (g.day >= NEWS_DAY && out.fansAt90 === null) { out.fansAt90 = g.fans; out.fameAt90 = g.fame; }
     if (g.weekReport && g.weekReport.index !== lastWeek) {
       lastWeek = g.weekReport.index;
@@ -275,6 +338,14 @@ function playGame(styleName, seed) {
       continue;
     }
     if (g.suggestion) { g = acceptSuggestion(g); continue; }
+    if (g.building?.opening) { out.rooms.push([g.building.opening, g.day]); g = closeOpening(g); continue; }
+    if (poachedPerson(g)) {
+      const answer = answerPoach(g, style.poach[out.calls] && !poachBlocked(g, style.poach[out.calls]) ? style.poach[out.calls] : "talk");
+      out.calls += 1;
+      if (answer.outcome === "leaves") out.stolen += 1;
+      g = answer.state;
+      continue;
+    }
     if (g.candidates.length) { g = hireFromAudition(style, g); continue; }
 
     // The player's daily management.
@@ -283,7 +354,10 @@ function playGame(styleName, seed) {
     if (g.candidates.length) continue;
     const loanBelow = style.loanBelow(g);
     if (loanBelow !== null && g.money < loanBelow) { g = takeBankLoan(g); out.loans += 1; }
-    g = planTraining(g);
+    if (P2 && style.classesWhenBroke) g = rescue(g);
+    if (P2) { g = renovate(style, g, memo); g = manageTeam(style, g, memo); }
+    if (P2 && plannerOpen(g)) memo.planFrom ??= g.day + memo.planWait;
+    g = g.day >= memo.planFrom ? followPlan(style, g, memo) : planTraining(g);
     g = maybeStreet(style, g, out);
     g = takeJobs(style, g);
 
@@ -293,9 +367,13 @@ function playGame(styleName, seed) {
       if (e.key === "eventLoanPaid") out.loanPaid += e.vars.pay;
       if (e.key === "eventLoanLate") out.late += 1;
       if (e.key === "eventBills") out.bills += e.vars.cost;
+      if (e.key === "eventHarmonyUp") out.levels += 1;
       if (e.key === "eventJobDone") { out.jobIncome += e.vars.pay; out.jobsDone += 1; }
     }
     g = phase1Tick(storyTick(day.state));
+    if (g.moment?.day === g.day) out.moments += 1;
+    // The diary only grows: without it the simulation runs three times faster, and no rule reads it.
+    g.log = g.log.slice(0, 5);
     observe();
   }
   out.finalMoney = g.money;
@@ -305,6 +383,11 @@ function playGame(styleName, seed) {
   out.fame = g.fame;
   out.monthly = monthlyCost(g);
   out.debt = g.loan;
+  out.staff = staffOf(g).length;
+  out.hired = memo.hired;
+  out.harmony = harmonyOf(g);
+  out.spentWorks = [...(g.building?.done ?? []), ...(g.building?.now ? [g.building.now.id] : [])].reduce((sum, id) => sum + WORK[id].cost, 0);
+  out.works = g.building?.done.length ?? 0;
   out.phase1Team = g.trainees.length >= TEAM_GOAL_P1;
   out.phase1Evals = out.evals.length >= EVAL_GOAL;
   return out;
@@ -375,6 +458,15 @@ function runStyle(styleName) {
     streetPerGame: mean(games.map((r) => r.street)),
     streetFansMean: mean(games.map((r) => r.streetFans)),
     streetMoneyMean: mean(games.map((r) => r.streetMoney)),
+    works: { mean: mean(games.map((r) => r.works)), spent: mean(games.map((r) => r.spentWorks)), spread: [0, 1, 2, 3, 4, 5, 6].map((n) => pct(games.filter((r) => r.works === n).length, GAMES)) },
+    rooms: Object.fromEntries(WORKS.map((id) => {
+      const days = games.flatMap((r) => r.rooms.filter(([w]) => w === id).map(([, day]) => day));
+      return [id, { pct: pct(days.length, GAMES), day: quantile(days, 0.5) }];
+    })),
+    staff: { now: mean(games.map((r) => r.staff)), hired: mean(games.map((r) => r.hired)), calls: mean(games.map((r) => r.calls)), stolen: mean(games.map((r) => r.stolen)) },
+    harmony: { mean: mean(games.map((r) => r.harmony)), p10: quantile(games.map((r) => r.harmony), 0.1), p90: quantile(games.map((r) => r.harmony), 0.9) },
+    harmonyByDay: Object.fromEntries(Object.keys(games[0].harmonyAt).map((d) => [d, mean(games.map((r) => r.harmonyAt[d] ?? NaN).filter((x) => !Number.isNaN(x)))])),
+    moments: mean(games.map((r) => r.moments)), levels: mean(games.map((r) => r.levels)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
   };
 }
@@ -400,6 +492,11 @@ function print(report, seconds) {
     console.log(`  monthly evaluation: average score ${r.evalAverage.toFixed(1)} | by month ${Object.entries(r.evalByMonth).map(([m, v]) => `${m.slice(5)}:${v.toFixed(1)}`).join(" ")}`);
     console.log(`  evaluation grades: ${Object.entries(r.evalGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")} | showcase grades: ${Object.entries(r.showcaseGrades).sort().map(([k, v]) => `${k} ${v}`).join(", ")}`);
     console.log(`  street stages: ${r.streetPerGame.toFixed(1)} per game, +${r.streetFansMean.toFixed(0)} fans and ${(r.streetMoneyMean / M).toFixed(1)}M in total`);
+    if (P2) {
+      console.log(`  renovations: ${r.works.mean.toFixed(2)} finished, ${won(r.works.spent)} spent | games with 0..6: ${r.works.spread.map((n) => n.toFixed(0)).join("/")}% | ${Object.entries(r.rooms).filter(([, x]) => x.pct).map(([id, x]) => `${id} ${x.pct.toFixed(0)}% (day ${x.day})`).join(", ")}`);
+      console.log(`  team: ${r.staff.now.toFixed(2)} people at the end, ${r.staff.hired.toFixed(2)} hired | Vanta called ${r.staff.calls.toFixed(2)} times, took ${r.staff.stolen.toFixed(2)}`);
+      console.log(`  harmony: mean ${r.harmony.mean.toFixed(1)} | p10 ${r.harmony.p10.toFixed(0)} | p90 ${r.harmony.p90.toFixed(0)} | by day ${Object.entries(r.harmonyByDay).map(([d, v]) => `${d}:${v.toFixed(0)}`).join(" ")} | pair moments ${r.moments.toFixed(1)}, levels up ${r.levels.toFixed(1)}`);
+    }
     console.log(`  loan: installments paid ${won(r.loanPaidMean)} (from day ${LOAN_REPAY_DAY}) | debt at day ${END_DAY}: ${won(r.debtMean)}`);
     console.log(`  at day ${END_DAY}: money ${won(r.finalMoneyMean)}, trainees ${r.finalTrainees.toFixed(1)}, fans ${r.finalFans.toFixed(0)}, fame ${r.finalFameMean.toFixed(0)}\n`);
   }
@@ -408,7 +505,7 @@ function print(report, seconds) {
 // One worker thread per style, so the three styles run side by side.
 if (isMainThread) {
   const started = Date.now();
-  const names = Object.keys(STYLES);
+  const names = Object.keys(STYLES).filter((n) => !ONLY || n === ONLY);
   const results = await Promise.all(names.map((style) => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { style }, argv: process.argv.slice(2) });
     worker.once("message", resolve);

@@ -11,7 +11,10 @@
  * newer game are refused instead of being half-read.
  */
 
-import { ATTRS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { STAFF_CANDIDATES } from "./content/facilities-copy.ts";
+import { ATTRS, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { WORKS } from "./facilities.ts";
+import { MOMENT_VERSIONS } from "./routine.ts";
 
 export const SAVE_FORMAT = "monster-stage-save";
 const CODE_PREFIX = "MS1-";
@@ -53,6 +56,57 @@ function validShowcase(r: unknown) {
   return { ...rest, ...(isObj(performance) && isNum(performance.accuracy) ? { performance } : {}) };
 }
 
+/* Package P2. Every field is optional: one that lost its shape is dropped, and the game goes on as if it
+   had never been used. Nothing is added to a save that does not have them. */
+
+const PACKAGE_TWO = ["routine", "harmony", "lastSessionDay", "lastMomentDay", "building", "staff", "staffGone", "poachCalls", "moment", "poach"];
+
+const TAUGHT: readonly unknown[] = ["vocal", "dance", "rap"];
+/** Training blocks and activities share this shape. */
+const validTraining = (b: Raw) => (b.kind === "class" ? TAUGHT.includes(b.attr) : (ATTRS as readonly unknown[]).includes(b.attr));
+const validWeek = (w: unknown) => Array.isArray(w) && w.length === 7
+  && w.every((b) => isObj(b) && (b.kind === "rest" || b.kind === "job" || ((b.kind === "train" || b.kind === "group" || b.kind === "class") && validTraining(b))));
+const keep = (o: unknown, ok: (v: unknown) => boolean) => (isObj(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v))) : {});
+const isStaffId = (v: unknown): v is keyof typeof STAFF_CANDIDATES => isStr(v) && Object.hasOwn(STAFF_CANDIDATES, v);
+const isWork = (v: unknown) => (WORKS as readonly unknown[]).includes(v);
+
+function packageTwo(g: Raw): Raw {
+  const out: Raw = {};
+  if (isObj(g.routine)) {
+    out.routine = { group: validWeek(g.routine.group) ? g.routine.group : null, own: keep(g.routine.own, validWeek), byHand: keep(g.routine.byHand, isNum) };
+  }
+  if (isNum(g.harmony)) out.harmony = Math.max(0, Math.min(100, g.harmony));
+  for (const key of ["lastSessionDay", "lastMomentDay"]) if (isNum(g[key])) out[key] = g[key];
+  if (isObj(g.building)) {
+    const { done, now, opening } = g.building;
+    const ready = Array.isArray(done) ? [...new Set(done.filter(isWork))] : [];
+    const running = isObj(now) && isWork(now.id) && !ready.includes(now.id) && isNum(now.startDay) && isNum(now.endDay) ? now : null;
+    out.building = { done: ready, now: running, ...(opening === undefined ? {} : { opening: ready.includes(opening) ? opening : null }) };
+  }
+  if (Array.isArray(g.staff)) {
+    const roles = new Set<string>();
+    out.staff = g.staff.filter((p) => {
+      const ok = isObj(p) && isStaffId(p.id) && STAFF_CANDIDATES[p.id].role === p.role && (RANKS as readonly unknown[]).includes(p.level)
+        && isNum(p.salary) && p.salary >= 0 && isNum(p.hiredDay) && !roles.has(p.role as string);
+      if (ok) roles.add(p.role as string);
+      return ok;
+    });
+  }
+  if (Array.isArray(g.staffGone)) out.staffGone = g.staffGone.filter(isStaffId);
+  if (Array.isArray(g.poachCalls)) out.poachCalls = g.poachCalls.filter(isNum);
+  if (g.moment !== undefined) {
+    const m = g.moment;
+    out.moment = isObj(m) && isStr(m.n) && isStr(m.o) && (m.kind === "click" || m.kind === "clash") && isNum(m.day)
+      && Number.isInteger(m.version) && (m.version as number) >= 0 && (m.version as number) < MOMENT_VERSIONS ? m : null;
+  }
+  // The clock waits for this answer, so it must be about someone who is really in the team.
+  if (g.poach !== undefined) {
+    const p = g.poach;
+    out.poach = isObj(p) && isNum(p.day) && ((out.staff as Raw[] | undefined) ?? []).some((x) => x.id === p.staffId) ? p : null;
+  }
+  return out;
+}
+
 /** Checks the parts the game cannot run without and fills optional lists with safe defaults. */
 function normalize(g: Raw): GameState | null {
   if (!isStr(g.step) || !isNum(g.day) || g.day < 0 || !isNum(g.money) || !Array.isArray(g.trainees)) return null;
@@ -61,8 +115,12 @@ function normalize(g: Raw): GameState | null {
   if (!candidates.every(validPerson)) return null;
   // The Stage: a record that lost its numbers is dropped (the street just opens again), never half-read.
   const { street, showcase, ...rest } = g;
+  for (const key of PACKAGE_TWO) delete rest[key];
   return {
     ...rest,
+    ...packageTwo(g),
+    // A training activity without a subject can't be played: she rests until the player (or the plan) says otherwise.
+    trainees: g.trainees.map((t: Raw) => (isObj(t.activity) && ["rest", "job"].includes(t.activity.kind as string) || validTraining(t.activity as Raw) ? t : { ...t, activity: { kind: "rest" } })),
     ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street } : {}),
     ...(showcase === undefined ? {} : { showcase: validShowcase(showcase) }),
     agencyName: isStr(g.agencyName) ? g.agencyName.slice(0, 40) : "",

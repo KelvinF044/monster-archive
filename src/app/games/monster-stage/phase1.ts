@@ -9,6 +9,8 @@ import {
   ATTRS, ECONOMY, NEWS_DAY, RANKS, advanceDay, auditionLocked, between, clone, dateOf, loanInstallment, traitsOf,
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { fanGain } from "./facilities.ts";
+import { evalBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay } from "./phase0.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
@@ -71,7 +73,7 @@ function typeScore(attrs: Record<Attr, number>, type: EvalType) {
   return attrs[a] * 0.6 + attrs[b] * 0.4;
 }
 
-/** What she would score before stage luck: shown as a hint on the setup screen. */
+/** What her own training is worth before stage luck. The agency's part comes on top: see forecastScore. */
 export function expectedScore(t: Trainee, type: EvalType) {
   const tr = traitsOf(t);
   const form = 0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1;
@@ -81,6 +83,9 @@ export function expectedScore(t: Trainee, type: EvalType) {
   const fight = tr.includes("competitive") ? 1.04 : 1;
   return typeScore(t.attrs, type) * form * nerves * shine * care * fight;
 }
+
+/** What she would score before stage luck, with the group's harmony and the choreographer: the hint on the setup screen. */
+export const forecastScore = (s: GameState, t: Trainee, type: EvalType) => clamp(expectedScore(t, type) + evalBoost(s, type));
 
 export const isPhase1 = (s: GameState) => (s.phase ?? 0) >= 1;
 
@@ -125,7 +130,7 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
   const prev = (next.evals ?? [])[0];
   const scored = next.trainees.map((t) => {
     const type = types[t.id] ?? bestType(t);
-    const score = Math.round(clamp(expectedScore(t, type) * between(next, 0.94, 1.06)));
+    const score = Math.round(clamp(expectedScore(t, type) * between(next, 0.94, 1.06) + evalBoost(next, type)));
     return { t, type, score };
   }).sort((a, b) => b.score - a.score);
 
@@ -147,7 +152,7 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
 
   const average = Math.round(scored.reduce((s, x) => s + x.score, 0) / Math.max(1, n));
   const grade = gradeOf(average);
-  const prize = PRIZE[grade];
+  const prize = { fame: PRIZE[grade].fame, fans: fanGain(next, PRIZE[grade].fans) };
   next.fame = clamp(next.fame + prize.fame, 0, 1000);
   next.fans += prize.fans;
 

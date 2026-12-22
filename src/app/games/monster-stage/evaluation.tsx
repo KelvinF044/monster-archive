@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "./backdrops";
 import { RANKS, dateOf, type GameState, type TeacherRole } from "./engine";
-import { bestType, expectedScore, gradeOf, type EvalType } from "./phase1";
+import { bestType, forecastScore, gradeOf, type EvalType } from "./phase1";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Confetti from "./fx/Confetti";
 import CountUp from "./fx/CountUp";
@@ -49,7 +49,7 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
         <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 xl:grid-cols-3">
           {game.trainees.map((t) => {
             const type = types[t.id];
-            const forecast = Math.round(expectedScore(t, type));
+            const forecast = Math.round(forecastScore(game, t, type));
             return (
               <li key={t.id} data-testid="eval-trainee" data-trainee-id={t.id} className="flex gap-3 rounded-2xl border border-white/15 bg-black/70 p-3">
                 <Portrait look={t.look} className="h-20 w-16 shrink-0 rounded-xl bg-violet-500/20" title={t.name} />
