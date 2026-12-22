@@ -5,6 +5,7 @@ import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
 import { VOTE_COLUMNS, toVoteCampaign } from "@/lib/votes/data";
 import { isVotePlatform } from "@/lib/votes/platforms";
 import { fromKstInput } from "@/lib/votes/time";
+import { translateSoon } from "@/lib/translations/run";
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -71,11 +72,13 @@ export async function POST(request: NextRequest) {
         ? db.from("vote_campaigns").update({ ...row, updated_at: new Date().toISOString() }).eq("id", input.id)
         : db.from("vote_campaigns").insert(row);
       const { data, error } = await query.select(VOTE_COLUMNS).single();
+      if (data && row.is_published) translateSoon(db, request);
       return error || !data ? reply({ error: "database_error" }, 500) : reply({ ok: true, vote: toVoteCampaign(data as never) });
     }
     case "publish": {
       if (!isUuid(input.id) || typeof input.published !== "boolean") return reply({ error: "invalid_request" }, 400);
       const { error } = await db.from("vote_campaigns").update({ is_published: input.published, updated_at: new Date().toISOString() }).eq("id", input.id);
+      if (!error && input.published) translateSoon(db, request);
       return error ? reply({ error: "database_error" }, 500) : reply({ ok: true });
     }
     case "delete": {

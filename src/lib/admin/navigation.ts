@@ -68,6 +68,7 @@ export const adminNavigation: AdminNavSection[] = [
     id: "quality",
     label: "QUALITY",
     items: [
+      { href: "/admin/translations", label: "Translations", icon: "translate", description: "Korean and Japanese texts: visitors' reports, corrections and automatic checks", keywords: "traduções tradução coreano japonês korean japanese idioma reportar revisar", match: startsWith("/admin/translations") },
       { href: gapsHref, label: "Gaps and links", icon: "link", description: "Missing members, eras and links in published content", keywords: "lacunas ligações vínculos integrantes eras concluídos", match: startsWith(gapsHref) },
       { href: "/admin/activity", label: "Activity", icon: "history", description: "Everything that changed and who changed it", keywords: "histórico atividades log mudanças registro", match: startsWith("/admin/activity") },
     ],

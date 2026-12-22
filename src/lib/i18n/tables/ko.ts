@@ -760,6 +760,23 @@ const table: Table = {
   "Official accounts": "공식 계정",
   ". Each member's facts have their sources on her profile. Monster Archive is a fan site, not related to YG.": ". 멤버별 정보의 출처는 각 프로필에 있어요. Monster Archive는 YG와 관련 없는 팬 사이트입니다.",
 
+  // components/translations/AutomaticSeal.tsx
+  "Automatic translation": "자동 번역",
+
+  // components/translations/BetaNotice.tsx
+  "Language in beta": "베타 언어",
+  "This language is in beta: the texts were translated automatically and may have mistakes.": "한국어는 베타 버전입니다. 텍스트가 자동으로 번역되어 오류가 있을 수 있습니다.",
+
+  // components/translations/ReportTranslation.tsx
+  "Report translation": "번역 오류 신고",
+  "Thank you! We will check this translation.": "감사합니다! 이 번역을 확인하겠습니다.",
+  "Which text is wrong?": "어떤 문장이 잘못되었나요?",
+  "How should it be? (optional)": "어떻게 고치면 좋을까요? (선택)",
+  "No account needed. We only keep what you write and the address of this page.": "계정은 필요 없습니다. 작성한 내용과 이 페이지 주소만 저장합니다.",
+  "It could not be sent. Try again in a few minutes.": "전송하지 못했습니다. 몇 분 후에 다시 시도해 주세요.",
+  "Sending...": "보내는 중...",
+  "Send": "보내기",
+
   // components/trophies/TrophyRoom.tsx
   "BABYMONSTER's music show wins, awards and certifications. Tap a trophy to see the details and the source.": "BABYMONSTER의 음악방송 1위, 수상, 인증 기록. 트로피를 누르면 상세 정보와 출처를 볼 수 있어요.",
   "See the Charts": "차트 보기",
@@ -1470,6 +1487,12 @@ const table: Table = {
   // lib/start/data.ts
   "Newest M/V": "최신 M/V",
   "The group's latest release in the archive. This one changes by itself with every comeback.": "아카이브에 있는 그룹의 최신 발매작. 컴백할 때마다 자동으로 바뀌어요.",
+
+  // lib/votes/platforms.ts
+  "Download {name} from the App Store or Google Play and create an account.": "App Store 또는 Google Play에서 {name} 앱을 내려받고 계정을 만드세요.",
+  "Find the award and the category shown on this page.": "이 페이지에 표시된 시상식과 부문을 찾으세요.",
+  "Pick BABYMONSTER and confirm. Some apps ask you to watch an ad or complete a mission to earn votes.": "BABYMONSTER를 선택하고 투표를 확정하세요. 일부 앱은 광고를 보거나 미션을 완료해야 투표권을 받을 수 있습니다.",
+  "Come back every day: in most apps votes renew at midnight in Korea. Check the rules in the app itself.": "매일 다시 방문하세요. 대부분의 앱에서 투표권은 한국 시간 자정에 새로 충전됩니다. 규칙은 앱에서 확인하세요.",
 
   // lib/votes/time.ts
   "{days} days": "{days}일",

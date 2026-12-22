@@ -3,6 +3,7 @@ import { baseLocale, DEFAULT_LOCALE, isBeta, isLang, LOCALE_COOKIE, type Lang } 
 import { messages } from "./messages";
 import { loadTable } from "./tables";
 import { createTranslate, type Translate } from "./translate";
+import { allContentTexts } from "../translations/content";
 
 /** Language chosen by the visitor, Korean and Japanese included. */
 export async function getLang(): Promise<Lang> {
@@ -19,7 +20,9 @@ export async function getLocale() {
 /** t("Português", "English") for server components and page titles. */
 export async function getTranslate(): Promise<Translate> {
   const lang = await getLang();
-  return createTranslate(lang, isBeta(lang) ? await loadTable(lang) : null);
+  if (!isBeta(lang)) return createTranslate(lang);
+  const [site, content] = await Promise.all([loadTable(lang), allContentTexts(lang)]);
+  return createTranslate(lang, site, content);
 }
 
 export async function getDictionary() {

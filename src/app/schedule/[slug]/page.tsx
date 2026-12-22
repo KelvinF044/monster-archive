@@ -8,7 +8,9 @@ import { eventBySlug, catalogs, relations } from "@/lib/editorial/data";
 import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
-import { getLocale, getTranslate } from "@/lib/i18n/server";
+import { getLang, getLocale, getTranslate } from "@/lib/i18n/server";
+import { PageTexts } from "@/components/LanguageProvider";
+import { pageContentTexts } from "@/lib/translations/content";
 import { loadGuideCards, loadWatchLinks } from "@/lib/shows/data";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
 
@@ -46,5 +48,6 @@ async function EventContent({params}:Props){
   const end=event?(event.time_kind==="timed"&&event.ends_at?event.ends_at:event.ends_on):null;
   const place=event?.venue_name||event?.location;
   const data=event&&start&&place?{"@type":"Event",name:event.title_en||event.title_pt,description:describe(event.summary_en||event.summary_pt,300)||undefined,startDate:start,...(end?{endDate:end}:{}),eventStatus:`https://schema.org/${statusMap[event.event_status??""]??"EventScheduled"}`,eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",location:{"@type":"Place",name:place,address:event.location||place},performer:babymonster,url:`${SITE_URL}/schedule/${event.slug}`,...(event.official_event_url?{sameAs:event.official_event_url}:{})}:null;
-  return <>{data&&<JsonLd data={data}/>}<ScheduleEventView event={event} info={info} guide={guide} watchLinks={watchLinks} now={now.toISOString()} /></>;
+  const texts=await pageContentTexts(await getLang(),[event?.summary_en]);
+  return <PageTexts texts={texts}>{data&&<JsonLd data={data}/>}<ScheduleEventView event={event} info={info} guide={guide} watchLinks={watchLinks} now={now.toISOString()} /></PageTexts>;
 }

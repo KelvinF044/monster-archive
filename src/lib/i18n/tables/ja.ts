@@ -760,6 +760,23 @@ const table: Table = {
   "Official accounts": "公式アカウント",
   ". Each member's facts have their sources on her profile. Monster Archive is a fan site, not related to YG.": "。メンバーの情報の出典は各プロフィールにあります。Monster ArchiveはYGとは関係のないファンサイトです。",
 
+  // components/translations/AutomaticSeal.tsx
+  "Automatic translation": "自動翻訳",
+
+  // components/translations/BetaNotice.tsx
+  "Language in beta": "ベータ版の言語",
+  "This language is in beta: the texts were translated automatically and may have mistakes.": "日本語はベータ版です。文章は自動で翻訳されているため、誤りが含まれることがあります。",
+
+  // components/translations/ReportTranslation.tsx
+  "Report translation": "翻訳の誤りを報告",
+  "Thank you! We will check this translation.": "ありがとうございます！この翻訳を確認します。",
+  "Which text is wrong?": "どの文章が間違っていますか？",
+  "How should it be? (optional)": "どう直せばよいですか？（任意）",
+  "No account needed. We only keep what you write and the address of this page.": "アカウントは不要です。入力した内容とこのページのアドレスだけを保存します。",
+  "It could not be sent. Try again in a few minutes.": "送信できませんでした。数分後にもう一度お試しください。",
+  "Sending...": "送信中...",
+  "Send": "送信",
+
   // components/trophies/TrophyRoom.tsx
   "BABYMONSTER's music show wins, awards and certifications. Tap a trophy to see the details and the source.": "BABYMONSTERの音楽番組1位、受賞、認定。トロフィーをタップすると詳細と出典が見られます。",
   "See the Charts": "チャートを見る",
@@ -1470,6 +1487,12 @@ const table: Table = {
   // lib/start/data.ts
   "Newest M/V": "最新M/V",
   "The group's latest release in the archive. This one changes by itself with every comeback.": "アーカイブにあるグループの最新リリース。カムバックのたびに自動で入れ替わります。",
+
+  // lib/votes/platforms.ts
+  "Download {name} from the App Store or Google Play and create an account.": "App StoreまたはGoogle Playで{name}をダウンロードし、アカウントを作成します。",
+  "Find the award and the category shown on this page.": "このページに表示されている授賞式と部門を探します。",
+  "Pick BABYMONSTER and confirm. Some apps ask you to watch an ad or complete a mission to earn votes.": "BABYMONSTERを選んで投票を確定します。アプリによっては、広告の視聴やミッションの達成で投票権を獲得する必要があります。",
+  "Come back every day: in most apps votes renew at midnight in Korea. Check the rules in the app itself.": "毎日アクセスしましょう。多くのアプリでは韓国時間の午前0時に投票権が更新されます。ルールはアプリ内で確認してください。",
 
   // lib/votes/time.ts
   "{days} days": "{days}日",

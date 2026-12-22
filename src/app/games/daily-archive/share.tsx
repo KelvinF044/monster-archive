@@ -25,7 +25,7 @@ export default function ShareResult({
   guesses: ShareGuess[];
   path: string;
 }) {
-  const { lang, locale, t } = useLanguage();
+  const { lang, t } = useLanguage();
   const copy = getArchiveCopy(t);
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
 

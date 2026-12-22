@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { runContentDiscovery } from "@/lib/automation/discover-content";
 import { cronAuthorized } from "@/lib/automation/cron-auth";
 import { createServiceClient } from "@/lib/supabase/service";
+import { translateMissing, translationToken } from "@/lib/translations/run";
 
 export const maxDuration = 60;
 
@@ -19,6 +20,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Supabase service configuration is missing." }, { status: 503 });
   }
 
+  const started = Date.now();
   const summary = await runContentDiscovery(db, "schedule");
-  return NextResponse.json({ ok: true, ...summary });
+  // Korean and Japanese (beta) texts of what was published since the last hour, in the time that is left.
+  const translations = await translateMissing(db, translationToken(request.headers.get("x-vercel-oidc-token")), { until: started + 56_000, limit: 24 })
+    .catch((error) => ({ error: error instanceof Error ? error.message : "unknown" }));
+  return NextResponse.json({ ok: true, ...summary, translations });
 }

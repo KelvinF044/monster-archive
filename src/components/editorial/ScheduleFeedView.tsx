@@ -32,7 +32,7 @@ export default function ScheduleFeedView({ result, tour, guides = [], f, celebra
 }) {
   // "Today" follows the chosen clock (your time or KST), not the server's Korean date.
   const today = useDisplayToday(serverToday);
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   const c = editorialCopy(t);
   const nowDate = new Date(now);
   const events = result?.[1].events ?? [];
@@ -62,12 +62,12 @@ export default function ScheduleFeedView({ result, tour, guides = [], f, celebra
       </ul>
     </section>}
 
-    {f.view === "upcoming" && tour && <TourMap tour={tour} locale={locale} now={now}/>}
+    {f.view === "upcoming" && tour && <TourMap tour={tour} now={now}/>}
 
-    {!result ? <>{f.view === "calendar" && <Calendar f={f} events={[]} celebrations={celebrations} members={[]} locale={locale} today={today}/>}<Message text={c.unavailable}/></> : <>
+    {!result ? <>{f.view === "calendar" && <Calendar f={f} events={[]} celebrations={celebrations} members={[]} today={today}/>}<Message text={c.unavailable}/></> : <>
       <FilterForm section="schedule" f={f} catalog={result[0]}/>
       {f.view === "calendar" && <>
-        <Calendar f={f} events={events} celebrations={celebrations} members={result[0].members} locale={locale} today={today}/>
+        <Calendar f={f} events={events} celebrations={celebrations} members={result[0].members} today={today}/>
         {result[1].total > CALENDAR_LIMIT && <p className="mb-5 text-sm text-amber-300">{c.calendarLimit}</p>}
       </>}
       <div className={f.view === "calendar" ? "hidden lg:block" : undefined}>

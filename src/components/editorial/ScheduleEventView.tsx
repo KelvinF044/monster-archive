@@ -5,6 +5,7 @@ import { localText } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { BackLink, ExternalLink, Message, PageFrame, RelationPanel, panel } from "@/components/editorial/Shared";
 import { EventBadge } from "@/components/editorial/Cards";
+import AutomaticSeal from "@/components/translations/AutomaticSeal";
 import EventTime from "@/components/editorial/EventTime";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AddToCalendar } from "@/components/editorial/CalendarActions";
@@ -22,8 +23,7 @@ export default function ScheduleEventView({ event, info, guide, watchLinks, now 
   watchLinks: WatchLink[];
   now: string;
 }) {
-  const { t } = useLanguage();
-  const { locale } = useLanguage();
+  const { t, locale } = useLanguage();
   const c = editorialCopy(t);
   if (!event) return <PageFrame><BackLink section="schedule"/><Message text={c.unavailable}/></PageFrame>;
 
@@ -32,6 +32,7 @@ export default function ScheduleEventView({ event, info, guide, watchLinks, now 
     <article className="mx-auto max-w-6xl">
       <header className="mb-8 max-w-4xl"><div className="flex flex-wrap items-center gap-3"><span className="text-xs font-bold uppercase tracking-widest text-purple-300">{label(event.category,t)}{era?" / "+era.name:""}</span><EventBadge status={event.event_status}/><EventCountdown event={event} now={new Date(now)}/></div>
         <h1 className="mt-5 text-4xl font-black leading-tight md:text-6xl">{localText(event.title_pt,event.title_en,t)}</h1>
+        <AutomaticSeal className="mt-4" of={[event.title_en, event.summary_en]}/>
       </header>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6"><section className={panel+" grid gap-5 p-6 sm:grid-cols-2"}><EventTime event={event}/>

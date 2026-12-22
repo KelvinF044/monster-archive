@@ -12,7 +12,6 @@ export default memo(function DailyArchiveStats({ day, revealPending, accountWins
   accountWins: ArchiveWin[] | null;
 }) {
   const { t } = useLanguage();
-  const { locale } = useLanguage();
   const copy = getArchiveCopy(t);
   const snapshot = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
   const history = mergeWins(JSON.parse(snapshot) as ArchiveWin[], accountWins).filter(

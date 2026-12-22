@@ -27,17 +27,10 @@ export function isVotePlatform(value: unknown): value is VotePlatform {
  * from one award to the next, so the page points to the app and the official rules instead of guessing.
  */
 export function platformGuide(name: string, t: Translate) {
-  return t.pt
-    ? [
-        `Baixe o ${name} na App Store ou no Google Play e crie sua conta.`,
-        "Procure a premiação e a categoria indicadas nesta página.",
-        "Escolha BABYMONSTER e confirme o voto. Alguns apps pedem para assistir a um anúncio ou cumprir uma missão para ganhar votos.",
-        "Volte todos os dias: na maioria dos apps os votos renovam à meia-noite da Coreia (12h em Brasília). Confira as regras no próprio app.",
-      ]
-    : [
-        `Download ${name} from the App Store or Google Play and create an account.`,
-        "Find the award and the category shown on this page.",
-        "Pick BABYMONSTER and confirm. Some apps ask you to watch an ad or complete a mission to earn votes.",
-        "Come back every day: in most apps votes renew at midnight in Korea. Check the rules in the app itself.",
-      ];
+  return [
+    t("Baixe o {name} na App Store ou no Google Play e crie sua conta.", "Download {name} from the App Store or Google Play and create an account.", { name }),
+    t("Procure a premiação e a categoria indicadas nesta página.", "Find the award and the category shown on this page."),
+    t("Escolha BABYMONSTER e confirme o voto. Alguns apps pedem para assistir a um anúncio ou cumprir uma missão para ganhar votos.", "Pick BABYMONSTER and confirm. Some apps ask you to watch an ad or complete a mission to earn votes."),
+    t("Volte todos os dias: na maioria dos apps os votos renovam à meia-noite da Coreia (12h em Brasília). Confira as regras no próprio app.", "Come back every day: in most apps votes renew at midnight in Korea. Check the rules in the app itself."),
+  ];
 }

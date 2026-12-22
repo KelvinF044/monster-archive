@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { TourStop } from "@/lib/editorial/data";
-import type { Locale } from "@/lib/i18n/config";
 import { dateOnlyEnded, localText } from "@/lib/editorial/model";
 import { isBeta } from "@/lib/i18n/config";
 import { findCity, LAND_COLS, LAND_ROWS, LAND_STEP, LAND_TOP } from "@/lib/editorial/world-map";
@@ -82,7 +81,7 @@ type City = { key: string; name: string; lat: number; lon: number; vec: Vec; sto
  * Pink = upcoming, violet = past. Zooming in shows small balloons for the cities facing you;
  * on a computer, hovering a pin shows its balloon. The selected city's card sits below the globe.
  */
-export default function TourMap({ tour, locale, now }: { tour: { name: string; stops: TourStop[] }; locale: Locale; now: string }) {
+export default function TourMap({ tour, now }: { tour: { name: string; stops: TourStop[] }; now: string }) {
   const { t } = useLanguage();
   const nowDate = new Date(now);
   // A show is "upcoming" until its day ends in the city where it happens.

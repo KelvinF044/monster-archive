@@ -7,6 +7,7 @@ import { loadEventDetail, loadEventList, searchEventArticles } from "@/lib/admin
 import { discoverEvents } from "@/lib/admin/schedule/discover-events";
 import { scheduleBatch } from "@/lib/admin/schedule/batch";
 import { isEventProvider } from "@/lib/admin/schedule/discovery";
+import { translateSoon } from "@/lib/translations/run";
 
 const response = (data:unknown,status=200) => NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fail = (error:string,status=400) => response({error},status);
@@ -69,6 +70,7 @@ export async function POST(request:NextRequest){
 
     if (body.action === "batch_import" || body.action === "batch_transition") {
       const outcomes = await scheduleBatch(db, body.action, body.items, body.target, body.confirmEvidence === true);
+      if (outcomes && body.target === "published") translateSoon(db, request);
       return outcomes ? response({ outcomes }) : fail("invalid_request");
     }
 
@@ -107,6 +109,7 @@ export async function POST(request:NextRequest){
       // Transition changes status only. The database is the authority on evidence,
       // translations, approval timestamps and allowed publication.
       const {data,error}=await db.from("agenda_events").update({status:body.status}).eq("id",id).eq("status",status).eq("updated_at",current.data.updated_at).select("id").maybeSingle();
+      if(data&&body.status==="published") translateSoon(db,request);
       return error?dbFailure(error):data?response({id}):fail("stale",409);
     }
     if(body.action==="article_relation"){

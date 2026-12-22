@@ -81,7 +81,6 @@ export default function DailyArchiveGame({
   signedIn: boolean;
 }) {
   const { t } = useLanguage();
-  const { locale } = useLanguage();
   const copy = getArchiveCopy(t);
   const pathname = usePathname();
   const router = useRouter();

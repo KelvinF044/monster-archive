@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { baseLocale, isBeta, LOCALE_COOKIE, type Lang, type Locale } from "@/lib/i18n/config";
 import { messages, type Dictionary } from "@/lib/i18n/messages";
 import { loadTable } from "@/lib/i18n/tables";
-import { createTranslate, type Translate } from "@/lib/i18n/translate";
+import { createTranslate, type Table, type Translate } from "@/lib/i18n/translate";
+import type { ContentTexts } from "@/lib/translations/content";
 
 type LanguageContextValue = {
   /** Language on the screen. */
@@ -18,11 +19,25 @@ type LanguageContextValue = {
   setLang: (lang: Lang) => void;
   /** Same as setLang, for the screens that only offer Portuguese and English. */
   setLocale: (locale: Locale) => void;
+  /** True when this English text of the database is on the screen as an automatic translation nobody checked yet. */
+  isAutomatic: (english: string | null | undefined) => boolean;
+  /** The interface texts and the translated database texts, to build a translator with more texts. */
+  site: Table | null;
+  content: ContentTexts[];
 };
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
-export default function LanguageProvider({ children, initialLang }: { children: ReactNode; initialLang: Lang }) {
+function build(lang: Lang, site: Table | null, content: ContentTexts[], setLang: (lang: Lang) => void): LanguageContextValue {
+  const t = createTranslate(lang, site, ...content.map((item) => item.texts));
+  const locale = baseLocale(lang);
+  return {
+    lang, locale, t, dictionary: t.all(messages[locale]), setLang, setLocale: setLang, site, content,
+    isAutomatic: (english) => Boolean(english) && content.some((item) => Object.hasOwn(item.texts, english!) && !item.reviewed.includes(english!)),
+  };
+}
+
+export default function LanguageProvider({ children, initialLang, content }: { children: ReactNode; initialLang: Lang; content?: ContentTexts | null }) {
   const router = useRouter();
   const [lang, setLangState] = useState<Lang>(initialLang);
   const table = isBeta(lang) ? use(loadTable(lang)) : null;
@@ -42,11 +57,8 @@ export default function LanguageProvider({ children, initialLang }: { children: 
     router.refresh();
   }, [lang, router]);
 
-  const value = useMemo<LanguageContextValue>(() => {
-    const t = createTranslate(lang, table);
-    const locale = baseLocale(lang);
-    return { lang, locale, t, dictionary: t.all(messages[locale]), setLang, setLocale: setLang };
-  }, [lang, table, setLang]);
+  // Right after a change of language the texts of the previous one are still here until the refresh arrives.
+  const value = useMemo(() => build(lang, table, content?.lang === lang ? [content] : [], setLang), [lang, table, content, setLang]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -55,4 +67,14 @@ export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) throw new Error("useLanguage must be used inside LanguageProvider.");
   return context;
+}
+
+/** Gives a page the long translated texts (summaries, articles) that only it shows. */
+export function PageTexts({ texts, children }: { texts: ContentTexts | null; children: ReactNode }) {
+  const parent = useLanguage();
+  const value = useMemo(
+    () => (texts && texts.lang === parent.lang ? build(parent.lang, parent.site, [...parent.content, texts], parent.setLang) : parent),
+    [texts, parent],
+  );
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

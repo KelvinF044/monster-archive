@@ -3,7 +3,6 @@
 import Link from "next/link";
 import type { Event, MemberCatalog } from "@/lib/editorial/data";
 import type { Celebration } from "@/lib/editorial/birthdays";
-import type { Locale } from "@/lib/i18n/config";
 import { calendarDays, displayDate, editorialHref, localText, occursOn, shiftMonth, type Filters } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { button, panel } from "./Shared";
@@ -24,12 +23,11 @@ function CalendarEvent({ event, compact }: { event: Event; compact: boolean }) {
   </Link>;
 }
 
-export default function Calendar({ f, events, celebrations, members, locale, today }: {
+export default function Calendar({ f, events, celebrations, members, today }: {
   f: Filters;
   events: Event[];
   celebrations: Celebration[];
   members: MemberCatalog[];
-  locale: Locale;
   today: string;
 }) {
   const { t } = useLanguage();
