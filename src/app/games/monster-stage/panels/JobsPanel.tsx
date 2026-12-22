@@ -1,14 +1,21 @@
-import { IconLock } from "../icons";
+import type { Locale } from "@/lib/i18n/config";
+
+import { IconLock, IconMic } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
+import { canStreet, streetDay, streetOpen } from "../phase0";
 import { RankTag } from "../proposal";
+import { getStageCopy } from "../stage/stage-copy-temp";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
 
-/** Jobs tab: open offers (best rank first), jobs in progress and locked job kinds. */
-export default function JobsPanel({ game, copy, money, onPick }: { game: GameState; copy: Copy; money: MoneyFn; onPick: (j: JobOffer) => void }) {
+/** Jobs tab: the street stage, open offers (best rank first), jobs in progress and locked job kinds. */
+export default function JobsPanel({ game, copy, locale, money, onPick, onStreet }: {
+  game: GameState; copy: Copy; locale: Locale; money: MoneyFn; onPick: (j: JobOffer) => void; onStreet: () => void;
+}) {
   const active = game.trainees.filter((t) => t.activity.kind === "job");
   return (
     <PanelFade>
+      <StreetCard game={game} locale={locale} onStreet={onStreet} />
       <p className="mb-3 text-xs text-zinc-400">{copy.jobsIntro}</p>
       {game.jobs.length === 0 ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
       <ul className="space-y-2">
@@ -42,5 +49,26 @@ export default function JobsPanel({ game, copy, money, onPick }: { game: GameSta
         <p className="mt-1">{copy.lockedJobList}</p>
       </div>
     </PanelFade>
+  );
+}
+
+/** The street stage: always in the same place, so the player learns when the next one opens. */
+function StreetCard({ game, locale, onStreet }: { game: GameState; locale: Locale; onStreet: () => void }) {
+  const t = getStageCopy(locale).street;
+  const open = streetOpen(game);
+  const left = streetDay(game) - game.day;
+  const someone = game.trainees.some(canStreet);
+  return (
+    <section data-testid="street-card" data-open={open} className={`mb-3 rounded-xl border p-3 ${open ? "border-[#ff2e88]/60 bg-gradient-to-br from-[#ff2e88]/20 to-violet-600/20" : "border-white/10 bg-white/5"}`}>
+      <h3 className={`flex items-center gap-1.5 font-semibold ${open ? "text-pink-100" : "text-zinc-300"}`}><IconMic size={18} duo={open} />{t.name}</h3>
+      {open ? (
+        <>
+          <p className="mt-1 text-xs text-zinc-300">{t.available} {t.card.who} · {t.card.gain}</p>
+          <p className="text-xs text-zinc-400">{someone ? t.card.cost : t.tooTired}</p>
+          <button type="button" data-testid="street-open" disabled={!someone} onClick={onStreet}
+            className="mt-2 h-11 w-full rounded-full bg-[#ff2e88] text-sm font-semibold text-white enabled:hover:bg-[#ff4d9b] disabled:opacity-50">{t.card.button}</button>
+        </>
+      ) : <p className="mt-1 text-xs text-zinc-400">{game.street ? t.wait(left) : t.locked(left)}</p>}
+    </section>
   );
 }

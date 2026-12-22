@@ -7,6 +7,7 @@ import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
+import { getStageCopy } from "../stage/stage-copy-temp";
 import type { Copy, MoneyFn } from "../ui/shared";
 import { IconGoals } from "../icons";
 import PanelFade from "../ui/PanelFade";
@@ -100,7 +101,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
         <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs text-zinc-400">
           {game.log.slice(0, 40).map((entry, i) => {
             const fn = copy.log[entry.key as keyof typeof copy.log] as (v: Record<string, string | number>, m: MoneyFn) => string;
-            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {financeText(locale, entry, money) ?? (fn ? fn(entry.vars ?? {}, money) : entry.key)}</li>;
+            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {entry.key === "logStreet" ? getStageCopy(locale).street.log(String(entry.vars?.grade), Number(entry.vars?.fans)) : financeText(locale, entry, money) ?? (fn ? fn(entry.vars ?? {}, money) : entry.key)}</li>;
           })}
         </ul>
       </section>
