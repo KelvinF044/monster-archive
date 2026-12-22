@@ -4,8 +4,14 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import Backdrop from "../../backdrops";
 import { getCopy } from "../../copy";
-import { stageResult } from "../../phase0";
+import { newGame, type GameState } from "../../engine";
+import { runShowcase, stageResult } from "../../phase0";
+import ShowcaseResultScreen from "../../screens/ShowcaseResultScreen";
+import ShowcaseSetupScreen from "../../screens/ShowcaseSetupScreen";
+import StageRoom from "../../screens/StageRoom";
+import StreetStageScreen from "../../screens/StreetStageScreen";
 import { SfxProvider } from "../../sfx/useSfx";
 import { castStage } from "../../stage/cast";
 import { buildChart, firstPart } from "../../stage/chart";
@@ -23,16 +29,79 @@ import { LAB_TRAINEES } from "../sample";
 /** Three sample trainees: strong, tired (smaller hit window) and in between. */
 const CAST = [LAB_TRAINEES[0], LAB_TRAINEES[1], LAB_TRAINEES[3]];
 
+/** A small agency for the direct link: the game's own screens run on it and nothing is saved. */
+const GAME: GameState = {
+  ...newGame(), step: "showcase-setup", agencyName: "Luna", managerName: "Lab", day: 80, trainees: [
+    ...LAB_TRAINEES.map((t) => ({ ...t, activity: { kind: "rest" as const } })),
+    { ...LAB_TRAINEES[3], id: "lab-5", name: "Seo Dayul", origin: "kr", energy: 91, mood: 80, attrs: { vocal: 74, dance: 45, rap: 38, visual: 77, charisma: 80, variety: 51 }, look: { ...LAB_TRAINEES[0].look, face: 18 }, traits: ["natural", "sensitive"], activity: { kind: "rest" } },
+    { ...LAB_TRAINEES[3], id: "lab-6", name: "Kwon Seoyun", origin: "kr", energy: 73, mood: 64, attrs: { vocal: 42, dance: 71, rap: 82, visual: 58, charisma: 60, variety: 78 }, look: { ...LAB_TRAINEES[0].look, face: 24 }, traits: ["competitive", "hardworking"], activity: { kind: "rest" } },
+  ],
+};
+
+type View = "home" | "showcase" | "street" | "bench";
+
 export default function PalcoLab() {
+  const [view, setView] = useState<View>("home");
   return (
     <SfxProvider>
-      <MotionRoot><Lab /></MotionRoot>
+      <MotionRoot>{view === "bench" ? <Bench onLeave={() => setView("home")} /> : <Show view={view} setView={setView} />}</MotionRoot>
     </SfxProvider>
   );
 }
 
-function Lab() {
+function LanguagePick() {
   const { locale, setLocale } = useLanguage();
+  return (
+    <div className="flex shrink-0 rounded-full border border-white/15 bg-black/40 p-0.5 text-xs" role="group" aria-label="Idioma / Language">
+      {(["pt-BR", "en"] as const).map((l) => (
+        <button key={l} type="button" onClick={() => setLocale(l)} aria-pressed={locale === l} data-testid={`lab-lang-${l}`}
+          className={`h-9 min-w-10 rounded-full px-2 font-semibold ${locale === l ? "bg-violet-600 text-white" : "text-zinc-300"}`}>{l === "pt-BR" ? "PT" : "EN"}</button>
+      ))}
+    </div>
+  );
+}
+
+/** The showcase and the street stage exactly as they are in the game, from the line-up to the result. */
+function Show({ view, setView }: { view: View; setView: (v: View) => void }) {
+  const { locale } = useLanguage();
+  const copy = getCopy(locale);
+  const t = getStageCopy(locale);
+  const x = getStageExtraCopy(locale).lab;
+  const [game, setGame] = useState<GameState>(GAME);
+  // Every new show has other songs.
+  const open = (next: "showcase" | "street") => { setGame((g) => ({ ...GAME, step: next === "street" ? "hub" : "showcase-setup", seed: g.seed + 1 })); setView(next); };
+  return (
+    <main data-testid="palco-lab" className="fixed inset-0 z-[100] flex flex-col bg-[#0b0814] text-zinc-100">
+      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-black/60 px-3 py-1.5">
+        {view === "home" ? null : <button type="button" data-testid="lab-home" onClick={() => setView("home")} className="h-9 rounded-full border border-white/20 px-4 text-sm font-semibold hover:bg-white/10">{x.back}</button>}
+        <span className="min-w-0 flex-1 truncate font-display text-lg text-violet-200">{x.title}</span><LanguagePick />
+      </header>
+      {view === "showcase" ? (game.showcase
+        ? <ShowcaseResultScreen game={game} copy={copy} locale={locale} onDone={() => setView("home")} />
+        : <ShowcaseSetupScreen key={game.seed} game={game} copy={copy} onStart={(lineup, song, performance, killing) => setGame(runShowcase(game, lineup, song, performance, killing))} />
+      ) : view === "street" ? <StreetStageScreen key={game.seed} game={game} setGame={setGame} copy={copy} locale={locale} onClose={() => setView("home")} /> : (
+        <StageRoom venue="showcase" style="dance">
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-4 text-center">
+            <p className="max-w-[34rem] text-balance text-sm text-zinc-100 lg:text-base">{x.intro}</p>
+            <div className="grid w-full max-w-[52rem] gap-3 sm:grid-cols-2">
+              {([["showcase", copy.showcaseTitle, x.showcase, "showcase"], ["street", t.street.name, x.street, "street"]] as const).map(([id, name, hint, bg]) => (
+                <button key={id} type="button" data-testid={`lab-open-${id}`} onClick={() => open(id)} className="ms-rise group relative h-44 overflow-hidden rounded-2xl border-2 border-white/20 text-left hover:border-white sm:h-64">
+                  <Backdrop id={bg} />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-4 pt-12"><b className="block font-display text-2xl text-white">{name}</b><span className="block text-sm text-zinc-200">{hint}</span></span>
+                </button>
+              ))}
+            </div>
+            <button type="button" data-testid="lab-bench" onClick={() => setView("bench")} className="h-11 rounded-full px-4 text-sm text-zinc-300 underline underline-offset-4 hover:text-white">{x.bench}</button>
+          </div>
+        </StageRoom>
+      )}
+    </main>
+  );
+}
+
+/** Every setting by hand (style, place, level, song, how many on stage) and the raw numbers. */
+function Bench({ onLeave }: { onLeave: () => void }) {
+  const { locale } = useLanguage();
   const copy = getCopy(locale);
   const t = getStageCopy(locale);
   const x = getStageExtraCopy(locale).lab;
@@ -60,14 +129,9 @@ function Lab() {
         <header className="flex items-start justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl tracking-wide text-violet-200">{x.title}</h1>
-            <p className="text-sm text-zinc-400">{x.intro}</p>
+            <p className="text-sm text-zinc-400">{x.bench}</p>
           </div>
-          <div className="flex shrink-0 rounded-full border border-white/15 p-0.5 text-xs" role="group" aria-label="Idioma / Language">
-            {(["pt-BR", "en"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setLocale(l)} aria-pressed={locale === l} data-testid={`lab-lang-${l}`}
-                className={`h-9 min-w-10 rounded-full px-2 font-semibold ${locale === l ? "bg-violet-600 text-white" : "text-zinc-400"}`}>{l === "pt-BR" ? "PT" : "EN"}</button>
-            ))}
-          </div>
+          <div className="flex shrink-0 items-center gap-2"><button type="button" data-testid="lab-home" onClick={onLeave} className="h-9 rounded-full border border-white/20 px-4 text-sm font-semibold hover:bg-white/10">{x.back}</button><LanguagePick /></div>
         </header>
 
         {result && score ? (

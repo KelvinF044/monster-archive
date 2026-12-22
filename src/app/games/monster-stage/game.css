@@ -213,3 +213,62 @@
   .ms-pool { opacity: 0.4; }
   .ms-news-badge { transform: translate(-50%, -50%); }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Before and after the show (screens/StageRoom, LineupScreen, StageResult). The song's colours are
+   variables set on .ms-room; registering them lets the browser fade from one song to the next.
+   ------------------------------------------------------------------------------------------------ */
+@property --ms-c1 { syntax: "<color>"; inherits: true; initial-value: #ff2e88; }
+@property --ms-c2 { syntax: "<color>"; inherits: true; initial-value: #8b5cf6; }
+@property --ms-c3 { syntax: "<color>"; inherits: true; initial-value: #27d3ff; }
+@property --ms-ink { syntax: "<color>"; inherits: true; initial-value: #0c0528; }
+@property --ms-deep { syntax: "<color>"; inherits: true; initial-value: #3a12a0; }
+.ms-room { transition: --ms-c1 0.6s ease, --ms-c2 0.6s ease, --ms-c3 0.6s ease, --ms-ink 0.6s ease, --ms-deep 0.6s ease; }
+.ms-room-wash {
+  background:
+    radial-gradient(60% 42% at 30% 100%, color-mix(in srgb, var(--ms-c1) 42%, transparent), transparent 75%),
+    radial-gradient(45% 45% at 78% 0%, color-mix(in srgb, var(--ms-c2) 40%, transparent), transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ms-ink) 55%, transparent), color-mix(in srgb, var(--ms-ink) 25%, transparent) 40%, color-mix(in srgb, var(--ms-ink) 88%, transparent));
+}
+.ms-room-beam {
+  position: absolute; top: -8%; width: 20rem; height: 120%; margin-left: -10rem; transform-origin: 50% 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 70%, white 10%), color-mix(in srgb, var(--c) 26%, transparent) 45%, transparent 85%);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); opacity: 0.42; rotate: var(--from);
+  animation: ms-room-sweep 8s ease-in-out infinite alternate; will-change: rotate;
+}
+@keyframes ms-room-sweep { from { rotate: var(--from); } to { rotate: var(--to); } }
+
+/* The floor the line-up stands on: a lit platform indoors, wet pavement on the street. */
+.ms-floor { position: absolute; inset: auto 0 0; height: 24%; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--ms-deep) 55%, var(--ms-ink)) 22%, var(--ms-ink)); clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); }
+.ms-floor::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 90% at 50% 30%, color-mix(in srgb, var(--ms-c1) 45%, transparent), transparent 80%); }
+/* The lit edge of the platform. The pictures end at the waist: they fade out just before it. */
+.ms-floor-edge { position: absolute; inset: auto 0 0; z-index: 20; height: 3px; background: linear-gradient(90deg, transparent, var(--ms-c1), white, var(--ms-c3), transparent); }
+.ms-floor[data-venue="street"] { clip-path: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--ms-ink) 80%, transparent) 60%); }
+
+/* A mark on the floor and the light over it: dim while it waits, full when someone stands there. */
+.ms-mark, .ms-mark::before, .ms-mark::after { position: absolute; pointer-events: none; }
+.ms-mark { inset: 0; }
+.ms-mark::before { content: ""; left: 4%; right: 4%; bottom: -3%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ms-c1) 60%, white), color-mix(in srgb, var(--ms-c1) 55%, transparent) 45%, transparent); opacity: 0.35; transition: opacity 0.4s ease; }
+.ms-mark::after { content: ""; left: 6%; right: 6%; top: -40%; bottom: 2%; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--ms-c1) 30%, white 10%) 40%, transparent); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); opacity: 0.14; transition: opacity 0.4s ease; }
+.ms-mark[data-on]::before { opacity: 0.95; }
+.ms-mark[data-on]::after { opacity: 0.6; }
+.ms-rimlight { -webkit-mask-image: linear-gradient(to top, transparent 1%, #000 17%); mask-image: linear-gradient(to top, transparent 1%, #000 17%); filter: drop-shadow(-2px 0 5px color-mix(in srgb, var(--ms-c3) 75%, transparent)) drop-shadow(2px 0 5px color-mix(in srgb, var(--ms-c1) 80%, transparent)); }
+
+@keyframes ms-rise { from { opacity: 0; transform: translateY(18px); } }
+.ms-rise { animation: ms-rise 0.45s var(--ms-ease-out) backwards; }
+.ms-power { transition: transform 0.5s var(--ms-ease-out); }
+@keyframes ms-ready { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 46 136 / 0.55); } 60% { box-shadow: 0 0 0 10px rgb(255 46 136 / 0); } }
+.ms-ready { animation: ms-ready 1.8s ease-out infinite; }
+
+/* The light picture chosen for the stage counts here too. */
+.ms-room[data-still] .ms-room-beam, .ms-room[data-still] [class*="ms-live-"] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-room, .ms-power { transition: none; }
+  .ms-room-beam, .ms-rise, .ms-ready, .ms-room [class*="ms-live-"] { animation: none; }
+}
+
+/* After the show: the stage opens from black, and the grade lands like a stamp on the sheet. */
+@keyframes ms-curtain { from { opacity: 0; } }
+.ms-curtain { animation: ms-curtain 0.9s ease-out 0.15s backwards; }
+.ms-grade > span { min-width: 3.4rem; padding: 0.5rem 0.6rem; border-radius: 0.9rem; font-size: 1.9rem; line-height: 1; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 0 2rem -0.2rem var(--ms-c1); }
+.ms-stamp-ring { position: absolute; inset: -20%; border-radius: 50%; border: 3px solid white; animation: ms-news-ring 0.9s ease-out both; }

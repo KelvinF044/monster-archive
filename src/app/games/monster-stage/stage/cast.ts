@@ -32,7 +32,7 @@ export function lanesFor(count: number, killing: number): [number, number, numbe
 export const starLaneOf = (laneOf: [number, number, number], killing: number): Lane => (laneOf[1] === killing ? 1 : (Math.max(0, laneOf.indexOf(killing)) as Lane));
 
 /** The name that fits under a ring: her given name (Korean and Chinese names come family first). */
-function givenName(t: Pick<Trainee, "name" | "origin">) {
+export function givenName(t: Pick<Trainee, "name" | "origin">) {
   const [first, ...rest] = t.name.split(" ");
   return rest.length && TRAINEE_NAMES[t.origin]?.familyFirst ? rest.join(" ") : first;
 }
