@@ -21,7 +21,7 @@ export function faceOf(look: Look) {
 export function portraitSrc(look: Look | "mentor" | "rival" | TeacherRole, cutout = false) {
   const dir = `/games/monster-stage/${cutout ? "cutouts" : "faces"}`;
   if (look === "mentor") return `${dir}/mentor.webp`;
-  if (look === "rival") return "/games/monster-stage/faces/rival.webp";
+  if (look === "rival") return `${dir}/rival.webp`;
   if (typeof look === "string") return `${dir}/t-${look}.webp`;
   return `${dir}/f${String(faceOf(look) + 1).padStart(2, "0")}.webp`;
 }

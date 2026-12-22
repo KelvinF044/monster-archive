@@ -19,7 +19,7 @@ import type { Copy } from "../ui/shared";
 import { ROLE_LOOK, roomUrl } from "./look";
 import { fill } from "./scene-lines";
 import { getSheetCopy } from "./sheet-copy";
-import SheetFrame, { SheetHead } from "./SheetFrame";
+import SheetFrame, { CashChip, SheetHead } from "./SheetFrame";
 import StaffPortrait from "./StaffPortrait";
 
 type Asking = { kind: "replace"; id: StaffId } | { kind: "dismiss" } | null;
@@ -51,7 +51,7 @@ export default function Staff({ game, setGame, copy, locale, first, onClose }: {
     <SheetFrame id="staff" label={c.title} onClose={onClose} style={{ "--role": look.colour, "--role-deep": look.deep } as CSSProperties}>
       <div aria-hidden="true" className="absolute inset-0 scale-105 bg-cover bg-center blur-[3px]" style={{ backgroundImage: roomUrl("office-night") }} />
       <div aria-hidden="true" className="ms-role-wash absolute inset-0" />
-      <SheetHead title={c.title} hint={c.hint} onClose={onClose} />
+      <SheetHead title={c.title} hint={c.hint} onClose={onClose}><CashChip money={game.money} /></SheetHead>
       <div role="tablist" aria-label={c.title} className="relative z-10 mt-2.5 grid grid-cols-4 gap-1.5 px-3 lg:mt-4 lg:max-w-[52rem] lg:gap-3 lg:px-6">
         {STAFF_ROLES.map((r) => {
           const { Icon, colour } = ROLE_LOOK[r], on = r === role, person = staffIn(game, r);

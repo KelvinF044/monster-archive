@@ -6,7 +6,8 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
-import { IconClose } from "../icons";
+import { formatWon } from "../copy";
+import { IconClose, IconMoney } from "../icons";
 import { DUR, EASE } from "../motion-tokens";
 import Portrait from "../portrait";
 import { getSheetCopy } from "./sheet-copy";
@@ -65,6 +66,16 @@ export function SheetHead({ title, hint, onClose, children, className = "" }: { 
       {children}
       <CloseButton onClose={onClose} />
     </header>
+  );
+}
+
+/** The cash of the agency, in the windows that spend it (they cover the top bar). */
+export function CashChip({ money, className = "" }: { money: number; className?: string }) {
+  const { locale } = useLanguage();
+  return (
+    <span data-testid="sheet-cash" title={getSheetCopy(locale).cash} className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-black/65 px-3 text-sm font-bold tabular-nums text-[#ffe9a3] lg:h-11 lg:px-4 lg:text-lg ${className}`}>
+      <IconMoney size={20} /><span className="sr-only">{getSheetCopy(locale).cash}: </span>{formatWon(money, locale)}
+    </span>
   );
 }
 

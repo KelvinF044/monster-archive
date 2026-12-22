@@ -24,6 +24,9 @@ const SHAFTS: Partial<Record<RoomKey, { poly: string; dir: number }>> = {
   vocal: { poly: "18% 28%, 24% 32%, 66% 100%, 20% 100%, 18% 80%", dir: 125 },
 };
 
+/** The picture of a room before its works. Only the café has one of its own: the others are the same room in the dark. */
+export const beforeWorks = (room: RoomKey) => (room === "cafe" ? "cafe-old" : room);
+
 const url = (name: string) => `url(/games/monster-stage/rooms/${name}.webp)`;
 
 /** The painted room, by day and by night, with everything that lives in it. */
@@ -34,7 +37,7 @@ export function RoomArt({ room, busy, locked, month }: { room: RoomKey; busy: bo
     // Closed rooms do not move: one grey picture, and a flat night tint.
     return (
       <>
-        <div className="absolute inset-0 bg-cover bg-center grayscale" style={{ backgroundImage: url(room) }} />
+        <div className="absolute inset-0 bg-cover bg-center grayscale" style={{ backgroundImage: url(beforeWorks(room)) }} />
         <div className="absolute inset-0 bg-[#070a26]/45 opacity-0" data-sky="night" />
       </>
     );

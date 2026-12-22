@@ -6,7 +6,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import { getCopy } from "../../copy";
 import type { GameState } from "../../engine";
-import { WORKS, type WorkId } from "../../facilities";
+import { STAFF_CANDIDATES, type StaffId } from "../../content/facilities-copy";
+import { STAFF_LEVEL, WORKS, type WorkId } from "../../facilities";
 import { useFitRootFont } from "../../hooks/useFitRootFont";
 import HubScreen from "../../screens/HubScreen";
 import { SfxProvider } from "../../sfx/useSfx";
@@ -17,7 +18,7 @@ import { allResting, sampleGame, SCENARIOS, type Scenario } from "./sample";
 /**
  * Lab of package P2. Address for pictures: ?s=tudo&open=planner&lang=en
  * s: fase0 | fase1 | obra | tudo · open: planner | group | harmony | works | staff | hub ·
- * who: a trainee id · opening: a room · moment: click | clash · rest=1: everybody rests · tab: a tab of the agency.
+ * who: a trainee id · opening: a room · poach: someone of the team (with s=tudo) · moment: click | clash · rest=1: everybody rests · tab: a tab of the agency.
  */
 type View = { game: GameState; sheet: Sheet | null; key: number };
 
@@ -36,6 +37,12 @@ function Lab() {
 
   const show = useCallback((s: Scenario, sheet: Sheet | null, change: (g: GameState) => GameState = (g) => g, work?: WorkId) => setView((v) => ({ game: change(sampleGame(s, work)), sheet, key: (v?.key ?? 0) + 1 })), []);
   const opening = (id: WorkId) => (g: GameState): GameState => ({ ...g, building: { done: [...(g.building?.done ?? []), id], now: null, opening: id } });
+  const poach = (staffId: StaffId) => (g: GameState): GameState => {
+    const { role, level } = STAFF_CANDIDATES[staffId];
+    // Anyone can be asked for: whoever is not in the sample team takes the place of the one who is.
+    const staff = g.staff?.some((p) => p.id === staffId) ? g.staff : [...(g.staff ?? []).filter((p) => p.role !== role), { id: staffId, role, level, salary: STAFF_LEVEL[level].salary, hiredDay: g.day - 80 }];
+    return { ...g, staff, poach: { staffId, day: g.day } };
+  };
   const moment = (kind: "click" | "clash", version = 0) => (g: GameState): GameState => ({ ...g, moment: { n: g.trainees[0].id, o: g.trainees[2].id, kind, version, day: g.day } });
 
   useEffect(() => {
@@ -45,13 +52,14 @@ function Lab() {
     if (lang) setLocale(lang.startsWith("pt") ? "pt-BR" : "en");
     const s = (q.get("s") as Scenario) ?? "fase1", open = q.get("open");
     if (q.has("s")) setScenario(s);
-    if (open || q.has("opening") || q.has("moment")) {
+    if (open || q.has("opening") || q.has("poach") || q.has("moment")) {
       const id = open && open !== "hub" ? (open as Sheet["id"]) : null;
       const sheet = id === "planner" ? { id, traineeId: q.get("who") ?? undefined } : id === "works" ? { id, work: (q.get("work") as WorkId) ?? undefined } : id ? ({ id } as Sheet) : null;
       show(s, sheet, (g) => {
         let next = g;
         if (q.has("rest")) next = allResting(next);
         if (q.has("opening")) next = opening(q.get("opening") as WorkId)(next);
+        if (q.has("poach")) next = poach(q.get("poach") as StaffId)(next);
         if (q.has("moment")) next = moment(q.get("moment") as "click" | "clash", Number(q.get("v") ?? 0))(next);
         if (q.has("day")) next = { ...next, day: Number(q.get("day")) };
         if (q.has("harmony")) next = { ...next, harmony: Number(q.get("harmony")) };
@@ -92,6 +100,7 @@ function Lab() {
           <button type="button" className={B} onClick={() => show(scenario, null, moment("click"))}>{pt ? "Momento: combina" : "Moment: click"}</button>
           <button type="button" className={B} onClick={() => show(scenario, null, moment("clash"))}>{pt ? "Momento: se estranha" : "Moment: clash"}</button>
           <button type="button" className={B} onClick={() => show(scenario, null, allResting)}>{pt ? "Todas descansando" : "Everybody rests"}</button>
+          <button type="button" data-testid="lab-poach" className={B} onClick={() => show("tudo", null, poach("gil-dongpil"))}>{pt ? "Convite da Vanta" : "Vanta's invitation"}</button>
         </section>
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {WORKS.map((id) => <button key={id} type="button" data-testid={`lab-opening-${id}`} className={B} onClick={() => show(scenario, null, opening(id))}>{pt ? "Abertura: " : "Opening: "}{ROOM[id]}</button>)}
@@ -113,7 +122,7 @@ function LabHub({ view, onLeave }: { view: View; onLeave: () => void }) {
       <button type="button" data-testid="lab-back" onClick={onLeave} className="h-7 shrink-0 bg-black/60 text-xs text-zinc-400">◂ lab</button>
       <main className="relative flex min-h-0 flex-1 flex-col">
         <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={onLeave} />
-        {sheet && !opening ? <Sheets game={{ ...game, building, moment: null }} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} /> : null}
+        {sheet && !opening && !game.poach ? <Sheets game={{ ...game, building, moment: null }} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} /> : null}
       </main>
     </>
   );

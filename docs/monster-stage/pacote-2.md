@@ -36,3 +36,11 @@ Textos em `content/p2-copy.ts`: `p2Text(locale, evento, money)` devolve o texto 
 - **Programação:** todos os `.ts` de regra, `screens/HubScreen.tsx`, `save.ts`, `scripts/`, `tests/`.
 - **Visual:** `sheets/`, `building.tsx`, `agency/`, `panels/TraineePanel.tsx`, `panels/AgencyPanel.tsx`, `hud/`, `game.css`, `lab/pacote-2/`.
 - **Enredo:** `content/`, `tutorial-copy.ts`.
+
+## Decisões da junção (22/12/2026)
+
+- A escolha no convite da Vanta só é salva no fim da cena. Recarregar no meio pergunta de novo, e a conversa dá o mesmo resultado (sorteio salvo no jogo).
+- A chance da conversa aparece na tela: tempo de casa e harmonia viram um número que o jogador entende.
+- Dicas da Han Seol: `planner` e `cafe` aparecem na agência; `group`, `harmony`, `works` e `staff` aparecem na primeira vez em que a janela abre.
+- Meta de fãs da Fase 0: 1700 virou 1750, porque a agenda e a harmonia rendem um pouco mais de fãs.
+- Teste automático: `node scripts/monster-stage-playtest.mjs --p2-only` (agenda, treino em grupo, harmonia, obra, equipe e Vanta, conferindo o save).

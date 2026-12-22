@@ -195,7 +195,7 @@ const pt: FacilitiesCopy = {
     },
     presetsTitle: "Semanas prontas",
     presets: {
-      balanced: { name: "Equilibrada", hint: "Quatro treinos, mais um em grupo, um trabalho e um descanso." },
+      balanced: { name: "Equilibrada", hint: "Três treinos, mais um em grupo, um trabalho e dois descansos." },
       evaluation: { name: "Semana puxada", hint: "Duas aulas, dois treinos e dois em grupo. Descanso, só no domingo." },
       light: { name: "Semana leve", hint: "Três descansos. Para quando está todo mundo no limite." },
     },
@@ -581,7 +581,7 @@ const en: FacilitiesCopy = {
     },
     presetsTitle: "Ready-made weeks",
     presets: {
-      balanced: { name: "Balanced", hint: "Four practices, plus one as a group, one job and one rest day." },
+      balanced: { name: "Balanced", hint: "Three practices, plus one as a group, one job and two rest days." },
       evaluation: { name: "Tough week", hint: "Two classes, two practices, two as a group. The only rest is on Sunday." },
       light: { name: "Light week", hint: "Three rest days. For when everyone is running on empty." },
     },

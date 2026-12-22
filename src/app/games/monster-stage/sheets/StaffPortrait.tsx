@@ -4,9 +4,11 @@ import { STAFF_CANDIDATES, type StaffId } from "../content/facilities-copy";
 import { ROLE_LOOK } from "./look";
 
 /** People whose painted portrait is in public/games/monster-stage/staff/<id>.webp. The others keep the drawing below. */
-export const STAFF_ART: StaffId[] = [];
+export const STAFF_ART: StaffId[] = [
+  "tak-eunbyul", "kwak-junseong", "noh-haejin", "gil-dongpil", "heo-miran", "ham-jiwook", "do-yeram", "wi-danbi",
+];
 /** The same people without a background (staff/<id>-cut.webp), to stand inside the building. */
-export const STAFF_CUTOUTS: StaffId[] = [];
+export const STAFF_CUTOUTS: StaffId[] = STAFF_ART;
 const artOf = (id: StaffId, bare: boolean) => (bare ? (STAFF_CUTOUTS.includes(id) ? `/games/monster-stage/staff/${id}-cut.webp` : null) : STAFF_ART.includes(id) ? `/games/monster-stage/staff/${id}.webp` : null);
 
 const INK = "#1d1030", LIGHT = "#fff6e6";

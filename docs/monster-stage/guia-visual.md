@@ -178,6 +178,11 @@ Laboratório: `/games/monster-stage/lab/pacote-2` (só em desenvolvimento). Ende
 - **`SheetFrame`** cuida de Esc, foco preso e entrada. Janela nova usa ele, `SheetHead` e `CloseButton`.
 - **Cor do bloco da agenda** (`look.ts`, `BLOCK_LOOK`): a mesma na agenda, na faixa de 7 dias e no botão da aba Trainees.
 - **Selo rosa** com duas pessoas = treino em grupo; quadro azul = aula. Vale no prédio e no cartão da trainee.
-- **Retratos da equipe** (`StaffPortrait.tsx`): hoje desenhados em código. Arte nova: `public/games/monster-stage/staff/<id>.webp`
-  e somar o id em `STAFF_ART`; recorte sem fundo para o prédio: `<id>-cut.webp` e `STAFF_CUTOUTS`.
+- **Retratos da equipe** (`StaffPortrait.tsx`): 8 pinturas em `public/games/monster-stage/staff/<id>.webp` e o recorte sem fundo em
+  `<id>-cut.webp` (prédio e cena da Vanta). Pessoa nova: os dois arquivos e o id em `STAFF_ART`. Sem pintura, aparece o desenho em código.
+- **Convite da Vanta** (`Poach.tsx`, laboratório `&poach=<id>`): duas luzes disputam o escritório, azul fria à esquerda e laranja à
+  direita. A resposta decide qual vence, e a pessoa anda para um dos lados.
+- **As janelas cobrem a barra de cima** (regra `:has(.ms-sheet)` no `game.css`). Quem gasta dinheiro mostra o caixa com `CashChip`.
+- **Café**: `rooms/cafe.webp` é a sala depois da obra e `rooms/cafe-old.webp` o refeitório de antes (`beforeWorks`). A nova foi feita
+  por código em cima da pintura antiga: cores refeitas, luminárias, lousa, plantas e mesa posta.
 - **Textos** vêm de `content/facilities-copy.ts`; os poucos novos ficam em `sheets/sheet-copy.ts`, sempre PT e EN.

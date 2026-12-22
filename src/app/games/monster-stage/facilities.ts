@@ -8,6 +8,7 @@ import { STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy.ts";
 import { addHarmony, harmonyOf, weekdayOf } from "./routine.ts";
 import { M } from "./units.ts";
 import type { RoomId, StaffRole } from "./content/effects.ts";
+import type { PoachChoice } from "./content/staff-poach.ts";
 
 /* ------------------------------------------------------------------ */
 /* Renovations                                                         */
@@ -174,7 +175,7 @@ export const fanGain = (s: GameState, fans: number) => Math.round(fans * (1 + st
 /* Vanta wants someone from the team                                   */
 /* ------------------------------------------------------------------ */
 
-export type PoachChoice = "raise" | "bonus" | "talk" | "letGo";
+export type { PoachChoice };
 
 export const POACH = {
   /** Nobody is worth stealing before showing what they can do. */

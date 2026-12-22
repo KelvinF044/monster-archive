@@ -7,6 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
  */
 const pt = {
   close: "Fechar",
+  cash: "Caixa",
   next: "Continuar",
   before: "Antes",
   after: "Depois",
@@ -27,10 +28,18 @@ const pt = {
   secret: (n: number) => (n === 1 ? "1 dupla em segredo" : `${n} duplas em segredo`),
   openStaff: (n: number) => (n === 1 ? "1 vaga aberta" : `${n} vagas abertas`),
   roomsReady: (n: number, total: number) => `${n} de ${total} salas prontas`,
+  /** Vanta's call: the chance of a talk, the stamp of the result and what it cost. */
+  chance: (n: number) => `${n}% de chance`,
+  stays: "Ficou!",
+  leaves: "Foi embora",
+  free: "De graça",
+  perMonth: "por mês",
+  backToWork: "Voltar ao trabalho",
 };
 
 const en: typeof pt = {
   close: "Close",
+  cash: "Cash",
   next: "Continue",
   before: "Before",
   after: "After",
@@ -47,6 +56,12 @@ const en: typeof pt = {
   secret: (n) => (n === 1 ? "1 pair still a secret" : `${n} pairs still a secret`),
   openStaff: (n) => (n === 1 ? "1 open position" : `${n} open positions`),
   roomsReady: (n, total) => `${n} of ${total} rooms ready`,
+  chance: (n) => `${n}% chance`,
+  stays: "Staying!",
+  leaves: "Gone",
+  free: "Free of charge",
+  perMonth: "per month",
+  backToWork: "Back to work",
 };
 
 export type SheetCopy = typeof pt;

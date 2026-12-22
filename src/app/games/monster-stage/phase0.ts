@@ -150,6 +150,12 @@ export function nextVariant(state: GameState, key: string, count: number): numbe
   return pool[Math.floor(Math.random() * pool.length)] ?? 0;
 }
 
+/** Remembers that this version was shown (in the save), so the others come first. */
+export function markVariant(state: GameState, key: string, variant: number, count: number): GameState {
+  const used = state.scenesUsed?.[key] ?? [];
+  return { ...state, scenesUsed: { ...state.scenesUsed, [key]: used.length + 1 >= count ? [variant] : [...used, variant] } };
+}
+
 export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, variants = 1): GameState {
   const ev = state.event;
   if (!ev) return state;
@@ -159,10 +165,7 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
   if (t) EVENT_CHOICES[ev.id as EventId][choice](next, t, o);
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];
-  const key = `${ev.id}:${choice}`;
-  const used = next.scenesUsed?.[key] ?? [];
-  next.scenesUsed = { ...next.scenesUsed, [key]: used.length + 1 >= variants ? [variant] : [...used, variant] };
-  return next;
+  return markVariant(next, `${ev.id}:${choice}`, variant, variants);
 }
 
 /* ------------------------------------------------------------------ */

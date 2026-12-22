@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { RoomArt } from "../agency/room-life";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import { dateOf, type GameState } from "../engine";
-import { buildingOf, practiceRoom, textKey, type WorkId } from "../facilities";
+import { closeOpening, practiceRoom, textKey, type WorkId } from "../facilities";
 import Confetti from "../fx/Confetti";
 import Stamp from "../fx/Stamp";
 import { SPRING } from "../motion-tokens";
@@ -30,7 +30,7 @@ export default function Opening({ work, game, setGame, copy, locale }: { work: W
   const cast = castFor(game, work), label = roomLabel(work, copy);
   const lines = spokenLines(text.opening, cast, { room: label.toLowerCase() });
   const line = lines[step], last = step === lines.length - 1;
-  const done = () => setGame({ ...game, building: { ...buildingOf(game), opening: null } });
+  const done = () => setGame(closeOpening(game));
   // The ribbon is cut by a tap, or by itself for whoever just watches.
   useEffect(() => {
     if (open) { play("fanfare"); return; }

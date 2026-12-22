@@ -15,10 +15,12 @@
  * multi-touch on the phone), then the December showcase twice: once played, with a pause, a reload in the
  * middle (nothing may be spent) and a full song, and once in the automatic mode. The robot reads the song
  * clock and the notes from window.__msStage, which only exists outside the production build.
+ * Package P2: a jump to February 2023, then the week of the group, a group session, the harmony window, the
+ * café works (with the opening scene), a stylist hired and Vanta's call, each one checked in the save.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -54,6 +56,8 @@ const PREFIX = arg("prefix", "prog-");
 const SAVE_KEY = "monster-stage:v1";
 /** Only the opening and the Stage (skips the evaluation, roster and loan parts). */
 const STAGE_ONLY = args.includes("--stage-only");
+/** Only the opening and package P2. */
+const P2_ONLY = args.includes("--p2-only");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
@@ -360,6 +364,103 @@ async function run(vp, browser, report) {
     await page.waitForSelector(tid("save-confirm"));
     await click("save-confirm-yes");
   };
+  /* 5d. Package P2: routine and building -------------------------------- */
+  const packageTwo = async () => {
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const sheetGone = (id) => page.waitForSelector(tid(`sheet-${id}`), { state: "detached" });
+    const check = async (what, ok) => { if (!ok(await saved())) throw new Error(`P2: ${what}`); };
+    const openWindow = async (tab, door, id) => {
+      await closePopups();
+      await click(tab);
+      await click(door);
+      await page.waitForSelector(tid(`sheet-${id}`));
+      await sleep(500);
+      await closePopups();
+      if (!report.hints.includes(id)) throw new Error(`P2: no first-time hint for ${id}`);
+    };
+    const start = fastForwardToDay(await saved(), 128);
+    await loadSave({ ...start, money: 200_000_000, building: undefined, staff: undefined, routine: undefined, harmony: 20 });
+    await toHub();
+
+    await openWindow("tab-trainees", "open-planner", "planner");
+    await click("planner-preset-balanced");
+    await click("planner-day-2");
+    await click("planner-block-group");
+    await snap("p2-agenda");
+    await click("planner-save");
+    await page.waitForSelector(tid("planner-saved"));
+    await snap("p2-agenda-salva");
+    await click("planner-saved");
+    await sheetGone("planner");
+    await check("the week was not saved", (g) => g.routine?.group?.length === 7 && g.routine.group[2].kind === "group");
+
+    await openWindow("tab-trainees", "open-group", "group");
+    await click("group-attr-dance");
+    if (!(await page.locator(`${tid("group-start")}:enabled`).count())) await click("group-all");
+    await snap("p2-treino-em-grupo");
+    await click("group-start");
+    await sheetGone("group");
+    await check("nobody went to the group session", (g) => g.trainees.filter((t) => t.activity.kind === "group" && t.activity.attr === "dance").length >= 2);
+
+    await openWindow("tab-trainees", "open-harmony", "harmony");
+    await snap("p2-harmonia");
+    await click("sheet-close");
+    await sheetGone("harmony");
+
+    await openWindow("tab-agency", "open-works", "works");
+    await click("works-card-cafe");
+    await click("works-start");
+    await click("works-confirm");
+    await sleep(500);
+    await snap("p2-reforma");
+    await check("the café works did not start", (g) => g.building?.now?.id === "cafe" && g.money === 170_000_000);
+    await click("sheet-close");
+    await sheetGone("works");
+
+    await openWindow("tab-agency", "open-staff", "staff");
+    await click("staff-role-stylist");
+    await click("staff-card-heo-miran");
+    await click("staff-hire");
+    await sleep(500);
+    await snap("p2-equipe");
+    await check("the stylist was not hired", (g) => g.staff?.some((p) => p.id === "heo-miran"));
+    await click("sheet-close");
+    await sheetGone("staff");
+
+    // The clock runs until the café opens: a harmony point, the works and the salaries all go through it.
+    const nearEnd = await saved();
+    await loadSave({ ...nearEnd, building: { ...nearEnd.building, now: { ...nearEnd.building.now, endDay: nearEnd.day + 1 } } });
+    await toHub();
+    await closePopups();
+    await click("speed-3");
+    for (let i = 0; i < 60 && !(await visible("sheet-opening")); i += 1) if (!(await handlePopups())) await sleep(250);
+    await sleep(2200);
+    await snap("p2-inauguracao");
+    for (let i = 0; i < 8 && (await visible("opening-next")); i += 1) { await click("opening-next"); await sleep(250); }
+    await sheetGone("opening");
+    await check("the café did not open", (g) => g.building?.done.includes("cafe") && !g.building.opening);
+    await click("speed-0").catch(() => {});
+
+    // Vanta's call: a talk can go either way, so the raise is the answer that can be checked.
+    const calm = await saved();
+    await loadSave({ ...calm, event: null, proposal: null, suggestion: null, poach: { staffId: "heo-miran", day: calm.day } });
+    await page.waitForSelector(tid("sheet-poach"));
+    await sleep(900);
+    await snap("p2-vanta");
+    for (let i = 0; i < 8 && (await visible("poach-next")); i += 1) { await click("poach-next"); await sleep(250); }
+    await snap("p2-vanta-escolha");
+    await click("poach-raise");
+    await sleep(1200);
+    await snap("p2-vanta-resposta");
+    for (let i = 0; i < 8 && (await visible("poach-next")); i += 1) { await click("poach-next"); await sleep(250); }
+    await sheetGone("poach");
+    const salary = calm.staff.find((p) => p.id === "heo-miran").salary;
+    await check("the raise was not saved", (g) => !g.poach && g.staff.find((p) => p.id === "heo-miran")?.salary > salary);
+    await closePopups();
+    report.steps.push("P2: week saved, group session, harmony, café built and opened, stylist hired, Vanta answered");
+  };
+  if (P2_ONLY) { await packageTwo(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
+
   const stageReady = async () => {
     await page.waitForSelector(tid("stage-ready"));
     await sleep(300);
@@ -625,6 +726,8 @@ async function run(vp, browser, report) {
   if (afterRelease.log[0]?.key !== "logRelease") throw new Error("no release line in the log");
   await snap("contrato-encerrado");
   report.steps.push(`agency full (${ROSTER_MAX}/${ROSTER_MAX}) banner, contract ended (${afterRelease.trainees.length}/${ROSTER_MAX})`);
+
+  await packageTwo();
 
   /* 7. Loan warning (1 Sep 2023) and the installment --------------------- */
   const atWarning = fastForwardToDay(await saved(), 334);

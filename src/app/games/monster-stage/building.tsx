@@ -11,11 +11,11 @@ import { Abandoned, UnderWorks } from "./agency/works";
 import { getFacilitiesCopy, STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy";
 import { formatWon } from "./copy";
 import { dateOf, RANKS, rankOf, trainedAttr, type Attr, type GameState, type Look, type Rank, type TeacherRole } from "./engine";
-import { hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } from "./facilities";
+import { CAFE, hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } from "./facilities";
 import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
-import { groupSessions, ROOM_OF } from "./routine";
+import { groupSessions, ROOM_OF, weekdayOf } from "./routine";
 import { fill } from "./sheets/scene-lines";
 import type { Sheet } from "./sheets/Sheets";
 import StaffPortrait from "./sheets/StaffPortrait";
@@ -125,7 +125,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
   const dormOpen = hasRoom(game, "dorm"), cafeOpen = hasRoom(game, "cafe"), studioOpen = hasRoom(game, "studio");
   const resting = game.trainees.filter((t) => t.activity.kind === "rest");
   // On the night everybody goes down for dinner, whoever is not out on a job is at the big table.
-  const social = cafeOpen && game.log.some((l) => l.day === game.day && l.key === "logSocialNight");
+  const social = cafeOpen && weekdayOf(game.day) === CAFE.nightWeekday && game.trainees.length - game.trainees.filter((t) => t.activity.kind === "job").length >= 2;
   // A free day: bed for the tired ones once there is a dorm, a hot drink for the others once there is a café.
   const inCafe = !cafeOpen ? [] : social ? resting : resting.filter((t, i) => (dormOpen ? t.energy >= 75 : i % 2 === 1));
   const others = resting.filter((t) => !inCafe.includes(t));

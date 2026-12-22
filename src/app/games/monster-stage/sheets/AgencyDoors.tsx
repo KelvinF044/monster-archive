@@ -2,6 +2,7 @@
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { beforeWorks } from "../agency/room-life";
 import { Abandoned, UnderWorks } from "../agency/works";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import { formatWon } from "../copy";
@@ -29,7 +30,7 @@ export default function AgencyDoors({ game, copy, locale, onOpen }: { game: Game
     <div className="grid gap-3">
       <button type="button" data-testid="open-works" onClick={() => onOpen({ id: "works", work: next ?? undefined })} className="group relative h-36 overflow-hidden rounded-2xl border-2 border-[#f3e6cf]/70 text-left hover:border-white">
         <span aria-hidden="true" className="ms-agency absolute inset-0 block overflow-hidden">
-          <i className={`absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none ${next ? "brightness-[0.62] grayscale-[0.6]" : ""}`} style={{ backgroundImage: roomUrl(WORK_PICTURE[next ?? "cafe"]) }} />
+          <i className={`absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none ${next ? "brightness-[0.62] grayscale-[0.6]" : ""}`} style={{ backgroundImage: roomUrl(next ? beforeWorks(WORK_PICTURE[next]) : "cafe") }} />
           {now ? <UnderWorks progress={now.progress} /> : next ? <Abandoned dust={false} /> : null}
           <i className="absolute inset-0 bg-[linear-gradient(to_top,rgba(12,6,20,0.92),transparent_70%)]" />
         </span>

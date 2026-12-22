@@ -365,6 +365,8 @@
 /* Staff: casting cards against the light of each job. */
 @property --role { syntax: "<color>"; inherits: true; initial-value: #ff6fae; }
 @property --role-deep { syntax: "<color>"; inherits: true; initial-value: #5a1140; }
+/* A window covers the top bar of the game too (the menus and the save window stay above it). */
+[data-testid="monster-stage"]:has(.ms-sheet) > main { z-index: 20; }
 .ms-sheet { transition: --role 0.4s ease, --role-deep 0.4s ease; }
 .ms-role-wash { background: radial-gradient(70% 55% at 50% 18%, color-mix(in srgb, var(--role) 34%, transparent), transparent 75%), linear-gradient(to bottom, color-mix(in srgb, var(--role-deep) 72%, transparent), rgba(11, 6, 22, 0.94) 75%); }
 .ms-idcard { background: linear-gradient(120deg, color-mix(in srgb, var(--role-deep) 80%, #0b0716), #150c26); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--role) 70%, transparent), 0 0.8rem 1.6rem rgba(5, 0, 20, 0.5); }
@@ -378,3 +380,15 @@
 @keyframes ms-goal { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14%); } }
 .ms-goal { animation: ms-goal 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ms-agency .ms-together { opacity: 0.35; transform: scale(0.8); } .ms-agency .ms-weld { opacity: 0.4; } }
+
+/* Vanta's call (sheets/Poach.tsx): two lights fight for the office, and the person leans to one side. */
+.ms-poach-light { position: absolute; inset-block: 0; width: 62%; opacity: 0; transition: opacity 0.9s ease, transform 0.9s var(--ms-ease-out); }
+.ms-poach-light[data-from="left"] { left: 0; transform-origin: 0 50%; }
+.ms-poach-light[data-from="right"] { right: 0; transform-origin: 100% 50%; }
+.ms-poach-light[data-on="true"] { opacity: 1; }
+.ms-poach-light[data-wide="true"] { transform: scaleX(1.6); }
+.ms-poach-spot { position: absolute; bottom: 0; translate: calc(-50% + var(--shift, 0cqw)) 0; transition: translate 0.8s var(--ms-ease-out); }
+.ms-poach-cut { mask-image: linear-gradient(to bottom, #000 86%, transparent); }
+/* Portraits cut at the shoulders: no hard line at the sides either. */
+.ms-poach-soft { mask-image: linear-gradient(to bottom, #000 86%, transparent), linear-gradient(to right, transparent, #000 var(--soft, 14%), #000 calc(100% - var(--soft, 14%)), transparent); mask-composite: intersect; }
+@media (prefers-reduced-motion: reduce) { .ms-poach-light, .ms-poach-spot { transition: none; } }

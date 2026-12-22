@@ -6,7 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
-import { RoomArt } from "../agency/room-life";
+import { beforeWorks, RoomArt } from "../agency/room-life";
 import { Abandoned, UnderWorks } from "../agency/works";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import { formatWon } from "../copy";
@@ -19,7 +19,7 @@ import type { Copy } from "../ui/shared";
 import { roomUrl, WORK_PICTURE } from "./look";
 import { castFor, fill, spokenLines } from "./scene-lines";
 import { getSheetCopy } from "./sheet-copy";
-import SheetFrame, { LineBox, SheetHead } from "./SheetFrame";
+import SheetFrame, { CashChip, LineBox, SheetHead } from "./SheetFrame";
 
 export const roomLabel = (id: WorkId, copy: Copy) => ({ cafe: copy.rooms.cafe, dorm: copy.rooms.dorm, studio: copy.rooms.studio, "practice-dance": copy.rooms.practice, "practice-vocal": copy.rooms.vocalRoom, "practice-rap": copy.rooms.rapRoom })[id];
 
@@ -50,7 +50,7 @@ export default function Works({ game, setGame, copy, locale, first, onClose }: {
       <div aria-hidden="true" className="absolute inset-0 scale-110 bg-cover bg-center opacity-50 blur-[14px]" style={{ backgroundImage: roomUrl(WORK_PICTURE[id]) }} />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(26,14,8,0.55),rgba(14,8,20,0.94)_60%)]" />
       <i aria-hidden="true" className="ms-tape absolute inset-x-0 top-0 h-1.5" />
-      <SheetHead title={c.title} hint={c.hint} onClose={onClose} />
+      <SheetHead title={c.title} hint={c.hint} onClose={onClose}><CashChip money={game.money} /></SheetHead>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:gap-6 lg:overflow-hidden lg:px-6 lg:pb-6 lg:pt-3">
         <div className="relative mx-3 mt-2 shrink-0 lg:m-0 lg:min-h-0 lg:min-w-0 lg:flex-1">
           <div className="ms-stage-room relative h-[15.5rem] overflow-hidden rounded-3xl border-4 border-[#f3e6cf] bg-[#1a1230] shadow-2xl lg:h-full" data-testid="works-hero" data-room={id}>
@@ -91,7 +91,7 @@ export default function Works({ game, setGame, copy, locale, first, onClose }: {
                 return (
                   <button key={w} type="button" data-testid={`works-card-${w}`} data-state={b ?? "ready"} aria-pressed={on} onClick={() => pick(w)} style={{ animationDelay: `${i * 40}ms` } as CSSProperties}
                     className={`ms-rise relative h-[4.9rem] overflow-hidden rounded-xl border-2 text-left lg:h-[max(6rem,14dvh)] ${on ? "border-white" : "border-white/15 hover:border-white/50"}`}>
-                    <i aria-hidden="true" className={`absolute inset-0 bg-cover bg-center ${b === "done" ? "" : "brightness-[0.62] grayscale-[0.75]"}`} style={{ backgroundImage: roomUrl(WORK_PICTURE[w]) }} />
+                    <i aria-hidden="true" className={`absolute inset-0 bg-cover bg-center ${b === "done" ? "" : "brightness-[0.62] grayscale-[0.75]"}`} style={{ backgroundImage: roomUrl(b === "done" ? WORK_PICTURE[w] : beforeWorks(WORK_PICTURE[w])) }} />
                     <i aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
                     <span className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full ${b === "done" ? "bg-emerald-500 text-white" : b === "running" ? "bg-[#ffd21f] text-black" : ok ? "bg-[#ff2e88] text-white" : "bg-black/75 text-zinc-300"}`}>{b === "done" ? <IconCheck size={14} strokeWidth={3} /> : b === "running" || ok ? <IconHammer size={15} /> : <IconLock size={13} duo={false} />}</span>
                     <span className="absolute inset-x-1.5 bottom-1 text-[0.78rem] font-bold leading-[1.1] text-white lg:text-sm">{b === "done" ? (practiceRoom(w) ? roomLabel(w, copy) : c.rooms[textKey(w)].name) : roomLabel(w, copy)}</span>
@@ -149,7 +149,7 @@ function Hero({ id, month, state, progress, before, after, hint }: { id: WorkId;
   return (
     <>
       <div className={`absolute inset-0 overflow-hidden ${state === "done" ? "hidden" : ""}`}>
-        <i aria-hidden="true" className={`absolute inset-0 bg-cover bg-center ${small ? "scale-[1.22] brightness-[0.62] saturate-[0.55]" : "brightness-[0.5] grayscale-[0.8] sepia-[0.35]"}`} style={{ backgroundImage: roomUrl(room) }} />
+        <i aria-hidden="true" className={`absolute inset-0 bg-cover bg-center ${small ? "scale-[1.22] brightness-[0.62] saturate-[0.55]" : "brightness-[0.5] grayscale-[0.8] sepia-[0.35]"}`} style={{ backgroundImage: roomUrl(beforeWorks(room)) }} />
         {state === "running" ? <UnderWorks progress={progress} /> : <Abandoned />}
       </div>
       {state === "running" ? null : (

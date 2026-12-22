@@ -11,7 +11,7 @@ import {
   nationalOpen, rosterRoom, togglePopups, trainedAttr,
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
-import { poachedPerson } from "../facilities";
+import { poachedPerson, workBlocked } from "../facilities";
 import TabRail from "../hud/TabRail";
 import TimeBar from "../hud/TimeBar";
 import Toasts from "../hud/Toasts";
@@ -26,6 +26,7 @@ import TraineePanel from "../panels/TraineePanel";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
 import ProposalModal, { TipModal } from "../proposal";
@@ -82,6 +83,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     // R4: Han Seol's line when national auditions open (after the YG news), once per save.
     ["nationalOpen", nationalOpen(game)],
     ["loanSoon", loanStatus(game).stage === "soon"],
+    // P2: the planner opens after the first week, the café when it can be paid for.
+    ["planner", plannerOpen(game) && tab === "trainees"],
+    ["cafe", workBlocked(game, "cafe") === null],
     ["tired", triggered.includes("tired")],
     ["money", game.money < 20 * M],
     ["building", triggered.includes("building")],
@@ -93,9 +97,12 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   ];
   // Two scenes of package P2 wait for the player: a new room opens, or Vanta calls someone of the team.
   const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null;
+  // Each window of P2 explains itself the first time it opens.
+  const sheetHint = sheet && tutStep === null && !waiting && !helpSeen.includes(sheet.id) ? sheet.id : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
-  const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : contextHint;
+  const mentorHint: HintId | null = sheetHint ?? contextHint;
+  const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : mentorHint;
   const showHelp = help !== null;
   const paused = frozen || street || sheet !== null || waiting || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
   const lastSpeed = useRef(1);
@@ -158,7 +165,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   if (street) return <StreetStageScreen game={game} setGame={setGame} copy={copy} locale={locale} onClose={() => setStreet(false)} />;
 
   const markHelp = () => { if (help) setGame({ ...game, helpSeen: [...helpSeen, help] }); };
-  const helpText = help === popupHelp && popupHelp ? copy.tut.help[popupHelp] : contextHint ? getTutorialCopy(locale).hints[contextHint] : "";
+  const helpText = help === popupHelp && popupHelp ? copy.tut.help[popupHelp] : mentorHint ? getTutorialCopy(locale).hints[mentorHint] : "";
   const helpCard = showHelp && help ? <FirstTimeHint id={help} text={helpText} copy={copy} onClose={markHelp} /> : null;
 
   if (auditionOpen) {

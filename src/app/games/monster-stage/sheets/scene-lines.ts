@@ -4,7 +4,7 @@ import { givenName } from "../stage/cast";
 
 /** Who speaks in the tiny scenes of a room (works starting, opening) and of a pair. */
 export type Cast = { n?: Trainee; o?: Trainee };
-export type SpokenLine = { who: "narrator" | "mentor" | Trainee; name: string; text: string };
+export type SpokenLine = { who: "narrator" | "mentor" | "rival" | "staff" | Trainee; name: string; text: string };
 
 /** Two trainees for a scene, always the same ones for the same day and room. Whoever is out on a job stays out. */
 export function castFor(game: GameState, salt: string): Cast {

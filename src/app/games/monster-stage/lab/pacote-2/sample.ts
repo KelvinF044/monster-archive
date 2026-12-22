@@ -1,6 +1,7 @@
 import { M, newGame, setActivity, type Activity, type Attr, type GameState, type Look, type Origin, type Teacher, type Trait, type Trainee } from "../../engine";
 import { WORKS, type WorkId } from "../../facilities";
 import { presetWeek, weekdayOf, type WeekPlan } from "../../routine";
+import { HINT_IDS } from "../../tutorial-copy";
 
 /** Sample games for the lab (never saved, never random). */
 
@@ -34,7 +35,8 @@ const T = { dance: teacher("dance", "Lee Dongmin"), vocal: teacher("vocal", "Cho
 const base = (day: number): GameState => ({
   ...newGame(), seed: 7, step: "hub", agencyName: "Luna", managerName: "Lab", day, tutorial: "done",
   objectives: { teacher: true, week: true, job: true }, seen: ["tutorialDone", "vanta", "invite", "showcase"],
-  helpSeen: ["event", "proposal", "tip", "audition", "nationalOpen", "loanSoon", "tired", "money", "building", "jobsRank", "auditionsTab", "goalsTab", "speedKeys", "mentor"],
+  // Nothing of the tutorial over the windows.
+  helpSeen: ["event", "proposal", "tip", "audition", ...HINT_IDS],
   popups: false, jobs: [],
 });
 
