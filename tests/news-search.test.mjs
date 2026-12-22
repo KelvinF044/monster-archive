@@ -53,6 +53,15 @@ test("a search keeps recent stories about the group and drops the rest", () => {
   assert.equal(found[0].item.external_id, null);
 });
 
+test("the language comes from the title, not from the search that found it", () => {
+  const found = parseNewsSearch(feed(
+    item({ title: "BABYMONSTER Sells Out Added Show", url: "https://www.yna.co.kr/view/1" }),
+    item({ title: "BABYMONSTER、公式キャラクター誕生", url: "https://www.yna.co.kr/view/2" }),
+    item({ title: "베이비몬스터 컴백", url: "https://www.yna.co.kr/view/3" }),
+  ), FEED, NOW);
+  assert.deepEqual(found.map(({ item: news }) => news.original_language), ["en", "ja", "ko"]);
+});
+
 test("news leaves the queue after 14 days, or 3 when the title is not about the group", () => {
   const waiting = (title, days) => archiveReason({ original_title: title, created_at: new Date(NOW - days * 86_400_000).toISOString() }, NOW);
   assert.equal(waiting("BABYMONSTER announces tour", 13), null);

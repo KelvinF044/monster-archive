@@ -52,6 +52,14 @@ export function isNewsSearch(feed: string) {
   }
 }
 
+/** A Japanese or Korean search also finds English editions, so the title's own letters decide. */
+function titleLanguage(title: string, searched: string) {
+  if (/\p{Script=Hangul}/u.test(title)) return "ko";
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title)) return "ja";
+  if (/\p{Script=Han}/u.test(title)) return searched || null;
+  return "en";
+}
+
 /** Searches also return old articles; only recent ones are news. */
 export const SEARCH_MAX_AGE_DAYS = 14;
 
@@ -77,6 +85,6 @@ export function parseNewsSearch(xml: string, feed: string, now = new Date()): { 
     const outlet = outletFor(item.source_url, labels.get(item.source_url));
     const published = item.source_published_at ? Date.parse(item.source_published_at) : 0;
     if (!outlet || published < oldest || !titleIsAboutGroup(item.original_title)) return [];
-    return [{ item: { ...item, external_id: null, original_language: item.original_language || language || null }, outlet }];
+    return [{ item: { ...item, external_id: null, original_language: titleLanguage(item.original_title, language) }, outlet }];
   });
 }
