@@ -13,7 +13,7 @@ import SnowToggle from "@/components/season/SnowToggle";
 import { useSeason } from "@/components/season/SeasonProvider";
 import MobileTabBar from "@/components/MobileTabBar";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import { watchCollections } from "@/data/watch";
@@ -23,6 +23,9 @@ import { useMemberImages } from "@/lib/design/useMemberImages";
 import { isBeta, languageOf, LANGUAGES, type Lang } from "@/lib/i18n/config";
 import Icon, { type IconName } from "@/components/Icon";
 
+/** Time to bring the mouse back before the language list closes. */
+const CLOSE_DELAY = 300;
+
 function LanguageSwitcher({
   lang,
   onChange,
@@ -31,20 +34,28 @@ function LanguageSwitcher({
   onChange: (lang: Lang) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const closing = useRef<number | undefined>(undefined);
+  // Opened by passing the mouse: the first click on the button keeps the list open instead of closing it.
+  const hovered = useRef(false);
 
   const current = languageOf(lang);
+
+  useEffect(() => () => window.clearTimeout(closing.current), []);
 
   return (
     <div
       className="relative shrink-0"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") {
+          window.clearTimeout(closing.current);
+          if (!open) hovered.current = true;
           setOpen(true);
         }
       }}
       onPointerLeave={(event) => {
         if (event.pointerType === "mouse") {
-          setOpen(false);
+          window.clearTimeout(closing.current);
+          closing.current = window.setTimeout(() => setOpen(false), CLOSE_DELAY);
         }
       }}
       onBlur={(event) => {
@@ -65,7 +76,10 @@ function LanguageSwitcher({
     >
       <button
         type="button"
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          setOpen(hovered.current || !open);
+          hovered.current = false;
+        }}
         aria-label={`Selected language: ${current.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -87,43 +101,46 @@ function LanguageSwitcher({
         </svg>
       </button>
 
+      {/* The space under the button belongs to the list, so the mouse can cross it without closing. */}
       {open && (
-        <div
-          role="menu"
-          aria-label="Available languages"
-          className="absolute right-0 top-full z-[60] mt-2 min-w-44 overflow-hidden rounded-2xl border border-white/10 bg-night-800 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
-        >
-          {LANGUAGES.map((option) => {
-            const selected = lang === option.code;
+        <div className="absolute right-0 top-full z-[60] pt-2">
+          <div
+            role="menu"
+            aria-label="Available languages"
+            className="min-w-44 overflow-hidden rounded-2xl border border-white/10 bg-night-800 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+          >
+            {LANGUAGES.map((option) => {
+              const selected = lang === option.code;
 
-            return (
-              <button
-                key={option.code}
-                type="button"
-                role="menuitemradio"
-                aria-checked={selected}
-                lang={option.tag}
-                onClick={() => {
-                  onChange(option.code);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center justify-between gap-5 rounded-xl px-3.5 py-2.5 text-left text-xs transition ${
-                  selected
-                    ? "bg-purple-500/15 font-bold text-purple-300"
-                    : "text-zinc-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <span>
-                  {option.name}
-                  {isBeta(option.code) && <span lang="en" className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-zinc-300">beta</span>}
-                </span>
+              return (
+                <button
+                  key={option.code}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={selected}
+                  lang={option.tag}
+                  onClick={() => {
+                    onChange(option.code);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-5 rounded-xl px-3.5 py-2.5 text-left text-xs transition ${
+                    selected
+                      ? "bg-purple-500/15 font-bold text-purple-300"
+                      : "text-zinc-300 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <span>
+                    {option.name}
+                    {isBeta(option.code) && <span lang="en" className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-zinc-300">beta</span>}
+                  </span>
 
-                {selected && (
-                  <span className="text-purple-400">✓</span>
-                )}
-              </button>
-            );
-          })}
+                  {selected && (
+                    <span className="text-purple-400">✓</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
