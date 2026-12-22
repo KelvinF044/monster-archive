@@ -7,6 +7,7 @@ import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleC
 import { IconCalendar, IconCap } from "../icons";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
+import AgencyDoors from "../sheets/AgencyDoors";
 import type { Sheet } from "../sheets/Sheets";
 import PanelFade from "../ui/PanelFade";
 
@@ -19,6 +20,7 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
   const loanInfo = useLoanInfo(game, locale);
   return (
     <PanelFade className="space-y-3">
+      <AgencyDoors game={game} copy={copy} locale={locale} onOpen={onOpen} />
       <section data-tut="staff" className="rounded-xl border border-white/10 bg-white/5 p-3">
         <h2 className="font-semibold text-violet-200">{copy.staffTitle}</h2>
         <ul className="mt-3 space-y-3">
@@ -64,10 +66,6 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
           <p className="mt-1 text-[11px] text-zinc-500">{copy.loanHint}</p>
           <button type="button" data-testid="tutorial-replay" onClick={() => setGame({ ...game, tutorial: 0 })} title={copy.tut.replayHint}
             className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10"><span className="inline-flex items-center gap-1.5"><IconCap size={14} duo={false} />{copy.tut.replay}</span></button>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
-          <h2 className="font-semibold text-violet-200">{copy.buildingTitle}</h2>
-          <p className="mt-2 text-zinc-400">{copy.buildingText}</p>
         </div>
         {openSave ? (
           <button type="button" data-testid="agency-save" onClick={openSave} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-300 lg:hidden">💾 {getSystemCopy(locale).save.open}</button>

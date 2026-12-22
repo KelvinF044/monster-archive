@@ -2,14 +2,23 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
-import { dateOf, RANKS, rankOf, type Attr, type GameState, type Look, type Rank, type TeacherRole } from "./engine";
-import { ACTIVITY_ICONS, IconLock, IconMoney, IconVan } from "./icons";
+import { Abandoned, UnderWorks } from "./agency/works";
+import { getFacilitiesCopy, STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy";
+import { formatWon } from "./copy";
+import { dateOf, RANKS, rankOf, trainedAttr, type Attr, type GameState, type Look, type Rank, type TeacherRole } from "./engine";
+import { hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } from "./facilities";
+import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
+import { groupSessions, ROOM_OF } from "./routine";
+import { fill } from "./sheets/scene-lines";
 import type { Sheet } from "./sheets/Sheets";
+import StaffPortrait from "./sheets/StaffPortrait";
 import { MICS } from "./stage/scene/marks";
 import { RANK_STYLE } from "./ui/shared";
 
@@ -40,8 +49,16 @@ type Labels = {
 type Person = {
   key: string;
   look: Look | "mentor" | TeacherRole;
+  /** One of the four hired people, instead of `look`. */
+  hired?: StaffId;
   name: string;
   id?: string;
+  /** She is in a session with others today (same number = same session): they stand together and share the music. */
+  session?: number;
+  /** A day with the teacher. */
+  lesson?: boolean;
+  /** Resting at the big table of the café. */
+  meal?: boolean;
   bubble?: Attr | "rest";
   resting?: boolean;
   tired?: boolean;
@@ -53,7 +70,7 @@ type Person = {
 type Trainee = GameState["trainees"][number];
 type Cheer = { id: string; kind: "rank" | "job"; rank: Rank; day: number };
 
-const doing = (t: Trainee) => (t.activity.kind === "train" ? t.activity.attr : t.activity.kind);
+const doing = (t: Trainee) => trainedAttr(t.activity) ?? t.activity.kind;
 
 /** Compares two moments of the game: who went up a rank, and who came back from a job. */
 function newCheers(before: Trainee[], now: Trainee[], day: number, old: Cheer[]): Cheer[] {
@@ -80,26 +97,42 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
   const [last, setLast] = useState<{ trainees: Trainee[]; cheers: Cheer[] }>({ trainees: game.trainees, cheers: [] });
   if (last.trainees !== game.trainees) setLast({ trainees: game.trainees, cheers: newCheers(last.trainees, game.trainees, game.day, last.cheers) });
 
-  const train = (t: Trainee) => (t.activity.kind === "train" ? t.activity.attr : null);
-  // Which room each kind of training happens in.
-  const ROOM_OF: Record<Attr, TeacherRole> = { dance: "dance", visual: "dance", vocal: "vocal", charisma: "vocal", rap: "rap", variety: "rap" };
+  const { locale } = useLanguage();
+  const f = getFacilitiesCopy(locale);
+  const sessions = groupSessions(game);
+  const sessionOf = (id: string) => { const i = sessions.findIndex((g) => g.members.some((t) => t.id === id)); return i < 0 ? undefined : i; };
 
   const trainee = (t: Trainee): Person => ({
     key: t.id, id: t.id, look: t.look, name: t.name, tired: t.energy < 30,
-    bubble: t.activity.kind === "rest" ? "rest" : train(t) ?? undefined,
+    bubble: t.activity.kind === "rest" ? "rest" : trainedAttr(t.activity) ?? undefined,
     resting: t.activity.kind === "rest",
+    session: sessionOf(t.id), lesson: t.activity.kind === "class",
     cheer: last.cheers.find((c) => c.id === t.id),
   });
-  // Teachers always stay in their own room.
+  // The four hired people have a room of their own in the story: the office takes who still has none.
+  const team = (...roles: string[]): Person[] => staffOf(game).filter((p) => roles.includes(p.role)).map((p) => ({ key: p.id, look: "mentor", hired: p.id, name: STAFF_CANDIDATES[p.id].name, staff: true }));
+  // Teachers always stay in their own room, beside whoever has a class; the ones of a session stand together.
   const roomPeople = (role: TeacherRole) => {
     const t = game.teachers.find((x) => x.role === role);
+    const here = game.trainees.filter((tr) => { const a = trainedAttr(tr.activity); return a !== null && ROOM_OF[a] === role; }).map(trainee);
+    const order = (p: Person) => (p.lesson ? 0 : p.session === undefined ? 1 : 2 + p.session);
     return [
       ...(t ? [{ key: t.id, look: role, name: t.name, staff: true } as Person] : []),
-      ...game.trainees.filter((tr) => train(tr) && ROOM_OF[train(tr)!] === role).map(trainee),
+      ...here.sort((a, b) => order(a) - order(b)),
+      ...(role === "dance" ? team("choreographer") : []),
     ];
   };
-  const rest = game.trainees.filter((t) => t.activity.kind === "rest").map(trainee);
-  const office: Person[] = [{ key: "mentor", look: "mentor", name: "Han Seol", staff: true }];
+  const dormOpen = hasRoom(game, "dorm"), cafeOpen = hasRoom(game, "cafe"), studioOpen = hasRoom(game, "studio");
+  const resting = game.trainees.filter((t) => t.activity.kind === "rest");
+  // On the night everybody goes down for dinner, whoever is not out on a job is at the big table.
+  const social = cafeOpen && game.log.some((l) => l.day === game.day && l.key === "logSocialNight");
+  // A free day: bed for the tired ones once there is a dorm, a hot drink for the others once there is a café.
+  const inCafe = !cafeOpen ? [] : social ? resting : resting.filter((t, i) => (dormOpen ? t.energy >= 75 : i % 2 === 1));
+  const others = resting.filter((t) => !inCafe.includes(t));
+  const dorm = dormOpen ? others.map(trainee) : [], rest = dormOpen ? [] : others.map(trainee), cafe = inCafe.map((t) => ({ ...trainee(t), meal: true }));
+  const studio = studioOpen ? team("producer") : [];
+  const office: Person[] = [{ key: "mentor", look: "mentor", name: "Han Seol", staff: true }, ...team(...(studioOpen ? ["social"] : ["social", "producer"]))];
+  const lobby = team("stylist");
   const away = game.trainees.filter((t) => t.activity.kind === "job");
 
   // Walking: when someone changes room, they come in from the side they were on, with small steps
@@ -144,7 +177,18 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
   useSky(box, game.day, dayMs);
   useSleep(box);
 
-  const people = (list: Person[]) => <People list={list} selectedId={selectedId} onSelect={onSelect} />;
+  const people = (list: Person[]) => <People list={list} selectedId={selectedId} onSelect={onSelect} onStaff={onOpen ? (id) => onOpen({ id: "staff", role: STAFF_CANDIDATES[id].role }) : undefined} />;
+  const works = workProgress(game);
+  /** What a room shows about its works: the goal it still is, the works going on, or the finished room. */
+  const plan = (id: WorkId, name: string) => {
+    const b = workBlocked(game, id), closed = !id.startsWith("practice");
+    return {
+      done: b === "done", closed: closed && b !== "done",
+      running: works?.id === id ? { progress: works.progress, text: works.daysLeft <= 1 ? f.renovations.lastDay : fill(f.renovations.daysLeft, { days: works.daysLeft }), days: works.daysLeft } : null,
+      goal: closed && b !== "done" && b !== "running" ? { ready: b === null, price: formatWon(WORK[id].cost, locale), text: `${f.renovations.title}: ${name}. ${fill(f.renovations.cost, { cost: formatWon(WORK[id].cost, locale) })}` } : null,
+      onOpen: onOpen && b !== "done" ? () => onOpen({ id: "works", work: id }) : undefined,
+    };
+  };
 
   const dance = roomPeople("dance"), rap = roomPeople("rap"), vocal = roomPeople("vocal");
 
@@ -168,17 +212,18 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
       {/* Building body: 3 floors */}
       <div className="absolute inset-x-[4.5%] bottom-[2%] top-[11.5%] z-10 grid grid-cols-3 grid-rows-3 gap-[0.6%] rounded-lg border-[0.5cqw] border-[#6b5a86] bg-[#4a3b63] p-[0.5%] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
         <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}>{people(rest)}</Room>
-        <Room label={labels.studio} img="studio" month={month} locked={labels.locked} />
-        <Room label={labels.dorm} img="dorm" month={month} locked={labels.locked} />
+        <Room label={labels.studio} img="studio" month={month} plan={plan("studio", labels.studio)} lit={studio.length > 0}>{people(studio)}</Room>
+        <Room label={labels.dorm} img="dorm" month={month} plan={plan("dorm", labels.dorm)} lit={dorm.length > 0}>{people(dorm)}</Room>
 
-        <Room label={labels.practice} img="practice" month={month} lit={dance.length > 1}>{people(dance)}</Room>
-        <Room label={labels.rapRoom} img="rap" month={month} lit={rap.length > 1}>{people(rap)}</Room>
-        <Room label={labels.vocalRoom} img="vocal" month={month} lit={vocal.length > 1}>{people(vocal)}</Room>
+        <Room label={labels.practice} img="practice" month={month} plan={plan("practice-dance", labels.practice)} lit={dance.length > 1}>{people(dance)}</Room>
+        <Room label={labels.rapRoom} img="rap" month={month} plan={plan("practice-rap", labels.rapRoom)} lit={rap.length > 1}>{people(rap)}</Room>
+        <Room label={labels.vocalRoom} img="vocal" month={month} plan={plan("practice-vocal", labels.vocalRoom)} lit={vocal.length > 1}>{people(vocal)}</Room>
 
         <Room label={labels.office} img="office" month={month} lit>{people(office)}</Room>
-        <Room label={labels.entrance} img="lobby" month={month} lit={away.length > 0}>
+        <Room label={labels.entrance} img="lobby" month={month} lit={away.length > 0 || lobby.length > 0}>
+          {people(lobby)}
           {away.length ? (
-            <div className="absolute inset-x-[6%] bottom-[8%] z-10 flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]">
+            <div className={`absolute inset-x-[6%] ${lobby.length ? "top-[22%]" : "bottom-[8%]"} z-[14] flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]`}>
               <span className="flex items-center gap-[0.4cqw] text-[1.1cqw] font-semibold text-amber-200"><IconVan size="1.6cqw" duo={false} />{labels.away}</span>
               {away.map((t) => (
                 <button key={t.id} type="button" onClick={() => onSelect(t.id)} title={t.name} aria-label={t.name} data-walk={t.id}
@@ -189,7 +234,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
             </div>
           ) : null}
         </Room>
-        <Room label={labels.cafe} img="cafe" month={month} locked={labels.locked} />
+        <Room label={cafeOpen ? f.renovations.rooms.cafe.name : labels.cafe} img="cafe" month={month} plan={plan("cafe", labels.cafe)} lit={cafe.length > 0}>{people(cafe)}</Room>
       </div>
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}
@@ -275,25 +320,41 @@ function Cat({ winter }: { winter: boolean }) {
   );
 }
 
-function Room({ label, img, month, children, className = "", locked, lit = false }: {
-  label: string; img: RoomKey; month: number; children?: ReactNode; className?: string; locked?: string; lit?: boolean;
-}) {
+type RoomPlan = {
+  done: boolean; closed: boolean;
+  running: { progress: number; text: string; days: number } | null;
+  goal: { ready: boolean; price: string; text: string } | null;
+  onOpen?: () => void;
+};
+
+function Room({ label, img, month, children, plan, lit = false }: { label: string; img: RoomKey; month: number; children?: ReactNode; plan?: RoomPlan; lit?: boolean }) {
+  const closed = Boolean(plan?.closed), { running = null, goal = null, onOpen } = plan ?? {};
   return (
-    <div data-room={img} className={`relative overflow-hidden rounded-[0.4cqw] bg-[#1a1230] ${className}`}>
-      <RoomArt room={img} busy={lit} locked={!!locked} month={month} />
+    <div data-room={img} data-works={running ? "running" : goal ? (goal.ready ? "ready" : "closed") : plan?.done ? "done" : undefined} className="relative overflow-hidden rounded-[0.4cqw] bg-[#1a1230]">
+      <RoomArt room={img} busy={lit} locked={closed} month={month} />
       <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25" />
       {/* Soft light: empty rooms are a little dim, occupied rooms glow warm. */}
-      <div className={`pointer-events-none absolute inset-0 bg-black transition-opacity duration-700 motion-reduce:transition-none ${lit || locked ? "opacity-0" : "opacity-20"}`} />
-      <div data-lit={lit ? "true" : "false"} className={`pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(255,214,150,0.32),transparent_70%)] transition-opacity duration-700 motion-reduce:transition-none ${lit ? "opacity-100" : "opacity-0"}`} />
-      <span className="absolute left-[3%] top-[5%] z-20 rounded bg-black/65 px-[0.5cqw] py-[0.15cqw] text-[1.05cqw] font-semibold text-zinc-100">{label}</span>
+      <div className={`pointer-events-none absolute inset-0 bg-black transition-opacity duration-700 motion-reduce:transition-none ${goal ? (goal.ready ? "opacity-35" : "opacity-55") : lit || closed ? "opacity-0" : "opacity-20"}`} />
+      <div data-lit={lit ? "true" : "false"} className={`pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(255,214,150,0.32),transparent_70%)] transition-opacity duration-700 motion-reduce:transition-none ${lit || plan?.done ? "opacity-100" : "opacity-0"}`} />
+      {goal ? <Abandoned dust={goal.ready} /> : null}
+      {running ? <UnderWorks progress={running.progress} /> : null}
+      <span className="absolute left-[3%] top-[5%] z-20 flex items-center gap-[0.3cqw] rounded bg-black/70 px-[max(0.5cqw,3px)] py-[0.15cqw] text-[max(1.05cqw,0.5rem)] font-semibold leading-tight text-zinc-100">{plan?.done ? <i aria-hidden="true" className="not-italic text-[#ffd86b]">★</i> : null}{label}</span>
       {children}
-      {locked ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/55">
-          <span className="flex rotate-[-6deg] items-center gap-[0.4cqw] rounded bg-amber-400 px-[0.8cqw] py-[0.2cqw] text-[1.2cqw] font-black uppercase tracking-wider text-black shadow"><IconLock size="1.5cqw" duo={false} />{locked}</span>
-        </div>
+      {(goal || running) && onOpen ? (
+        <button type="button" data-testid={`room-works-${img}`} onClick={onOpen} aria-label={goal?.text ?? `${label}. ${running?.text}`} title={goal?.text ?? running?.text}
+          className={`group absolute z-20 flex items-end justify-center ${closed ? "inset-0 pb-[5%]" : "right-0 top-0 h-[46%] w-1/2 !items-start !justify-end pr-[2%] pt-[2%]"}`}>
+          <span className={`flex items-center gap-[0.5cqw] rounded-full border-[max(0.18cqw,1px)] px-[max(0.9cqw,5px)] py-[max(0.3cqw,1.5px)] text-[max(1.35cqw,0.62rem)] font-bold leading-none tabular-nums shadow-lg transition-transform group-hover:scale-110 ${running ? "border-black bg-[#ffd21f] text-black" : goal?.ready ? "ms-goal border-white bg-[#ff2e88] text-white" : "border-white/40 bg-[#1c1236]/95 text-zinc-200"}`}>
+            {running ? <><IconHammer size="max(1.8cqw,0.8rem)" duo={false} />{running.days}<IconDay /></> : <>{goal?.ready ? <IconHammer size="max(1.8cqw,0.8rem)" duo={false} /> : <IconLock size="max(1.6cqw,0.7rem)" duo={false} />}{goal?.price}</>}
+          </span>
+        </button>
       ) : null}
     </div>
   );
+}
+
+/** A tiny sun: "days left", without a word. */
+function IconDay() {
+  return <svg viewBox="0 0 16 16" aria-hidden="true" className="h-[max(1.4cqw,0.62rem)] w-[max(1.4cqw,0.62rem)]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="8" cy="8" r="3" fill="currentColor" /><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.2 1.2M11.8 11.8 13 13M13 3l-1.2 1.2M4.2 11.8 3 13" /></svg>;
 }
 
 /** How each activity moves (classes in game.css). */
@@ -305,15 +366,33 @@ const MOVES: Record<Attr | "rest", string> = {
 const own = (key: string) => { let h = 7; for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) % 997; return h / 997; };
 
 /** Standees along the floor of a room. They shrink and overlap as more people come in. */
-function People({ list, selectedId, onSelect }: { list: Person[]; selectedId: string | null; onSelect: (id: string) => void }) {
+function People({ list, selectedId, onSelect, onStaff }: { list: Person[]; selectedId: string | null; onSelect: (id: string) => void; onStaff?: (id: StaffId) => void }) {
   if (!list.length) return null;
   const n = list.length;
   const width = Math.min(30, 96 / n + (n > 3 ? 4 : 0)); // % of the room width
+  const step = width - Math.max(0, width * (n > 3 ? 0.28 : 0.05)), from = (100 - (step * (n - 1) + width)) / 2;
+  const groups = [...new Set(list.flatMap((p) => (p.session === undefined ? [] : [p.session])))].map((id) => {
+    const first = list.findIndex((p) => p.session === id), count = list.filter((p) => p.session === id).length;
+    return { id, bubble: list[first].bubble as Attr, left: from + first * step, width: step * (count - 1) + width };
+  });
   return (
     <div className="absolute inset-x-[3%] bottom-0 top-[18%] z-10 flex items-end justify-center">
+      {/* A session: one light on the floor and one pulse of music for all of them. */}
+      {groups.map((g) => (
+        <span key={g.id} aria-hidden="true" data-session={g.bubble} className="pointer-events-none absolute inset-y-0" style={{ left: `${g.left}%`, width: `${g.width}%` }}>
+          <i className="ms-pool absolute inset-x-[-4%] bottom-[-8%] h-[34%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,94,166,0.95),rgba(255,94,166,0.3)_60%,transparent)]" />
+          <i className="ms-together absolute inset-x-[4%] bottom-[8%] aspect-square rounded-full border-[max(0.3cqw,1.5px)] border-[#ff8fc0]" />
+          <i className="ms-together absolute inset-x-[4%] bottom-[8%] aspect-square rounded-full border-[max(0.3cqw,1.5px)] border-[#ffe27a] [animation-delay:-1.94s]" />
+        </span>
+      ))}
+      {groups.map((g) => (
+        <span key={`b${g.id}`} aria-hidden="true" className="absolute top-0 z-20 flex -translate-x-1/2 -translate-y-1/3 items-center gap-[0.3cqw] rounded-full bg-[#ff2e88] max-lg:translate-y-[15%] px-[max(0.6cqw,3px)] py-[0.3cqw] text-white shadow ring-[max(0.2cqw,1px)] ring-white" style={{ left: `${g.left + g.width / 2}%` }}>
+          {(() => { const Icon = ACTIVITY_ICONS[g.bubble]; return <Icon size="max(1.7cqw,0.6rem)" duo={false} />; })()}<IconTrainees size="max(1.7cqw,0.6rem)" duo={false} />
+        </span>
+      ))}
       {list.map((p, i) => {
-        const me = own(p.key);
-        const beat = p.bubble === "dance";
+        const me = own(p.key), together = p.session !== undefined;
+        const beat = p.bubble === "dance" || together;
         const style: CSSProperties = {
           width: `${width}%`,
           marginLeft: i === 0 ? 0 : `-${Math.max(0, width * (n > 3 ? 0.28 : 0.05))}%`,
@@ -322,16 +401,16 @@ function People({ list, selectedId, onSelect }: { list: Person[]; selectedId: st
         // Own rhythm: tired people move slower, and dancers keep the same count.
         const rhythm = { "--k": beat ? 1 : (0.9 + me * 0.28) * (p.tired ? 1.4 : 1), "--d": beat ? 0 : me * 8 } as CSSProperties;
         const selected = p.id && selectedId === p.id;
-        const ear = p.id && typeof p.look !== "string" && (p.bubble === "rap" || p.bubble === "vocal" || p.bubble === "variety") ? MICS[faceOf(p.look)] : null;
+        const ear = p.id && !p.hired && typeof p.look !== "string" && (p.bubble === "rap" || p.bubble === "vocal" || p.bubble === "variety") ? MICS[faceOf(p.look)] : null;
         const body = (
           <>
-            {p.bubble ? (
-              <span className="absolute left-1/2 top-0 z-10 grid -translate-x-1/2 -translate-y-1/3 place-items-center rounded-full bg-white p-[0.3cqw] text-violet-700 shadow">
-                {(() => { const Icon = ACTIVITY_ICONS[p.bubble]; return <Icon size="1.7cqw" duo={false} />; })()}
+            {p.bubble && !together ? (
+              <span className={`absolute left-1/2 top-0 z-10 flex -translate-x-1/2 -translate-y-1/3 items-center gap-[0.2cqw] rounded-full p-[0.3cqw] shadow ${p.lesson ? "bg-[#bfe5ff] text-[#0a4f7d]" : "bg-white text-violet-700"}`}>
+                {(() => { const Icon = p.meal ? IconMood : ACTIVITY_ICONS[p.bubble]; return <Icon size="1.7cqw" duo={false} />; })()}{p.lesson ? <IconBoard size="1.7cqw" duo={false} /> : null}
               </span>
             ) : null}
-            <Portrait look={p.look} crop="full" cutout title={p.name}
-              className={`h-full w-full object-contain object-bottom drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)] ${p.tired ? "saturate-50" : ""} ${p.staff ? "brightness-95" : ""}`} />
+            {p.hired ? <StaffPortrait id={p.hired} bare className="h-full w-full drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)]" /> : <Portrait look={p.look} crop="full" cutout title={p.name}
+              className={`h-full w-full object-contain object-bottom drop-shadow-[0_0.3cqw_0.4cqw_rgba(0,0,0,0.55)] [mask-image:linear-gradient(to_bottom,black_82%,transparent)] ${p.tired ? "saturate-50" : ""} ${p.staff ? "brightness-95" : ""}`} />}
             {/* In-ear monitor: a small light that blinks while she sings or raps. */}
             {ear ? <i aria-hidden="true" className="ms-ear absolute aspect-square w-[7.5%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff_12%,#35e0ff_26%,rgba(53,224,255,0.4)_44%,transparent_70%)]" style={{ left: `${(ear[0] / 448) * 100 + (ear[0] > 224 ? 2.5 : -2.5)}%`, top: `${(ear[1] / 608) * 100}%` }} /> : null}
             {selected ? <span className="absolute inset-x-[10%] bottom-[2%] h-[3%] rounded-full bg-[#ff2e88] shadow-[0_0_1cqw_#ff2e88]" /> : null}
@@ -344,6 +423,8 @@ function People({ list, selectedId, onSelect }: { list: Person[]; selectedId: st
             <span data-steps className={`relative block h-full w-full ${p.cheer ? "ms-cheer" : ""}`}>
               {p.id ? (
                 <button type="button" onClick={() => onSelect(p.id!)} aria-label={p.name} data-beat={beat ? "" : undefined} style={rhythm} className={`${cls} cursor-pointer transition-[filter] hover:brightness-110`}>{body}</button>
+              ) : p.hired && onStaff ? (
+                <button type="button" data-testid={`building-staff-${p.hired}`} onClick={() => onStaff(p.hired!)} aria-label={p.name} style={rhythm} className={`${cls} cursor-pointer transition-[filter] hover:brightness-110`}>{body}</button>
               ) : (
                 <span className={cls} style={rhythm}>{body}</span>
               )}

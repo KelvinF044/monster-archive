@@ -51,10 +51,22 @@ function useTargetBox(target: string | undefined) {
         return old && old.x === next.x && old.y === next.y && old.w === next.w && old.h === next.h ? old : next;
       });
     };
+    // The part that is talked about may be further down its panel (small phones): bring it into view first.
+    const reveal = () => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-tut="${target}"]`)).find((e) => e.offsetWidth > 0);
+      let box = el?.parentElement ?? null;
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (!el || !box || box === document.documentElement || box === document.body) return;
+      const view = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      // Only the panel moves (scrollIntoView would also push the whole screen up).
+      if (r.top < view.top || r.bottom > view.bottom) box.scrollTop += r.top - view.top - (r.height > view.height - 24 ? 12 : (view.height - r.height) / 2);
+    };
+    const first = window.setTimeout(() => { reveal(); measure(); }, 60);
     measure();
     const timer = window.setInterval(measure, 250);
     window.addEventListener("resize", measure);
-    return () => { window.clearInterval(timer); window.removeEventListener("resize", measure); };
+    return () => { window.clearTimeout(first); window.clearInterval(timer); window.removeEventListener("resize", measure); };
   }, [target]);
   return target ? box : null;
 }

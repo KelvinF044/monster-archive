@@ -166,3 +166,18 @@ Laboratório: `/games/monster-stage/lab/palco-visual/agency` (mês, hora, subir 
   partida. Quem dança segue a mesma contagem. Rank novo ou trabalho concluído: dois pulos e um selo, uma vez.
 - **Custo**: animar caixas HTML, nunca partes de um SVG (não saem da linha principal do navegador). Preferir um
   loop longo a muitos curtos: cada fim de volta acorda o navegador. Fora da tela ou com a aba escondida, `data-asleep` para tudo.
+
+## 11. Janelas do Pacote 2 (`sheets/`)
+
+Laboratório: `/games/monster-stage/lab/pacote-2` (só em desenvolvimento). Endereço direto para fotos:
+`?s=fase0|fase1|obra|tudo&open=planner|group|harmony|works|staff|hub&lang=pt|en`, mais `&opening=<sala>` e `&moment=click|clash`.
+
+- **Cada janela é um lugar, nunca um formulário.** Agenda = porta da geladeira (ímãs, papel, adesivos). Treino em grupo = a
+  própria sala com as pessoas entrando. Harmonia = um fio de som por trainee, que se junta quando a nota sobe. Reformas = antes e
+  depois da sala. Equipe = crachás e fichas de elenco.
+- **`SheetFrame`** cuida de Esc, foco preso e entrada. Janela nova usa ele, `SheetHead` e `CloseButton`.
+- **Cor do bloco da agenda** (`look.ts`, `BLOCK_LOOK`): a mesma na agenda, na faixa de 7 dias e no botão da aba Trainees.
+- **Selo rosa** com duas pessoas = treino em grupo; quadro azul = aula. Vale no prédio e no cartão da trainee.
+- **Retratos da equipe** (`StaffPortrait.tsx`): hoje desenhados em código. Arte nova: `public/games/monster-stage/staff/<id>.webp`
+  e somar o id em `STAFF_ART`; recorte sem fundo para o prédio: `<id>-cut.webp` e `STAFF_CUTOUTS`.
+- **Textos** vêm de `content/facilities-copy.ts`; os poucos novos ficam em `sheets/sheet-copy.ts`, sempre PT e EN.

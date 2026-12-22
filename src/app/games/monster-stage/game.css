@@ -272,3 +272,109 @@
 .ms-curtain { animation: ms-curtain 0.9s ease-out 0.15s backwards; }
 .ms-grade > span { min-width: 3.4rem; padding: 0.5rem 0.6rem; border-radius: 0.9rem; font-size: 1.9rem; line-height: 1; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 0 2rem -0.2rem var(--ms-c1); }
 .ms-stamp-ring { position: absolute; inset: -20%; border-radius: 50%; border: 3px solid white; animation: ms-news-ring 0.9s ease-out both; }
+
+/* ------------------------------------------------------------------------------------------------
+   Package P2: windows over the agency (sheets/). Each one is a place. Transform and opacity only.
+   ------------------------------------------------------------------------------------------------ */
+
+/* Planner: the enamel door of an old fridge, a sheet of paper and its stickers. */
+.ms-fridge {
+  background:
+    radial-gradient(120% 60% at 18% 0%, rgba(255, 255, 255, 0.75), transparent 55%),
+    linear-gradient(100deg, rgba(255, 255, 255, 0.28) 0 6%, transparent 22% 78%, rgba(30, 10, 70, 0.32)),
+    linear-gradient(#93dccd, #57aeaa 62%, #3c8490);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35), inset 0 0 0 8px rgba(20, 80, 80, 0.12), 0 0 4rem rgba(5, 0, 25, 0.6);
+}
+.ms-fridge-handle { display: none; }
+@media (min-width: 1024px) {
+  .ms-fridge-handle { display: block; position: absolute; left: 0.55rem; top: 26%; width: 0.7rem; height: 34%; border-radius: 1rem; background: linear-gradient(90deg, #f5fbff, #9fb6c4 45%, #5f7788); box-shadow: 0.25rem 0.3rem 0.5rem rgba(5, 50, 50, 0.45); }
+}
+.ms-badge-plate { padding: 0.42rem 0.8rem 0.36rem; color: #f8fdff; border-radius: 0.5rem; background: linear-gradient(#c0264f, #8d1746); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4), 0 2px 4px rgba(6, 50, 48, 0.5); text-shadow: 0 1px 2px rgba(60, 0, 20, 0.8); }
+.ms-paper {
+  color: #3a1d10; border-radius: 0.35rem 0.35rem 1.4rem 0.35rem;
+  background: repeating-linear-gradient(transparent 0 1.44rem, rgba(214, 160, 120, 0.18) 1.44rem 1.5rem), linear-gradient(160deg, #fffaf0, #fdeed6);
+  box-shadow: 0 0.6rem 1.1rem rgba(6, 45, 48, 0.4), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+.ms-magnet { position: absolute; top: -0.45rem; z-index: 5; width: 1.35rem; height: 1.35rem; border-radius: 50%; box-shadow: inset -2px -3px 4px rgba(0, 0, 0, 0.28), inset 2px 3px 4px rgba(255, 255, 255, 0.55), 0 3px 4px rgba(60, 20, 10, 0.45); }
+.ms-coupon { border-radius: 0.55rem; background: #fff1d8; box-shadow: 0 2px 4px rgba(6, 50, 48, 0.4), inset 0 0 0 1.5px rgba(170, 110, 60, 0.35); transition: transform 0.2s var(--ms-ease-out); }
+.ms-coupon:hover { transform: translateY(-2px); }
+.ms-coupon-on { background: #ffe27a; box-shadow: 0 3px 7px rgba(6, 50, 48, 0.5), inset 0 0 0 2.5px #ff2e88; }
+.ms-day-row { transition: background-color 0.15s ease; }
+.ms-day-row:hover { background: rgba(255, 190, 120, 0.22); }
+.ms-day-on, .ms-day-on:hover { background: #ffd9e9; box-shadow: inset 0 0 0 2px #ff2e88; }
+@keyframes ms-sticker { from { opacity: 0; transform: translateY(-0.7rem) rotate(-9deg) scale(1.28); } }
+.ms-sticker { animation: ms-sticker 0.32s var(--ms-ease-back) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-sticker, .ms-sheet [class*="ms-live-"] { animation: none; }
+  .ms-coupon { transition: none; }
+}
+
+/* Group training: the painted room fills its box, and every place on the floor is a light waiting for someone. */
+.ms-stage-room { container-type: size; }
+.ms-room-cover { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 960 / 624; width: max(100cqw, 153.9cqh); }
+.ms-seat { position: absolute; left: 6%; right: 6%; bottom: 0; height: 15%; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, 0.75); background: radial-gradient(closest-side, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.06)); }
+.ms-seat-on { border-color: transparent; background: radial-gradient(closest-side, rgba(255, 120, 184, 0.95), rgba(255, 46, 136, 0.35) 60%, transparent); }
+.ms-standee { filter: drop-shadow(0 0.3rem 0.5rem rgba(10, 4, 24, 0.6)); -webkit-mask-image: linear-gradient(to top, transparent, #000 14%); mask-image: linear-gradient(to top, transparent, #000 14%); }
+/* Warning tape. */
+.ms-tape { background: repeating-linear-gradient(-45deg, #ffd21f 0 0.8rem, #1c1520 0.8rem 1.1rem); }
+/* Sizes on the floor: four people are close to us; eight make two rows, the ones behind higher and smaller. */
+.ms-place { height: 86%; bottom: 0; }
+.ms-place[data-crowd] { height: 72%; }
+.ms-place[data-crowd][data-back] { height: 60%; bottom: 33%; }
+@media (min-width: 1024px) {
+  .ms-place { height: 78%; }
+  .ms-place[data-crowd] { height: 60%; }
+  .ms-place[data-crowd][data-back] { height: 50%; bottom: 34%; }
+}
+
+/* Harmony: one thread of sound per trainee. Far apart they are noise; together they are one line of light. */
+@keyframes ms-thread { to { transform: translate3d(-50%, 0, 0); } }
+.ms-thread { position: absolute; inset: 0 auto 0 0; width: 200%; animation: ms-thread linear infinite; }
+.ms-thread svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ms-level-dot { transition: transform 0.3s var(--ms-ease-back); }
+@keyframes ms-float { 0%, 100% { translate: 0 -2%; } 50% { translate: 0 2%; } }
+.ms-float { animation: ms-float 5s ease-in-out infinite; animation-delay: calc(var(--d, 0) * -1s); }
+@media (prefers-reduced-motion: reduce) { .ms-thread, .ms-float { animation: none; } .ms-level-dot { transition: none; } }
+
+/* Works in a room (agency/works.tsx), in the building and in the window. */
+@keyframes ms-hammering { 0%, 34%, 100% { rotate: 0deg; } 12% { rotate: -26deg; } 20% { rotate: 24deg; } 46% { rotate: -26deg; } 54% { rotate: 24deg; } 66% { rotate: 0deg; } }
+.ms-hammering { transform-origin: 70% 43%; animation: ms-hammering 1.9s ease-in-out infinite; }
+@keyframes ms-weld { 0%, 40%, 100% { opacity: 0.05; } 46% { opacity: 0.85; } 52% { opacity: 0.4; } 60% { opacity: 0.9; } 74% { opacity: 0.05; } }
+.ms-weld { opacity: 0.05; animation: ms-weld 4.6s ease-in-out infinite; }
+@keyframes ms-swing { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; } }
+.ms-swing { transform-origin: 50% 0; animation: ms-swing 3.4s ease-in-out infinite; }
+/* The handle between before and after. */
+.ms-compare { position: absolute; inset: 0; z-index: 10; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.ms-compare:focus-visible ~ .ms-compare-line { outline: 3px solid #fff; outline-offset: 2px; }
+.ms-compare-line { position: absolute; top: 0; bottom: 0; z-index: 9; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0.8rem rgba(0, 0, 0, 0.6); pointer-events: none; }
+
+/* Opening of a room: the ribbon falls to the sides and the light comes in. */
+@keyframes ms-ribbon-l { to { transform: translate(-60%, 130%) rotate(-38deg); opacity: 0; } }
+@keyframes ms-ribbon-r { to { transform: translate(60%, 130%) rotate(38deg); opacity: 0; } }
+.ms-ribbon { position: absolute; top: 44%; height: 3.4rem; width: 51%; background: linear-gradient(#ff7ab8, #ff2e88 45%, #b80f57); box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.45), inset 0 0.35rem 0 rgba(255, 255, 255, 0.3); }
+.ms-ribbon-cut .ms-ribbon[data-side="l"] { animation: ms-ribbon-l 0.8s var(--ms-ease-in) forwards; transform-origin: 0 50%; }
+.ms-ribbon-cut .ms-ribbon[data-side="r"] { animation: ms-ribbon-r 0.8s var(--ms-ease-in) forwards; transform-origin: 100% 50%; }
+.ms-lights-on { transition: opacity 0.9s ease 0.25s; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-hammering, .ms-weld, .ms-swing, .ms-sheet .ms-steam, .ms-sheet .ms-mote, .ms-sheet .ms-wave, .ms-sheet .ms-note, .ms-sheet .ms-pool, .ms-sheet .ms-glint { animation: none; }
+  .ms-sheet .ms-steam, .ms-sheet .ms-mote, .ms-sheet .ms-wave, .ms-sheet .ms-note, .ms-sheet .ms-glint { opacity: 0; }
+  .ms-ribbon-cut .ms-ribbon[data-side] { animation: none; opacity: 0; }
+  .ms-lights-on { transition: none; }
+}
+
+/* Staff: casting cards against the light of each job. */
+@property --role { syntax: "<color>"; inherits: true; initial-value: #ff6fae; }
+@property --role-deep { syntax: "<color>"; inherits: true; initial-value: #5a1140; }
+.ms-sheet { transition: --role 0.4s ease, --role-deep 0.4s ease; }
+.ms-role-wash { background: radial-gradient(70% 55% at 50% 18%, color-mix(in srgb, var(--role) 34%, transparent), transparent 75%), linear-gradient(to bottom, color-mix(in srgb, var(--role-deep) 72%, transparent), rgba(11, 6, 22, 0.94) 75%); }
+.ms-idcard { background: linear-gradient(120deg, color-mix(in srgb, var(--role-deep) 80%, #0b0716), #150c26); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--role) 70%, transparent), 0 0.8rem 1.6rem rgba(5, 0, 20, 0.5); }
+.ms-chair { background: radial-gradient(circle, color-mix(in srgb, var(--role) 32%, transparent), transparent 72%); border: 2px dashed color-mix(in srgb, var(--role) 80%, white); }
+.ms-casting { background: linear-gradient(170deg, #fffaf1, #f8e6da); box-shadow: 0 0.5rem 1.1rem rgba(5, 0, 20, 0.5); }
+.ms-casting-on { box-shadow: 0 0 0 3px #ff2e88, 0 0.9rem 1.8rem rgba(5, 0, 20, 0.6); }
+
+/* The building in package P2: the pulse a session shares, and the price tag of a room that can be built now. */
+@keyframes ms-together { 0% { transform: scale(0.35); opacity: 0; } 25% { opacity: 0.75; } 100% { transform: scale(1.25); opacity: 0; } }
+.ms-together { transform-origin: 50% 70%; animation: ms-together 3.872s ease-out infinite; opacity: 0; }
+@keyframes ms-goal { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14%); } }
+.ms-goal { animation: ms-goal 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ms-agency .ms-together { opacity: 0.35; transform: scale(0.8); } .ms-agency .ms-weld { opacity: 0.4; } }
