@@ -1,36 +1,25 @@
 /* Monster Stage prototype animations. */
-@keyframes ms-idle {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-6%, -2%); }
-  50% { transform: translate(0, 0); }
-  75% { transform: translate(6%, -2%); }
-}
 @keyframes ms-dance {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
   50% { transform: translateY(-8%) rotate(4deg); }
 }
 @keyframes ms-arm-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-60deg); } }
 @keyframes ms-arm-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(60deg); } }
-@keyframes ms-day { from { width: 0%; } to { width: 100%; } }
+@keyframes ms-day { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ms-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6%); } 60% { transform: translateY(-6%); } }
-@keyframes ms-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
 @keyframes ms-pop { 0% { transform: scale(1.35); color: #fde68a; } 100% { transform: scale(1); } }
 @keyframes ms-spark { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-220px) rotate(200deg) scale(1); opacity: 0; } }
 
-.ms-idle { animation: ms-idle 2.2s ease-in-out infinite; }
 .ms-dance { animation: ms-dance 0.7s ease-in-out infinite; }
 .ms-arm-l { transform-box: fill-box; transform-origin: top center; animation: ms-arm-l 0.7s ease-in-out infinite; }
 .ms-arm-r { transform-box: fill-box; transform-origin: top center; animation: ms-arm-r 0.7s ease-in-out infinite; }
-.ms-day { animation-name: ms-day; animation-timing-function: linear; animation-fill-mode: forwards; }
+.ms-day { transform-origin: 0 50%; animation-name: ms-day; animation-timing-function: linear; animation-fill-mode: forwards; }
 .ms-fade { animation: ms-fade 0.6s ease-out; }
-.ms-hop { animation: ms-hop 0.9s ease-in-out infinite; }
-.ms-breathe { animation: ms-breathe 3.2s ease-in-out infinite; }
 .ms-pop { display: inline-block; animation: ms-pop 0.45s ease-out; }
 .ms-spark { animation: ms-spark 2.6s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ms-idle, .ms-dance, .ms-arm-l, .ms-arm-r, .ms-hop, .ms-breathe, .ms-pop, .ms-spark { animation: none; }
+  .ms-dance, .ms-arm-l, .ms-arm-r, .ms-pop, .ms-spark { animation: none; }
 }
 @keyframes ms-tut-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0.55); } 50% { box-shadow: 0 0 0 8px rgba(255,122,184,0); } }
 .ms-tut-ring { animation: ms-tut-ring 1.6s ease-in-out infinite; }
@@ -61,19 +50,12 @@
   .ms-delta, .ms-tut-ring { animation: none; }
 }
 
-/* Building time of day: tint layers follow the day bar (dawn, day, dusk, night). Opacity only. */
-@keyframes ms-night { 0% { opacity: 0.22; } 20% { opacity: 0; } 62% { opacity: 0; } 85% { opacity: 0.3; } 100% { opacity: 0.22; } }
-@keyframes ms-dusk { 0%, 50% { opacity: 0; } 72% { opacity: 0.14; } 92%, 100% { opacity: 0; } }
-.ms-night { animation: ms-night linear forwards; }
-.ms-dusk { animation: ms-dusk linear forwards; }
-
 /* Popups: the dialog overlay fades in and its card rises from 0.96 (entering only; the popups are not owned by this file). */
 @keyframes ms-modal-bg { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ms-modal-card { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
 [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation: ms-modal-bg var(--ms-dur-ui) var(--ms-ease-out) both; }
 [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: ms-modal-card var(--ms-dur-panel) var(--ms-ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
-  .ms-night, .ms-dusk { animation: none; opacity: 0; }
   [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]) > :first-child, [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) > :first-child { animation: none; }
   [data-testid="monster-stage"] [role="dialog"]:not([data-ms-m]), [data-testid="monster-stage"] [role="alertdialog"]:not([data-ms-m]) { animation-duration: 150ms; }
 }
@@ -94,4 +76,140 @@
 .ms-burst-rainbow { background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,122,184,0.6) 22%, rgba(56,189,248,0.4) 40%, rgba(163,230,53,0.25) 55%, transparent 70%); }
 @media (prefers-reduced-motion: reduce) {
   .ms-holo, .ms-rainbow-rim::before { animation: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------
+   The living agency (building.tsx and agency/). Transform and opacity only. `translate`, `rotate` and
+   `scale` are used on their own, so one person can sway, breathe and step with a single element.
+   --k: own rhythm of a person (1 = normal, bigger = slower). --d: where in the loop she starts.
+   ------------------------------------------------------------------------------------------------ */
+
+/* Light of the day. Moved by agency/sky.ts; this is the still version: a clear afternoon. */
+.ms-agency [data-sky="sun"] { opacity: 0.8; }
+
+/* People. Feet stay on the floor. */
+[class*="ms-live-"] { transform-origin: 50% 100%; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-delay: calc(var(--d, 0) * -1s); }
+
+@keyframes ms-p-breath { 0%, 100% { scale: 1 1; } 45% { scale: 1.006 1.022; } }
+@keyframes ms-p-deep { 0%, 100% { scale: 1 1; } 40% { scale: 1.012 1.036; } }
+/* Eight counts in one loop: a loop that ends often wakes the main thread each time. */
+@keyframes ms-p-count { 0%, 12.5%, 25%, 37.5%, 50%, 62.5%, 75%, 87.5%, 100% { scale: 1 1; } 6.25%, 18.75%, 31.25%, 43.75%, 56.25%, 68.75%, 81.25%, 93.75% { scale: 1.03 0.955; } }
+/* Weight from one leg to the other, with a rest on each side. */
+@keyframes ms-p-shift {
+  0%, 6%, 100% { translate: 0 0; rotate: 0deg; }
+  16%, 44% { translate: -2.6% 0; rotate: -1.7deg; }
+  58%, 88% { translate: 2.8% 0; rotate: 1.9deg; }
+}
+/* Eight counts: side, side, turn, turn, back and a jump. */
+@keyframes ms-p-dance {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  8% { translate: -7% -5%; rotate: -6deg; } 14%, 20% { translate: -11% 0; rotate: -4deg; }
+  30% { translate: -4% -5%; rotate: 5deg; } 36%, 44% { translate: 3% 0; rotate: 6deg; }
+  54% { translate: 9% -5%; rotate: 2deg; } 60%, 68% { translate: 11% 0; rotate: -5deg; }
+  76% { translate: 4% 0; rotate: -2deg; } 86% { translate: 0 -13%; rotate: 2deg; } 94% { translate: 0 0; rotate: 0deg; }
+}
+/* Poses for the camera: quick change, long hold. */
+@keyframes ms-p-pose {
+  0%, 24% { translate: -4% 0; rotate: -5deg; } 29% { translate: 0 -3%; rotate: 0deg; }
+  34%, 58% { translate: 4% 0; rotate: 5.5deg; } 63% { translate: 0 -3%; rotate: 0deg; }
+  68%, 92% { translate: 0 -1%; rotate: -2deg; } 100% { translate: -4% 0; rotate: -5deg; }
+}
+@keyframes ms-p-sing { 0%, 100% { translate: -1.5% 0; rotate: -2.6deg; } 50% { translate: 1.5% -1%; rotate: 2.8deg; } }
+@keyframes ms-p-rap {
+  0%, 50%, 100% { translate: -3% 0; rotate: -4deg; } 6.25%, 18.75% { translate: -4% -2.5%; rotate: -1deg; } 12.5% { translate: -5% 1%; rotate: -5deg; }
+  25%, 81% { translate: 3% 0; rotate: 4deg; } 31.25%, 43.75% { translate: 4% -2.5%; rotate: 1deg; } 37.5% { translate: 5% 1%; rotate: 5deg; }
+  62.5% { translate: 0 -4%; rotate: 0deg; } 69% { translate: 0 1%; rotate: -2deg; } 90% { translate: 1% 0; rotate: 6deg; }
+}
+@keyframes ms-p-fun {
+  0%, 30%, 100% { translate: 0 0; rotate: 0deg; } 6%, 18% { translate: 0 -7%; rotate: -7deg; } 12%, 24% { translate: 0 0; rotate: 7deg; }
+  46%, 70% { translate: 3% 0; rotate: 6deg; } 80% { translate: 0 -4%; rotate: 0deg; }
+}
+@keyframes ms-p-rest { 0%, 100% { rotate: -3deg; translate: 0 1%; } 50% { rotate: -1.4deg; translate: 0 2%; } }
+
+.ms-live-idle { animation-name: ms-p-shift, ms-p-breath; animation-duration: calc(8.4s * var(--k, 1)), calc(3.3s * var(--k, 1)); }
+.ms-live-dance { animation-name: ms-p-dance, ms-p-count; animation-duration: 3.872s, 3.872s; }
+.ms-live-pose { animation-name: ms-p-pose, ms-p-breath; animation-duration: calc(5.2s * var(--k, 1)), calc(2.6s * var(--k, 1)); }
+.ms-live-sing { animation-name: ms-p-sing, ms-p-deep; animation-duration: calc(4.6s * var(--k, 1)), calc(2.3s * var(--k, 1)); }
+.ms-live-rap { animation-name: ms-p-rap, ms-p-count; animation-duration: calc(5s * var(--k, 1)), calc(5s * var(--k, 1)); }
+.ms-live-fun { animation-name: ms-p-fun, ms-p-breath; animation-duration: calc(4.2s * var(--k, 1)), calc(2.4s * var(--k, 1)); }
+.ms-live-rest { animation-name: ms-p-rest, ms-p-deep; animation-duration: calc(6.8s * var(--k, 1)), calc(4.4s * var(--k, 1)); }
+
+@keyframes ms-ear { 0%, 62%, 100% { opacity: 0.12; } 70%, 84% { opacity: 1; } }
+.ms-ear { animation: ms-ear 1.9s ease-in-out infinite; }
+@keyframes ms-zzz { 0% { translate: 0 0; scale: 0.4; opacity: 0; } 20% { opacity: 1; } 75% { opacity: 0.9; } 100% { translate: 70% -170%; scale: 1.15; opacity: 0; } }
+.ms-zzz { animation: ms-zzz 3.4s ease-out infinite; }
+
+/* Good news: two happy jumps, and a badge that pops with a small burst. Plays once. */
+@keyframes ms-cheer { 0%, 46%, 100% { translate: 0 0; scale: 1 1; } 6% { scale: 1.05 0.92; } 20% { translate: 0 -17%; scale: 0.97 1.04; } 34% { translate: 0 0; scale: 1.05 0.94; } 40% { translate: 0 -7%; } }
+.ms-cheer { transform-origin: 50% 100%; animation: ms-cheer 1.5s ease-in-out 0.15s 1 both; }
+@keyframes ms-news-badge { 0% { transform: translate(-50%, 40%) scale(0); opacity: 0; } 14% { transform: translate(-50%, -62%) scale(1.25); opacity: 1; } 22%, 78% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -130%) scale(0.9); opacity: 0; } }
+@keyframes ms-news-ring { 0% { scale: 0.2; opacity: 0; } 15% { scale: 0.8; opacity: 0.95; } 60% { scale: 1.1; opacity: 0.35; } 100% { scale: 1.2; opacity: 0; } }
+@keyframes ms-news-spark { 0%, 10% { transform: translateY(0) scaleY(0.3); opacity: 0; } 18% { opacity: 1; } 60%, 100% { transform: translateY(-5.4cqw) scaleY(1); opacity: 0; } }
+.ms-news-badge { left: 0; top: 0; animation: ms-news-badge 2.4s var(--ms-ease-out) both; }
+.ms-news-ring { animation: ms-news-ring 2.2s ease-out both; }
+.ms-news-spark { animation: ms-news-spark 1.7s var(--ms-ease-out) both; }
+
+/* Rooms. */
+@keyframes ms-twinkle { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.3; } }
+.ms-twinkle { animation: ms-twinkle 3.4s ease-in-out infinite; }
+@keyframes ms-lamp { 0%, 41%, 47%, 72%, 100% { opacity: 0.85; } 20% { opacity: 1; } 44% { opacity: 0.6; } 86% { opacity: 0.95; } }
+.ms-lamp { animation: ms-lamp 7.3s ease-in-out infinite; }
+@keyframes ms-tv { 0%, 100% { opacity: 0.15; } 22% { opacity: 0.6; } 40% { opacity: 0.25; } 63% { opacity: 0.75; } 81% { opacity: 0.35; } }
+.ms-tv { animation: ms-tv 6.1s ease-in-out infinite; }
+@keyframes ms-glint { 0% { transform: translateX(-110%) skewX(-14deg); } 38%, 100% { transform: translateX(320%) skewX(-14deg); } }
+.ms-glint { animation: ms-glint 7.5s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+@keyframes ms-pool { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
+.ms-pool { animation: ms-pool 1.936s ease-in-out infinite; }
+@keyframes ms-wave { 0% { transform: scale(0.45); opacity: 0; } 18% { opacity: 0.85; } 100% { transform: scale(1.75); opacity: 0; } }
+.ms-wave { animation: ms-wave 1.9s ease-out infinite; }
+@keyframes ms-eq { 0%, 100% { transform: scaleY(0.21); } 6.25% { transform: scaleY(0.71); } 12.5% { transform: scaleY(0.25); } 18.75% { transform: scaleY(0.73); } 25% { transform: scaleY(0.16); } 31.25% { transform: scaleY(0.81); } 37.5% { transform: scaleY(0.4); } 43.75% { transform: scaleY(0.94); } 50% { transform: scaleY(0.35); } 56.25% { transform: scaleY(0.75); } 62.5% { transform: scaleY(0.29); } 68.75% { transform: scaleY(0.77); } 75% { transform: scaleY(0.19); } 81.25% { transform: scaleY(0.71); } 87.5% { transform: scaleY(0.2); } 93.75% { transform: scaleY(0.98); } }
+.ms-eq { display: block; transform-origin: 50% 100%; animation: ms-eq 5s ease-in-out infinite; }
+@keyframes ms-vinyl { from { transform: translateY(-50%) scaleY(0.36) rotate(0deg); } to { transform: translateY(-50%) scaleY(0.36) rotate(4turn); } }
+.ms-vinyl { animation: ms-vinyl 7.2s linear infinite; }
+@keyframes ms-note { 0% { transform: translate(0, 0) rotate(-8deg) scale(0.5); opacity: 0; } 15% { opacity: 0.95; } 50% { transform: translate(45%, -170%) rotate(10deg) scale(1); } 80% { opacity: 0.8; } 100% { transform: translate(-10%, -330%) rotate(-10deg) scale(1.05); opacity: 0; } }
+.ms-note { animation: ms-note 4.5s ease-in-out infinite; }
+@keyframes ms-mote { 0%, 100% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 0.9; } 70% { opacity: 0.6; } 90% { transform: translate(900%, -1400%); opacity: 0; } }
+.ms-mote { animation: ms-mote 8.4s ease-in-out infinite; }
+@keyframes ms-pass { 0%, 62% { transform: translateX(-120%); opacity: 0; } 68% { opacity: 1; } 84% { opacity: 1; } 92%, 100% { transform: translateX(420%); opacity: 0; } }
+.ms-pass { animation: ms-pass 11s ease-in-out infinite; }
+@keyframes ms-steam { 0% { transform: translateY(30%) scale(0.5); opacity: 0; } 25% { opacity: 0.8; } 100% { transform: translateY(-110%) translateX(22%) scale(1.5); opacity: 0; } }
+.ms-steam { animation: ms-steam 3.9s ease-out infinite; }
+
+/* Roof. The neon dips twice in ten seconds, softly, never a strobe. */
+@keyframes ms-neon { 0%, 61%, 67%, 71%, 100% { opacity: 1; } 64% { opacity: 0.62; } 69% { opacity: 0.8; } }
+.ms-neon { animation: ms-neon 10s linear infinite; }
+@keyframes ms-beacon { 0%, 55%, 100% { opacity: 0.12; } 70%, 82% { opacity: 1; } }
+.ms-beacon { animation: ms-beacon 2.6s ease-in-out infinite; }
+@keyframes ms-tail { 0%, 100% { rotate: -7deg; } 30% { rotate: 16deg; } 46% { rotate: 4deg; } 62% { rotate: 20deg; } }
+.ms-tail { transform-origin: 72% 90%; animation: ms-tail 3.7s ease-in-out infinite; }
+@keyframes ms-nod { 0%, 38%, 100% { rotate: 0deg; } 46%, 72% { rotate: -11deg; } 82% { rotate: 5deg; } }
+.ms-nod { transform-origin: 38% 58%; animation: ms-nod 9.5s ease-in-out infinite; }
+@keyframes ms-blink { 0%, 90%, 100% { scale: 1 1; } 94%, 96% { scale: 1 0.08; } }
+.ms-blink { transform-origin: 38% 38.4%; animation: ms-blink 5.3s linear infinite; }
+
+/* Season. A falling layer travels exactly one tile, so the loop has no seam. */
+@keyframes ms-fall { to { transform: translate3d(var(--fall-x), var(--fall-y), 0); } }
+.ms-fall { animation: ms-fall linear infinite; }
+@keyframes ms-drop { to { transform: translate3d(0, 72cqw, 0); } }
+.ms-drop { animation: ms-drop linear infinite; }
+@keyframes ms-sway { 0%, 100% { translate: calc(var(--sway) * -1) 0; } 50% { translate: var(--sway) 0; } }
+.ms-tumble { animation: ms-sway ease-in-out infinite, ms-spin linear infinite; }
+@keyframes ms-fly { 0%, 100% { transform: translate(0, 0); opacity: 0; } 30%, 65% { opacity: 1; } 50% { transform: translate(var(--fly-x), var(--fly-y)); } }
+.ms-fly { animation: ms-fly ease-in-out infinite; }
+@keyframes ms-branch { 0%, 100% { rotate: -0.8deg; } 50% { rotate: 1.4deg; } }
+.ms-branch { animation: ms-branch 6.5s ease-in-out infinite; }
+@keyframes ms-bulbs { 0%, 100% { opacity: 1; } 50% { opacity: 0.38; } }
+.ms-bulbs { animation: ms-bulbs 3.2s ease-in-out infinite; }
+
+/* Nobody is looking: everything but the day bar waits. */
+.ms-agency[data-asleep] *:not(.ms-day) { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* A calm picture: lights stay on, nothing travels, and passing things are not shown at all. */
+  .ms-agency *:not(.ms-day) { animation: none !important; }
+  .ms-glint, .ms-pass, .ms-wave, .ms-mote, .ms-fly, .ms-drop, .ms-zzz, .ms-steam, .ms-note, .ms-vinyl, .ms-news-ring, .ms-news-spark { opacity: 0; }
+  .ms-eq { transform: scaleY(0.5); }
+  .ms-tv { opacity: 0.35; }
+  .ms-pool { opacity: 0.4; }
+  .ms-news-badge { transform: translate(-50%, -50%); }
 }
