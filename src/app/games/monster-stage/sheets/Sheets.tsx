@@ -1,10 +1,20 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
+import { useCallback, type ReactNode } from "react";
+
 import type { Locale } from "@/lib/i18n/config";
 
 import type { GameState } from "../engine";
 import type { StaffRole, WorkId } from "../facilities";
 import type { Copy } from "../ui/shared";
+import GroupTraining from "./GroupTraining";
+import Harmony from "./Harmony";
+import Moment from "./Moment";
+import Opening from "./Opening";
+import Planner from "./Planner";
+import Staff from "./Staff";
+import Works from "./Works";
 
 /** Windows of package P2 over the agency. The clock stops while one is open. */
 export type Sheet =
@@ -18,9 +28,24 @@ export type Sheet =
  * Shows the open window, the opening scene of a finished room (game.building.opening) and the small
  * card of a pair moment (game.moment). HubScreen only decides which one is open.
  */
-export default function Sheets({ sheet, onOpen }: {
+export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; sheet: Sheet | null; onOpen: (s: Sheet | null) => void;
 }) {
-  if (!sheet) return null;
-  return <button type="button" data-testid={`sheet-${sheet.id}`} onClick={() => onOpen(null)} className="fixed inset-0 z-40 bg-black/80">{sheet.id}</button>;
+  const close = useCallback(() => onOpen(null), [onOpen]);
+  const base = { game, setGame, copy, locale, onClose: close };
+  let open: ReactNode = null;
+  if (sheet?.id === "planner") open = <Planner key="planner" {...base} traineeId={sheet.traineeId} />;
+  if (sheet?.id === "group") open = <GroupTraining key="group" {...base} onOpen={onOpen} />;
+  if (sheet?.id === "harmony") open = <Harmony key="harmony" game={game} locale={locale} onClose={close} onOpen={onOpen} />;
+  if (sheet?.id === "works") open = <Works key="works" {...base} first={sheet.work} />;
+  if (sheet?.id === "staff") open = <Staff key="staff" {...base} first={sheet.role} />;
+  const done = game.building?.opening;
+  // A finished room is seen before anything else.
+  if (done) open = <Opening key={`opening-${done}`} work={done} game={game} setGame={setGame} copy={copy} locale={locale} />;
+  return (
+    <>
+      <AnimatePresence>{open}</AnimatePresence>
+      <Moment game={game} setGame={setGame} locale={locale} quiet={open !== null} />
+    </>
+  );
 }
