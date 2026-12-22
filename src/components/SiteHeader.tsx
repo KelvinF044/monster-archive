@@ -309,6 +309,7 @@ export default function SiteHeader({
       label: dictionary.navigation.home,
       href: "/",
       children: [
+        { label: locale === "pt-BR" ? "Comece aqui" : "Start here", href: "/start-here", icon: "👋" },
         { label: dictionary.navigation.news, href: "/news", icon: "📰" },
         { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
         { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },

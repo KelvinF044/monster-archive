@@ -3,6 +3,7 @@ import "server-only";
 import { BABYMONSTER_YOUTUBE_CHANNEL_ID } from "@/lib/automation/view-milestones";
 import { PERIOD_DAYS, type Gains } from "@/lib/charts/data";
 import { eraAccent } from "@/lib/design/colors";
+import { youtubeForecastAllowed } from "@/lib/milestones/youtube";
 
 type Db = {
   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -11,6 +12,7 @@ type Db = {
 export type ChartMv = {
   id: string;
   youtubeId: string;
+  slug: string;
   title: string;
   eraId: string | null;
   eraName: string | null;
@@ -28,6 +30,10 @@ export type YouTubeCharts = {
   mvViews: number | null;
   mvGains: Gains;
   mvs: ChartMv[];
+  /** Day of the numbers: today when live, otherwise the last daily snapshot. */
+  readOn: string | null;
+  /** Whether we may show our own pace and forecast next to YouTube's numbers. */
+  forecast: boolean;
 };
 
 const LIVE_CACHE_SECONDS = 3600;
@@ -66,7 +72,7 @@ export async function loadYouTubeCharts(db: Db): Promise<YouTubeCharts> {
 
   const [videos, eras, videoHistory, channelHistory] = await Promise.all([
     ids.length
-      ? db.from("watch_videos").select("id, title, youtube_video_id, era_id, published_at").in("id", ids).eq("status", "published")
+      ? db.from("watch_videos").select("id, slug, title, youtube_video_id, era_id, published_at").in("id", ids).eq("status", "published")
       : Promise.resolve({ data: [] }),
     db.from("watch_eras").select("id, name, slug"),
     ids.length
@@ -76,7 +82,7 @@ export async function loadYouTubeCharts(db: Db): Promise<YouTubeCharts> {
   ]);
 
   const eraById = new Map(((eras.data ?? []) as { id: string; name: string; slug: string }[]).map((era) => [era.id, era]));
-  const mvRows = (videos.data ?? []) as { id: string; title: string; youtube_video_id: string; era_id: string | null; published_at: string | null }[];
+  const mvRows = (videos.data ?? []) as { id: string; slug: string; title: string; youtube_video_id: string; era_id: string | null; published_at: string | null }[];
 
   // Live numbers.
   const live = new Map<string, number>();
@@ -108,7 +114,7 @@ export async function loadYouTubeCharts(db: Db): Promise<YouTubeCharts> {
     const views = live.get(row.youtube_video_id) ?? rows?.[0]?.views ?? null;
     const era = row.era_id ? eraById.get(row.era_id) : undefined;
     return {
-      id: row.id, youtubeId: row.youtube_video_id, title: mvTitle(row.title),
+      id: row.id, youtubeId: row.youtube_video_id, slug: row.slug, title: mvTitle(row.title),
       eraId: row.era_id, eraName: era?.name ?? null, color: eraAccent(era?.slug ?? null),
       publishedAt: row.published_at, views, gains: gainsOf(views, rows),
     };
@@ -141,5 +147,7 @@ export async function loadYouTubeCharts(db: Db): Promise<YouTubeCharts> {
     mvViews,
     mvGains: { day: sumGains("day"), week: sumGains("week"), month: sumGains("month"), year: sumGains("year") },
     mvs,
+    readOn: live.size ? today : [...history.values()].map((rows) => rows[0].date).sort().at(-1) ?? null,
+    forecast: youtubeForecastAllowed(),
   };
 }

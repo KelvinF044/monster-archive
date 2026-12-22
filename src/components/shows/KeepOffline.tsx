@@ -11,12 +11,22 @@ export default function KeepOffline({ path }: { path: string }) {
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    const channel = new MessageChannel();
-    channel.port1.onmessage = (event) => { if (event.data === true) setKept(true); };
-    navigator.serviceWorker.ready
-      .then((registration) => registration.active?.postMessage({ type: "keep-page", path }, [channel.port2]))
-      .catch(() => undefined);
-    return () => channel.port1.close();
+    const worker = navigator.serviceWorker;
+    let channel: MessageChannel | null = null;
+    let open = true;
+    const ask = () => {
+      worker.ready.then((registration) => {
+        if (!open) return;
+        channel?.port1.close();
+        channel = new MessageChannel();
+        channel.port1.onmessage = (event) => { if (event.data === true) setKept(true); };
+        registration.active?.postMessage({ type: "keep-page", path }, [channel.port2]);
+      }).catch(() => undefined);
+    };
+    ask();
+    // After a site update the first answer may come from the old worker, which does not know this request.
+    worker.addEventListener("controllerchange", ask);
+    return () => { open = false; worker.removeEventListener("controllerchange", ask); channel?.port1.close(); };
   }, [path, locale]);
 
   if (!kept) return null;
