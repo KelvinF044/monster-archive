@@ -42,9 +42,9 @@ const copy = {
 const box = "rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400";
 
 export default function WhatsNewView({ days, videos, news, events }: { days: number; videos: RecentVideo[] | null; news: Item[] | null; events: Item[] | null }) {
-  const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
-  const title = (item: Item) => (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
+  const { locale, t } = useLanguage();
+  const text = t.all(copy[locale]);
+  const title = (item: Item) => t.pick({ pt: item.title_pt, en: item.title_en });
 
   const list = (items: Item[] | null, dateLabel?: string) => !items ? <p className={box}>{text.failed}</p> : !items.length ? <p className={box}>{text.empty}</p> : (
     <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03]">
@@ -56,7 +56,7 @@ export default function WhatsNewView({ days, videos, news, events }: { days: num
               <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
             )}
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, locale)}</span>
+              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{dateLabel ? `${dateLabel.toUpperCase()} ` : ""}{formatShortDate(item.date, t)}</span>
               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{title(item)}</span>
             </span>
             <span aria-hidden="true" className="text-purple-300">→</span>

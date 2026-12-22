@@ -1,7 +1,9 @@
+"use client";
+
 import type { Event, HomeEventItem } from "@/lib/editorial/data";
-import type { Locale } from "@/lib/i18n/config";
 import { label } from "@/lib/editorial/copy";
 import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const eventStyles: Record<Event["category"], { icon: string; color: string; surface: string; dot: string }> = {
   concert: { icon: "🎤", color: "text-sky-300", surface: "border-sky-400/25 bg-sky-400/[0.08]", dot: "bg-sky-400" },
@@ -19,19 +21,20 @@ export function eventVisual(category: Event["category"]) {
   return eventStyles[category];
 }
 
-export function EventCategory({ category, locale }: { category: Event["category"]; locale: Locale }) {
+export function EventCategory({ category }: { category: Event["category"] }) {
+  const { t } = useLanguage();
   const { icon, color } = eventVisual(category);
-  return <span className={`inline-flex items-center gap-1.5 font-bold ${color}`}><span aria-hidden="true">{icon}</span>{label(category, locale)}</span>;
+  return <span className={`inline-flex items-center gap-1.5 font-bold ${color}`}><span aria-hidden="true">{icon}</span>{label(category, t)}</span>;
 }
 
-export function EventCountdown({ event, locale, now }: { event: HomeEventItem; locale: Locale; now: Date }) {
+export function EventCountdown({ event, now }: { event: HomeEventItem; now: Date }) {
+  const { t } = useLanguage();
   if (event.event_status !== "confirmed" && event.event_status !== "rescheduled") return null;
   const days = daysUntilEvent(event, now);
   if (days === null || days < 0 || (event.starts_at && Date.parse(event.starts_at) <= now.getTime())) return null;
-  const pt = locale === "pt-BR";
-  const text = days === 0 ? (pt ? "Hoje" : "Today")
-    : days === 1 ? (pt ? "Falta 1 dia" : "In 1 day")
-    : pt ? `Faltam ${days} dias` : `In ${days} days`;
+  const text = days === 0 ? t("Hoje", "Today")
+    : days === 1 ? t("Falta 1 dia", "In 1 day")
+    : t("Faltam {days} dias", "In {days} days", { days });
   // K-pop style countdown ("D-3", "D-DAY"); the full sentence stays available to screen readers.
   const badge = days === 0 ? "D-DAY" : `D-${days}`;
   return <span className="chip chip-hot shrink-0 font-display text-[13px] tracking-wide" title={text}><span aria-hidden="true">{badge}</span><span className="sr-only">{text}</span></span>;

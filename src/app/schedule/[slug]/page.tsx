@@ -8,22 +8,22 @@ import { eventBySlug, catalogs, relations } from "@/lib/editorial/data";
 import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getTranslate } from "@/lib/i18n/server";
 import { loadGuideCards, loadWatchLinks } from "@/lib/shows/data";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({params}:Props):Promise<Metadata>{
+  const t = await getTranslate();
   await connection();
   const {slug}=await params;
   const event=await eventBySlug(slug,new Date()).catch(()=>null);
   if(!event)return {title:"Event details",robots:editorialRobots};
   const locale=await getLocale();
-  const pt=locale==="pt-BR";
-  const title=(pt?event.title_pt||event.title_en:event.title_en||event.title_pt)||(pt?"Evento":"Event details");
+  const title=t.pick({pt:event.title_pt,en:event.title_en})||t("Evento","Event details");
   const where=[event.venue_name,event.location].filter(Boolean).join(", ");
   const when=event.starts_on??"";
-  const fallback=pt?`Evento do BABYMONSTER${when?` em ${when}`:""}${where?` · ${where}`:""}.`:`BABYMONSTER event${when?` on ${when}`:""}${where?` at ${where}`:""}.`;
-  const summary=pt?event.summary_pt||event.summary_en:event.summary_en||event.summary_pt;
+  const fallback=when&&where?t("Evento do BABYMONSTER em {when} · {where}.","BABYMONSTER event on {when} at {where}.",{when,where}):when?t("Evento do BABYMONSTER em {when}.","BABYMONSTER event on {when}.",{when}):where?t("Evento do BABYMONSTER · {where}.","BABYMONSTER event at {where}.",{where}):t("Evento do BABYMONSTER.","BABYMONSTER event.");
+  const summary=t.pick({pt:event.summary_pt,en:event.summary_en});
   return pageMetadata({title,description:describe(summary)||fallback,path:`/schedule/${event.slug}`,image:localizedImage(`/schedule/${event.slug}/og`,locale),robots:editorialRobots,locale});
 }
 const statusMap:Record<string,string>={cancelled:"EventCancelled",postponed:"EventPostponed",rescheduled:"EventRescheduled"};

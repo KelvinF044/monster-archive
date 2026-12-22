@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   heading: "Community moderation",
@@ -82,6 +83,6 @@ const pt: typeof en = {
   next: "Próxima",
 };
 
-export function moderationMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function moderationMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

@@ -15,8 +15,8 @@ export default function HistoryCommandButton({
   videoId?: string;
   title?: string;
 }) {
-  const { locale } = useLanguage();
-  const copy = historyMessages(locale);
+  const { t } = useLanguage();
+  const copy = historyMessages(t);
   const [confirmed, setConfirmed] = useState(false);
   const [state, submit, pending] = useActionState(async (previous: HistoryState, form: FormData) => {
     const result = await manageHistory(previous, form);

@@ -4,6 +4,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import { getArchiveCopy } from "./copy";
 import type { Guess } from "./round";
+import { languageOf } from "@/lib/i18n/config";
 
 const tiles = {
   match: "🟩",
@@ -24,8 +25,8 @@ export default function ShareResult({
   guesses: ShareGuess[];
   path: string;
 }) {
-  const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const { lang, locale, t } = useLanguage();
+  const copy = getArchiveCopy(t);
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
 
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
@@ -39,7 +40,7 @@ export default function ShareResult({
   async function shareResult() {
     setStatus("idle");
     const link = new URL(path, window.location.origin);
-    link.searchParams.set("lang", locale === "pt-BR" ? "pt" : "en"); // preview in the sharer's language
+    link.searchParams.set("lang", languageOf(lang).query); // preview in the sharer's language
     const url = link.href;
 
     if (navigator.share) {

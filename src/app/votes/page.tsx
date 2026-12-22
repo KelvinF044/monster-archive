@@ -4,21 +4,19 @@ import { connection } from "next/server";
 
 import { PageSkeleton } from "@/components/Skeletons";
 import VotesView from "@/components/votes/VotesView";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { loadCurrentVotes, loadPastVotes } from "@/lib/votes/data";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
   await connection();
-  const pt = (await getLocale()) === "pt-BR";
   return pageMetadata({
-    title: pt ? "Votações" : "Votes",
-    description: pt
-      ? "Onde votar no BABYMONSTER agora: prazos no horário de Brasília e da Coreia, apps e passo a passo."
-      : "Where to vote for BABYMONSTER right now: deadlines in Brasília and Korea time, apps and step-by-step guides.",
+    title: t("Votações", "Votes"),
+    description: t("Onde votar no BABYMONSTER agora: prazos no horário de Brasília e da Coreia, apps e passo a passo.", "Where to vote for BABYMONSTER right now: deadlines in Brasília and Korea time, apps and step-by-step guides."),
     path: "/votes",
-    locale: pt ? "pt-BR" : "en",
+    locale: t.pt ? "pt-BR" : "en",
   });
 }
 

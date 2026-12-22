@@ -5,6 +5,7 @@ import test from "node:test";
 import { toShowGuide } from "../src/lib/shows/data.ts";
 import { guideToForm, readGuide, setlistLines } from "../src/lib/shows/form.ts";
 import { clock, daysUntil, guideIsCurrent, nextDate, pairLines, parseSetlist, readSection, readSources, sectionToForm, songVideos } from "../src/lib/shows/model.ts";
+import { ENGLISH, PORTUGUESE } from "../src/lib/i18n/translate.ts";
 
 const guide = {
   timezone: "America/Sao_Paulo",
@@ -52,10 +53,10 @@ test("the Home card shows from 30 days before until 5 days after", () => {
 });
 
 test("times in each language", () => {
-  assert.equal(clock("17:30", true), "17h30");
-  assert.equal(clock("19:00", true), "19h");
-  assert.equal(clock("17:30", false), "5:30 PM");
-  assert.equal(clock("00:05", false), "12:05 AM");
+  assert.equal(clock("17:30", PORTUGUESE), "17h30");
+  assert.equal(clock("19:00", PORTUGUESE), "19h");
+  assert.equal(clock("17:30", ENGLISH), "5:30 PM");
+  assert.equal(clock("00:05", ENGLISH), "12:05 AM");
 });
 
 test("the admin form refuses a text in one language only and a part without a source", () => {

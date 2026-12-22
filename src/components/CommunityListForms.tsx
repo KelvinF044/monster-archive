@@ -16,15 +16,15 @@ const primary = "rounded-full bg-purple-700 px-4 py-2.5 text-sm font-bold text-w
 const field = "mt-1.5 w-full min-w-0 rounded-lg border border-white/20 bg-[#111019] px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-purple-400";
 
 function ListFeedback({ state }: { state: ListState }) {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   if (!state.result) return null;
   const failed = state.result === "error" || state.result === "invalid";
-  return <p role={failed ? "alert" : "status"} className={`text-sm ${failed ? "text-red-200" : "text-purple-200"}`}>{listsMessages(locale)[state.result]}</p>;
+  return <p role={failed ? "alert" : "status"} className={`text-sm ${failed ? "text-red-200" : "text-purple-200"}`}>{listsMessages(t)[state.result]}</p>;
 }
 
 export function ListMetadataForm({ list }: { list?: VideoList }) {
-  const { locale } = useLanguage();
-  const copy = listsMessages(locale);
+  const { t } = useLanguage();
+  const copy = listsMessages(t);
   const [state, submit, pending] = useActionState(saveList, {});
   const [title, setTitle] = useState(list?.title ?? "");
   const [description, setDescription] = useState(list?.description ?? "");
@@ -42,7 +42,7 @@ export function ListMetadataForm({ list }: { list?: VideoList }) {
         <textarea className={field} name="description" rows={2} maxLength={400} value={description} onChange={(event) => setDescription(event.currentTarget.value)} />
       </label>
       {list && (list.moderation_hidden ? (
-        <p className="text-sm text-zinc-300">{moderationMessages(locale).blocked}</p>
+        <p className="text-sm text-zinc-300">{moderationMessages(t).blocked}</p>
       ) : (
         <label className="flex items-center gap-2 text-sm text-zinc-200">
           <input name="public" type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.currentTarget.checked)} className="accent-purple-400" />
@@ -59,8 +59,8 @@ export function AddToListPicker({ videoId, choices }: {
   videoId: string;
   choices: Pick<VideoList, "id" | "title">[] | null;
 }) {
-  const { locale } = useLanguage();
-  const copy = listsMessages(locale);
+  const { t } = useLanguage();
+  const copy = listsMessages(t);
   const [state, submit, pending] = useActionState(updateListItem, {});
   const pathname = usePathname();
   const pickerRef = useRef<HTMLDetailsElement>(null);
@@ -128,8 +128,8 @@ export function AddToListPicker({ videoId, choices }: {
 export function ListItemControls({ listId, videoId, title, canMoveUp, canMoveDown }: {
   listId: string; videoId: string; title: string; canMoveUp: boolean; canMoveDown: boolean;
 }) {
-  const { locale } = useLanguage();
-  const copy = listsMessages(locale);
+  const { t } = useLanguage();
+  const copy = listsMessages(t);
   const [state, submit, pending] = useActionState(updateListItem, {});
 
   return (
@@ -145,8 +145,8 @@ export function ListItemControls({ listId, videoId, title, canMoveUp, canMoveDow
 }
 
 export function DeleteListButton({ id }: { id: string }) {
-  const { locale } = useLanguage();
-  const copy = listsMessages(locale);
+  const { t } = useLanguage();
+  const copy = listsMessages(t);
   const [confirm, setConfirm] = useState(false);
   const [state, submit, pending] = useActionState(deleteList, {});
   if (!confirm) return <button type="button" className={button} onClick={() => setConfirm(true)}>{copy.delete}</button>;
@@ -163,8 +163,8 @@ export function DeleteListButton({ id }: { id: string }) {
 }
 
 export function CopyListLink({ id }: { id: string }) {
-  const { locale } = useLanguage();
-  const copy = listsMessages(locale);
+  const { t } = useLanguage();
+  const copy = listsMessages(t);
   const [feedback, setFeedback] = useState<"copied" | "copyError">();
   async function copyLink() {
     try {

@@ -6,7 +6,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 /** Asks the app's service worker to keep this page, in the current language, to open without internet at the venue. */
 export default function KeepOffline({ path }: { path: string }) {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const [kept, setKept] = useState(false);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function KeepOffline({ path }: { path: string }) {
   if (!kept) return null;
   return (
     <p role="status" className="text-xs leading-snug text-emerald-200 sm:text-sm">
-      <span aria-hidden="true">📶 </span>{locale === "pt-BR" ? "Guardado: abre mesmo sem internet" : "Saved: opens even without internet"}
+      <span aria-hidden="true">📶 </span>{t("Guardado: abre mesmo sem internet", "Saved: opens even without internet")}
     </p>
   );
 }

@@ -20,32 +20,18 @@ import { watchCollections } from "@/data/watch";
 import { memberAccent } from "@/lib/design/colors";
 import { useMemberImages } from "@/lib/design/useMemberImages";
 
-import type { Locale } from "@/lib/i18n/config";
+import { isBeta, languageOf, LANGUAGES, type Lang } from "@/lib/i18n/config";
 
 function LanguageSwitcher({
-  locale,
+  lang,
   onChange,
 }: {
-  locale: Locale;
-  onChange: (locale: Locale) => void;
+  lang: Lang;
+  onChange: (lang: Lang) => void;
 }) {
   const [open, setOpen] = useState(false);
 
-  const options: {
-    code: Locale;
-    accessibleLabel: string;
-  }[] = [
-    {
-      code: "en",
-      accessibleLabel: "English",
-    },
-    {
-      code: "pt-BR",
-      accessibleLabel: "Português",
-    },
-  ];
-
-  const currentLabel = locale === "pt-BR" ? "PT-BR" : "EN";
+  const current = languageOf(lang);
 
   return (
     <div
@@ -79,13 +65,12 @@ function LanguageSwitcher({
       <button
         type="button"
         onClick={() => setOpen((previous) => !previous)}
-        aria-label={`Selected language: ${currentLabel}`}
+        aria-label={`Selected language: ${current.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
         className="tap-target flex h-10 w-10 shrink-0 sm:w-[88px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-0 text-xs font-bold text-white transition hover:border-purple-400/50 hover:bg-white/10"
       >
-        <span className="sm:hidden">{locale === "pt-BR" ? "PT" : "EN"}</span>
-        <span className="hidden sm:inline">{currentLabel}</span>
+        <span lang={current.tag}>{current.short}</span>
 
         <svg
           className={`hidden h-3 w-3 transition-transform sm:block ${
@@ -105,10 +90,10 @@ function LanguageSwitcher({
         <div
           role="menu"
           aria-label="Available languages"
-          className="absolute right-0 top-full z-[60] mt-2 min-w-32 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+          className="absolute right-0 top-full z-[60] mt-2 min-w-44 overflow-hidden rounded-2xl border border-white/10 bg-night-800/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
-          {options.map((option) => {
-            const selected = locale === option.code;
+          {LANGUAGES.map((option) => {
+            const selected = lang === option.code;
 
             return (
               <button
@@ -116,7 +101,7 @@ function LanguageSwitcher({
                 type="button"
                 role="menuitemradio"
                 aria-checked={selected}
-                aria-label={option.accessibleLabel}
+                lang={option.tag}
                 onClick={() => {
                   onChange(option.code);
                   setOpen(false);
@@ -128,7 +113,8 @@ function LanguageSwitcher({
                 }`}
               >
                 <span>
-                  {option.code === "pt-BR" ? "PT-BR" : "EN"}
+                  {option.name}
+                  {isBeta(option.code) && <span lang="en" className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300">beta</span>}
                 </span>
 
                 {selected && (
@@ -286,7 +272,7 @@ export default function SiteHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [desktopGroup, setDesktopGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
-  const { locale, setLocale, dictionary } = useLanguage();
+  const { lang, setLang, dictionary, t } = useLanguage();
   const memberImages = useMemberImages();
 
   const collectionIcons: Record<string, string> = {
@@ -309,13 +295,13 @@ export default function SiteHeader({
       label: dictionary.navigation.home,
       href: "/",
       children: [
-        { label: locale === "pt-BR" ? "Comece aqui" : "Start here", href: "/start-here", icon: "👋" },
-        { label: locale === "pt-BR" ? "Discografia" : "Discography", href: "/discography", icon: "💿" },
+        { label: t("Comece aqui", "Start here"), href: "/start-here", icon: "👋" },
+        { label: t("Discografia", "Discography"), href: "/discography", icon: "💿" },
         { label: dictionary.navigation.news, href: "/news", icon: "📰" },
         { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
-        { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },
-        { label: locale === "pt-BR" ? "Votações" : "Votes", href: "/votes", icon: "🗳️" },
-        { label: locale === "pt-BR" ? "Neste dia" : "On this day", href: "/on-this-day", icon: "⏳" },
+        { label: t("Novidades", "What's new"), href: "/whats-new", icon: "✨" },
+        { label: t("Votações", "Votes"), href: "/votes", icon: "🗳️" },
+        { label: t("Neste dia", "On this day"), href: "/on-this-day", icon: "⏳" },
       ],
     },
     {
@@ -345,7 +331,7 @@ export default function SiteHeader({
       href: "/status/charts",
       children: [
         { label: "Charts", href: "/status/charts", icon: "📊" },
-        { label: locale === "pt-BR" ? "Sala de Troféus" : "Trophy Room", href: "/status/trophies", icon: "🏆" },
+        { label: t("Sala de Troféus", "Trophy Room"), href: "/status/trophies", icon: "🏆" },
       ],
     },
     {
@@ -374,7 +360,7 @@ export default function SiteHeader({
     <header data-site-header className="sticky top-0 z-50 pt-[env(safe-area-inset-top)] border-b border-white/10 bg-[#07060b]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
         <div className="flex min-w-0 items-center lg:justify-self-start">
-          {showBack && <AppBackButton pathname={pathname} pt={locale === "pt-BR"} />}
+          {showBack && <AppBackButton pathname={pathname} t={t} />}
           <NavigationLink
             href="/"
             onClick={closeMobileNavigation}
@@ -386,7 +372,7 @@ export default function SiteHeader({
         </div>
 
         <nav
-          aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
+          aria-label={t("Navegação principal", "Main navigation")}
           className="hidden h-full items-center gap-6 lg:flex lg:justify-self-center xl:gap-8"
         >
           {navigation.map((item) => (
@@ -405,18 +391,18 @@ export default function SiteHeader({
         <div className="flex items-center gap-2 sm:gap-3 lg:justify-self-end">
           <NotificationBell />
           <SiteSearch memberLinks={memberLinks} />
-          <LanguageSwitcher locale={locale} onChange={setLocale} />
+          <LanguageSwitcher lang={lang} onChange={setLang} />
           <NavigationLink
             href={signedIn ? "/account" : "/login"}
             prefetch={false}
             onClick={closeMobileNavigation}
-            aria-label={signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}
+            aria-label={signedIn ? t("Conta", "Account") : t("Login", "Log in")}
             className="tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/40 bg-violet-500/15 text-xs font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 sm:w-[88px] sm:border-0 sm:bg-gradient-to-r sm:from-violet-600 sm:to-fuchsia-600 sm:shadow-lg sm:shadow-violet-900/40"
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
             </svg>
-            <span className="hidden sm:inline">{signedIn ? (locale === "pt-BR" ? "Conta" : "Account") : (locale === "pt-BR" ? "Login" : "Log in")}</span>
+            <span className="hidden sm:inline">{signedIn ? t("Conta", "Account") : t("Login", "Log in")}</span>
           </NavigationLink>
           <button
             type="button"
@@ -424,9 +410,7 @@ export default function SiteHeader({
               setMenuOpen((previous) => !previous);
               setMobileGroup(null);
             }}
-            aria-label={locale === "pt-BR"
-              ? (menuOpen ? "Fechar menu de navegação" : "Abrir menu de navegação")
-              : (menuOpen ? "Close navigation menu" : "Open navigation menu")}
+            aria-label={(menuOpen ? t("Fechar menu de navegação", "Close navigation menu") : t("Abrir menu de navegação", "Open navigation menu"))}
             aria-expanded={menuOpen}
             aria-controls="mobile-site-navigation"
             className={`tap-target h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition hover:border-purple-400/50 hover:bg-white/10 lg:hidden ${showTabBar ? "hidden" : "flex"}`}
@@ -441,7 +425,7 @@ export default function SiteHeader({
       {menuOpen && (
         <nav
           id="mobile-site-navigation"
-          aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}
+          aria-label={t("Navegação principal", "Main navigation")}
           className="max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto border-t border-white/10 bg-[#07060b] px-3 py-4 lg:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-2">
@@ -478,7 +462,7 @@ export default function SiteHeader({
                         onClick={() => setMobileGroup((current) => current === item.id ? null : item.id)}
                         aria-expanded={expanded}
                         aria-controls={groupId}
-                        aria-label={locale === "pt-BR" ? `${expanded ? "Recolher" : "Expandir"} ${item.label}` : `${expanded ? "Collapse" : "Expand"} ${item.label}`}
+                        aria-label={expanded ? t("Recolher {label}", "Collapse {label}", { label: item.label }) : t("Expandir {label}", "Expand {label}", { label: item.label })}
                         className={`tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
                           expanded
                             ? "border-violet-400/40 bg-violet-500/15 text-white"
@@ -525,8 +509,8 @@ export default function SiteHeader({
                   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></svg>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Notificações" : "Notifications"}</span>
-                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Escolha o que você quer receber" : "Choose what you want to get"}</span>
+                  <span className="block text-sm font-bold text-white">{t("Notificações", "Notifications")}</span>
+                  <span className="block text-xs text-zinc-400">{t("Escolha o que você quer receber", "Choose what you want to get")}</span>
                 </span>
               </NavigationLink>
             )}
@@ -539,8 +523,8 @@ export default function SiteHeader({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-white">{locale === "pt-BR" ? "Instalar o app" : "Install the app"}</span>
-                  <span className="block text-xs text-zinc-400">{locale === "pt-BR" ? "Grátis, sem loja, funciona sem internet" : "Free, no store, works offline"}</span>
+                  <span className="block text-sm font-bold text-white">{t("Instalar o app", "Install the app")}</span>
+                  <span className="block text-xs text-zinc-400">{t("Grátis, sem loja, funciona sem internet", "Free, no store, works offline")}</span>
                 </span>
               </NavigationLink>
             )}
@@ -555,7 +539,7 @@ export default function SiteHeader({
     {showTabBar && (
       <MobileTabBar
         pathname={pathname}
-        locale={locale}
+       
         labels={{ home: dictionary.navigation.home, watch: dictionary.navigation.watch, members: dictionary.navigation.members }}
         menuOpen={menuOpen}
         onMore={() => {

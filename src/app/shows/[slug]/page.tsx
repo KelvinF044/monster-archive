@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import ShowGuideView from "@/components/shows/ShowGuideView";
 import { PageSkeleton } from "@/components/Skeletons";
 import { validSlug } from "@/lib/editorial/model";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { describe, localizedImage, pageMetadata } from "@/lib/seo";
 import { loadGuide, loadSongVideos } from "@/lib/shows/data";
 import { songVideos } from "@/lib/shows/model";
@@ -19,13 +19,13 @@ const guideBySlug = async (slug: string) => validSlug(slug) ? loadGuide(createSt
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const { slug } = await params;
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   const guide = await guideBySlug(slug).catch(() => null);
-  if (!guide) return { title: pt ? "Guia do show" : "Show guide", robots: { index: false } };
+  if (!guide) return { title: t("Guia do show", "Show guide"), robots: { index: false } };
   return pageMetadata({
-    title: pt ? `Guia do show: ${guide.titlePt}` : `Show guide: ${guide.titleEn}`,
-    description: describe(pt ? guide.introPt : guide.introEn),
+    title: t("Guia do show: {titlePt}", "Show guide: {titleEn}", { titlePt: guide.titlePt, titleEn: guide.titleEn }),
+    description: describe(t.pick({ pt: guide.introPt, en: guide.introEn })),
     path: `/shows/${guide.slug}`,
     image: localizedImage(`/shows/${guide.slug}/og`, locale),
     locale,

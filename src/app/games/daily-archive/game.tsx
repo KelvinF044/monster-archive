@@ -79,8 +79,9 @@ export default function DailyArchiveGame({
   rankingEnabled: boolean;
   signedIn: boolean;
 }) {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const copy = getArchiveCopy(t);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -485,7 +486,7 @@ export default function DailyArchiveGame({
                     return (
                       <li key={index} data-locked={!hint}>
                         <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
-                        {hint ? <span>{hint[locale]}</span> : (
+                        {hint ? <span>{t.all(hint[locale])}</span> : (
                           <span className="daily-archive-hint-locked">
                             <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
                           </span>

@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   history: "Watch history",
@@ -38,6 +39,6 @@ const pt: typeof en = {
   privacyHint: "Os favoritos e o histórico só são compartilhados enquanto seu perfil está público.",
 };
 
-export function historyMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function historyMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

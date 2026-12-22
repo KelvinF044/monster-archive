@@ -29,11 +29,11 @@ type Props = {
 };
 
 export default function LibraryView({ favorites, history, lists, historyTab, listsTab, tabPath, page, identity, stats }: Props) {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   const list = lists ?? history ?? favorites;
-  const copy = favoritesMessages(locale);
-  const historyCopy = historyMessages(locale);
-  const listsCopy = listsMessages(locale);
+  const copy = favoritesMessages(t);
+  const historyCopy = historyMessages(t);
+  const listsCopy = listsMessages(t);
   const tabTitle = listsTab ? listsCopy.lists : historyTab ? historyCopy.history : copy.favorites;
   const pageLink = (number: number) => number === 1 ? tabPath : `${tabPath}${historyTab || listsTab ? "&" : "?"}page=${number}`;
 

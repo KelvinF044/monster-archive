@@ -16,8 +16,7 @@ const HIDDEN_ON = /^\/(admin|app|offline|login|signup|forgot-password|reset-pass
  * permission pop-up out of the blue). Rests 14 days after "Agora não".
  */
 export default function NotifyPrompt() {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [done, setDone] = useState(false);
@@ -49,7 +48,7 @@ export default function NotifyPrompt() {
   }
 
   async function turnOn() {
-    const result = await enablePush(pt ? "pt-BR" : "en").catch(() => null);
+    const result = await enablePush(t.pt ? "pt-BR" : "en").catch(() => null);
     if (result?.ok) {
       setDone(true);
       window.setTimeout(() => setVisible(false), 3500);
@@ -62,18 +61,18 @@ export default function NotifyPrompt() {
     <aside className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[55] mx-auto max-w-md rounded-3xl border border-white/10 bg-night-800/95 p-4 shadow-2xl shadow-black/60 backdrop-blur-xl lg:bottom-6">
       {done ? (
         <p className="text-sm font-semibold text-emerald-300">
-          {pt ? "Pronto! Você pode escolher os temas em " : "Done! You can pick topics in "}
-          <NavigationLink href="/app#notificacoes" className="underline underline-offset-4">{pt ? "Notificações" : "Notifications"}</NavigationLink>.
+          {t("Pronto! Você pode escolher os temas em ", "Done! You can pick topics in ")}
+          <NavigationLink href="/app#notificacoes" className="underline underline-offset-4">{t("Notificações", "Notifications")}</NavigationLink>.
         </p>
       ) : (
         <>
-          <p className="text-sm font-bold text-white">{pt ? "Quer receber avisos? 🔔" : "Want alerts? 🔔"}</p>
+          <p className="text-sm font-bold text-white">{t("Quer receber avisos? 🔔", "Want alerts? 🔔")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">
-            {pt ? "Vídeos novos, notícias, eventos 1 hora antes e aniversários das integrantes. Você escolhe os temas." : "New videos, news, events 1 hour before and member birthdays. You pick the topics."}
+            {t("Vídeos novos, notícias, eventos 1 hora antes e aniversários das integrantes. Você escolhe os temas.", "New videos, news, events 1 hour before and member birthdays. You pick the topics.")}
           </p>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={later} className="flex-1 rounded-full border border-white/10 px-4 py-2.5 text-sm font-bold text-zinc-300">{pt ? "Agora não" : "Not now"}</button>
-            <button type="button" onClick={turnOn} className="flex-[1.4] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2.5 text-sm font-bold text-white">{pt ? "Ativar" : "Turn on"}</button>
+            <button type="button" onClick={later} className="flex-1 rounded-full border border-white/10 px-4 py-2.5 text-sm font-bold text-zinc-300">{t("Agora não", "Not now")}</button>
+            <button type="button" onClick={turnOn} className="flex-[1.4] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2.5 text-sm font-bold text-white">{t("Ativar", "Turn on")}</button>
           </div>
         </>
       )}

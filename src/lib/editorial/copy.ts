@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/config";
+import { asTranslate, pickMessages, type Translate } from "../i18n/translate";
 
 const labels = {
   en: {
@@ -14,7 +15,7 @@ const labels = {
     originalTime: "Horário local do evento", yourTime: "Seu horário local", allDay: "Dia inteiro", timeTba: "Horário a confirmar", dateTba: "Data a confirmar", venue: "Local", officialLink: "Informações oficiais do evento", source: "Fontes", articleBody: "Matéria completa", readOriginal: "Leia o artigo original", imageCredit: "Crédito da imagem", imageSource: "Fonte da imagem", relatedMembers: "Integrantes relacionados", relatedVideos: "Vídeos relacionados no Watch", back: "Voltar para", published: "Publicado em", eventCount: "eventos", more: "mais", days: ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],
   },
 };
-export const editorialCopy = (locale: Locale) => labels[locale];
+export const editorialCopy = (who: Translate | Locale) => pickMessages(who, labels.en, labels["pt-BR"]);
 const categories: Record<string, [string,string]> = {
   official_announcements:["Official announcements","Comunicados oficiais"], music_releases:["Music releases","Lançamentos musicais"],
   tours_concerts:["Tours & concerts","Turnês e shows"], interviews:["Interviews","Entrevistas"], awards:["Awards","Premiações"],
@@ -23,4 +24,7 @@ const categories: Record<string, [string,string]> = {
   interview:["Interview","Entrevista"], broadcast:["Broadcast","Transmissão"], promotion:["Promotion","Promoção"], other:["Other","Outros"],
   confirmed:["Confirmed","Confirmado"], postponed:["Postponed","Adiado"], rescheduled:["Rescheduled","Reagendado"], cancelled:["Cancelled","Cancelado"], completed:["Completed","Concluído"],
 };
-export function label(value: string, locale: Locale) { return categories[value]?.[locale === "pt-BR" ? 1 : 0] ?? value; }
+export function label(value: string, who: Translate | Locale) {
+  const names = categories[value];
+  return names ? asTranslate(who).pick({ pt: names[1], en: names[0] }) : value;
+}

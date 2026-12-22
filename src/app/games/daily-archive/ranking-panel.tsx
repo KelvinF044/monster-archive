@@ -8,8 +8,9 @@ import { getArchiveCopy } from "./copy";
 import type { RankingBoards } from "./ranking";
 
 export default function DailyArchiveRanking({ day }: { day: string }) {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const copy = getArchiveCopy(t);
   const [open, setOpen] = useState(false);
   const [board, setBoard] = useState<RankingBoards | null>();
   const [weekly, setWeekly] = useState(false);

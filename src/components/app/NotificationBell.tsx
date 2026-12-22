@@ -48,9 +48,10 @@ function ago(at: number, text: (typeof copy)["en"]) {
  * for fans who missed or swiped away an alert. Shown once notifications are turned on.
  */
 export default function NotificationBell() {
+  const { t } = useLanguage();
   const router = useRouter();
   const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const text = t.all(copy[locale]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<InboxItem[]>([]);
   const [enabled, setEnabled] = useState(false);

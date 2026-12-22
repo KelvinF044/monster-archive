@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   yourProfile: "Your profile",
@@ -102,6 +103,6 @@ const pt: typeof en = {
   privateHint: "Seu perfil está privado. Deixe público em Editar perfil para compartilhar.",
 };
 
-export function profileMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function profileMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

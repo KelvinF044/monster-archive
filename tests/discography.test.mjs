@@ -6,6 +6,7 @@ import { names, releaseGroup, releaseLength } from "../src/lib/discography/forma
 import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, uncounted, versionRows } from "../src/lib/discography/model.ts";
 import { isSearchable } from "../src/lib/search-term.ts";
 import { archiveToday, comingDays, momentsOn, parseMonthDay, pastDates, shiftMonthDay, yearsLabel } from "../src/lib/on-this-day/model.ts";
+import { ENGLISH, PORTUGUESE } from "../src/lib/i18n/translate.ts";
 
 test("every release is complete, in date order and has a source", () => {
   assert.deepEqual(RELEASES.map((release) => release.date), RELEASES.map((release) => release.date).toSorted());
@@ -127,9 +128,9 @@ test("on this day: dates from the address and labels", () => {
   for (const bad of ["02-30", "13-01", "2-3", "", undefined, ["12-22"]]) assert.equal(parseMonthDay(bad), null);
   assert.equal(shiftMonthDay("12-31", 1), "01-01");
   assert.equal(shiftMonthDay("01-01", -1), "12-31");
-  assert.equal(yearsLabel("2025-12-22", "2026-12-22", true), "1 ano");
-  assert.equal(yearsLabel("2024-12-22", "2026-12-22", false), "2 years");
-  assert.equal(yearsLabel("2026-10-23", "2026-12-22", true), "este ano");
+  assert.equal(yearsLabel("2025-12-22", "2026-12-22", PORTUGUESE), "1 ano");
+  assert.equal(yearsLabel("2024-12-22", "2026-12-22", ENGLISH), "2 years");
+  assert.equal(yearsLabel("2026-10-23", "2026-12-22", PORTUGUESE), "este ano");
   assert.equal(archiveToday(new Date("2026-12-22T02:30:00Z")), "2026-12-21");
 });
 

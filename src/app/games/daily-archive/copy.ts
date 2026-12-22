@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const messages = {
   en: {
@@ -203,6 +204,6 @@ const messages = {
   },
 };
 
-export function getArchiveCopy(locale: Locale) {
-  return messages[locale];
+export function getArchiveCopy(who: Translate | Locale) {
+  return pickMessages(who, messages.en, messages["pt-BR"]);
 }

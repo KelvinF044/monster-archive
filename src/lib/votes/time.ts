@@ -1,3 +1,5 @@
+import type { Translate } from "../i18n/translate.ts";
+
 /** Votes reset with the day in Korea; dates and deadlines are shown in Brasília and Korea time. */
 
 const kstDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -23,15 +25,15 @@ export function voteState(opensAt: string, closesAt: string, now: Date): VoteSta
 }
 
 /** "3 dias" / "5 h" / "40 min" until `target` (rounded down; at least 1 minute). */
-export function timeLeft(target: string, now: Date, pt: boolean) {
+export function timeLeft(target: string, now: Date, t: Translate) {
   const minutes = Math.max(1, Math.floor((new Date(target).getTime() - now.getTime()) / 60_000));
   if (minutes >= 48 * 60) {
     const days = Math.floor(minutes / (24 * 60));
-    return pt ? `${days} dias` : `${days} days`;
+    return t("{days} dias", "{days} days", { days });
   }
   if (minutes >= 60) {
     const hours = Math.floor(minutes / 60);
-    return pt ? `${hours} h` : `${hours} h`;
+    return t("{hours} h", "{hours} h", { hours });
   }
   return `${minutes} min`;
 }

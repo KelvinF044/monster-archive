@@ -10,8 +10,8 @@ const field = "mt-1.5 w-full min-w-0 rounded-lg border border-white/20 bg-[#1110
 const button = "rounded-full bg-purple-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:opacity-60";
 
 export function ReportContent({ kind, target }: { kind: ReportKind; target: string }) {
-  const { locale } = useLanguage();
-  const copy = moderationMessages(locale);
+  const { t } = useLanguage();
+  const copy = moderationMessages(t);
   const [state, submit, pending] = useActionState(submitReport, {});
 
   return (
@@ -43,8 +43,8 @@ export function ReportContent({ kind, target }: { kind: ReportKind; target: stri
 }
 
 export function ReportDecisionForm({ id, decisions }: { id: string; decisions: ReportDecision[] }) {
-  const { locale } = useLanguage();
-  const copy = moderationMessages(locale);
+  const { t } = useLanguage();
+  const copy = moderationMessages(t);
   const [state, submit, pending] = useActionState(decideReport, {});
 
   return (

@@ -23,8 +23,8 @@ const actions = {
 };
 
 function Feedback({ state }: { state: AuthState }) {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
   if (state.error) {
     return <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{copy[state.error]}</p>;
   }
@@ -35,8 +35,8 @@ function Feedback({ state }: { state: AuthState }) {
 }
 
 function Resend({ email }: { email: string }) {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
   const [state, submit, pending] = useActionState(resendConfirmation, {});
 
   return (
@@ -72,8 +72,8 @@ export default function AccountForm(props: AccountFormProps) {
 }
 
 function AccountFormContent({ variant, next, invalidLink, emailConfirmed }: AccountFormProps) {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
   const [state, submit, pending] = useActionState(actions[variant], {});
   const login = variant === "login";
   const signup = variant === "signup";
@@ -152,8 +152,8 @@ function AccountFormContent({ variant, next, invalidLink, emailConfirmed }: Acco
 }
 
 export function AccountLogout() {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
   const [state, submit, pending] = useActionState(signOut, {});
 
   return (

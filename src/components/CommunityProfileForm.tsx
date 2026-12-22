@@ -48,8 +48,8 @@ export default function CommunityProfileForm({
   fallbackName: string;
   children: ReactNode;
 }) {
-  const { locale } = useLanguage();
-  const copy = profileMessages(locale);
+  const { t } = useLanguage();
+  const copy = profileMessages(t);
   const [state, submit, pending] = useActionState(saveProfile, {});
   const savedAvatarEra = catalog.avatars.some((photo) =>
     photo.member_id === profile?.avatar_member_id && photo.era_id === profile?.avatar_era_id)
@@ -121,7 +121,7 @@ export default function CommunityProfileForm({
   const preview = (
     <div className="space-y-2">
       <p className="text-sm font-semibold text-zinc-200">{copy.preview}</p>
-      <CommunityProfileCard profile={draft} catalog={catalog} locale={locale} heading="h2" />
+      <CommunityProfileCard profile={draft} catalog={catalog} heading="h2" />
     </div>
   );
 
@@ -179,10 +179,10 @@ export default function CommunityProfileForm({
                 <option value="public">{copy.public}</option>
               </select>
             </label>
-            <p className="text-sm leading-relaxed text-zinc-400">{profile?.moderation_hidden ? moderationMessages(locale).blocked : copy.privacyHint}</p>
+            <p className="text-sm leading-relaxed text-zinc-400">{profile?.moderation_hidden ? moderationMessages(t).blocked : copy.privacyHint}</p>
             <label className="flex items-center gap-2 text-sm"><input name="shareFavorites" type="checkbox" checked={values.shareFavorites} onChange={(event) => update("shareFavorites", event.currentTarget.checked)} className="accent-purple-400" />{copy.favorites}</label>
             <label className="flex items-center gap-2 text-sm"><input name="shareHistory" type="checkbox" checked={values.shareHistory} onChange={(event) => update("shareHistory", event.currentTarget.checked)} className="accent-purple-400" />{copy.history}</label>
-            <p className="text-sm leading-relaxed text-zinc-400">{historyMessages(locale).privacyHint}</p>
+            <p className="text-sm leading-relaxed text-zinc-400">{historyMessages(t).privacyHint}</p>
           </fieldset>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <button type="submit" className="rounded-full bg-purple-700 px-5 py-3 text-sm font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-400">
@@ -197,8 +197,8 @@ export default function CommunityProfileForm({
 }
 
 export function CopyProfileLink({ handle }: { handle: string }) {
-  const { locale } = useLanguage();
-  const copy = profileMessages(locale);
+  const { t } = useLanguage();
+  const copy = profileMessages(t);
   const [result, setResult] = useState<"copied" | "copyFailed">();
 
   async function copyLink() {

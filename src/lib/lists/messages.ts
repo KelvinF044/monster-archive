@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   lists: "Lists",
@@ -70,6 +71,6 @@ const pt: typeof en = {
   loadError: "Não foi possível carregar suas listas. Tente novamente.",
 };
 
-export function listsMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function listsMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

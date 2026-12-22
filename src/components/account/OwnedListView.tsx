@@ -13,10 +13,10 @@ export default function OwnedListView({ result, href, id, page, pageSize, saved 
   result: NonNullable<Awaited<ReturnType<typeof getOwnedList>>>;
   href: string; id: string; page: number; pageSize: number; saved: boolean;
 }) {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   const { list, videos, hasNext } = result;
-  const copy = listsMessages(locale);
-  const library = favoritesMessages(locale);
+  const copy = listsMessages(t);
+  const library = favoritesMessages(t);
   return (
     <main className="community-surface min-h-[calc(100svh-5rem)] text-white">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">

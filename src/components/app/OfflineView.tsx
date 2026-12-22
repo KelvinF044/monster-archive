@@ -35,8 +35,9 @@ function labelFor(path: string, home: string, pages: Record<string, string>) {
 }
 
 export default function OfflineView() {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const text = t.all(copy[locale]);
   const [saved, setSaved] = useState<SavedPage[]>([]);
 
   useEffect(() => {

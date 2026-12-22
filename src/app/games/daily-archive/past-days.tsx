@@ -64,8 +64,9 @@ export default function PastDays({ days, today, current, accountWins }: {
   current: string;
   accountWins: ArchiveWin[] | null;
 }) {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const copy = getArchiveCopy(t);
   const wins = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
   const practice = useSyncExternalStore(subscribePractice, practiceSnapshot, () => "");
   if (!days.length) return null;

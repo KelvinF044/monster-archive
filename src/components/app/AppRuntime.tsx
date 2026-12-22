@@ -8,6 +8,7 @@ import AppGestures from "@/components/app/AppGestures";
 import InstallPrompt from "@/components/app/InstallPrompt";
 import NotifyPrompt from "@/components/app/NotifyPrompt";
 import { captureInstallPrompt } from "@/lib/app/install";
+import type { Translate } from "@/lib/i18n/translate";
 
 // Listen for the one-tap install offer before React even renders.
 if (typeof window !== "undefined") captureInstallPrompt();
@@ -19,7 +20,7 @@ if (typeof window !== "undefined") captureInstallPrompt();
  * - invites phone visitors to install the app.
  */
 export default function AppRuntime() {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   const offline = useOffline();
 
   useEffect(() => {
@@ -43,21 +44,19 @@ export default function AppRuntime() {
       <AppGestures />
       <InstallPrompt />
       <NotifyPrompt />
-      {offline && <OfflineBanner pt={locale === "pt-BR"} />}
+      {offline && <OfflineBanner t={t} />}
     </>
   );
 }
 
-function OfflineBanner({ pt }: { pt: boolean }) {
+function OfflineBanner({ t }: { t: Translate }) {
   return (
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
     >
       <p className="rounded-full border border-white/10 bg-zinc-900/95 px-4 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur">
-        {pt
-          ? "Sem conexão. Tentamos de novo quando a internet voltar."
-          : "You're offline. We'll retry once you're back online."}
+        {t("Sem conexão. Tentamos de novo quando a internet voltar.", "You're offline. We'll retry once you're back online.")}
       </p>
     </div>
   );

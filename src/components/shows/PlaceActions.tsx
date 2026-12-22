@@ -9,8 +9,7 @@ const pill = "inline-flex min-h-11 items-center gap-2 rounded-full border border
 
 /** Opens the venue in a map app or copies the address (to paste in a ride app). */
 export default function PlaceActions({ venue, address }: { venue: string; address: string }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const place = `${venue}, ${address}`;
 
@@ -31,7 +30,7 @@ export default function PlaceActions({ venue, address }: { venue: string; addres
       <button type="button" onClick={copy} className={pill}>
         <span aria-hidden="true">📋</span>
         <span aria-live="polite">
-          {status === "copied" ? (pt ? "Endereço copiado" : "Address copied") : status === "failed" ? (pt ? "Não deu para copiar" : "Could not copy") : (pt ? "Copiar endereço" : "Copy address")}
+          {status === "copied" ? t("Endereço copiado", "Address copied") : status === "failed" ? t("Não deu para copiar", "Could not copy") : t("Copiar endereço", "Copy address")}
         </span>
       </button>
     </div>

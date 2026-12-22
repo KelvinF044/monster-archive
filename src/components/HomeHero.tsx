@@ -22,19 +22,18 @@ type HomeHeroProps = {
 const quick = "group flex min-w-0 items-center gap-3 rounded-2xl border border-white/12 bg-black/45 p-2.5 pr-4 backdrop-blur-md transition hover:border-violet-300/60 focus-visible:outline-2 focus-visible:outline-purple-300";
 
 export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: HomeHeroProps) {
-  const { dictionary, locale } = useLanguage();
+  const { dictionary, t } = useLanguage();
   const home = dictionary.home;
-  const pt = locale === "pt-BR";
-  const number = new Intl.NumberFormat(pt ? "pt-BR" : "en-US");
+  const number = new Intl.NumberFormat(t.tag);
   const statItems = [
     { value: "07", label: home.membersStat },
-    stats.videos !== null && { value: number.format(stats.videos), label: pt ? "VÍDEOS" : "VIDEOS" },
-    stats.events !== null && { value: number.format(stats.events), label: pt ? "EVENTOS" : "EVENTS" },
+    stats.videos !== null && { value: number.format(stats.videos), label: t("VÍDEOS", "VIDEOS") },
+    stats.events !== null && { value: number.format(stats.events), label: t("EVENTOS", "EVENTS") },
   ].filter(Boolean) as { value: string; label: string }[];
   const days = nextEvent ? daysUntilEvent(nextEvent, new Date(now)) : null;
   const startDay = nextEvent?.starts_on ? new Date(nextEvent.starts_on.slice(0, 10) + "T00:00:00Z") : null;
   const shortDay = startDay && !Number.isNaN(startDay.getTime())
-    ? new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "2-digit", month: "short", timeZone: "UTC" }).format(startDay).replace(".", "").replace(" de ", " ").toUpperCase()
+    ? new Intl.DateTimeFormat(t.tag, { day: "2-digit", month: "short", timeZone: "UTC" }).format(startDay).replace(".", "").replace(" de ", " ").toUpperCase()
     : "TBA";
   const badge = days === null || days < 0 ? shortDay : days === 0 ? "D-DAY" : `D-${days}`;
 
@@ -124,7 +123,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
             href="/start-here"
             className="rounded-full border border-fuchsia-300/45 bg-fuchsia-500/15 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-fuchsia-500/25 sm:px-7 sm:py-4 sm:text-sm"
           >
-            {pt ? "Novo por aqui? Comece aqui" : "New here? Start here"}
+            {t("Novo por aqui? Comece aqui", "New here? Start here")}
           </Link>
         </div>
 
@@ -136,9 +135,9 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
               <Link href={`/schedule/${nextEvent.slug}`} className={quick}>
                 <span className="grid h-14 min-w-16 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-600 to-hot px-2 text-center font-display text-lg leading-none text-white">{badge}</span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200">{pt ? "A seguir" : "Next up"}</span>
-                  <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{localText(nextEvent.title_pt, nextEvent.title_en, locale)}</span>
-                  {nextEvent.time_kind === "timed" && <LiveCountdown target={nextEvent.starts_at} locale={locale} className="mt-1 text-xs text-hot-soft" />}
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-violet-200">{t("A seguir", "Next up")}</span>
+                  <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{localText(nextEvent.title_pt, nextEvent.title_en, t)}</span>
+                  {nextEvent.time_kind === "timed" && <LiveCountdown target={nextEvent.starts_at} className="mt-1 text-xs text-hot-soft" />}
                 </span>
               </Link>
             )}
@@ -148,7 +147,7 @@ export default function HomeHero({ heroImage, stats, nextEvent, latest, now }: H
                   <YouTubeThumbnail videoId={latest.youtube_video_id} thumbnailUrl={latest.thumbnail_url} alt="" sizes="100px" fallbackGradient="from-purple-950 to-black" />
                 </span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{pt ? "Novo no arquivo" : "New in the archive"}</span>
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-hot-soft"><span className="h-1.5 w-1.5 rounded-full bg-hot" aria-hidden="true" />{t("Novo no arquivo", "New in the archive")}</span>
                   <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{latest.title}</span>
                 </span>
               </Link>

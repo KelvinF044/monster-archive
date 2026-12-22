@@ -53,9 +53,8 @@ const SHELF_BACKGROUND = {
 type Balloon = { id: string; left: number; top: number; below: boolean; pinned: boolean };
 
 export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
-  const text = pt ? TEXT.pt : TEXT.en;
+  const { t } = useLanguage();
+  const text = t.all(t.pt ? TEXT.pt : TEXT.en);
   const chosen = useSearchParams().get("tipo");
   const filter: TrophyKind | "all" = KINDS.find((kind) => kind === chosen) ?? "all";
   const [balloon, setBalloon] = useState<Balloon | null>(null);
@@ -102,7 +101,7 @@ export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
   }, [balloon, open]);
 
   const dateLabel = (trophy: Trophy) => trophy.date
-    ? new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${trophy.date}T00:00:00Z`))
+    ? new Intl.DateTimeFormat(t.tag, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${trophy.date}T00:00:00Z`))
     : String(trophy.year);
   const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
@@ -201,12 +200,12 @@ export default function TrophyRoom({ trophies }: { trophies: Trophy[] }) {
         >
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-200">{text.kinds[active.kind]} · {active.year}</p>
           <p className="mt-1 font-display text-xl leading-tight">{active.ceremony}</p>
-          {(pt ? active.categoryPt ?? active.category : active.category) ? (
-            <p className="mt-1 text-zinc-200">{pt ? active.categoryPt ?? active.category : active.category}</p>
+          {t.pick({ pt: active.categoryPt, en: active.category }) ? (
+            <p className="mt-1 text-zinc-200">{t.pick({ pt: active.categoryPt, en: active.category })}</p>
           ) : null}
           {active.work ? <p className="mt-1 font-bold text-purple-200">“{active.work}”</p> : null}
           <p className="mt-1 text-zinc-400">{dateLabel(active)}</p>
-          {(pt ? active.notesPt : active.notesEn) ? <p className="mt-2 text-zinc-300">{pt ? active.notesPt : active.notesEn}</p> : null}
+          {t.pick({ pt: active.notesPt, en: active.notesEn }) ? <p className="mt-2 text-zinc-300">{t.pick({ pt: active.notesPt, en: active.notesEn })}</p> : null}
           <div className="mt-3 flex items-center justify-between gap-3">
             <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-purple-300 underline-offset-4 hover:underline">
               {text.source}: {host(active.sourceUrl)} ↗

@@ -1,3 +1,5 @@
+import type { Translate } from "../i18n/translate.ts";
+
 /** Voting apps. Keep in sync with the check on vote_campaigns.platforms. */
 export const VOTE_PLATFORMS = ["whosfan", "mnet_plus", "coogoong", "choeaedol", "idolchamp", "upick", "fancast", "podoal", "starplay", "mubeat", "other"] as const;
 export type VotePlatform = (typeof VOTE_PLATFORMS)[number];
@@ -24,8 +26,8 @@ export function isVotePlatform(value: unknown): value is VotePlatform {
  * The same short, general guide for every app: each app has its own currency and limits, which change
  * from one award to the next, so the page points to the app and the official rules instead of guessing.
  */
-export function platformGuide(name: string, pt: boolean) {
-  return pt
+export function platformGuide(name: string, t: Translate) {
+  return t.pt
     ? [
         `Baixe o ${name} na App Store ou no Google Play e crie sua conta.`,
         "Procure a premiação e a categoria indicadas nesta página.",

@@ -12,8 +12,7 @@ import SnowToggle from "./SnowToggle";
 export default function HolidayGreeting() {
   const season = useSeason();
   const [card, setCard] = useXmasCard();
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   if (season !== "christmas" || card === "hidden") return null;
 
   return (
@@ -29,7 +28,7 @@ export default function HolidayGreeting() {
             document.documentElement.dataset.xmasCard = "hidden";
             setCard("hidden");
           }}
-          aria-label={pt ? "Fechar mensagem de boas-festas" : "Close holiday message"}
+          aria-label={t("Fechar mensagem de boas-festas", "Close holiday message")}
           className="tap-target absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="h-5 w-5"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -39,12 +38,10 @@ export default function HolidayGreeting() {
           <GiftIcon className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
           <div className="min-w-0 flex-1">
             <h2 id="xmas-card-title" className="font-display text-2xl uppercase leading-none tracking-wide text-white sm:text-3xl">
-              {pt ? "Boas festas, MONSTIEZ!" : "Happy holidays, MONSTIEZ!"}
+              {t("Boas festas, MONSTIEZ!", "Happy holidays, MONSTIEZ!")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-zinc-300">
-              {pt
-                ? "Obrigado por fazer parte do arquivo em 2026. Que tal uma maratona de MVs?"
-                : "Thanks for being part of the archive in 2026. Up for an MV marathon?"}
+              {t("Obrigado por fazer parte do arquivo em 2026. Que tal uma maratona de MVs?", "Thanks for being part of the archive in 2026. Up for an MV marathon?")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -53,7 +50,7 @@ export default function HolidayGreeting() {
               className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-black text-black transition hover:bg-violet-100"
             >
               <span aria-hidden="true">▶</span>
-              {pt ? "Maratona de MVs" : "MV marathon"}
+              {t("Maratona de MVs", "MV marathon")}
             </Link>
             <SnowToggle />
           </div>

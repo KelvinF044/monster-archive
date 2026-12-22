@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { yearsLabel, type Moment, type MomentKind } from "@/lib/on-this-day/model";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const MOMENT_KINDS: Record<MomentKind, { icon: string; pt: string; en: string }> = {
   birthday: { icon: "🎂", pt: "Aniversário", en: "Birthday" },
@@ -17,9 +18,9 @@ export const MOMENT_KINDS: Record<MomentKind, { icon: string; pt: string; en: st
   video: { icon: "🎞️", pt: "Vídeo", en: "Video" },
 };
 
-export default function MomentCard({ moment, today, pt }: { moment: Moment; today: string; pt: boolean }) {
+export default function MomentCard({ moment, today, t }: { moment: Moment; today: string; t: Translate }) {
   const kind = MOMENT_KINDS[moment.kind];
-  const detail = pt ? moment.detailPt : moment.detailEn;
+  const detail = t.pick({ pt: moment.detailPt, en: moment.detailEn });
   return (
     <Link href={moment.href} className="group flex h-full gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300">
       {moment.youtubeId ? (
@@ -30,10 +31,10 @@ export default function MomentCard({ moment, today, pt }: { moment: Moment; toda
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
           <span className="font-display text-base text-fuchsia-300">{moment.date.slice(0, 4)}</span>
-          <span className="text-zinc-400">{yearsLabel(moment.date, today, pt)}</span>
+          <span className="text-zinc-400">{yearsLabel(moment.date, today, t)}</span>
         </span>
-        <span className="mt-0.5 line-clamp-3 break-words text-sm font-bold leading-5 text-white group-hover:underline">{pt ? moment.titlePt : moment.titleEn}</span>
-        <span className="mt-1 block text-xs text-zinc-400">{pt ? kind.pt : kind.en}{detail ? ` · ${detail}` : ""}</span>
+        <span className="mt-0.5 line-clamp-3 break-words text-sm font-bold leading-5 text-white group-hover:underline">{t.pick({ pt: moment.titlePt, en: moment.titleEn })}</span>
+        <span className="mt-1 block text-xs text-zinc-400">{t.pick(kind)}{detail ? ` · ${detail}` : ""}</span>
       </span>
     </Link>
   );

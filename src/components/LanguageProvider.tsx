@@ -1,93 +1,58 @@
-
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-
-import type { ReactNode } from "react";
+import { createContext, startTransition, use, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-import type { Locale } from "@/lib/i18n/config";
-import { LOCALE_COOKIE } from "@/lib/i18n/config";
-
-import { messages } from "@/lib/i18n/messages";
-import type { Dictionary } from "@/lib/i18n/messages";
+import { baseLocale, isBeta, LOCALE_COOKIE, type Lang, type Locale } from "@/lib/i18n/config";
+import { messages, type Dictionary } from "@/lib/i18n/messages";
+import { loadTable } from "@/lib/i18n/tables";
+import { createTranslate, type Translate } from "@/lib/i18n/translate";
 
 type LanguageContextValue = {
+  /** Language on the screen. */
+  lang: Lang;
+  /** Portuguese or English; English when the language is Korean or Japanese. */
   locale: Locale;
+  t: Translate;
   dictionary: Dictionary;
+  setLang: (lang: Lang) => void;
+  /** Same as setLang, for the screens that only offer Portuguese and English. */
   setLocale: (locale: Locale) => void;
 };
 
-const LanguageContext =
-  createContext<LanguageContextValue | undefined>(undefined);
+const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
-export default function LanguageProvider({
-  children,
-  initialLocale,
-}: {
-  children: ReactNode;
-  initialLocale: Locale;
-}) {
+export default function LanguageProvider({ children, initialLang }: { children: ReactNode; initialLang: Lang }) {
   const router = useRouter();
-
-  const [locale, setLocaleState] =
-    useState<Locale>(initialLocale);
+  const [lang, setLangState] = useState<Lang>(initialLang);
+  const table = isBeta(lang) ? use(loadTable(lang)) : null;
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-  const setLocale = useCallback(
-    (nextLocale: Locale) => {
-      if (nextLocale === locale) return;
+  const setLang = useCallback((next: Lang) => {
+    if (next === lang) return;
+    // The choice is kept for the next visits.
+    document.cookie = `${LOCALE_COOKIE}=${encodeURIComponent(next)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    document.documentElement.lang = next;
+    // Client components change at once, after the language file arrives (a transition keeps the page
+    // on the screen meanwhile). The refresh makes the server components read the same language.
+    startTransition(() => setLangState(next));
+    router.refresh();
+  }, [lang, router]);
 
-      // Atualização imediata do idioma no navegador.
-      setLocaleState(nextLocale);
+  const value = useMemo<LanguageContextValue>(() => {
+    const t = createTranslate(lang, table);
+    const locale = baseLocale(lang);
+    return { lang, locale, t, dictionary: t.all(messages[locale]), setLang, setLocale: setLang };
+  }, [lang, table, setLang]);
 
-      // Persistência da escolha para as próximas visitas.
-      document.cookie =
-        `${LOCALE_COOKIE}=${encodeURIComponent(nextLocale)}; Path=/; Max-Age=31536000; SameSite=Lax`;
-
-      document.documentElement.lang = nextLocale;
-
-      // O contexto atualiza os componentes cliente. O refresh faz os
-      // componentes servidor lerem o mesmo idioma na rota atual.
-      router.refresh();
-    },
-    [locale, router]
-  );
-
-  const value = useMemo(
-    () => ({
-      locale,
-      dictionary: messages[locale],
-      setLocale,
-    }),
-    [locale, setLocale]
-  );
-
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {
   const context = useContext(LanguageContext);
-
-  if (!context) {
-    throw new Error(
-      "useLanguage must be used inside LanguageProvider."
-    );
-  }
-
+  if (!context) throw new Error("useLanguage must be used inside LanguageProvider.");
   return context;
 }

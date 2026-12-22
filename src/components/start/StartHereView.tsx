@@ -26,32 +26,31 @@ function SupportLink({ url, label }: { url: string; label: string }) {
 }
 
 export default function StartHereView({ members, eras, videos, guides, now }: { members: StartMember[]; eras: TimelineEra[]; videos: EssentialVideo[]; guides: GuideCardData[]; now: string }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
-  const pick = (text: { pt: string; en: string }) => (pt ? text.pt : text.en);
-  const birthday = new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const title = pt ? "Comece aqui" : "Start here";
+  const { t } = useLanguage();
+  const pick = (text: { pt: string; en: string }) => t.pick(text);
+  const birthday = new Intl.DateTimeFormat(t.tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const title = t("Comece aqui", "Start here");
   const jumps = [
-    { id: "integrantes", label: pt ? "Integrantes" : "Members" },
-    ...(videos.length ? [{ id: "videos", label: pt ? "Vídeos" : "Videos" }] : []),
+    { id: "integrantes", label: t("Integrantes", "Members") },
+    ...(videos.length ? [{ id: "videos", label: t("Vídeos", "Videos") }] : []),
     ...(eras.length > 1 ? [{ id: "eras", label: "Eras" }] : []),
-    { id: "glossario", label: pt ? "Glossário" : "Glossary" },
-    { id: "apoiar", label: pt ? "Como apoiar" : "How to support" },
+    { id: "glossario", label: t("Glossário", "Glossary") },
+    { id: "apoiar", label: t("Como apoiar", "How to support") },
   ];
 
   return (
     <main className="min-h-screen bg-transparent text-white">
       <div className="mx-auto max-w-7xl px-6 pt-10 md:pt-16">
         <header>
-          <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">{pt ? "NOVO POR AQUI?" : "NEW HERE?"}</p>
+          <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">{t("NOVO POR AQUI?", "NEW HERE?")}</p>
           <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {pt ? "Tudo o que você precisa para virar fã do BABYMONSTER: quem são elas, o que ver primeiro e o que os fãs querem dizer com cada palavra." : "Everything you need to become a BABYMONSTER fan: who they are, what to watch first and what fans mean by each word."}
+            {t("Tudo o que você precisa para virar fã do BABYMONSTER: quem são elas, o que ver primeiro e o que os fãs querem dizer com cada palavra.", "Everything you need to become a BABYMONSTER fan: who they are, what to watch first and what fans mean by each word.")}
           </p>
           <div className="mt-5"><ShareButton path="/start-here" title={`${title} · BABYMONSTER`} /></div>
         </header>
 
-        <nav aria-label={pt ? "Partes da página" : "Parts of the page"} className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+        <nav aria-label={t("Partes da página", "Parts of the page")} className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {jumps.map((jump) => <a key={jump.id} href={`#${jump.id}`} className={`${pill} shrink-0`}>{jump.label}</a>)}
         </nav>
 
@@ -68,7 +67,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
         </ul>
 
         <section id="integrantes" aria-labelledby="start-members" className="mt-14 scroll-mt-24">
-          <h2 id="start-members" className="text-3xl text-white md:text-4xl">{pt ? "As sete em um minuto" : "The seven in one minute"}</h2>
+          <h2 id="start-members" className="text-3xl text-white md:text-4xl">{t("As sete em um minuto", "The seven in one minute")}</h2>
           <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {members.map((member) => (
               <li key={member.slug} style={{ "--accent": memberAccent(member.slug) } as CSSProperties}>
@@ -79,7 +78,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
                   ) : <span aria-hidden="true" className="grid h-24 w-20 shrink-0 place-items-center rounded-xl bg-(--accent)/20 font-display text-3xl text-(--accent)">{member.name.slice(0, 1)}</span>}
                   <span className="min-w-0">
                     <span className="block font-display text-2xl leading-none text-(--accent)">{member.name}</span>
-                    <span className="mt-1.5 block text-xs text-zinc-400">{member.country[pt ? "pt-BR" : "en"]} · {birthday.format(new Date(`${member.birthday}T00:00:00Z`))}</span>
+                    <span className="mt-1.5 block text-xs text-zinc-400">{t.all(member.country[t.locale])} · {birthday.format(new Date(`${member.birthday}T00:00:00Z`))}</span>
                     <span className="mt-1.5 block text-sm leading-5 text-zinc-200">{pick(MEMBER_LINES[member.slug])}</span>
                   </span>
                 </Link>
@@ -88,14 +87,14 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
           </ul>
         </section>
 
-        {videos.length ? <div className="mt-14"><EssentialVideos videos={videos} pt={pt} /></div> : null}
+        {videos.length ? <div className="mt-14"><EssentialVideos videos={videos} t={t} /></div> : null}
       </div>
 
       <div id="eras" className="mt-10 scroll-mt-20"><EraTimeline eras={eras} /></div>
 
       <div className="mx-auto max-w-7xl px-6 pb-16">
         <section id="glossario" aria-labelledby="start-glossary" className="mt-6 scroll-mt-24">
-          <h2 id="start-glossary" className="text-3xl text-white md:text-4xl">{pt ? "O que os fãs querem dizer" : "What fans mean"}</h2>
+          <h2 id="start-glossary" className="text-3xl text-white md:text-4xl">{t("O que os fãs querem dizer", "What fans mean")}</h2>
           <dl className="mt-5 grid gap-x-10 md:grid-cols-2">
             {GLOSSARY.map((entry) => (
               <div key={entry.term} className="border-t border-white/10 py-3.5">
@@ -107,7 +106,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
         </section>
 
         <section id="apoiar" aria-labelledby="start-support" className="mt-12 scroll-mt-24">
-          <h2 id="start-support" className="text-3xl text-white md:text-4xl">{pt ? "Como apoiar de verdade" : "How to really support them"}</h2>
+          <h2 id="start-support" className="text-3xl text-white md:text-4xl">{t("Como apoiar de verdade", "How to really support them")}</h2>
           <ul className="mt-5 grid gap-3 md:grid-cols-2">
             {SUPPORT.map((item) => (
               <li key={item.title.en} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -118,7 +117,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
             ))}
           </ul>
           <div className="mt-3 rounded-2xl border border-violet-300/25 bg-violet-500/[0.07] p-5">
-            <h3 className="font-display text-xl text-white">{pt ? "Contas oficiais" : "Official accounts"}</h3>
+            <h3 className="font-display text-xl text-white">{t("Contas oficiais", "Official accounts")}</h3>
             <div className="mt-4 flex flex-wrap gap-2">{OFFICIAL_ACCOUNTS.map((account) => <SupportLink key={account.url} url={account.url} label={account.name} />)}</div>
           </div>
         </section>
@@ -126,9 +125,9 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
         {guides.length ? <div className="mt-10 space-y-3">{guides.map((guide) => <GuideCard key={guide.slug} guide={guide} now={now} />)}</div> : null}
 
         <p className="mt-10 max-w-3xl text-sm leading-6 text-zinc-400">
-          {pt ? "Fontes: " : "Sources: "}
+          {t("Fontes: ", "Sources: ")}
           {SOURCES.map((source, index) => <span key={source.url}>{index ? ", " : ""}<a href={source.url} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline-offset-4 hover:underline">{source.name}</a></span>)}
-          {pt ? ". Os dados de cada integrante têm as fontes no perfil dela. O Monster Archive é um site de fãs, sem ligação com a YG." : ". Each member's facts have their sources on her profile. Monster Archive is a fan site, not related to YG."}
+          {t(". Os dados de cada integrante têm as fontes no perfil dela. O Monster Archive é um site de fãs, sem ligação com a YG.", ". Each member's facts have their sources on her profile. Monster Archive is a fan site, not related to YG.")}
         </p>
       </div>
     </main>

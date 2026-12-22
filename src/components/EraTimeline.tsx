@@ -9,17 +9,16 @@ import type { TimelineEra } from "@/lib/watch/era-timeline";
 
 /** Swipeable timeline of every era, in order and in its own color. Tapping one opens its videos. */
 export default function EraTimeline({ eras }: { eras: TimelineEra[] }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   if (eras.length < 2) return null;
   return (
     <section className="mx-auto max-w-7xl px-6 pt-4 pb-10" aria-labelledby="era-timeline">
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold tracking-[0.3em] text-purple-400">{pt ? "LINHA DO TEMPO" : "TIMELINE"}</p>
-          <h2 id="era-timeline" className="mt-1 text-3xl md:text-4xl">{pt ? "Todas as eras" : "Every era"}</h2>
+          <p className="text-[11px] font-bold tracking-[0.3em] text-purple-400">{t("LINHA DO TEMPO", "TIMELINE")}</p>
+          <h2 id="era-timeline" className="mt-1 text-3xl md:text-4xl">{t("Todas as eras", "Every era")}</h2>
         </div>
-        <p className="hidden text-xs text-zinc-400 sm:block">{pt ? "Deslize e toque em uma era" : "Swipe and tap an era"}</p>
+        <p className="hidden text-xs text-zinc-400 sm:block">{t("Deslize e toque em uma era", "Swipe and tap an era")}</p>
       </div>
       <ol className="relative -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-3 [scrollbar-width:thin]">
         {eras.map((era, index) => (
@@ -35,7 +34,7 @@ export default function EraTimeline({ eras }: { eras: TimelineEra[] }) {
               <div className="border-t-2 border-(--accent) p-3">
                 <p className="truncate font-display text-lg uppercase leading-tight text-white">{era.name}</p>
                 <p className="mt-1 text-[11px] text-zinc-400">
-                  {era.year ?? "—"} · {era.count} {pt ? (era.count === 1 ? "vídeo" : "vídeos") : (era.count === 1 ? "video" : "videos")}
+                  {era.year ?? "—"} · {era.count} {(era.count === 1 ? t("vídeo", "video") : t("vídeos", "videos"))}
                 </p>
               </div>
             </Link>

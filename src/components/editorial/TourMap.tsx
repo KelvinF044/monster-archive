@@ -6,6 +6,7 @@ import type { TourStop } from "@/lib/editorial/data";
 import type { Locale } from "@/lib/i18n/config";
 import { dateOnlyEnded, localText } from "@/lib/editorial/model";
 import { findCity, LAND_COLS, LAND_ROWS, LAND_STEP, LAND_TOP } from "@/lib/editorial/world-map";
+import { useLanguage } from "@/components/LanguageProvider";
 
 type Vec = [number, number, number];
 type Mat = [Vec, Vec, Vec];
@@ -81,11 +82,11 @@ type City = { key: string; name: string; lat: number; lon: number; vec: Vec; sto
  * on a computer, hovering a pin shows its balloon. The selected city's card sits below the globe.
  */
 export default function TourMap({ tour, locale, now }: { tour: { name: string; stops: TourStop[] }; locale: Locale; now: string }) {
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const nowDate = new Date(now);
   // A show is "upcoming" until its day ends in the city where it happens.
   const isUpcoming = (stop: TourStop) => Boolean(stop.starts_on) && stop.event_status !== "completed" && !dateOnlyEnded(stop, nowDate);
-  const cityName = (stop: TourStop) => (stop.location || stop.venue_name || localText(stop.title_pt, stop.title_en, locale) || "").split(",")[0].trim();
+  const cityName = (stop: TourStop) => (stop.location || stop.venue_name || localText(stop.title_pt, stop.title_en, t) || "").split(",")[0].trim();
 
   // One pin per city (Seoul with three shows = one pin), in tour order.
   const cities: City[] = [];
@@ -375,7 +376,7 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
   const current = cities.find((city) => city.key === active);
   const day = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
   const shortDay = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
-  const showsLabel = (city: City) => city.stops.length > 1 ? (pt ? `${city.stops.length} shows · ` : `${city.stops.length} shows · `) : "";
+  const showsLabel = (city: City) => city.stops.length > 1 ? t("{length} shows · ", "{length} shows · ", { length: city.stops.length }) : "";
 
   const flyTo = (city: City) => {
     setActive(city.key);
@@ -389,19 +390,19 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
     <section aria-labelledby="tour-map" className="mb-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03]">
       <div className="flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5">
         <div>
-          <p className="text-[11px] font-bold tracking-[0.25em] text-sky-300">{pt ? "MAPA DA TURNÊ" : "TOUR MAP"}</p>
+          <p className="text-[11px] font-bold tracking-[0.25em] text-sky-300">{t("MAPA DA TURNÊ", "TOUR MAP")}</p>
           <h2 id="tour-map" className="mt-1 text-2xl md:text-3xl">{tour.name}</h2>
         </div>
         <p className="flex gap-3 text-[11px] text-zinc-300">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hot" />{pt ? `Próximas (${upcomingCount})` : `Upcoming (${upcomingCount})`}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400/70" />{pt ? `Já passaram (${placedCount - upcomingCount})` : `Done (${placedCount - upcomingCount})`}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hot" />{t("Próximas ({upcomingCount})", "Upcoming ({upcomingCount})", { upcomingCount })}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400/70" />{t("Já passaram ({value})", "Done ({value})", { value: placedCount - upcomingCount })}</span>
         </p>
       </div>
       <div className="relative overflow-hidden" data-no-gestures>
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={pt ? `Globo com ${cities.length} cidades da turnê. Arraste para girar e use o zoom para aproximar.` : `Globe with ${cities.length} tour cities. Drag to spin and zoom in to get closer.`}
+          aria-label={t("Globo com {length} cidades da turnê. Arraste para girar e use o zoom para aproximar.", "Globe with {length} tour cities. Drag to spin and zoom in to get closer.", { length: cities.length })}
           className="block h-[340px] w-full cursor-grab touch-none select-none active:cursor-grabbing sm:h-[440px]"
         />
         {cities.map((city) => (
@@ -420,13 +421,13 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
               {showsLabel(city)}{city.stops.length > 1 ? `${shortDay(city.stops[0])} – ${shortDay(city.stops[city.stops.length - 1])}` : day(city.main)}
             </span>
             <span className="mt-0.5 block truncate text-xs font-bold text-white">{city.name}</span>
-            <span className="block text-[10px] font-bold text-violet-200">{pt ? "Ver evento →" : "View event →"}</span>
+            <span className="block text-[10px] font-bold text-violet-200">{t("Ver evento →", "View event →")}</span>
           </Link>
         ))}
-        <p className="pointer-events-none absolute left-3 top-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">{pt ? "Arraste para girar · aproxime para ver detalhes" : "Drag to spin · zoom in for details"}</p>
+        <p className="pointer-events-none absolute left-3 top-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">{t("Arraste para girar · aproxime para ver detalhes", "Drag to spin · zoom in for details")}</p>
         <div className="absolute bottom-3 right-3 z-20 flex flex-col gap-2">
-          <button type="button" onClick={() => zoomBy(1.5)} className={zoomButton} aria-label={pt ? "Aproximar" : "Zoom in"}>+</button>
-          <button type="button" onClick={() => zoomBy(1 / 1.5)} className={zoomButton} aria-label={pt ? "Afastar" : "Zoom out"}>−</button>
+          <button type="button" onClick={() => zoomBy(1.5)} className={zoomButton} aria-label={t("Aproximar", "Zoom in")}>+</button>
+          <button type="button" onClick={() => zoomBy(1 / 1.5)} className={zoomButton} aria-label={t("Afastar", "Zoom out")}>−</button>
         </div>
       </div>
       {current && (
@@ -438,7 +439,7 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
               <span className="block truncate text-sm font-bold">{current.name}</span>
             </span>
           </span>
-          <span className="shrink-0 text-xs font-bold text-violet-200">{pt ? "Ver evento →" : "View event →"}</span>
+          <span className="shrink-0 text-xs font-bold text-violet-200">{t("Ver evento →", "View event →")}</span>
         </Link>
       )}
       <ol className="flex gap-2 overflow-x-auto border-t border-white/10 p-3 [scrollbar-width:none]">

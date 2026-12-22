@@ -1,5 +1,8 @@
 /** Show guides: shapes, setlist lines, song links and form checks. No server code here (tests import it directly). */
 
+import { isBeta } from "../i18n/config.ts";
+import type { Translate } from "../i18n/translate.ts";
+
 export type Bilingual = { pt: string; en: string };
 export type GuideTone = "info" | "yes" | "no";
 export type GuideSource = { name: string; url: string };
@@ -107,10 +110,11 @@ export function guideIsCurrent(guide: Pick<ShowGuide, "dates" | "timezone">, now
   return Math.min(...days) <= before && Math.max(...days) >= -after;
 }
 
-/** "17:30" becomes "17h30" in Portuguese and "5:30 PM" in English. */
-export function clock(time: string, pt: boolean): string {
+/** "17:30" becomes "17h30" in Portuguese and "5:30 PM" in English. Korean and Japanese read the 24-hour clock. */
+export function clock(time: string, t: Translate): string {
   const [hours, minutes] = time.split(":").map(Number);
-  if (pt) return minutes ? `${hours}h${String(minutes).padStart(2, "0")}` : `${hours}h`;
+  if (t.pt) return minutes ? `${hours}h${String(minutes).padStart(2, "0")}` : `${hours}h`;
+  if (isBeta(t.lang)) return `${hours}:${String(minutes).padStart(2, "0")}`;
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`;
 }
 

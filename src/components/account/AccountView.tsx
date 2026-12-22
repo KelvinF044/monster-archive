@@ -18,8 +18,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-purple-400";
 
 function ShareProfile({ handle, name }: { handle: string; name: string }) {
-  const { locale } = useLanguage();
-  const copy = profileMessages(locale);
+  const { t } = useLanguage();
+  const copy = profileMessages(t);
   const [result, setResult] = useState<"copied" | "copyFailed">();
 
   async function share() {
@@ -53,9 +53,9 @@ export default function AccountView({ data, stats, overview, startEditing, statu
   status?: string;
   fallbackName: string; email?: string; canManage: boolean;
 }) {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
-  const profileCopy = profileMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
+  const profileCopy = profileMessages(t);
   const profile = data?.profile ?? null;
   // A new member starts on the form; everyone else sees the profile first.
   const [editing, setEditing] = useState(!profile || Boolean(startEditing));
@@ -85,7 +85,6 @@ export default function AccountView({ data, stats, overview, startEditing, statu
             <CommunityProfileCard
               profile={profile}
               catalog={data.catalog}
-              locale={locale}
               fallbackName={fallbackName}
               heading="h2"
               stats={counters}

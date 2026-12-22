@@ -1,26 +1,28 @@
-
 import { cookies } from "next/headers";
-import {
-  DEFAULT_LOCALE,
-  LOCALE_COOKIE,
-  isLocale,
-} from "./config";
+import { baseLocale, DEFAULT_LOCALE, isBeta, isLang, LOCALE_COOKIE, type Lang } from "./config";
 import { messages } from "./messages";
+import { loadTable } from "./tables";
+import { createTranslate, type Translate } from "./translate";
 
-export async function getLocale() {
+/** Language chosen by the visitor, Korean and Japanese included. */
+export async function getLang(): Promise<Lang> {
   const cookieStore = await cookies();
-  const storedLocale = cookieStore.get(LOCALE_COOKIE)?.value;
+  const stored = cookieStore.get(LOCALE_COOKIE)?.value;
+  return isLang(stored) ? stored : DEFAULT_LOCALE;
+}
 
-  return isLocale(storedLocale)
-    ? storedLocale
-    : DEFAULT_LOCALE;
+/** Portuguese or English: the base of the other languages. */
+export async function getLocale() {
+  return baseLocale(await getLang());
+}
+
+/** t("Português", "English") for server components and page titles. */
+export async function getTranslate(): Promise<Translate> {
+  const lang = await getLang();
+  return createTranslate(lang, isBeta(lang) ? await loadTable(lang) : null);
 }
 
 export async function getDictionary() {
-  const locale = await getLocale();
-
-  return {
-    locale,
-    dictionary: messages[locale],
-  };
+  const [locale, t] = await Promise.all([getLocale(), getTranslate()]);
+  return { locale, t, dictionary: t.all(messages[locale]) };
 }

@@ -24,7 +24,10 @@ const copy = {
   },
 };
 
-const useCopy = () => copy[useLanguage().locale === "pt-BR" ? "pt-BR" : "en"];
+function useCopy() {
+  const { locale, t } = useLanguage();
+  return t.all(copy[locale]);
+}
 
 function Frame({ code, title, hint, children }: { code?: string; title: string; hint: string; children?: ReactNode }) {
   const { links } = useCopy();

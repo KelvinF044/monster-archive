@@ -6,8 +6,8 @@ import { authMessages } from "@/lib/auth/messages";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function ConfirmEmailView({ confirm }: { confirm: () => Promise<void> }) {
-  const { locale } = useLanguage();
-  const copy = authMessages(locale);
+  const { t } = useLanguage();
+  const copy = authMessages(t);
   return (
     <main className="auth-screen flex min-h-[calc(100svh-5rem)] justify-center px-4 py-12 text-white sm:py-16">
       <div className="w-full max-w-md">

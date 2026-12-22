@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
+import { languageOf } from "@/lib/i18n/config";
 
 const copy = {
   "pt-BR": { share: "Compartilhar", copied: "Link copiado", failed: "Não foi possível copiar" },
@@ -12,13 +13,13 @@ const copy = {
 /** Opens the phone's share sheet when available, otherwise copies the page link.
  *  The link carries ?lang so the preview (WhatsApp, X...) and the page open in the sharer's language. */
 export default function ShareButton({ path, title }: { path: string; title: string }) {
-  const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const { lang, locale, t } = useLanguage();
+  const text = t.all(copy[locale]);
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function share() {
     const link = new URL(path, window.location.origin);
-    link.searchParams.set("lang", locale === "pt-BR" ? "pt" : "en");
+    link.searchParams.set("lang", languageOf(lang).query);
     const url = link.toString();
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try {

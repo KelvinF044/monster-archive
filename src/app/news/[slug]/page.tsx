@@ -8,18 +8,18 @@ import { articleBySlug, catalogs, relations } from "@/lib/editorial/data";
 import { Loading } from "@/components/editorial/Shared";
 import JsonLd from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL, babymonster, describe, pageMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getTranslate } from "@/lib/i18n/server";
 
 export async function generateMetadata({params}:Props):Promise<Metadata>{
+  const t = await getTranslate();
   await connection();
   const {slug}=await params;
   const article=await articleBySlug(slug).catch(()=>null);
   if(!article)return {title:"News article",robots:editorialRobots};
   const locale=await getLocale();
-  const pt=locale==="pt-BR";
-  const title=(pt?article.title_pt||article.title_en:article.title_en||article.title_pt)||(pt?"Notícia":"News article");
-  const description=pt?article.summary_pt||article.summary_en||article.body_pt||article.body_en:article.summary_en||article.summary_pt||article.body_en||article.body_pt;
-  const alt=pt?article.cover_image_alt_pt||article.cover_image_alt_en:article.cover_image_alt_en||article.cover_image_alt_pt;
+  const title=t.pick({pt:article.title_pt,en:article.title_en})||t("Notícia","News article");
+  const description=t.pick({pt:article.summary_pt,en:article.summary_en})||t.pick({pt:article.body_pt,en:article.body_en});
+  const alt=t.pick({pt:article.cover_image_alt_pt,en:article.cover_image_alt_en});
   return pageMetadata({title,description:describe(description),path:`/news/${article.slug}`,image:article.cover_image_url,imageAlt:alt||title,type:"article",robots:editorialRobots,locale});
 }
 type Props={params:Promise<{slug:string}>};

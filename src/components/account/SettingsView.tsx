@@ -9,7 +9,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import MarathonToggle from "@/components/MarathonToggle";
 import NotificationSettings from "@/components/app/NotificationSettings";
 import { authMessages } from "@/lib/auth/messages";
-import type { Locale } from "@/lib/i18n/config";
+import { isBeta, LANGUAGES } from "@/lib/i18n/config";
 
 const copy = {
   "pt-BR": {
@@ -62,10 +62,9 @@ export default function SettingsView({ identity, stats, isPublic, email, canMana
   email?: string;
   canManage: boolean;
 }) {
-  const { locale, setLocale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
-  const auth = authMessages(locale);
-  const languages: { value: Locale; label: string }[] = [{ value: "pt-BR", label: "Português" }, { value: "en", label: "English" }];
+  const { lang, locale, t, setLang } = useLanguage();
+  const text = t.all(copy[locale]);
+  const auth = authMessages(t);
 
   return (
     <main className="community-surface min-h-[calc(100svh-5rem)] text-white">
@@ -76,16 +75,16 @@ export default function SettingsView({ identity, stats, isPublic, email, canMana
 
         <Card title={text.title}>
           <Row title={text.language} hint={text.languageHint}>
-            <div role="group" aria-label={text.language} className="inline-flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
-              {languages.map((option) => (
-                <button key={option.value} type="button" onClick={() => setLocale(option.value)} aria-pressed={locale === option.value}
-                  className={`rounded-full px-3 py-2 text-xs font-bold ${locale === option.value ? "bg-white text-black" : "text-zinc-300 hover:text-white"}`}>
-                  {option.label}
+            <div role="group" aria-label={text.language} className="flex flex-wrap gap-1 rounded-3xl border border-white/10 bg-white/[0.04] p-1">
+              {LANGUAGES.map((option) => (
+                <button key={option.code} type="button" lang={option.tag} onClick={() => setLang(option.code)} aria-pressed={lang === option.code}
+                  className={`rounded-full px-3 py-2 text-xs font-bold ${lang === option.code ? "bg-white text-black" : "text-zinc-300 hover:text-white"}`}>
+                  {option.name}{isBeta(option.code) ? " (beta)" : ""}
                 </button>
               ))}
             </div>
           </Row>
-          <Row title={text.time} hint={text.timeHint}><TimeModeToggle locale={locale} /></Row>
+          <Row title={text.time} hint={text.timeHint}><TimeModeToggle /></Row>
           <Row title={text.marathon} hint={text.marathonHint}><MarathonToggle /></Row>
         </Card>
 

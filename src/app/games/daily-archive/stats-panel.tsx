@@ -11,8 +11,9 @@ export default memo(function DailyArchiveStats({ day, revealPending, accountWins
   revealPending: boolean;
   accountWins: ArchiveWin[] | null;
 }) {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const copy = getArchiveCopy(t);
   const snapshot = useSyncExternalStore(subscribeToWins, getWinsSnapshot, getServerWinsSnapshot);
   const history = mergeWins(JSON.parse(snapshot) as ArchiveWin[], accountWins).filter(
     (win) => win.day < day || (win.day === day && !revealPending),

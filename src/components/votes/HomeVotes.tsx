@@ -9,8 +9,7 @@ import { useVoteMarks } from "./useVoteMarks";
 
 /** Home card while at least one award vote is open: the closest deadline first, and today's progress. */
 export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: string }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const [marks] = useVoteMarks();
   const at = new Date(now);
   const open = votes.filter((vote) => voteState(vote.opensAt, vote.closesAt, at) === "open");
@@ -19,7 +18,7 @@ export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: 
   const daily = open.filter((vote) => vote.dailyReset);
   const done = daily.filter((vote) => marks[vote.id]?.day === today).length;
   const next = open[0];
-  const stage = (pt ? next.stagePt : next.stage) ?? next.stage ?? next.stagePt;
+  const stage = t.pick({ pt: next.stagePt, en: next.stage });
 
   return (
     <section aria-labelledby="home-votes-title" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
@@ -30,18 +29,18 @@ export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: 
         <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-3xl">🗳️</span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
-            {pt ? (open.length === 1 ? "Votação aberta" : `${open.length} votações abertas`) : (open.length === 1 ? "Vote open" : `${open.length} votes open`)}
+            {(open.length === 1 ? t("Votação aberta", "Vote open") : t("{length} votações abertas", "{length} votes open", { length: open.length }))}
           </span>
           <span id="home-votes-title" className="mt-1 block font-display text-2xl uppercase leading-none tracking-wide text-white sm:text-3xl">
             {next.award}
           </span>
           <span className="mt-2 block text-sm text-zinc-300">
-            {stage ? `${stage} · ` : ""}{pt ? `fecha em ${timeLeft(next.closesAt, at, pt)}` : `closes in ${timeLeft(next.closesAt, at, pt)}`}
-            {daily.length ? (pt ? ` · hoje você votou em ${done} de ${daily.length}` : ` · today you voted in ${done} of ${daily.length}`) : ""}
+            {stage ? `${stage} · ` : ""}{t("fecha em {timeLeft}", "closes in {timeLeft}", { timeLeft: timeLeft(next.closesAt, at, t) })}
+            {daily.length ? t(" · hoje você votou em {done} de {length}", " · today you voted in {done} of {length}", { done, length: daily.length }) : ""}
           </span>
         </span>
         <span className="inline-flex min-h-10 shrink-0 items-center self-start rounded-full bg-white px-4 text-sm font-black text-black transition group-hover:bg-violet-100 sm:self-auto">
-          {pt ? "Ver onde votar" : "See where to vote"} →
+          {t("Ver onde votar", "See where to vote")} →
         </span>
       </Link>
     </section>

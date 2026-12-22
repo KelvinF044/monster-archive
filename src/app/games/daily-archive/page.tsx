@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { localizedImage, pageMetadata } from "@/lib/seo";
 import { getSessionClaims } from "@/lib/auth/session";
 
@@ -19,8 +19,9 @@ import {
 } from "./round";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const copy = getArchiveCopy(locale);
+  const t = await getTranslate();
+  const { locale } = t;
+  const copy = getArchiveCopy(t);
 
   return pageMetadata({
     title: copy.name,
