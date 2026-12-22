@@ -11,8 +11,17 @@ import { AddToCalendar } from "@/components/editorial/CalendarActions";
 import StoryButton from "@/components/StoryButton";
 import ShareButton from "@/components/ShareButton";
 import { EventCountdown } from "@/components/editorial/EventVisual";
+import GuideCard from "@/components/shows/GuideCard";
+import WhereToWatch from "@/components/shows/WhereToWatch";
+import type { GuideCardData, WatchLink } from "@/lib/shows/data";
 
-export default function ScheduleEventView({ event, info }: { event?: Event; info: [Catalogs, Relations] | null }) {
+export default function ScheduleEventView({ event, info, guide, watchLinks, now }: {
+  event?: Event;
+  info: [Catalogs, Relations] | null;
+  guide?: GuideCardData;
+  watchLinks: WatchLink[];
+  now: string;
+}) {
   const { locale } = useLanguage();
   const c = editorialCopy(locale);
   if (!event) return <PageFrame><BackLink section="schedule" locale={locale}/><Message text={c.unavailable}/></PageFrame>;
@@ -20,7 +29,7 @@ export default function ScheduleEventView({ event, info }: { event?: Event; info
   const era=info?.[0].eras.find(e=>e.id===event.era_id);
   return <PageFrame><BackLink section="schedule" locale={locale}/>
     <article className="mx-auto max-w-6xl">
-      <header className="mb-8 max-w-4xl"><div className="flex flex-wrap items-center gap-3"><span className="text-xs font-bold uppercase tracking-widest text-purple-300">{label(event.category,locale)}{era?" / "+era.name:""}</span><EventBadge status={event.event_status} locale={locale}/><EventCountdown event={event} locale={locale} now={new Date()}/></div>
+      <header className="mb-8 max-w-4xl"><div className="flex flex-wrap items-center gap-3"><span className="text-xs font-bold uppercase tracking-widest text-purple-300">{label(event.category,locale)}{era?" / "+era.name:""}</span><EventBadge status={event.event_status} locale={locale}/><EventCountdown event={event} locale={locale} now={new Date(now)}/></div>
         <h1 className="mt-5 text-4xl font-black leading-tight md:text-6xl">{localText(event.title_pt,event.title_en,locale)}</h1>
       </header>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -29,6 +38,8 @@ export default function ScheduleEventView({ event, info }: { event?: Event; info
           {event.official_event_url&&<div className="sm:col-span-2 text-sm"><ExternalLink url={event.official_event_url}>{c.officialLink}</ExternalLink></div>}
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><AddToCalendar event={event} locale={locale}/><StoryButton src={`/schedule/${event.slug}/story`} fileName={`${event.slug}-story`}/><ShareButton path={`/schedule/${event.slug}`} title={(locale==="pt-BR"?event.title_pt||event.title_en:event.title_en||event.title_pt)??""}/></div>
           </section>
+          {guide&&<GuideCard guide={guide} now={now}/>}
+          <WhereToWatch links={watchLinks}/>
           <p className="whitespace-pre-wrap break-words text-lg leading-8 text-zinc-300">{localText(event.summary_pt,event.summary_en,locale)}</p>
         </div>
         {info?<RelationPanel relations={info[1]} locale={locale} section="schedule"/>:<Message text={c.unavailable}/>}

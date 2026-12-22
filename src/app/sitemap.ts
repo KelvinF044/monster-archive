@@ -4,7 +4,8 @@ import { connection } from "next/server";
 
 import { members } from "@/data/members";
 import { isEditorialIndexable } from "@/lib/editorial/metadata";
-import { createClient } from "@/lib/supabase/server";
+import { loadGuideCards } from "@/lib/shows/data";
+import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
 
 const SITE_URL = "https://www.themonsterarchive.com";
 
@@ -70,7 +71,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ]
     : [];
   const editorialItems = isEditorialIndexable ? await editorialEntries() : [];
-  const fallbackSitemap = [...basePages, ...editorialPages, ...memberPages, ...editorialItems];
+  const guides = await loadGuideCards(createStatelessAuthClient()).catch(() => []);
+  const guidePages: MetadataRoute.Sitemap = guides.map((guide) => ({ url: `${SITE_URL}/shows/${guide.slug}`, changeFrequency: "weekly", priority: 0.8 }));
+  const fallbackSitemap = [...basePages, ...editorialPages, ...guidePages, ...memberPages, ...editorialItems];
 
   try {
     const supabase = await createClient();
