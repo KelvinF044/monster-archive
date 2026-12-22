@@ -99,6 +99,9 @@ const HANGUL = /[\uac00-\ud7a3]/;
 const KANA = /[\u3040-\u30ff]/;
 const HAN = /[\u3400-\u9fff]/;
 
+/** Letters like İ, é or Cyrillic А: when the English text has none, one of them means a name was misspelled ("ASİAWORLD"). */
+const ODD_LETTER = /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u0370-\u052f\u1e00-\u1eff]/g;
+
 const paragraphs = (text: string) => text.split(/\n\s*\n/).filter((part) => part.trim()).length;
 
 /** A name made only of capitals and numbers ("SUMMER SONIC 2026") may stay as it is. */
@@ -122,6 +125,8 @@ export function translationProblems(lang: BetaLang, source: string, text: string
   }
 
   for (const name of protectedNames(source)) if (!has(clean, name)) problems.push(`names:${name}`);
+
+  for (const letter of clean.match(ODD_LETTER) ?? []) if (!source.includes(letter)) problems.push(`letters:${letter}`);
 
   const { needed, allowed } = englishNumbers(source);
   const found = asianNumbers(clean);
