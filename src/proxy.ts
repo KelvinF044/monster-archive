@@ -1,26 +1,67 @@
 
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
-import { langFromQuery, LOCALE_COOKIE } from "@/lib/i18n/config";
+import { isLang, langFromQuery, LOCALE_COOKIE, type Lang } from "@/lib/i18n/config";
+import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
 import { SEASON_COOKIE } from "@/lib/season";
 
 // Image and calendar routes read ?lang themselves; it must not change the visitor's language there.
 const FILE_ROUTE = /\/(og|story|ics)$|\.ics$/;
 
+const saveLang = (response: NextResponse, lang: Lang) =>
+  response.cookies.set(LOCALE_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+
+/** Temporary on purpose: where an address without language leads depends on the visitor's choice. */
+function redirectTo(request: NextRequest, path: string, lang?: Lang) {
+  const target = request.nextUrl.clone();
+  target.pathname = path;
+  target.searchParams.delete("lang");
+  const response = NextResponse.redirect(target, 307);
+  if (lang) saveLang(response, lang);
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
-  // Links shared from the site carry ?lang=pt|en|ko|ja: the page (and its link preview) opens in that language.
-  const locale = langFromQuery(request.nextUrl.searchParams.get("lang"));
-  const applyLocale = locale && !FILE_ROUTE.test(request.nextUrl.pathname);
-  if (applyLocale) request.cookies.set(LOCALE_COOKIE, locale);
+  const { pathname, searchParams } = request.nextUrl;
+  // English has no prefix, but someone may type it.
+  if (/^\/en(\/|$)/.test(pathname)) return redirectTo(request, pathname.slice(3) || "/", "en");
+
+  const address = readPath(pathname);
+  const localized = hasLanguageAddress(address.path);
+  const reading = request.method === "GET" || request.method === "HEAD";
+  // The browser opening an address asks for HTML. The requests an open page makes (links, refresh, actions) do not, and
+  // they get the language of their address: with two tabs open in different languages, each one stays in its own.
+  // (Sec-Fetch-Dest would not do: it is "empty" for both when the service worker passes the request on.)
+  const opening = (request.headers.get("accept") ?? "").includes("text/html");
+
+  // Links shared before the languages had their own address carry ?lang=pt|en|ko|ja.
+  const asked = FILE_ROUTE.test(pathname) ? null : langFromQuery(searchParams.get("lang"));
+  if (localized && reading) {
+    if (asked) return redirectTo(request, localPath(address.path, asked), asked);
+    // An address without language opens in the language the visitor chose before, never in a guessed one.
+    const saved = request.cookies.get(LOCALE_COOKIE)?.value;
+    if (!address.lang && opening && isLang(saved) && saved !== "en") return redirectTo(request, localPath(address.path, saved));
+  }
+  // /pt/account and the like: these pages have a single address and follow the saved choice.
+  if (address.lang && !localized) return redirectTo(request, address.path, address.lang);
+
+  const lang = address.lang ?? asked ?? (localized && !opening ? "en" : null);
+  if (lang) request.cookies.set(LOCALE_COOKIE, lang);
 
   // Preview/dev only: ?season=christmas|off pins a seasonal theme for testing; ?season=auto follows the date again.
-  const season = process.env.VERCEL_ENV === "production" ? null : request.nextUrl.searchParams.get("season");
+  const season = process.env.VERCEL_ENV === "production" ? null : searchParams.get("season");
   const seasonValue = season === "christmas" || season === "off" ? season : null;
   if (seasonValue) request.cookies.set(SEASON_COOKIE, seasonValue);
   if (season === "auto") request.cookies.delete(SEASON_COOKIE);
 
-  const response = await updateSession(request);
-  if (applyLocale) response.cookies.set(LOCALE_COOKIE, locale, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  let page: URL | undefined;
+  if (address.lang) {
+    page = request.nextUrl.clone();
+    page.pathname = address.path;
+  }
+  const response = await updateSession(request, page);
+  // Opening a page saves its language.
+  if (lang && (asked || opening)) saveLang(response, lang);
   if (seasonValue) response.cookies.set(SEASON_COOKIE, seasonValue, { path: "/", sameSite: "lax" });
   if (season === "auto") response.cookies.delete(SEASON_COOKIE);
   return response;

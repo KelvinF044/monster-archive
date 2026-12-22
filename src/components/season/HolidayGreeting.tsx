@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { haptic } from "@/lib/app/native";
 import { useXmasCard } from "@/lib/design/season-prefs";

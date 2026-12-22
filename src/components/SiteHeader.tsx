@@ -12,7 +12,7 @@ import BrandMark from "@/components/BrandMark";
 import SnowToggle from "@/components/season/SnowToggle";
 import { useSeason } from "@/components/season/SeasonProvider";
 import MobileTabBar from "@/components/MobileTabBar";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -291,7 +291,7 @@ export default function SiteHeader({
   signedIn: boolean;
   memberLinks: { slug: string; name: string }[];
 }) {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [menuOpen, setMenuOpen] = useState(false);
   const [desktopGroup, setDesktopGroup] = useState<string | null>(null);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);

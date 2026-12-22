@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { accentOf, AwardList, CreditList, ListenLinks, longDate, panel, pick, plays, Sources } from "@/components/discography/shared";
 import { useLanguage } from "@/components/LanguageProvider";

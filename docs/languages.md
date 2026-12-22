@@ -5,6 +5,16 @@ Korean and Japanese are in **beta** and are found by the **English** text. Witho
 
 `Lang` is the visitor's language (`en`, `pt-BR`, `ko`, `ja`). `Locale` stays `en` or `pt-BR`, and is `en` for Korean and Japanese.
 
+## Addresses
+
+English has no prefix (`/members`) and the others do: `/pt/members`, `/ko/members`, `/ja/members`. The pages live in `src/app` without the prefix.
+
+- `src/lib/i18n/paths.ts` has the rules. `SECTIONS` lists the sections with one address per language; account, admin, API, files and games have a single address and follow the saved choice (the Daily Archive keeps its progress in cookies of `/games/daily-archive`). A new section goes in that list (`tests/language-addresses.test.mjs` fails otherwise).
+- `src/proxy.ts` reads the prefix and opens the page in that language. An address without prefix opens in the language **saved** before, never in a guessed one. Old `?lang=ko` links go to `/ko`.
+- Write links without prefix, with `SiteLink`, `useSitePath()` and `useSiteRouter()` (instead of `next/link`, `usePathname()` and `useRouter()`). On the server: `redirect(await redirectPath("/members"))`.
+- `pageMetadata()` and `sitemap.ts` tell search engines the address of each language. A page that is not translated passes `languages`, like the show guide (English and Portuguese).
+- Changing the language on a page only swaps the address and the texts; the page stays open.
+
 ## Texts of the site (menus, buttons, fixed pages)
 
 - `useLanguage()` in client components, `await getTranslate()` in server components.

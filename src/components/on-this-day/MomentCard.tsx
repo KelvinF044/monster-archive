@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { momentTitle, yearsLabel, type Moment, type MomentKind } from "@/lib/on-this-day/model";

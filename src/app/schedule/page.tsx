@@ -11,10 +11,16 @@ import { loadGuideCards } from "@/lib/shows/data";
 import { guideIsCurrent } from "@/lib/shows/model";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
 import { getTranslate } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata():Promise<Metadata>{
   const t=await getTranslate();
-  return {title:t("Agenda","Events"),robots:editorialRobots};
+  return pageMetadata({
+    title: t("Agenda", "Events"),
+    description: t("Agenda do BABYMONSTER: shows, turnê, programas e lançamentos, no seu horário e no da Coreia.", "BABYMONSTER schedule: concerts, tour, TV shows and releases, in your time and in Korea's."),
+    path: "/schedule",
+    robots: editorialRobots,
+  });
 }
 type Props={searchParams:Promise<SearchParams>};
 export default function SchedulePage(props:Props){return <Suspense fallback={<Loading/>}><ScheduleContent {...props}/></Suspense>;}

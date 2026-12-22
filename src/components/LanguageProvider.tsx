@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, use, useCallback, useContext, useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
+import { keepScroll } from "@/lib/app/keep-scroll";
 import { baseLocale, isBeta, LOCALE_COOKIE, type Lang, type Locale } from "@/lib/i18n/config";
 import { messages, type Dictionary } from "@/lib/i18n/messages";
+import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
 import { loadTable } from "@/lib/i18n/tables";
 import { createTranslate, type Table, type Translate } from "@/lib/i18n/translate";
 import type { ContentTexts } from "@/lib/translations/content";
@@ -39,11 +41,21 @@ function build(lang: Lang, site: Table | null, content: ContentTexts[], setLang:
   };
 }
 
+/** The address on the screen, in another language. The page stays open: only the address changes. */
+function moveTo(lang: Lang) {
+  const { pathname, search, hash } = window.location;
+  const next = localPath(pathname, lang);
+  if (next === pathname) return false;
+  window.history.replaceState(null, "", next + search + hash);
+  return true;
+}
+
 /** Counts the choices of language made in this tab. */
 let choices = 0;
 
 export default function LanguageProvider({ children, initialLang, content }: { children: ReactNode; initialLang: Lang; content?: ContentTexts | null }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [choice, setChoice] = useState<{ lang: Lang; table: Table | null } | null>(null);
   const [changing, startRefresh] = useTransition();
   const lang = choice?.lang ?? initialLang;
@@ -52,6 +64,17 @@ export default function LanguageProvider({ children, initialLang, content }: { c
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // "Back" can reach a page opened before the language changed: it comes in the current language.
+  // On the first page (a copy kept to open offline, for example) the texts already are in it.
+  const opened = useRef(false);
+  useEffect(() => {
+    const first = !opened.current;
+    opened.current = true;
+    const { lang: shown, path } = readPath(pathname);
+    if (!hasLanguageAddress(path) || (shown ?? "en") === lang) return;
+    if (moveTo(lang) && !first) router.refresh();
+  }, [pathname, lang, router]);
 
   const setLang = useCallback((next: Lang) => {
     // Only the last choice counts when the visitor changes again before a language file arrives.
@@ -64,6 +87,8 @@ export default function LanguageProvider({ children, initialLang, content }: { c
       // The texts of the browser change at once. The server texts arrive with the refresh, which must not
       // hold the others back: inside the same transition the whole page would wait for the server.
       setChoice({ lang: next, table: nextTable });
+      moveTo(next);
+      keepScroll();
       startRefresh(() => router.refresh());
     };
     if (!isBeta(next)) show(null);

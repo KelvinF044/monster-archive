@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, redirectPath } from "@/lib/i18n/server";
 import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "MONSTER ARCHIVE", robots: { index: false, follow: false } };
@@ -50,7 +50,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
       const { data: collection } = ids.length
         ? await db.from("watch_collections").select("slug").eq("is_active", true).in("id", ids).order("display_order").limit(1).maybeSingle()
         : { data: null };
-      if (collection) redirect(`/watch/${encodeURIComponent(collection.slug)}/${encodeURIComponent(video.slug)}`);
+      if (collection) redirect(await redirectPath(`/watch/${encodeURIComponent(collection.slug)}/${encodeURIComponent(video.slug)}`));
     }
   }
 

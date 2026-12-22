@@ -38,7 +38,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     image: localizedImage(`/members/${member.slug}/og`, locale),
     imageAlt: `${member.name} — BABYMONSTER`,
     type: "profile",
-    locale,
   });
 }
 

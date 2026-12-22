@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { fullGroupDebut, type Celebration } from "@/lib/editorial/birthdays";
 import type { MemberCatalog } from "@/lib/editorial/data";
 import { displayDate } from "@/lib/editorial/model";

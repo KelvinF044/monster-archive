@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { parseSetlist } from "@/lib/shows/model";
 import type { Translate } from "@/lib/i18n/translate";

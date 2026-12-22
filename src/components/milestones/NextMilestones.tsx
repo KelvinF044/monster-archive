@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { byProximity, formatForecast, formatGoal, formatLeft, type Milestone } from "@/lib/milestones/model";
 import type { Translate } from "@/lib/i18n/translate";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import InstallGuide from "@/components/app/InstallGuide";
@@ -17,7 +17,7 @@ const HIDDEN_ON = /^\/(admin|app|offline|login|signup|forgot-password|reset-pass
  */
 export default function InstallPrompt() {
   const { t } = useLanguage();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const platform = useInstallPlatform();
   const [visible, setVisible] = useState(false);
   const guide = useRef<HTMLDialogElement>(null);

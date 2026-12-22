@@ -7,7 +7,7 @@ import MarathonNext, { AUTOSTART_KEY } from "@/components/MarathonNext";
 import { useMarathon } from "@/lib/design/bias";
 import { eraAccent } from "@/lib/design/colors";
 import { photoUrl } from "@/lib/app/site-photos";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 
 import { AddToListPicker } from "@/components/CommunityListForms";
 import FavoriteButton from "@/components/FavoriteButton";

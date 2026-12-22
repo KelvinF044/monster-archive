@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useSiteRouter } from "@/lib/i18n/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -98,7 +98,7 @@ function isTyping(target: EventTarget | null) {
 
 /** Header search: members and collections match instantly, videos/news/events come from /api/search. */
 export default function SiteSearch({ memberLinks }: { memberLinks: { slug: string; name: string }[] }) {
-  const router = useRouter();
+  const router = useSiteRouter();
   const { locale, dictionary, t } = useLanguage();
   const text = t.all(copy[locale]);
   const dialog = useRef<HTMLDialogElement>(null);

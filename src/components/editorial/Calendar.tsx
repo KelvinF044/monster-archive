@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { Event, MemberCatalog } from "@/lib/editorial/data";
 import type { Celebration } from "@/lib/editorial/birthdays";
 import { calendarDays, displayDate, editorialHref, localText, occursOn, shiftMonth, type Filters } from "@/lib/editorial/model";

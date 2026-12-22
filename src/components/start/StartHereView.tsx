@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { CSSProperties } from "react";
 
 import EraTimeline from "@/components/EraTimeline";

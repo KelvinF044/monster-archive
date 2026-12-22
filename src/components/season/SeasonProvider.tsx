@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 import { useSnow } from "@/lib/design/season-prefs";
@@ -31,7 +31,7 @@ function subscribe(callback: () => void) {
 export default function SeasonProvider({ initial, forced, children }: {
   initial: Season | null; forced: string | null; children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const season = useSyncExternalStore(subscribe, () => activeSeason(new Date(), forced), () => initial);
   const [effects] = useSnow();
   const active = seasonExcluded(pathname) ? null : season;

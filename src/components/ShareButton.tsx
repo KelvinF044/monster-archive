@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
-import { languageOf } from "@/lib/i18n/config";
+import { localPath } from "@/lib/i18n/paths";
 import Icon from "@/components/Icon";
 
 const copy = {
@@ -12,7 +12,7 @@ const copy = {
 };
 
 /** Opens the phone's share sheet when available, otherwise copies the page link.
- *  The link carries ?lang so the preview (WhatsApp, X...) and the page open in the sharer's language.
+ *  The link is the address in the sharer's language, so the preview (WhatsApp, X...) comes out in it too.
  *  `compact`: only the icon on phones. */
 export default function ShareButton({ path, title, compact = false }: { path: string; title: string; compact?: boolean }) {
   const { lang, locale, t } = useLanguage();
@@ -20,9 +20,7 @@ export default function ShareButton({ path, title, compact = false }: { path: st
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function share() {
-    const link = new URL(path, window.location.origin);
-    link.searchParams.set("lang", languageOf(lang).query);
-    const url = link.toString();
+    const url = new URL(localPath(path, lang), window.location.origin).toString();
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try {
         await navigator.share({ title, url });

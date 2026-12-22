@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useState } from "react";
 
 import { accentOf, longDate, panel, pick, pill, plays, ReleasePicture } from "@/components/discography/shared";

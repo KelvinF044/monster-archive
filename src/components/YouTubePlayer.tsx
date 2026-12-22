@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { queueHistoryWrite } from "@/lib/history/client";
 import { maxPositionSeconds } from "@/lib/history/model";
 import { thumbnailSources } from "@/lib/watch/thumbnails";
@@ -73,7 +73,7 @@ export default function YouTubePlayer({
   const connectionRef = useRef<{ iframe: HTMLIFrameElement; readyPlayer?: Player }>(null);
   const onPlayerStateRef = useRef<((player: Player, state: number) => void) | null>(null);
   const [initialStart] = useState(startSeconds);
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const trackedVideo = history?.videoId;
   const version = history?.version;
 

@@ -5,7 +5,7 @@ import EraTimeline from "@/components/EraTimeline";
 import type { TimelineEra } from "@/lib/watch/era-timeline";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 

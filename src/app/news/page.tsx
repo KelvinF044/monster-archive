@@ -7,12 +7,18 @@ import { Loading } from "@/components/editorial/Shared";
 import { catalogs, newsFeed } from "@/lib/editorial/data";
 import { parseFilters, type SearchParams } from "@/lib/editorial/model";
 import { getLang, getTranslate } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { PageTexts } from "@/components/LanguageProvider";
 import { pageContentTexts } from "@/lib/translations/content";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: t("Notícias", "News"), robots: editorialRobots };
+  return pageMetadata({
+    title: t("Notícias", "News"),
+    description: t("Notícias do BABYMONSTER com fonte: lançamentos, turnê, prêmios e atividades das integrantes.", "BABYMONSTER news with sources: releases, tour, awards and member activities."),
+    path: "/news",
+    robots: editorialRobots,
+  });
 }
 type Props = { searchParams: Promise<SearchParams> };
 export default function NewsPage(props: Props) {

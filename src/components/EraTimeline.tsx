@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { CSSProperties } from "react";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { useLanguage } from "@/components/LanguageProvider";

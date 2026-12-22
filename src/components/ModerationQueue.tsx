@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminTabs, COMMUNITY_TABS } from "@/components/admin-ui/SourcesTabs";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { ReportDecisionForm } from "@/components/CommunityReportForms";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { getReportQueue } from "@/lib/moderation/data";

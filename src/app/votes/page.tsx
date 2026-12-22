@@ -16,7 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("Votações", "Votes"),
     description: t("Onde votar no BABYMONSTER agora: prazos no horário de Brasília e da Coreia, apps e passo a passo.", "Where to vote for BABYMONSTER right now: deadlines in Brasília and Korea time, apps and step-by-step guides."),
     path: "/votes",
-    locale: t.pt ? "pt-BR" : "en",
   });
 }
 

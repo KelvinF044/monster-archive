@@ -1,7 +1,7 @@
 "use client";
 
 import BrandMark from "@/components/BrandMark";
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useActionState, useLayoutEffect, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";

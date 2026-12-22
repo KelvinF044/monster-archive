@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { Event } from "@/lib/editorial/data";
 import { editorialCopy } from "@/lib/editorial/copy";
 import { localText } from "@/lib/editorial/model";

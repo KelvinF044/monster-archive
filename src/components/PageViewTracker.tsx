@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/i18n/navigation";
+import { readPath } from "@/lib/i18n/paths";
 import { useEffect } from "react";
 
 const VISITOR_KEY = "ma_visitor";
@@ -20,7 +21,9 @@ function deviceType() {
 
 /** The language the site is shown in (the site's own choice, not the phone's). */
 function locale() {
-  // Same rule as the server: the saved choice, otherwise English.
+  // Same rule as the server: the language of the address, then the saved choice, otherwise English.
+  const { lang } = readPath(window.location.pathname);
+  if (lang) return lang === "pt-BR" ? "pt-BR" : "en";
   const saved = document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1];
   return saved && decodeURIComponent(saved) === "pt-BR" ? "pt-BR" : "en";
 }
@@ -33,7 +36,7 @@ let lastSent = { path: "", at: 0 };
  * Keeps a random id in this browser (no cookie, no IP, no personal data).
  */
 export default function PageViewTracker() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin") || navigator.webdriver) return;

@@ -3,7 +3,19 @@ import MembersDirectory from "@/components/MembersDirectory";
 import { connection } from "next/server";
 import { members } from "@/data/members";
 import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getTranslate } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return pageMetadata({
+    title: t("Integrantes do BABYMONSTER", "BABYMONSTER members"),
+    description: t("Conheça RUKA, PHARITA, ASA, AHYEON, RAMI, RORA e CHIQUITA: perfis, fotos e vídeos das sete integrantes.", "Meet RUKA, PHARITA, ASA, AHYEON, RAMI, RORA and CHIQUITA: profiles, photos and videos of the seven members."),
+    path: "/members",
+  });
+}
 
 export default function MembersPage() {
   return (

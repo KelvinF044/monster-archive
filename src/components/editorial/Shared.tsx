@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import type { ReactNode } from "react";
 import { NEWS_CATEGORIES, publicUrl } from "@/lib/admin/news/model";
 import { EVENT_CATEGORIES, EVENT_STATUSES } from "@/lib/admin/schedule/model";
 import { editorialHref, localText, PUBLIC_PAGE_SIZE, type Filters } from "@/lib/editorial/model";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { Catalogs, Event, Relations } from "@/lib/editorial/data";
+import { localPath } from "@/lib/i18n/paths";
 import { eventVisual } from "./EventVisual";
 import { useLanguage } from "@/components/LanguageProvider";
 import Icon from "@/components/Icon";
@@ -24,7 +25,7 @@ export function Heading({ section }: { section:"news"|"schedule" }) {
 export function Loading() { return <PageFrame><div className="h-16 w-56 animate-pulse rounded bg-white/5"/><div className="mt-10 grid gap-5 md:grid-cols-3">{[1,2,3].map(i=><div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-white/5"/>)}</div></PageFrame>; }
 export function Message({ text, hint }: { text:string; hint?:string }) { return <div className={panel+" p-10 text-center"}><p className="font-bold">{text}</p>{hint && <p className="mt-3 text-sm text-zinc-400">{hint}</p>}</div>; }
 export function FilterForm({ section, f, catalog }: { section:"news"|"schedule"; f:Filters; catalog:Catalogs }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const c = editorialCopy(t);
   const categories = section === "news" ? NEWS_CATEGORIES : EVENT_CATEGORIES;
   const select = (name:string,title:string,value:string,options:{id:string;name:string}[]) => <label className="block min-w-0 text-xs font-bold text-zinc-400">{title}<select className={control+" h-10 py-2"} name={name} defaultValue={value}><option value="">{c.all}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>;
@@ -36,7 +37,7 @@ export function FilterForm({ section, f, catalog }: { section:"news"|"schedule";
   ].filter(Boolean) as { key:"q"|"era"|"member"|"status"; text:string }[];
   const panelFilters = [f.era, f.member, section === "schedule" ? f.status : ""].filter(Boolean).length;
   const chip = (on:boolean) => "tap-target inline-flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-purple-300 " + (on ? "border-violet-400 bg-violet-500/25 text-white" : "border-white/12 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white");
-  return <form key={editorialHref(section,f,{page:1})} action={"/"+section} method="get" className="mb-6 space-y-3">
+  return <form key={editorialHref(section,f,{page:1})} action={localPath("/"+section,lang)} method="get" className="mb-6 space-y-3">
     {section === "schedule" && <input type="hidden" name="view" value={f.view}/>}
     {section === "schedule" && f.view === "calendar" && <input type="hidden" name="month" value={f.month}/>}
     {f.category && <input type="hidden" name="category" value={f.category}/>}

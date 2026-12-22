@@ -5,10 +5,10 @@ import { connection } from "next/server";
 import { members } from "@/data/members";
 import { RELEASES, SONGS } from "@/lib/discography/content";
 import { isEditorialIndexable } from "@/lib/editorial/metadata";
+import { LANGUAGES, type Lang } from "@/lib/i18n/config";
+import { hasLanguageAddress, languageUrls, pageUrl, SITE_URL } from "@/lib/i18n/paths";
 import { loadGuideCards } from "@/lib/shows/data";
 import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
-
-const SITE_URL = "https://www.themonsterarchive.com";
 
 const basePages: MetadataRoute.Sitemap = [
   {
@@ -68,7 +68,19 @@ const basePages: MetadataRoute.Sitemap = [
   },
 ];
 
+/** Every page once per language, each entry naming the others. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return (await pages()).flatMap((page) => {
+    const path = page.url.slice(SITE_URL.length) || "/";
+    if (!hasLanguageAddress(path)) return [page];
+    // The show guides are written only in English and Portuguese.
+    const langs: Lang[] = path.startsWith("/shows/") ? ["en", "pt-BR"] : LANGUAGES.map((item) => item.code);
+    return langs.map((lang) => ({ ...page, url: pageUrl(path, lang), alternates: { languages: languageUrls(path, langs) } }));
+  });
+}
+
+/** The pages of the site, in English. */
+async function pages(): Promise<MetadataRoute.Sitemap> {
   // Gera o sitemap no momento da requisição,
   // permitindo consultar os dados atuais do Supabase.
   await connection();

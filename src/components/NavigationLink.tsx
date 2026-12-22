@@ -1,13 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
+
+import { useLanguage } from "@/components/LanguageProvider";
+import { localPath } from "@/lib/i18n/paths";
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & { href: string };
 
 export default function NavigationLink({ href, ...props }: Props) {
   const router = useRouter();
+  const { lang } = useLanguage();
 
   return (
     <Link
@@ -15,7 +19,7 @@ export default function NavigationLink({ href, ...props }: Props) {
       href={href}
       onNavigate={(event) => {
         const current = new URL(window.location.href);
-        const destination = new URL(href, current);
+        const destination = new URL(localPath(href, lang), current);
         if (destination.hash) return;
 
         // Next preserves the scroll when the destination page is already visible.
