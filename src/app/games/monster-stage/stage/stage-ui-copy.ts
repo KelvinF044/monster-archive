@@ -10,6 +10,7 @@ const ptExtra = {
   soundIsOn: "Som ligado",
   soundTurnOn: "Ligar o som para o palco",
   laneKeys: ["A", "S", "D"],
+  visual: { title: "Visual do palco", full: "Completo", light: "Leve", hint: "Se o palco engasgar, use o Leve: menos detalhe nas luzes, as notas continuam iguais." },
   lab: {
     title: "Laboratório do Palco",
     intro: "Teste o Palco direto, sem jogar uma partida. Nada aqui mexe no seu save.",
@@ -29,6 +30,7 @@ const enExtra: typeof ptExtra = {
   soundIsOn: "Sound on",
   soundTurnOn: "Turn sound on for the stage",
   laneKeys: ["A", "S", "D"],
+  visual: { title: "Stage picture", full: "Full", light: "Light", hint: "If the stage stutters, use Light: less detail in the lights, the notes stay the same." },
   lab: {
     title: "Stage lab",
     intro: "Try the Stage straight away, without playing a game. Nothing here touches your save.",

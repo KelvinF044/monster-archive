@@ -3,7 +3,7 @@ import type { Judgement, Performer, SectionId, SongStyle } from "../contract.ts"
 import { duotone } from "./led.ts";
 import { MICS } from "./marks.ts";
 import { mix, type Palette } from "./palette.ts";
-import { canvas, loadImage, seeded, soften, type Sprite } from "./sprites.ts";
+import { canvas, loadImage, scratch, seeded, shelve, soften, type Shelf, type Sprite } from "./sprites.ts";
 
 /**
  * The performers. Each one is a waist-up illustration, lit again with the colours of the stage and bent
@@ -64,7 +64,7 @@ export function createActor(p: Performer, i: number, height: number): Actor {
  * rounded off softly, from the first cut row down.
  */
 function roundSides(img: HTMLImageElement): Sprite {
-  const [c, x] = canvas(IW, IH);
+  const [c, x] = scratch(IW, IH);
   x.drawImage(img, 0, 0, IW, IH);
   const d = x.getImageData(0, 0, IW, IH), px = d.data;
   for (const side of [0, 1]) {
@@ -110,15 +110,27 @@ function sparkles(img: Sprite, chin: number) {
   return out;
 }
 
-/** Loads the illustration and paints its stage version: darker towards the floor, plus one edge light per side. */
-export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive: boolean) {
+const breathe = () => new Promise<void>((done) => { setTimeout(done, 0); });
+
+/**
+ * Loads the illustration and paints its stage version: darker towards the floor, plus one edge light per
+ * side. It takes a break after each picture, so the page never stops while it works.
+ */
+export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive: boolean, mine: Shelf, gone: () => boolean) {
   const raw = await loadImage(portraitSrc(p.look, true));
-  if (!raw) return;
+  if (!raw || gone()) return;
+  /** The finished picture goes to the graphics card; everything before it was scratch paper. */
+  const keep = (from: Sprite) => {
+    const done = shelve(mine), [c, x] = canvas(from.width, from.height);
+    done();
+    x.drawImage(from, 0, 0);
+    return c;
+  };
   const img = roundSides(raw);
   headset(img, MICS[faceOf(p.look)]);
   a.sequins = sparkles(img, a.chin);
   const w = a.lit.width, h = a.lit.height;
-  const [body, b] = canvas(w, h);
+  const [body, b] = scratch(w, h);
   b.imageSmoothingQuality = "high";
   b.drawImage(img, 0, 0, w, h);
   b.globalCompositeOperation = "multiply";
@@ -133,14 +145,14 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
   b.fillStyle = g; b.fillRect(0, 0, w, h);
   b.globalCompositeOperation = "destination-in";
   b.drawImage(img, 0, 0, w, h);
-  a.body = body;
+  a.body = keep(body);
 
   const unit = h / IH;
   const rim = (dx: number, dy: number, color: string) => {
-    const [c, x] = canvas(w, h);
+    const [c, x] = scratch(w, h);
     // Three widths of edge, from a thin bright line to a soft wash on the hair and shoulders.
     for (const [k, alpha] of [[3, 0.72], [7, 0.42], [15, 0.26]] as const) {
-      const [e, y] = canvas(w, h);
+      const [e, y] = scratch(w, h);
       y.drawImage(img, 0, 0, w, h);
       y.globalCompositeOperation = "destination-out";
       y.drawImage(img, dx * k * unit, dy * k * unit, w, h);
@@ -156,10 +168,16 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
     x.globalCompositeOperation = "destination-out";
     const f = x.createLinearGradient(0, h * 0.72, 0, h); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "rgba(0,0,0,0.8)");
     x.fillStyle = f; x.fillRect(0, 0, w, h);
-    return c;
+    return keep(c);
   };
-  a.rims = [rim(1, 0.42, pal.rims[0]), rim(-1, 0.42, pal.rims[1]), rim(1, 0.42, pal.rims[2]), rim(-1, 0.42, pal.rims[3])];
-  if (needLive) a.live = duotone(img, Math.round(w * 0.6), Math.round(h * 0.6), pal);
+  const rims: Sprite[] = [];
+  for (const [i, dx] of [1, -1, 1, -1].entries()) {
+    await breathe();
+    if (gone()) return;
+    rims.push(rim(dx, 0.42, pal.rims[i]));
+  }
+  a.rims = rims;
+  if (needLive) a.live = keep(duotone(img, Math.round(w * 0.6), Math.round(h * 0.6), pal));
   a.ready = true;
 }
 

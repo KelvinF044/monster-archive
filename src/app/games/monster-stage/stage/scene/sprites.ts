@@ -7,11 +7,38 @@ import { mix, rgb, rgba } from "./palette.ts";
 export type Sprite = HTMLCanvasElement;
 type Ctx = CanvasRenderingContext2D;
 
+/**
+ * Pictures live in the memory of the graphics card, and the browser only gives it back when it feels like
+ * it. Each stage keeps a list of its own pictures and empties them all when it closes, so playing several
+ * songs in a row never piles them up.
+ */
+export type Shelf = Set<Sprite>;
+let shelf: Shelf | null = null;
+/** From now on new pictures belong to `mine`. Call the returned function at the end (no `await` in between). */
+export function shelve(mine: Shelf | null) {
+  const before = shelf;
+  shelf = mine;
+  return () => { shelf = before; };
+}
+export function clearShelf(mine: Shelf) {
+  for (const c of mine) { c.width = 0; c.height = 0; }
+  mine.clear();
+}
+
 export function canvas(w: number, h: number): [Sprite, Ctx] {
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
+  shelf?.add(c);
   return [c, c.getContext("2d")!];
+}
+
+/** A canvas to work on once and throw away: it stays in the main memory, away from the graphics card. */
+export function scratch(w: number, h: number): [Sprite, Ctx] {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return [c, c.getContext("2d", { willReadFrequently: true })!];
 }
 
 /** Small seeded generator: the set is the same every time. */
@@ -168,10 +195,10 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 /** One-off blur by scaling down and up (works in every browser; never used inside a frame). */
 export function soften(src: CanvasImageSource, w: number, h: number, factor: number): Sprite {
-  const [small, s] = canvas(w / factor, h / factor);
+  const [small, s] = scratch(w / factor, h / factor);
   s.imageSmoothingQuality = "high";
   s.drawImage(src, 0, 0, small.width, small.height);
-  const [out, o] = canvas(w, h);
+  const [out, o] = scratch(w, h);
   o.imageSmoothingQuality = "high";
   o.drawImage(small, 0, 0, w, h);
   return out;

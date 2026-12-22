@@ -18,10 +18,11 @@ import { accuracySoFar, hitWindow, type HitWindow } from "./judge";
 import { laneAt, notePosition, stageLayout, type StageLayout } from "./stage-layout";
 import { createStagePlayer } from "./music/player";
 import { buildSong } from "./music/song";
+import LightSwitch from "./LightSwitch";
 import OffsetControl from "./OffsetControl";
 import { loadStagePrefs, saveStagePrefs } from "./prefs";
 import { createRun, type Run, type RunHit } from "./run";
-import { LANE_COLORS, drawBurst, drawNote, drawRing } from "./scene/notes";
+import { LANE_COLORS, drawBurst, drawNote, drawRing, repaintNotes } from "./scene/notes";
 import StageScene from "./scene/StageScene";
 import SoundSwitch from "./SoundSwitch";
 import { COMBO_STEPS, getStageCopy, songCard } from "./stage-copy";
@@ -90,6 +91,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   const [auto, setAuto] = useState(mode === "auto");
   const [count, setCount] = useState(0);
   const [offset, setOffset] = useState(() => loadStagePrefs().offset);
+  const [light, setLight] = useState(() => loadStagePrefs().light);
 
   const song = useMemo(() => {
     const whole = buildSong(style, seed);
@@ -126,12 +128,23 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   /* Start, pause, end                                                  */
   /* ---------------------------------------------------------------- */
 
+  // The instruments take a moment to calculate: that happens while the start window is open, not in the song.
+  const band = useRef<StagePlayer | null>(null);
+  useEffect(() => {
+    const player = createStagePlayer(song, { muted: true, volume: 0 });
+    band.current = player;
+    return () => { player.stop(); if (band.current === player) band.current = null; };
+  }, [song]);
+
   /** Runs inside the tap on the start button: that is what lets the browser play sound. */
   const start = () => {
     live.current.player?.stop();
     const touch = window.matchMedia("(pointer: coarse)").matches;
     const windows = LANES.map((l) => hitWindow(performers[laneOf[l]] ?? { strength: 40, energy: 100 }, touch)) as [HitWindow, HitWindow, HitWindow];
-    const player = createStagePlayer(song, { muted, volume });
+    const player = band.current ?? createStagePlayer(song, { muted, volume });
+    band.current = null;
+    player.setMuted(muted);
+    player.setVolume(volume);
     live.current = { ...newLive(), player, run: createRun(chart, windows, mode, level), movedAt: performance.now() };
     setAuto(mode === "auto");
     go("playing");
@@ -288,6 +301,9 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       if (hit) react(hit, before);
     };
 
+    // The graphics card restarted: nobody can play what is not on screen, so the song waits. From now on
+    // this device gets the light picture (the player can go back to the full one).
+    const onLost = () => { pause(); setLight(true); saveStagePrefs({ light: true }); };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
@@ -432,6 +448,8 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     resize();
     const watch = new ResizeObserver(resize);
     watch.observe(box);
+    paint.addEventListener("contextlost", onLost);
+    paint.addEventListener("contextrestored", repaintNotes);
     touch.addEventListener("pointerdown", onDown);
     touch.addEventListener("contextmenu", noMenu);
     window.addEventListener("pointerup", onUp);
@@ -443,6 +461,8 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     return () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
+      paint.removeEventListener("contextlost", onLost);
+      paint.removeEventListener("contextrestored", repaintNotes);
       touch.removeEventListener("pointerdown", onDown);
       touch.removeEventListener("contextmenu", noMenu);
       window.removeEventListener("pointerup", onUp);
@@ -454,6 +474,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   }, [song, level, venue, songTime, go, finish, pause, resume]);
 
   const changeOffset = (ms: number) => { setOffset(ms); saveStagePrefs({ offset: ms }); };
+  const changeLight = (on: boolean) => { setLight(on); saveStagePrefs({ light: on }); };
   const inSong = phase !== "ready";
 
   // Straight into the body: the site's page animation keeps <main> under the game's top bar.
@@ -461,7 +482,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     <div ref={root} data-testid="rhythm-stage" data-phase={phase} data-mode={auto ? "auto" : "play"} aria-label={t.screens.play}
       className="fixed inset-0 z-[105] select-none overflow-hidden bg-[#0b0814] text-zinc-100 [-webkit-touch-callout:none]">
       <StageScene ref={scene} venue={venue} style={style} beat={song.beat} performers={performers} laneOf={laneOf} killing={killing} time={songTime}
-        paused={phase === "paused" || phase === "resuming"} />
+        paused={phase === "paused" || phase === "resuming"} light={light} />
       <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${inSong ? "" : "opacity-0"}`} />
 
       {/* Name and key of each lane, under its ring. */}
@@ -535,6 +556,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               {setup}
               <SoundSwitch />
+              <LightSwitch value={light} onChange={changeLight} />
               <OffsetControl value={offset} onChange={changeOffset} />
             </div>
             <div className="flex shrink-0 gap-2 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -560,6 +582,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
                 </div>
               )}
               <SoundSwitch />
+              <LightSwitch value={light} onChange={changeLight} />
               <OffsetControl value={offset} onChange={changeOffset} />
             </div>
           </ModalFrame>

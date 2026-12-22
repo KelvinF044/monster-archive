@@ -88,6 +88,8 @@ export type StageSceneProps = {
   /** Song clock; the scene has its own requestAnimationFrame loop and reads it every frame. */
   time: () => number;
   paused: boolean;
+  /** Fewer lights and a simpler picture from the start, for computers and phones that stutter. */
+  light?: boolean;
 };
 
 /** What the rhythm play tells the scene while the song runs (imperative: no React render per hit). */

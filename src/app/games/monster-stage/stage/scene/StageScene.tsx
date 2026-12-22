@@ -4,34 +4,55 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 import { prefersReducedMotion } from "../../fx/reduced";
 import type { StageSceneHandle, StageSceneProps } from "../contract";
-import { createStage } from "./render";
+import { createStage, tryFull, type ShowPoint } from "./render";
 
 /**
  * What the stage looks like: place, lights, performers and audience, all on one canvas (see render.ts).
  * It is decoration for assistive technology; the rhythm play announces what matters.
  */
-export default function StageScene({ venue, style, beat, performers, laneOf, killing, time, paused, ref }: StageSceneProps & { ref?: Ref<StageSceneHandle> }) {
+export default function StageScene({ venue, style, beat, performers, laneOf, killing, time, paused, light = false, ref }: StageSceneProps & { ref?: Ref<StageSceneHandle> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   // The clock can be a new function on every render; the loop always reads the latest one.
   const clock = useRef(time);
   useEffect(() => { clock.current = time; }, [time]);
+  const held = useRef(paused);
+  /** Where the show was when the picture changed between full and light. */
+  const left = useRef<{ show: string; light: boolean; point: ShowPoint } | null>(null);
 
   const cast = performers.map((p) => `${p.id}:${p.look.face ?? ""}`).join("|");
   const lanes = laneOf.join(",");
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const s = createStage(el, { venue, style, beat, performers, laneOf, killing, time: () => clock.current() }, prefersReducedMotion());
-    stage.current = s;
-    s.start();
-    const watch = new ResizeObserver(() => s.resize());
+    const open = (from?: ShowPoint) => {
+      const s = createStage(el, { venue, style, beat, performers, laneOf, killing, light, time: () => clock.current() }, prefersReducedMotion(), from);
+      stage.current = s;
+      s.setPaused(held.current);
+      s.start();
+    };
+    // When the graphics card restarts, every picture painted before is gone and the stage would stay
+    // black. Stop at once, and paint it all again, lighter, from the same point of the show.
+    let kept: ShowPoint | undefined;
+    const lost = () => { kept = stage.current?.point(); stage.current?.destroy(); stage.current = null; };
+    const repaint = () => {
+      if (stage.current) lost();
+      open(kept && { ...kept, quality: Math.max(2, kept.quality) });
+    };
+    const show = [venue, style, beat, cast, lanes, killing].join("/"), before = left.current;
+    if (before?.show === show && before.light !== light) {
+      if (!light) tryFull();
+      open({ ...before.point, quality: light ? 2 : 0 });
+    } else open();
+    const watch = new ResizeObserver(() => stage.current?.resize());
     watch.observe(el);
-    return () => { watch.disconnect(); s.destroy(); stage.current = null; };
+    el.addEventListener("contextlost", lost);
+    el.addEventListener("contextrestored", repaint);
+    return () => { el.removeEventListener("contextlost", lost); el.removeEventListener("contextrestored", repaint); watch.disconnect(); if (stage.current) left.current = { show, light, point: stage.current.point() }; stage.current?.destroy(); stage.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- performers and laneOf are compared by content
-  }, [venue, style, beat, cast, lanes, killing]);
+  }, [venue, style, beat, cast, lanes, killing, light]);
 
-  useEffect(() => { stage.current?.setPaused(paused); }, [paused]);
+  useEffect(() => { held.current = paused; stage.current?.setPaused(paused); }, [paused]);
 
   useImperativeHandle(ref, () => ({
     hit: (lane, judgement, combo) => stage.current?.hit(lane, judgement, combo),

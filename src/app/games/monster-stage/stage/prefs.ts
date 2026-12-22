@@ -15,9 +15,11 @@ export type StagePrefs = {
   offset: number;
   /** Already played once: the "how to play" lines start closed. */
   played: boolean;
+  /** Lighter picture: chosen by the player, or set when the graphics card gave up once. */
+  light: boolean;
 };
 
-export const STAGE_PREFS: StagePrefs = { level: "easy", mode: "play", killing: null, offset: 0, played: false };
+export const STAGE_PREFS: StagePrefs = { level: "easy", mode: "play", killing: null, offset: 0, played: false, light: false };
 
 export const clampOffset = (ms: number) => Math.max(-OFFSET_MAX, Math.min(OFFSET_MAX, Math.round(ms / OFFSET_STEP) * OFFSET_STEP)) || 0;
 
@@ -31,6 +33,7 @@ export function readStagePrefs(raw: string | null): StagePrefs {
       killing: typeof p.killing === "string" ? p.killing : null,
       offset: typeof p.offset === "number" && Number.isFinite(p.offset) ? clampOffset(p.offset) : 0,
       played: p.played === true,
+      light: p.light === true,
     };
   } catch {
     return STAGE_PREFS;

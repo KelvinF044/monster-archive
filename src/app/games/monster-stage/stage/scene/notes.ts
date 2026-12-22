@@ -1,6 +1,6 @@
 import type { Judgement, Lane, NoteFrame, NoteKind } from "../contract.ts";
 import { mix, rgba } from "./palette.ts";
-import { canvas, flare, glow, hornStar, type Sprite } from "./sprites.ts";
+import { canvas, flare, glow, hornStar, shelve, type Sprite } from "./sprites.ts";
 
 /**
  * How the notes look. Read at a glance, also without telling colours apart:
@@ -32,6 +32,7 @@ function body(kind: NoteKind, lane: Lane, r: number): Sprite {
   const key = KINDS.indexOf(kind) * 10000 + lane * 3000 + size;
   const known = cache.get(key);
   if (known) return known;
+  const done = shelve(null);
   const [c, x] = canvas(size * 4.4, size * 4.4);
   const color = kind === "star" ? GOLD : LANE_COLORS[lane];
   x.translate(c.width / 2, c.height / 2);
@@ -49,13 +50,22 @@ function body(kind: NoteKind, lane: Lane, r: number): Sprite {
   x.restore();
   x.beginPath(); mark(x, lane, size * (kind === "star" ? 0.34 : 0.46));
   x.strokeStyle = rgba(DARK, 0.85); x.lineWidth = size * 0.2; x.stroke(); x.fillStyle = "#ffffff"; x.fill();
+  done();
   if (cache.size > 240) cache.clear();
   cache.set(key, c);
   return c;
 }
 
 let shared: { glows: Sprite[]; flares: Sprite[]; gold: Sprite } | null = null;
-const stamps = () => (shared ??= { glows: LANE_COLORS.map((c) => glow(c, 128, 0.35)), flares: LANE_COLORS.map((c) => flare(c, 96)), gold: flare(GOLD, 96) });
+const stamps = () => {
+  if (shared) return shared;
+  const done = shelve(null);
+  shared = { glows: LANE_COLORS.map((c) => glow(c, 128, 0.35)), flares: LANE_COLORS.map((c) => flare(c, 96)), gold: flare(GOLD, 96) };
+  done();
+  return shared;
+};
+/** The graphics card restarted and took the painted notes with it: the next frame paints them again. */
+export function repaintNotes() { cache.clear(); shared = null; }
 
 export function drawNote(x: Ctx, n: NoteFrame) {
   const s = stamps(), color = LANE_COLORS[n.lane];

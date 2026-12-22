@@ -6,7 +6,7 @@ import { LANE_COLORS } from "./notes.ts";
 import { PALETTES, mix, type Palette } from "./palette.ts";
 import { createActor, dressActor, drawActor, drawGlitter, lightActor, poseActor, react, type Actor } from "./performers.ts";
 import { MARGIN, buildSet, floorPool, headLamp, type StageSet } from "./set.ts";
-import { beam, canvas, flare, glow, haze, loadImage, seeded, type Sprite } from "./sprites.ts";
+import { beam, canvas, clearShelf, flare, glow, haze, loadImage, seeded, shelve, type Shelf, type Sprite } from "./sprites.ts";
 
 /**
  * Draws the whole stage on one canvas, back to front: place, LED wall, floor, beams, performers, edge of
@@ -39,14 +39,24 @@ const MAX_P = 260;
 /** Particle kinds: 0 off, 1 spark, 2 confetti, 3 petal, 4 dust. */
 type Pool = { kind: Uint8Array; x: Float32Array; y: Float32Array; vx: Float32Array; vy: Float32Array; life: Float32Array; max: Float32Array; size: Float32Array; a: Float32Array; va: Float32Array; c: Uint8Array; next: number };
 
-export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time">, calm: boolean) {
+/** Where a show was when it had to be painted again (the graphics card restarted in the middle of it). */
+export type ShowPoint = { section: SectionId; since: number; hype: number; ended: boolean; good: boolean; end: number; quality: number };
+/** Quality the last stage of this visit ended with: the next one starts close to it instead of stuttering first. */
+let settled = 0;
+/** The player asked for the full picture: try it again, whatever happened before. */
+export const tryFull = () => { settled = 0; };
+
+export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time" | "light">, calm: boolean, from?: ShowPoint) {
   const x = target.getContext("2d", { alpha: false })!;
+  /** Everything painted for this show, and what depends on the size of the screen. */
+  const mine: Shelf = new Set(), place: Shelf = new Set();
+  const shelved = shelve(mine);
   const pal: Palette = PALETTES[props.style];
   const count = Math.max(1, props.performers.length);
   let L!: Layout, set!: StageSet, crowd!: Crowd, led!: Led;
   // Phones with little memory start one level down.
   const modest = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
-  let dpr = 1, quality = STAGE_LAB.quality || (modest && !STAGE_LAB.lockQuality ? 1 : 0), ready = false, dead = false, street: HTMLImageElement | null = null;
+  let dpr = 1, quality = STAGE_LAB.quality || (STAGE_LAB.lockQuality ? 0 : Math.max(modest ? 1 : 0, props.light ? 2 : 0, settled - 1, from?.quality ?? 0)), ready = false, dead = false, street: HTMLImageElement | null = null;
   let light!: Sprite, lx!: Ctx, ls = 0.34, mirror!: Sprite, mrx!: Ctx, mirrorMask!: Sprite;
   const actors: Actor[] = [];
 
@@ -67,8 +77,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   const rand = seeded(1234);
 
   /* --------------------------------- state -------------------------------- */
-  let section: SectionId = "intro", since0 = props.time() / props.beat, sectionDone = 0;
-  let hypeTo = 0.25, hype = 0.25, burst = 0, burstAt = -9, ended = false, endGood = true, end = 0;
+  let section: SectionId = from?.section ?? "intro", since0 = from?.since ?? props.time() / props.beat, sectionDone = 0;
+  let hypeTo = from?.hype ?? 0.25, hype = hypeTo, burst = 0, burstAt = -9, ended = from?.ended ?? false, endGood = from?.good ?? true, end = from?.end ?? 0;
   let relit = 0, slow = 0, frames = 0, avg = 16;
   /** 1 when the one in the middle stands in front of the other two (phone only). */
   let upfront = 0;
@@ -87,22 +97,29 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
 
   /* --------------------------------- setup -------------------------------- */
   props.performers.forEach((p, i) => actors.push(createActor(p, i, 608)));
+  shelved();
 
   /** Size of the picture for the current quality. Cheap: the painted set is kept. */
   function measure() {
     const { W, H } = L, small = Math.min(W, H) < 560;
-    const cap = [small ? 1.5 : 2, 1.25, 1, 0.8][quality];
-    // Never more than about 2.6 million pixels: big screens do not need every one of them.
-    dpr = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt((quality ? 1.5e6 : 2.6e6) / (W * H)));
+    const cap = [small ? 1.5 : 2, 1.25, 1, 0.8][quality], share = [1, 0.9, 0.75, 0.62][quality];
+    // Never more than about 2.6 million pixels: big screens do not need every one of them. The notes are on
+    // another canvas and stay sharp.
+    dpr = Math.min((window.devicePixelRatio || 1) * share, cap, Math.sqrt((quality ? 1.5e6 : 2.6e6) / (W * H)));
     target.width = Math.round(W * dpr); target.height = Math.round(H * dpr);
     x.imageSmoothingQuality = "medium";
     ls = quality > 1 ? 0.24 : 0.34;
+    if (light) { light.width = 0; place.delete(light); }
+    const done = shelve(place);
     [light, lx] = canvas(W * ls, H * ls);
+    done();
   }
 
   function build() {
+    clearShelf(place);
     L = makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), props.venue, count);
     measure();
+    const done = shelve(place);
     set = buildSet(pal, L, Math.min(dpr, 1.6), street);
     crowd = createCrowd(props.venue, pal, L, dpr);
     const lw = L.portrait ? 300 : 460;
@@ -114,12 +131,13 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     mk.fillStyle = side; mk.fillRect(0, 0, mask.width, mask.height); mk.globalCompositeOperation = "destination-in";
     const deep = mk.createLinearGradient(0, 0, 0, mask.height); deep.addColorStop(0, "#000"); deep.addColorStop(1, "rgba(0,0,0,0)"); mk.fillStyle = deep; mk.fillRect(0, 0, mask.width, mask.height);
     mirrorMask = mask;
+    done();
     lamps.length = 0;
     for (let i = 0; i < set.heads.length; i++) lamps.push(0);
   }
 
   async function load() {
-    const jobs: Promise<unknown>[] = props.performers.map((p: Performer, i) => dressActor(actors[i], p, pal, props.venue !== "street" && i === props.killing));
+    const jobs: Promise<unknown>[] = props.performers.map((p: Performer, i) => dressActor(actors[i], p, pal, props.venue !== "street" && i === props.killing, mine, () => dead));
     if (props.venue === "street") jobs.push(loadImage("/games/monster-stage/rooms/street.webp").then((img) => { street = img; }));
     await Promise.all(jobs);
     if (dead) return;
@@ -436,8 +454,10 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     }
     // The same light once more over everybody, very low: they stand inside it, not in front of it.
-    x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.17;
-    x.drawImage(light, 0, 0, light.width, light.height * lit, 0, 0, W, H * lit);
+    if (quality < 2) {
+      x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.17;
+      x.drawImage(light, 0, 0, light.width, light.height * lit, 0, 0, W, H * lit);
+    }
     x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
 
     // Edge of the stage, then the air, then the people.
@@ -453,10 +473,12 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   const lane = (i: number) => { const l = props.laneOf.indexOf(i); return l < 0 ? 1 : l; };
 
   /* ----------------------------------- loop ---------------------------------- */
-  let raf = 0, last = 0, paused = false, resizeAt = 0;
+  let raf = 0, last = 0, paused = false, resizeAt = 0, skip = false;
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
-    if (STAGE_LAB.manual) return;
+    if (STAGE_LAB.manual || x.isContextLost?.()) return;
+    // On the lowest level the show moves at half the rate, and the notes keep every frame for themselves.
+    if (quality > 2 && !STAGE_LAB.lockQuality && (skip = !skip)) return;
     const ms = last ? now - last : 16.7; last = now;
     if (resizeAt && now > resizeAt) { resizeAt = 0; if (ready) build(); }
     if (paused && frames > 8) return;
@@ -468,11 +490,12 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     if (ready && frames > 24 && !STAGE_LAB.lockQuality) {
       avg += (Math.min(ms, 250) - avg) * 0.08;
       slow = avg > 23 ? slow + Math.min(ms, 250) : Math.max(0, slow - ms * 2);
-      if (slow > 1000 && quality < 3) { quality = Math.min(3, quality + (avg > 45 ? 2 : 1)); slow = 0; avg = 17; measure(); }
+      if (slow > 1000 && quality < 3) { quality = Math.min(3, quality + (avg > 45 ? 2 : 1)); settled = quality; slow = 0; avg = 17; measure(); }
     }
   }
 
-  const api: StageSceneHandle & { start: () => void; destroy: () => void; resize: () => void; setPaused: (v: boolean) => void } = {
+  const api: StageSceneHandle & { start: () => void; destroy: () => void; resize: () => void; setPaused: (v: boolean) => void; point: () => ShowPoint } = {
+    point: () => ({ section, since: since0, hype: hypeTo, ended, good: endGood, end, quality }),
     hit(l: Lane, j: Judgement, combo: number) {
       const i = Math.min(props.laneOf[l] ?? l, count - 1), a = actors[i];
       if (!a || ended) return;
@@ -510,7 +533,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     resize() { if (!ready || target.clientWidth !== L.W || target.clientHeight !== L.H) resizeAt = performance.now() + 160; },
     setPaused(v: boolean) { paused = v; },
     destroy() {
-      dead = true; cancelAnimationFrame(raf);
+      dead = true; ready = false; cancelAnimationFrame(raf);
+      clearShelf(mine); clearShelf(place);
       if (STAGE_LAB.step === step) STAGE_LAB.step = null;
     },
   };

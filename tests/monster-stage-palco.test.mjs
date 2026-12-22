@@ -299,7 +299,7 @@ test("stage preferences: anything broken falls back to safe values", () => {
   assert.deepEqual(readStagePrefs(null), STAGE_PREFS);
   assert.deepEqual(readStagePrefs("{oops"), STAGE_PREFS);
   assert.deepEqual(readStagePrefs("null"), STAGE_PREFS);
-  assert.deepEqual(readStagePrefs('{"level":"insane","mode":"auto","offset":900,"killing":7}'), { level: "easy", mode: "auto", killing: null, offset: 200, played: false });
+  assert.deepEqual(readStagePrefs('{"level":"insane","mode":"auto","offset":900,"killing":7}'), { level: "easy", mode: "auto", killing: null, offset: 200, played: false, light: false });
   assert.equal(clampOffset(-3), 0);
   assert.equal(clampOffset(-999), -200);
 });

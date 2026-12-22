@@ -1,6 +1,6 @@
 import type { SectionId } from "../contract.ts";
 import { mix, rgb, rgba, type Palette } from "./palette.ts";
-import { canvas, glow, hornStar, seeded, type Sprite } from "./sprites.ts";
+import { canvas, glow, hornStar, scratch, seeded, type Sprite } from "./sprites.ts";
 
 /**
  * The LED wall. Its graphics are drawn small (about 300 px wide) and blown up behind the performers,
@@ -31,7 +31,7 @@ const ease = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 /** Two-colour version of a cutout: ink in the shadows, the palette in the light. */
 export function duotone(img: CanvasImageSource, w: number, h: number, pal: Palette): Sprite {
-  const [c, x] = canvas(w, h);
+  const [c, x] = scratch(w, h);
   x.drawImage(img, 0, 0, w, h);
   const d = x.getImageData(0, 0, w, h);
   const stops = [rgb(pal.led[0]), rgb(pal.led[1]), rgb(pal.led[2]), rgb(pal.led[3]), rgb(pal.led[4])];
