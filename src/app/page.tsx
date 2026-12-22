@@ -19,9 +19,11 @@ import { loadGuideCards } from "@/lib/shows/data";
 import { guideIsCurrent } from "@/lib/shows/model";
 import { getAccount } from "@/lib/auth/session";
 import { getContinueWatching, getRecentVideos } from "@/lib/watch/recent";
-import { homeNews, homeEvents, onThisDay } from "@/lib/editorial/data";
+import { homeNews, homeEvents } from "@/lib/editorial/data";
+import { loadMoments } from "@/lib/on-this-day/data";
+import { archiveToday, momentsOn, pastDates } from "@/lib/on-this-day/model";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
 import { getLocale } from "@/lib/i18n/server";
 import { DEFAULT_SOCIAL_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -169,13 +171,18 @@ async function HomeContent() {
 
 async function HomeEditorialContent() {
   const now = new Date();
-  const [news, events, archive] = await Promise.allSettled([homeNews(), homeEvents(now), onThisDay(now)]);
+  const today = archiveToday(now);
+  const [news, events, moments] = await Promise.allSettled([homeNews(), homeEvents(now), loadMoments(createStatelessAuthClient(), now, pastDates(today.slice(5), today))]);
+  // The birthday has its own party on the Home, with the countdown and the theme.
+  const past = moments.status === "fulfilled" ? momentsOn(moments.value, today.slice(5), today).filter((moment) => moment.kind !== "birthday") : [];
 
   return (
     <HomeEditorial
       news={news.status === "fulfilled" ? news.value : null}
       events={events.status === "fulfilled" ? events.value : null}
-      archive={archive.status === "fulfilled" ? archive.value : []}
+      moments={past.slice(0, 3)}
+      momentCount={past.length}
+      today={today}
       now={now.toISOString()}
     />
   );

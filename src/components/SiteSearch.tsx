@@ -9,6 +9,7 @@ import { memberAccent } from "@/lib/design/colors";
 import { useMemberImages } from "@/lib/design/useMemberImages";
 import { haptic } from "@/lib/app/native";
 import { photoUrl } from "@/lib/app/site-photos";
+import { isSearchable } from "@/lib/search-term";
 import type { PublicSearchResult } from "@/app/api/search/route";
 
 type Kind = "member" | "collection" | PublicSearchResult["kind"];
@@ -47,7 +48,7 @@ const memberAliases: Record<string, string[]> = { rami: ["haram"] };
 const copy = {
   "pt-BR": {
     open: "Buscar no arquivo",
-    placeholder: "Busque vídeos, integrantes, Eras, notícias ou eventos...",
+    placeholder: "Busque músicas, vídeos, integrantes, notícias ou eventos...",
     hint: "Digite pelo menos 2 letras.",
     searching: "Buscando...",
     empty: "Nada encontrado.",
@@ -59,11 +60,11 @@ const copy = {
     clearRecent: "Limpar",
     members: "Integrantes",
     collections: "Coleções",
-    groups: { member: "Integrantes", collection: "Coleções", video: "Vídeos", news: "Notícias", event: "Agenda" } as Record<Kind, string>,
+    groups: { member: "Integrantes", collection: "Coleções", video: "Vídeos", news: "Notícias", event: "Agenda", song: "Música", release: "Discografia" } as Record<Kind, string>,
   },
   en: {
     open: "Search the archive",
-    placeholder: "Search videos, members, eras, news or events...",
+    placeholder: "Search songs, videos, members, news or events...",
     hint: "Type at least 2 letters.",
     searching: "Searching...",
     empty: "Nothing found.",
@@ -75,7 +76,7 @@ const copy = {
     clearRecent: "Clear",
     members: "Members",
     collections: "Collections",
-    groups: { member: "Members", collection: "Collections", video: "Videos", news: "News", event: "Schedule" } as Record<Kind, string>,
+    groups: { member: "Members", collection: "Collections", video: "Videos", news: "News", event: "Schedule", song: "Song", release: "Discography" } as Record<Kind, string>,
   },
 };
 
@@ -135,7 +136,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
 
   useEffect(() => {
     const term = query.trim();
-    if (term.length < 2) return;
+    if (!isSearchable(term)) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setLoading(true);
@@ -154,8 +155,8 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
   }, [query]);
 
   const entries = useMemo<Entry[]>(() => {
+    if (!isSearchable(query.trim())) return [];
     const term = normalize(query.trim());
-    if (term.length < 2) return [];
     const dateFormat = new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     const formatDate = (value: string | null) => {
       if (!value) return "";
@@ -210,7 +211,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
 
   const term = query.trim();
   let status: string | null = null;
-  const browsing = term.length < 2;
+  const browsing = !isSearchable(term);
   if (browsing) status = term.length > 0 ? text.hint : null;
   else if (!entries.length && !loading) status = failed ? text.failed : text.empty;
 
@@ -375,7 +376,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
             </li>
           )}
           {status && <li className="px-3 py-6 text-center text-sm text-zinc-400">{status}</li>}
-          {loading && term.length >= 2 && <li className="px-3 py-2 text-xs text-zinc-400" aria-live="polite">{text.searching}</li>}
+          {loading && !browsing && <li className="px-3 py-2 text-xs text-zinc-400" aria-live="polite">{text.searching}</li>}
         </ul>
         <p className="hidden border-t border-white/10 px-4 py-2 text-[11px] text-zinc-400 sm:block">{text.keys}</p>
       </dialog>

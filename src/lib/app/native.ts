@@ -28,7 +28,7 @@ export function haptic(kind: "tap" | "success" = "tap") {
 }
 
 /** Main sections reached from the bottom bar: the app shows no back arrow there. */
-const ROOTS = new Set(["/", "/watch", "/schedule", "/members", "/status/charts", "/status/trophies", "/news", "/whats-new", "/votes", "/start-here", "/games/daily-archive", "/app", "/account", "/library", "/offline"]);
+const ROOTS = new Set(["/", "/watch", "/schedule", "/members", "/status/charts", "/status/trophies", "/news", "/whats-new", "/votes", "/start-here", "/discography", "/on-this-day", "/games/daily-archive", "/app", "/account", "/library", "/offline"]);
 
 export function isRootPath(pathname: string) {
   return ROOTS.has(pathname);

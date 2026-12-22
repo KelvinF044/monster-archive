@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveAnniversaryDates, daysUntilEvent, groupSchedule } from "../src/lib/editorial/agenda-presentation.ts";
+import { daysUntilEvent, groupSchedule } from "../src/lib/editorial/agenda-presentation.ts";
 import { scheduleCelebrations } from "../src/lib/editorial/birthdays.ts";
 import { parseFilters } from "../src/lib/editorial/model.ts";
 
@@ -43,7 +43,3 @@ test("uses the full-group debut and limits member filters to the selected birthd
   assert.equal(scheduleCelebrations({ ...calendar, month: "2024-04" }, "2026-11-30").some(item => item.kind === "debut"), false);
 });
 
-test("finds only prior occurrences of the current calendar day, including leap days", () => {
-  assert.deepEqual(archiveAnniversaryDates("2026-11-30"), ["2025-11-30", "2024-11-30", "2023-11-30"]);
-  assert.deepEqual(archiveAnniversaryDates("2028-02-29"), ["2024-02-29"]);
-});

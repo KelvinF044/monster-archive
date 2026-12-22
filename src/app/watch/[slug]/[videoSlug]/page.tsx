@@ -13,6 +13,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
+import { songOfVideo } from "@/lib/discography/model";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata, youtubeThumbnail } from "@/lib/seo";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -110,6 +111,7 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
     getWatchHistoryContext(account.claims.sub, video.id, resume === "1"),
     getListChoices(account.claims.sub),
   ]) : [null, null];
+  const song = songOfVideo(video.title);
   const canSeeStaffDetails = account?.role === "admin" || account?.role === "moderator";
   const watchPath = `/watch/${slug}/${videoSlug}`;
   const requestHeaders = await headers();
@@ -137,6 +139,7 @@ export default async function VideoPage({ params, searchParams }: PageProps) {
       video={video}
       context={context}
       milestone={milestone}
+      song={song ? { slug: song.slug, title: song.title } : null}
       slug={slug}
       watchPath={watchPath}
       origin={origin}

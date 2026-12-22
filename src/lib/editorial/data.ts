@@ -3,8 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import type { NewsArticle } from "../admin/news/model";
 import type { EventRow } from "../admin/schedule/model";
 import { monthBounds } from "../admin/schedule/model";
-import { archiveAnniversaryDates } from "./agenda-presentation";
-import { birthdayDay } from "./birthdays";
 import { type Filters, PUBLIC_PAGE_SIZE, CALENDAR_LIMIT, hasFilters, eventTimeFilter, validSlug, dateOnlyEnded, type DayShift } from "./model";
 
 export type News = Pick<NewsArticle,"id"|"slug"|"category"|"title_pt"|"title_en"|"summary_pt"|"summary_en"|"cover_image_url"|"cover_image_alt_pt"|"cover_image_alt_en"|"era_id"|"is_featured"> & { display_date: string };
@@ -135,17 +133,6 @@ export async function homeEvents(now: Date): Promise<HomeEventItem[]> {
 
   check(result);
   return result.data ?? [];
-}
-
-export async function onThisDay(now: Date): Promise<Event[]> {
-  const dates = archiveAnniversaryDates(birthdayDay(now));
-  if (!dates.length) return [];
-  const result = await publicDb().from("agenda_events").select(eventFields)
-    .eq("status", "published").lte("published_at", now.toISOString())
-    .in("event_status", ["confirmed", "completed", "rescheduled"])
-    .in("starts_on", dates).order("starts_on", { ascending: false }).order("starts_at").order("id").limit(3);
-  check(result);
-  return (result.data ?? []) as Event[];
 }
 
 export async function articleBySlug(slug: string): Promise<Article | null> {

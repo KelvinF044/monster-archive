@@ -29,6 +29,8 @@ type Props = {
   video: { id: string; title: string; description: string | null; published_at: string | null; youtube_video_id: string; source_name: string; source_url: string };
   context: VideoContext;
   milestone: VideoMilestone | null;
+  /** The song of the video, when it is about just one. */
+  song: { slug: string; title: string } | null;
   slug: string;
   watchPath: string;
   origin?: string;
@@ -89,7 +91,7 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
   );
 }
 
-export default function WatchVideoPage({ video, context, milestone, slug, watchPath, origin, resume, account, savedIds, history, listChoices, canSeeStaffDetails }: Props) {
+export default function WatchVideoPage({ video, context, milestone, song, slug, watchPath, origin, resume, account, savedIds, history, listChoices, canSeeStaffDetails }: Props) {
   const { locale, dictionary } = useLanguage();
   const copy = dictionary.videoPage;
   const favoriteCopy = favoritesMessages(locale);
@@ -174,7 +176,7 @@ export default function WatchVideoPage({ video, context, milestone, slug, watchP
 
         {milestone && <VideoMilestoneCard data={milestone} color={eraAccent(context.era?.slug)} pt={locale === "pt-BR"} />}
 
-        {(context.era || context.members.length > 0) && (
+        {(song || context.era || context.members.length > 0) && (
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {context.era && (
               <Link
@@ -187,6 +189,11 @@ export default function WatchVideoPage({ video, context, milestone, slug, watchP
                 <span className="text-[10px] opacity-70">{extra.era.toUpperCase()}</span>
                 {context.era.name}
                 {context.era.release && <span className="font-medium opacity-70">· {context.era.release}</span>}
+              </Link>
+            )}
+            {song && (
+              <Link href={`/songs/${song.slug}`} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-bold text-zinc-200 hover:border-purple-400/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400">
+                <span aria-hidden="true">🎵</span>{locale === "pt-BR" ? `Sobre a música ${song.title}` : `About the song ${song.title}`}
               </Link>
             )}
             {context.members.map((member) => (

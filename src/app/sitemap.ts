@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { members } from "@/data/members";
+import { RELEASES, SONGS } from "@/lib/discography/content";
 import { isEditorialIndexable } from "@/lib/editorial/metadata";
 import { loadGuideCards } from "@/lib/shows/data";
 import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
@@ -24,6 +25,16 @@ const basePages: MetadataRoute.Sitemap = [
     url: `${SITE_URL}/start-here`,
     changeFrequency: "weekly",
     priority: 0.8,
+  },
+  {
+    url: `${SITE_URL}/discography`,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  },
+  {
+    url: `${SITE_URL}/on-this-day`,
+    changeFrequency: "daily",
+    priority: 0.5,
   },
   {
     url: `${SITE_URL}/whats-new`,
@@ -69,6 +80,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const musicPages: MetadataRoute.Sitemap = [
+    ...RELEASES.map((release) => `/discography/${release.slug}`),
+    ...SONGS.map((song) => `/songs/${song.slug}`),
+  ].map((path) => ({ url: `${SITE_URL}${path}`, changeFrequency: "weekly", priority: 0.7 }));
+
   const editorialPages: MetadataRoute.Sitemap = isEditorialIndexable
     ? [
         { url: `${SITE_URL}/news`, changeFrequency: "weekly", priority: 0.8 },
@@ -78,7 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const editorialItems = isEditorialIndexable ? await editorialEntries() : [];
   const guides = await loadGuideCards(createStatelessAuthClient()).catch(() => []);
   const guidePages: MetadataRoute.Sitemap = guides.map((guide) => ({ url: `${SITE_URL}/shows/${guide.slug}`, changeFrequency: "weekly", priority: 0.8 }));
-  const fallbackSitemap = [...basePages, ...editorialPages, ...guidePages, ...memberPages, ...editorialItems];
+  const fallbackSitemap = [...basePages, ...editorialPages, ...guidePages, ...musicPages, ...memberPages, ...editorialItems];
 
   try {
     const supabase = await createClient();
