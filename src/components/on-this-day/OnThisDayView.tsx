@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import MomentCard from "@/components/on-this-day/MomentCard";
 import ShareButton from "@/components/ShareButton";
-import { monthDayLabel, shiftMonthDay, type ComingDay, type Moment } from "@/lib/on-this-day/model";
+import { momentTitle, monthDayLabel, shiftMonthDay, type ComingDay, type Moment } from "@/lib/on-this-day/model";
 
 const dayLink = (monthDay: string) => `/on-this-day?dia=${monthDay}`;
 const button = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-sm font-bold text-zinc-200 transition hover:border-fuchsia-300/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400";
@@ -61,8 +61,8 @@ export default function OnThisDayView({ monthDay, moments, coming, today }: { mo
                   <Link href={dayLink(day.monthDay)} className="group flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/60 focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="w-16 shrink-0 text-center font-display text-lg leading-tight text-fuchsia-300">{monthDayLabel(day.monthDay, t, "short")}</span>
                     <span className="min-w-0">
-                      <span className="line-clamp-2 text-sm font-bold leading-5 text-white group-hover:underline">{t.pick({ pt: day.first.titlePt, en: day.first.titleEn })}</span>
-                      <span className="mt-0.5 block text-xs text-zinc-400">{day.year}{day.count > 1 ? t(" · mais {value}", " · {value} more", { value: day.count - 1 }) : ""}</span>
+                      <span className="line-clamp-2 text-sm font-bold leading-5 text-white group-hover:underline">{momentTitle(day.first, t)}</span>
+                      <span className="mt-0.5 block text-xs text-zinc-400">{day.year}{day.count > 1 ? t(" · mais {count}", " · {count} more", { count: day.count - 1 }) : ""}</span>
                     </span>
                   </Link>
                 </li>

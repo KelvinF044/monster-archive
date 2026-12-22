@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">): P
   if (!collection || !video) return { title: "Video not found" };
   const t = await getTranslate();
   const { locale } = t;
-  const fallback = t("Assista \"{title}\" na coleção {title2} do arquivo de fãs do BABYMONSTER.", "Watch \"{title}\" in the {title2} collection of the BABYMONSTER fan archive.", { title: video.title, title2: collection.title });
+  const fallback = t("Assista \"{title}\" na coleção {collection} do arquivo de fãs do BABYMONSTER.", "Watch \"{title}\" in the {collection} collection of the BABYMONSTER fan archive.", { title: video.title, collection: t.en(collection.title) });
   return pageMetadata({
     title: video.title,
     description: describe(video.description) || fallback,

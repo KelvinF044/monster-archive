@@ -75,8 +75,8 @@ export default function PastDays({ days, today, current, accountWins }: {
     ...mergeWins(JSON.parse(wins) as ArchiveWin[], accountWins).map((win) => win.day),
     ...practice.split(",").filter(Boolean),
   ]);
-  const format = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const format = new Intl.DateTimeFormat(t.tag, { day: "2-digit", month: "short", timeZone: "UTC" });
+  const weekday = new Intl.DateTimeFormat(t.tag, { weekday: "short", timeZone: "UTC" });
 
   return (
     <section className="daily-archive-past" aria-labelledby="archive-past">

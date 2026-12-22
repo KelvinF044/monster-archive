@@ -183,7 +183,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
     }));
 
     return [...members, ...collections, ...records];
-  }, [query, results, memberImages, memberLinks, locale, t, dictionary, text]);
+  }, [query, results, memberImages, memberLinks, t, dictionary, text]);
 
   function openSearch() {
     setQuery("");

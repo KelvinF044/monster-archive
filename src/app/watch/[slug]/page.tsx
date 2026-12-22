@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const t = await getTranslate();
   const { locale } = t;
   return pageMetadata({
-    title: t("{title} — vídeos do BABYMONSTER", "{title} — BABYMONSTER videos", { title: collection.title }),
-    description: describe(collection.description) || t("Todos os vídeos do BABYMONSTER na coleção {title}, organizados por era.", "Every BABYMONSTER video in the {title} collection, organized by era.", { title: collection.title }),
+    title: t("{title} — vídeos do BABYMONSTER", "{title} — BABYMONSTER videos", { title: t.en(collection.title) }),
+    description: describe(t.en(collection.description ?? "")) || t("Todos os vídeos do BABYMONSTER na coleção {title}, organizados por era.", "Every BABYMONSTER video in the {title} collection, organized by era.", { title: t.en(collection.title) }),
     path: `/watch/${slug}`,
     locale,
   });

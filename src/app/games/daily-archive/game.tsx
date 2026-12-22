@@ -10,6 +10,7 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 
 import { evaluatePracticeGuesses, submitGuess } from "./actions";
 import { getArchiveCopy } from "./copy";
+import { hintText } from "./hint-text";
 import DailyArchiveRanking from "./ranking-panel";
 import type { PreviousVideo, RoundProgress, VideoOption } from "./round";
 import ShareResult from "./share";
@@ -239,7 +240,7 @@ export default function DailyArchiveGame({
   }
 
   const misses = guesses.filter((guess) => !guess.watchUrl).length;
-  const dateLabel = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(day));
+  const dateLabel = new Intl.DateTimeFormat(t.tag, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(day));
   const streak = useStreak(day, accountWins);
 
   return (
@@ -486,7 +487,7 @@ export default function DailyArchiveGame({
                     return (
                       <li key={index} data-locked={!hint}>
                         <span className="daily-archive-hint-number" aria-hidden="true">{index + 1}</span>
-                        {hint ? <span>{t.all(hint[locale])}</span> : (
+                        {hint ? <span>{hintText(hint, t)}</span> : (
                           <span className="daily-archive-hint-locked">
                             <span aria-hidden="true">🔒</span> {copy.hintLocked(index + 1 - misses)}
                           </span>

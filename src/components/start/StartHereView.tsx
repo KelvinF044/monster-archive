@@ -33,7 +33,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
   const jumps = [
     { id: "integrantes", label: t("Integrantes", "Members") },
     ...(videos.length ? [{ id: "videos", label: t("Vídeos", "Videos") }] : []),
-    ...(eras.length > 1 ? [{ id: "eras", label: "Eras" }] : []),
+    ...(eras.length > 1 ? [{ id: "eras", label: t("Eras", "Eras") }] : []),
     { id: "glossario", label: t("Glossário", "Glossary") },
     { id: "apoiar", label: t("Como apoiar", "How to support") },
   ];
@@ -98,7 +98,7 @@ export default function StartHereView({ members, eras, videos, guides, now }: { 
           <dl className="mt-5 grid gap-x-10 md:grid-cols-2">
             {GLOSSARY.map((entry) => (
               <div key={entry.term} className="border-t border-white/10 py-3.5">
-                <dt className="font-bold text-white">{entry.term}</dt>
+                <dt className="font-bold text-white">{t.en(entry.term)}</dt>
                 <dd className="mt-1 text-sm leading-6 text-zinc-300">{pick(entry.text)}</dd>
               </div>
             ))}

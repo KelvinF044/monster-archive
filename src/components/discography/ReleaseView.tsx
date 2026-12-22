@@ -69,7 +69,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
             <h1 className="mt-2 break-words text-4xl leading-[1.05] md:text-5xl">{release.title}</h1>
             <p className="mt-3 text-sm text-zinc-300">
               {soon ? <strong className="text-fuchsia-300">{t("Sai em ", "Out on ")}</strong> : null}{longDate(release.date, t)}
-              {tracks.length > 1 ? ` · ${tracks.length} ${t("faixas", "tracks")}` : ""}{length ? ` · ${length}` : ""}
+              {tracks.length > 1 ? ` · ${t("{count} faixas", "{count} tracks", { count: tracks.length })}` : ""}{length ? ` · ${length}` : ""}
             </p>
             {release.dates?.length ? <p className="mt-1 text-sm text-zinc-400">{release.dates.map((item) => `${pick(item.label, t)}: ${longDate(item.date, t)}`).join(" · ")}</p> : null}
             <p className="mt-4 leading-7 text-zinc-200">{pick(release.about, t)}</p>
@@ -86,7 +86,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
           <ol className={`mt-4 divide-y divide-white/[0.07] overflow-hidden ${panel}`}>
             {tracks.map((row, index) => <TrackItem key={`${index}-${row.title}`} row={row} number={index + 1} t={t} />)}
           </ol>
-          {showPlays ? <p className="mt-2 text-xs text-zinc-500">{t("O número menor é o total de reproduções no Spotify até {longDate}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {longDate}. Source: kworb.net.", { longDate: longDate(readOn!, t) })}</p> : null}
+          {showPlays ? <p className="mt-2 text-xs text-zinc-500">{t("O número menor é o total de reproduções no Spotify até {date}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p> : null}
         </section>
 
         {release.editions?.length ? (

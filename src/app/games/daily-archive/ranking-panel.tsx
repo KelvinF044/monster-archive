@@ -35,7 +35,7 @@ export default function DailyArchiveRanking({ day }: { day: string }) {
     });
   }
 
-  const formatDate = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const formatDate = new Intl.DateTimeFormat(t.tag, { dateStyle: "medium", timeZone: "UTC" });
   const rows = (board && (weekly ? board.weekly : board.daily)) ?? [];
   const myPosition = board && (weekly ? board.myWeekly : board.myDaily);
 

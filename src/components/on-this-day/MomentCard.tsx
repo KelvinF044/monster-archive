@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
-import { yearsLabel, type Moment, type MomentKind } from "@/lib/on-this-day/model";
+import { momentTitle, yearsLabel, type Moment, type MomentKind } from "@/lib/on-this-day/model";
 import type { Translate } from "@/lib/i18n/translate";
 
 export const MOMENT_KINDS: Record<MomentKind, { icon: string; pt: string; en: string }> = {
@@ -33,7 +33,7 @@ export default function MomentCard({ moment, today, t }: { moment: Moment; today
           <span className="font-display text-base text-fuchsia-300">{moment.date.slice(0, 4)}</span>
           <span className="text-zinc-400">{yearsLabel(moment.date, today, t)}</span>
         </span>
-        <span className="mt-0.5 line-clamp-3 break-words text-sm font-bold leading-5 text-white group-hover:underline">{t.pick({ pt: moment.titlePt, en: moment.titleEn })}</span>
+        <span className="mt-0.5 line-clamp-3 break-words text-sm font-bold leading-5 text-white group-hover:underline">{momentTitle(moment, t)}</span>
         <span className="mt-1 block text-xs text-zinc-400">{t.pick(kind)}{detail ? ` · ${detail}` : ""}</span>
       </span>
     </Link>

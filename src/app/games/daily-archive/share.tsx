@@ -29,7 +29,7 @@ export default function ShareResult({
   const copy = getArchiveCopy(t);
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
 
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
+  const date = new Intl.DateTimeFormat(t.tag, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
   const attempts = guesses.length === 1 ? copy.oneAttempt : copy.attempts(guesses.length);
   const rows = [...guesses].reverse().map(({ format, era, release, year }) =>
     [format, era, release, year].map((comparison) => tiles[comparison]).join("")

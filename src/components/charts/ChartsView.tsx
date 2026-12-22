@@ -31,13 +31,13 @@ const copy = {
     periods: { day: "Dia", week: "Semana", month: "Mês", year: "Ano" } as Record<Period, string>,
     periodLabel: "Período",
     gainOf: { day: "no dia", week: "na semana", month: "no mês", year: "no ano" } as Record<Period, string>,
-    collecting: (since: string | null) => `Ainda juntando histórico para este período${since ? ` (coletando desde ${since})` : ""}. Enquanto isso, aparece "—".`,
+    collecting: (since: string | null) => since ? `Ainda juntando histórico para este período (coletando desde ${since}). Enquanto isso, aparece "—".` : 'Ainda juntando histórico para este período. Enquanto isso, aparece "—".',
     songs: "Músicas",
     mvs: "MVs",
     albums: "Álbuns",
     sortBy: "Ordenar por",
     sortTotal: "Total",
-    sortGain: "Ganho",
+    sortGain: (period: string) => `Ganho ${period}`,
     all: "Todos",
     others: "Singles e outras",
     total: "Total",
@@ -77,13 +77,13 @@ const copy = {
     periods: { day: "Day", week: "Week", month: "Month", year: "Year" } as Record<Period, string>,
     periodLabel: "Period",
     gainOf: { day: "today", week: "this week", month: "this month", year: "this year" } as Record<Period, string>,
-    collecting: (since: string | null) => `Still building history for this period${since ? ` (collecting since ${since})` : ""}. Meanwhile it shows "—".`,
+    collecting: (since: string | null) => since ? `Still building history for this period (collecting since ${since}). Meanwhile it shows "—".` : 'Still building history for this period. Meanwhile it shows "—".',
     songs: "Songs",
     mvs: "M/Vs",
     albums: "Albums",
     sortBy: "Sort by",
     sortTotal: "Total",
-    sortGain: "Gain",
+    sortGain: (period: string) => `Gain ${period}`,
     all: "All",
     others: "Singles and others",
     total: "Total",
@@ -412,7 +412,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
                 {(["total", "gain"] as const).map((value) => (
                   <button key={value} type="button" aria-pressed={sort === value} onClick={() => setParams({ ordem: value === "gain" ? "ganho" : null })}
                     className={`rounded-full px-3 py-1 font-bold ${sort === value ? "bg-white/15 text-white" : "hover:text-white"}`}>
-                    {value === "total" ? text.sortTotal : `${text.sortGain} ${text.gainOf[period]}`}
+                    {value === "total" ? text.sortTotal : text.sortGain(text.gainOf[period])}
                   </button>
                 ))}
               </div>

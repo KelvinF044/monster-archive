@@ -19,8 +19,8 @@ export default memo(function DailyArchiveStats({ day, revealPending, accountWins
     (win) => win.day < day || (win.day === day && !revealPending),
   );
   const stats = getWinStats(history, day);
-  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const format = new Intl.NumberFormat(t.tag, { maximumFractionDigits: 1 });
+  const dateFormat = new Intl.DateTimeFormat(t.tag, { dateStyle: "medium", timeZone: "UTC" });
   const metrics = [
     [copy.statsWins, format.format(stats.total)],
     [copy.statsCurrent, format.format(stats.current)],

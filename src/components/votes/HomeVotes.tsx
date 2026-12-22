@@ -29,14 +29,14 @@ export default function HomeVotes({ votes, now }: { votes: VoteCampaign[]; now: 
         <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-3xl">🗳️</span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
-            {(open.length === 1 ? t("Votação aberta", "Vote open") : t("{length} votações abertas", "{length} votes open", { length: open.length }))}
+            {(open.length === 1 ? t("Votação aberta", "Vote open") : t("{count} votações abertas", "{count} votes open", { count: open.length }))}
           </span>
           <span id="home-votes-title" className="mt-1 block font-display text-2xl uppercase leading-none tracking-wide text-white sm:text-3xl">
             {next.award}
           </span>
           <span className="mt-2 block text-sm text-zinc-300">
-            {stage ? `${stage} · ` : ""}{t("fecha em {timeLeft}", "closes in {timeLeft}", { timeLeft: timeLeft(next.closesAt, at, t) })}
-            {daily.length ? t(" · hoje você votou em {done} de {length}", " · today you voted in {done} of {length}", { done, length: daily.length }) : ""}
+            {stage ? `${stage} · ` : ""}{t("fecha em {time}", "closes in {time}", { time: timeLeft(next.closesAt, at, t) })}
+            {daily.length ? t(" · hoje você votou em {done} de {count}", " · today you voted in {done} of {count}", { done, count: daily.length }) : ""}
           </span>
         </span>
         <span className="inline-flex min-h-10 shrink-0 items-center self-start rounded-full bg-white px-4 text-sm font-black text-black transition group-hover:bg-violet-100 sm:self-auto">

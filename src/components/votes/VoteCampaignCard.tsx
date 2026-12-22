@@ -38,9 +38,9 @@ export default function VoteCampaignCard({ vote, now }: { vote: VoteCampaign; no
           lastDay ? "bg-rose-500/20 text-rose-200" : state === "open" ? "bg-emerald-500/15 text-emerald-200" : state === "upcoming" ? "bg-sky-500/15 text-sky-200" : "bg-zinc-500/20 text-zinc-300"
         }`}>
           {state === "open"
-            ? lastDay ? t("Último dia · fecha em {timeLeft}", "Last day · closes in {timeLeft}", { timeLeft: timeLeft(vote.closesAt, at, t) })
-              : t("Aberta · fecha em {timeLeft}", "Open · closes in {timeLeft}", { timeLeft: timeLeft(vote.closesAt, at, t) })
-            : state === "upcoming" ? t("Abre em {timeLeft}", "Opens in {timeLeft}", { timeLeft: timeLeft(vote.opensAt, at, t) })
+            ? lastDay ? t("Último dia · fecha em {time}", "Last day · closes in {time}", { time: timeLeft(vote.closesAt, at, t) })
+              : t("Aberta · fecha em {time}", "Open · closes in {time}", { time: timeLeft(vote.closesAt, at, t) })
+            : state === "upcoming" ? t("Abre em {time}", "Opens in {time}", { time: timeLeft(vote.opensAt, at, t) })
               : t("Encerrada", "Closed")}
         </span>
       </div>

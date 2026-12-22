@@ -327,7 +327,7 @@ export default function SiteHeader({
     },
     {
       id: "status",
-      label: "Status",
+      label: t("Status", "Status"),
       href: "/status/charts",
       children: [
         { label: "Charts", href: "/status/charts", icon: "📊" },

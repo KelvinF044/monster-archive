@@ -6,12 +6,16 @@ import { PageSkeleton } from "@/components/Skeletons";
 import WhatsNewView from "@/components/WhatsNewView";
 import { createClient } from "@/lib/supabase/server";
 import { getRecentVideos } from "@/lib/watch/recent";
+import { getTranslate } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "What's new",
-  description: "The latest BABYMONSTER videos, news and schedule updates in MONSTER ARCHIVE.",
-  alternates: { canonical: "/whats-new" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return {
+    title: t("Novidades", "What's new"),
+    description: t("Os vídeos, as notícias e os eventos mais novos do BABYMONSTER no MONSTER ARCHIVE.", "The latest BABYMONSTER videos, news and schedule updates in MONSTER ARCHIVE."),
+    alternates: { canonical: "/whats-new" },
+  };
+}
 
 const WINDOW_DAYS = 30;
 

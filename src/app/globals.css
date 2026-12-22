@@ -471,3 +471,27 @@ html[data-snow="off"] .snowfall, html[data-snow="off"] .sleigh-flight, html[data
 html[data-snow="off"] [data-site-header] .santa-hat { display: none; }
 html[data-snow="off"] [data-season] [data-site-header]::before,
 html[data-snow="off"] [data-season] [data-site-header]::after { content: none; }
+
+/* Korean and Japanese (beta). The device's own fonts are used: they are always there and download nothing.
+   Their letters are taller and wider than Anton, the poster face, so titles get real bold and more line height. */
+html:lang(ko) body {
+  --font-korean: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+html:lang(ja) body {
+  --font-korean: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", sans-serif;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+html:is(:lang(ko), :lang(ja)) :is(h1, h2, .font-display) {
+  font-synthesis-weight: none;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+html:is(:lang(ko), :lang(ja)) h1 {
+  line-height: 1.2;
+}
+html:is(:lang(ko), :lang(ja)) [class*="tracking-["] {
+  letter-spacing: 0.08em;
+}

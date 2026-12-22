@@ -11,9 +11,8 @@ import ts from "typescript";
 const ROOT = path.join(import.meta.dirname, "..", "src");
 // Not translated: admin, the hidden game, share images, the scheduled jobs and the push texts.
 const SKIP = /\/admin|Admin|monster-stage|\/api\/|\/og\/|\/story\/|lib\/push\/dispatch|ModerationQueue|EditorialLandingPreview|i18n\/tables/;
-// The São Paulo guide and the credits of each source stay in English.
 const isText = (node) => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
-const worth = (text) => /\p{L}{2}/u.test(text) && !/^(https?:|\/|#|[a-z-]+\/[a-z])/.test(text);
+const worth = (text) => /\p{L}{2}/u.test(text) && !/^(https?:|\/|#[\da-f]{3,8}$|[a-z-]+\/[a-z])/.test(text);
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -70,7 +69,8 @@ export function siteTexts() {
       }
       if ((ts.isPropertyAssignment(node) || ts.isVariableDeclaration(node)) && node.initializer) {
         const key = node.name.getText().replace(/["']/g, "");
-        if (key === "en" || /[a-z]En$/.test(key)) leaves(node.initializer);
+        // "term" holds the words of the glossary, the same in Portuguese and English.
+        if (key === "en" || key === "term" || /[a-z]En$/.test(key)) leaves(node.initializer);
       }
       // Names of the news and event categories: ["English", "Português"].
       if (name === "lib/editorial/copy.ts" && ts.isArrayLiteralExpression(node) && node.elements.length === 2 && node.elements.every(isText)) add(node.elements[0].text);

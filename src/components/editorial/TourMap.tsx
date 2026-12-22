@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TourStop } from "@/lib/editorial/data";
 import type { Locale } from "@/lib/i18n/config";
 import { dateOnlyEnded, localText } from "@/lib/editorial/model";
+import { isBeta } from "@/lib/i18n/config";
 import { findCity, LAND_COLS, LAND_ROWS, LAND_STEP, LAND_TOP } from "@/lib/editorial/world-map";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -374,9 +375,9 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
   const upcomingCount = tour.stops.filter((stop) => cities.some((city) => city.stops.includes(stop)) && isUpcoming(stop)).length;
   const placedCount = cities.reduce((total, city) => total + city.stops.length, 0);
   const current = cities.find((city) => city.key === active);
-  const day = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
-  const shortDay = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
-  const showsLabel = (city: City) => city.stops.length > 1 ? t("{length} shows · ", "{length} shows · ", { length: city.stops.length }) : "";
+  const day = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(t.tag, { day: isBeta(t.lang) ? "numeric" : "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
+  const shortDay = (stop: TourStop) => stop.starts_on ? new Intl.DateTimeFormat(t.tag, { day: isBeta(t.lang) ? "numeric" : "2-digit", month: "short", timeZone: "UTC" }).format(new Date(stop.starts_on + "T00:00:00Z")) : "";
+  const showsLabel = (city: City) => city.stops.length > 1 ? t("{count} shows · ", "{count} shows · ", { count: city.stops.length }) : "";
 
   const flyTo = (city: City) => {
     setActive(city.key);
@@ -394,15 +395,15 @@ export default function TourMap({ tour, locale, now }: { tour: { name: string; s
           <h2 id="tour-map" className="mt-1 text-2xl md:text-3xl">{tour.name}</h2>
         </div>
         <p className="flex gap-3 text-[11px] text-zinc-300">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hot" />{t("Próximas ({upcomingCount})", "Upcoming ({upcomingCount})", { upcomingCount })}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400/70" />{t("Já passaram ({value})", "Done ({value})", { value: placedCount - upcomingCount })}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hot" />{t("Próximas ({count})", "Upcoming ({count})", { count: upcomingCount })}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-400/70" />{t("Já passaram ({count})", "Done ({count})", { count: placedCount - upcomingCount })}</span>
         </p>
       </div>
       <div className="relative overflow-hidden" data-no-gestures>
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={t("Globo com {length} cidades da turnê. Arraste para girar e use o zoom para aproximar.", "Globe with {length} tour cities. Drag to spin and zoom in to get closer.", { length: cities.length })}
+          aria-label={t("Globo com {count} cidades da turnê. Arraste para girar e use o zoom para aproximar.", "Globe with {count} tour cities. Drag to spin and zoom in to get closer.", { count: cities.length })}
           className="block h-[340px] w-full cursor-grab touch-none select-none active:cursor-grabbing sm:h-[440px]"
         />
         {cities.map((city) => (

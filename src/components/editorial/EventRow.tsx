@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { HomeEventItem } from "@/lib/editorial/data";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { localText } from "@/lib/editorial/model";
+import { isBeta } from "@/lib/i18n/config";
 import { useDisplayZone } from "@/lib/editorial/useTimeMode";
 import { EventCategory, EventCountdown, eventVisual } from "./EventVisual";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -22,10 +23,15 @@ export function dateParts(event: HomeEventItem, zone: string, t: Translate) {
   const date = timed ? new Date(event.starts_at!) : event.starts_on ? new Date(event.starts_on.slice(0, 10) + "T00:00:00Z") : null;
   if (!date || Number.isNaN(date.getTime())) return null;
   const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone }).format(date);
+  const month = part({ month: "short" }).replace(".", "").toUpperCase();
+  const weekday = part({ weekday: "short" }).replace(".", "");
+  // Korean and Japanese write the month first, and add a word to the number of the day.
+  const beta = isBeta(t.lang);
+  const day = beta ? part({ day: "numeric" }).replace(/\D/g, "") : part({ day: "2-digit" });
   return {
-    month: part({ month: "short" }).replace(".", "").toUpperCase(),
-    day: part({ day: "2-digit" }),
-    weekday: part({ weekday: "short" }).replace(".", ""),
+    month, day, weekday,
+    short: beta ? part({ month: "long", day: "numeric" }) : `${day} ${month}`,
+    full: beta ? part({ month: "long", day: "numeric", weekday: "short" }) : `${weekday}, ${day} ${month}`,
     time: timed ? part({ hour: "2-digit", minute: "2-digit" }) : "",
   };
 }

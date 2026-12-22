@@ -21,7 +21,7 @@ export default function NextEventHero({ event, now }: { event: Event; now: Date 
   const days = daysUntilEvent(event, now);
   const counting = days !== null && days >= 0 && (event.event_status === "confirmed" || event.event_status === "rescheduled");
   const parts = dateParts(event, zone, t);
-  const date = parts ? `${parts.weekday}, ${parts.day} ${parts.month}` : c.dateTba;
+  const date = parts ? parts.full : c.dateTba;
   const time = parts?.time ? `${parts.time} ${mode === "kst" ? "KST" : t("(seu horário)", "(your time)")}` : event.time_kind === "all_day" ? c.allDay : c.timeTba;
   const place = [event.venue_name, event.location].filter(Boolean).join(" · ");
   const action = "inline-flex min-h-10 items-center justify-center rounded-full px-4 text-xs font-bold transition";
@@ -33,7 +33,7 @@ export default function NextEventHero({ event, now }: { event: Event; now: Date 
         <div className="shrink-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-violet-200">{t("A seguir", "Next up")}</p>
           <p className="mt-1 bg-gradient-to-r from-white via-fuchsia-200 to-hot bg-clip-text font-display text-6xl leading-none text-transparent sm:text-7xl">
-            {counting ? (days === 0 ? "D-DAY" : `D-${days}`) : parts ? `${parts.day} ${parts.month}` : "TBA"}
+            {counting ? (days === 0 ? "D-DAY" : `D-${days}`) : parts ? parts.short : "TBA"}
           </p>
         </div>
         <div className="min-w-0 flex-1">

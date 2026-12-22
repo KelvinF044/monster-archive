@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: SITE_URL },
     openGraph: {
       type: "website", url: SITE_URL, siteName: SITE_NAME, title, description, images: [DEFAULT_SOCIAL_IMAGE],
-      locale: t("pt_BR", "en_US"), alternateLocale: [t("en_US", "pt_BR")],
+      locale: t.pt ? "pt_BR" : "en_US", alternateLocale: [t.pt ? "en_US" : "pt_BR"],
     },
     twitter: { card: "summary_large_image", title, description, images: [DEFAULT_SOCIAL_IMAGE.url] },
   };

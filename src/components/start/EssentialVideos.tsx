@@ -16,9 +16,9 @@ export default function EssentialVideos({ videos, t }: { videos: EssentialVideo[
   return (
     <section id="videos" aria-labelledby="start-videos" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="start-videos" className="text-3xl text-white md:text-4xl">{t("{length} vídeos para começar", "{length} videos to start with", { length: videos.length })}</h2>
+        <h2 id="start-videos" className="text-3xl text-white md:text-4xl">{t("{count} vídeos para começar", "{count} videos to start with", { count: videos.length })}</h2>
         <p aria-live="polite" className="text-sm font-bold text-fuchsia-200">
-          {done ? t("Você viu todos! 💜", "You watched them all! 💜") : t("{seen} de {length} vistos", "{seen} of {length} watched", { seen, length: videos.length })}
+          {done ? t("Você viu todos! 💜", "You watched them all! 💜") : t("{seen} de {count} vistos", "{seen} of {count} watched", { seen, count: videos.length })}
         </p>
       </div>
       <div aria-hidden="true" className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">

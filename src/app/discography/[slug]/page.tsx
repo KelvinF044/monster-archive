@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const release = releaseBySlug(slug);
   if (!release) return { title: t("Lançamento", "Release"), robots: { index: false } };
   return pageMetadata({
-    title: `${release.title}: ${t("{pt} do BABYMONSTER", "BABYMONSTER {toLowerCase}", { pt: release.label.pt, toLowerCase: release.label.en.toLowerCase() })}`,
+    title: `${release.title}: ${t("{kind} do BABYMONSTER", "BABYMONSTER {kind}", { kind: t.pt ? release.label.pt : t.pick(release.label).toLowerCase() })}`,
     description: describe(`${t.pick(release.about)} ${t("Faixas", "Tracks")}: ${release.tracks.map((track) => track.title).join(", ")}.`),
     path: `/discography/${release.slug}`,
     image: localizedImage(`/discography/${release.slug}/og`, locale),

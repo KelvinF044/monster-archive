@@ -77,7 +77,7 @@ export default function ScheduleFeedView({ result, tour, guides = [], f, celebra
         </div>
         {listEvents.length ? <div className="space-y-6">
           {groupSchedule(listEvents).map(({ month, groups }) => <div key={month} className="space-y-2">
-            {f.view !== "calendar" && <h3 className="pt-1 font-display text-xl uppercase tracking-wide text-zinc-200">{month ? new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z")) : c.dateTba}</h3>}
+            {f.view !== "calendar" && <h3 className="pt-1 font-display text-xl uppercase tracking-wide text-zinc-200">{month ? new Intl.DateTimeFormat(t.tag, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z")) : c.dateTba}</h3>}
             {groups.map(({ tour, events: group }) => {
               const rows = group.map(event => <EventRow key={event.id} event={event} now={f.view === "upcoming" ? nowDate : undefined}/>);
               return tour && group.length > 1

@@ -78,7 +78,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
                   </p>
                   {uncounted ? (
                     <p className="mt-3 text-sm leading-6 text-zinc-300">
-                      {t("O total real é maior: falta {title} ({toLowerCase}, {slice}), que a fonte não informa.", "The real total is higher: {title} ({toLowerCase}, {slice}) is missing, because the source does not list it.", { title: uncounted.title, toLowerCase: pick(uncounted.label, t).toLowerCase(), slice: uncounted.date.slice(0, 4) })}
+                      {t("O total real é maior: falta {title} ({kind}, {year}), que a fonte não informa.", "The real total is higher: {title} ({kind}, {year}) is missing, because the source does not list it.", { title: uncounted.title, kind: pick(uncounted.label, t).toLowerCase(), year: uncounted.date.slice(0, 4) })}
                     </p>
                   ) : (
                     <>
@@ -137,7 +137,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
             <h2 id="song-stages" className="text-3xl text-white">{t("Apresentações", "Performances")}</h2>
             <div className="mt-4"><ClipGrid clips={clips.stages.slice(0, FIRST_STAGES)} /></div>
             {clips.stages.length > FIRST_STAGES ? (
-              <details className="mt-3"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-violet-300 hover:underline">{t("Ver mais {value}", "See {value} more", { value: clips.stages.length - FIRST_STAGES })}</summary><div className="mt-3"><ClipGrid clips={clips.stages.slice(FIRST_STAGES)} /></div></details>
+              <details className="mt-3"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-violet-300 hover:underline">{t("Ver mais {count}", "See {count} more", { count: clips.stages.length - FIRST_STAGES })}</summary><div className="mt-3"><ClipGrid clips={clips.stages.slice(FIRST_STAGES)} /></div></details>
             ) : null}
           </section>
         ) : null}
@@ -147,7 +147,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
             <h2 id="song-extras" className="text-3xl text-white">{t("Bastidores e reações", "Behind the scenes and reactions")}</h2>
             <div className="mt-4"><ClipGrid clips={clips.extras.slice(0, FIRST_STAGES)} /></div>
             {clips.extras.length > FIRST_STAGES ? (
-              <details className="mt-3"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-violet-300 hover:underline">{t("Ver mais {value}", "See {value} more", { value: clips.extras.length - FIRST_STAGES })}</summary><div className="mt-3"><ClipGrid clips={clips.extras.slice(FIRST_STAGES)} /></div></details>
+              <details className="mt-3"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-violet-300 hover:underline">{t("Ver mais {count}", "See {count} more", { count: clips.extras.length - FIRST_STAGES })}</summary><div className="mt-3"><ClipGrid clips={clips.extras.slice(FIRST_STAGES)} /></div></details>
             ) : null}
           </section>
         ) : null}

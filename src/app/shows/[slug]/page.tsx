@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = await guideBySlug(slug).catch(() => null);
   if (!guide) return { title: t("Guia do show", "Show guide"), robots: { index: false } };
   return pageMetadata({
-    title: t("Guia do show: {titlePt}", "Show guide: {titleEn}", { titlePt: guide.titlePt, titleEn: guide.titleEn }),
+    title: t("Guia do show: {titlePt}", "Show guide: {title}", { titlePt: guide.titlePt, title: guide.titleEn }),
     description: describe(t.pick({ pt: guide.introPt, en: guide.introEn })),
     path: `/shows/${guide.slug}`,
     image: localizedImage(`/shows/${guide.slug}/og`, locale),

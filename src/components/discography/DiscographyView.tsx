@@ -27,7 +27,7 @@ function ReleaseCard({ release, today, t }: { release: ReleaseCardData; today: s
           <span className="mt-1 block break-words font-display text-lg leading-tight text-white group-hover:underline sm:text-2xl">{release.title}</span>
           <span className="mt-auto block pt-2 text-xs text-zinc-400">
             {soon ? <strong className="text-fuchsia-300">{t("Sai em ", "Out on ")}</strong> : null}{longDate(release.date, t)}
-            {release.trackCount > 1 ? ` · ${release.trackCount} ${t("faixas", "tracks")}` : ""}
+            {release.trackCount > 1 ? ` · ${t("{count} faixas", "{count} tracks", { count: release.trackCount })}` : ""}
           </span>
         </span>
       </Link>
@@ -49,7 +49,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
           <p className="text-xs font-bold tracking-[0.3em] text-fuchsia-300">BABYMONSTER</p>
           <h1 className="mt-3 text-5xl leading-[1.05] md:text-7xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-7 text-zinc-300">
-            {t("Os {albums} álbuns oficiais e as {length} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.", "The group's {albums} official albums and {length} songs: tracks, versions, who wrote them and where to listen.", { albums, length: songs.length })}
+            {t("Os {albums} álbuns oficiais e as {count} músicas do grupo: faixas, versões, quem escreveu e onde ouvir.", "The group's {albums} official albums and {count} songs: tracks, versions, who wrote them and where to listen.", { albums, count: songs.length })}
           </p>
           <div className="mt-5"><ShareButton path="/discography" title={`${title} · BABYMONSTER`} /></div>
         </header>
@@ -98,7 +98,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
           </ul>
           {readOn ? (
             <p className="mt-3 text-xs leading-5 text-zinc-500">
-              {t("Os números são as reproduções no Spotify até {longDate}, somando as versões de cada música que aparecem na discografia. Fonte: kworb.net.", "The numbers are Spotify plays up to {longDate}, adding up the versions of each song in the discography. Source: kworb.net.", { longDate: longDate(readOn, t) })}
+              {t("Os números são as reproduções no Spotify até {date}, somando as versões de cada música que aparecem na discografia. Fonte: kworb.net.", "The numbers are Spotify plays up to {date}, adding up the versions of each song in the discography. Source: kworb.net.", { date: longDate(readOn, t) })}
             </p>
           ) : null}
         </section>

@@ -17,7 +17,7 @@ export default function GuideChecklist({ slug, items }: { slug: string; items: B
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="guide-checklist" className="text-3xl text-white"><span aria-hidden="true">🎒 </span>{t("O que levar", "What to bring")}</h2>
         <p aria-live="polite" className="text-sm font-bold text-fuchsia-200">
-          {ready ? t("Tudo pronto! 💜", "All set! 💜") : t("{done} de {length} prontos", "{done} of {length} ready", { done, length: items.length })}
+          {ready ? t("Tudo pronto! 💜", "All set! 💜") : t("{done} de {count} prontos", "{done} of {count} ready", { done, count: items.length })}
         </p>
       </div>
       <div aria-hidden="true" className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
