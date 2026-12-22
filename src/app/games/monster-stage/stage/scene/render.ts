@@ -44,7 +44,9 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   const pal: Palette = PALETTES[props.style];
   const count = Math.max(1, props.performers.length);
   let L!: Layout, set!: StageSet, crowd!: Crowd, led!: Led;
-  let dpr = 1, quality = STAGE_LAB.quality, ready = false, dead = false, street: HTMLImageElement | null = null;
+  // Phones with little memory start one level down.
+  const modest = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+  let dpr = 1, quality = STAGE_LAB.quality || (modest && !STAGE_LAB.lockQuality ? 1 : 0), ready = false, dead = false, street: HTMLImageElement | null = null;
   let light!: Sprite, lx!: Ctx, ls = 0.34, mirror!: Sprite, mrx!: Ctx, mirrorMask!: Sprite;
   const actors: Actor[] = [];
 
@@ -454,11 +456,12 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     const t0 = performance.now();
     step(props.time(), Math.min(0.05, ms / 1000));
     if (STAGE_LAB.times && ready) STAGE_LAB.times.push(ms, performance.now() - t0);
-    // Automatic quality: a second of slow frames drops one level (never comes back during a song).
-    if (ready && frames > 40 && ms < 250 && !STAGE_LAB.lockQuality) {
-      avg += (ms - avg) * 0.05;
-      slow = avg > 23 ? slow + 1 : Math.max(0, slow - 2);
-      if (slow > 50 && quality < 3) { quality++; slow = 0; avg = 17; measure(); }
+    // Automatic quality: one second of slow frames drops a level, two if they are very slow. It never comes
+    // back during a song, so the picture does not change its mind.
+    if (ready && frames > 24 && !STAGE_LAB.lockQuality) {
+      avg += (Math.min(ms, 250) - avg) * 0.08;
+      slow = avg > 23 ? slow + Math.min(ms, 250) : Math.max(0, slow - ms * 2);
+      if (slow > 1000 && quality < 3) { quality = Math.min(3, quality + (avg > 45 ? 2 : 1)); slow = 0; avg = 17; measure(); }
     }
   }
 
