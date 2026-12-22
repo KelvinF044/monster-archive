@@ -5,9 +5,11 @@
  */
 
 import {
-  ATTRS, M, RANKS, clone, int, pick, rankOf, traitsOf,
+  ATTRS, M, RANKS, clone, int, pick, rankOf, trainedAttr, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { fanGain } from "./facilities.ts";
+import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 
@@ -22,8 +24,10 @@ export const TEAM_GOAL = 5;
  * reach fewer job offers) are open; the balanced player met the goal 60% of the time with 1600.
  * Palco: 1350 -> 1700, together with street stages that bring a visible number of fans (a stage the
  * player performed must feel worth it). Balanced player on day 90: p10 1573, p25 1813, median 2165.
+ * Package P2: 1700 -> 1750. A weekly plan keeps the job board busier and the group in better shape, about
+ * +100 fans by day 90. Balanced player (2000 games): 86% with the plan, 81% without it.
  */
-export const PHASE0_FANS_GOAL = 1700;
+export const PHASE0_FANS_GOAL = 1750;
 
 /** The three parts of the Fase 0 goal, for the Goals tab and the simulator. */
 export function phase0Goals(state: GameState) {
@@ -52,8 +56,8 @@ type Effect = (s: GameState, t: Trainee, other?: Trainee) => void;
 const add = (t: Trainee, key: "energy" | "mood", n: number) => { t[key] = Math.max(0, Math.min(100, t[key] + n)); };
 const boost = (t: Trainee, attr: Attr, n: number) => { t.attrs[attr] = Math.min(100, Math.round((t.attrs[attr] + n) * 10) / 10); };
 
-const training = (t: Trainee): Attr | null => (t.activity.kind === "train" ? t.activity.attr : null);
-const restToday = (t: Trainee) => { if (t.activity.kind === "train") t.activity = { kind: "rest" }; };
+const training = (t: Trainee): Attr | null => trainedAttr(t.activity);
+const restToday = (s: GameState, t: Trainee) => { if (training(t)) { t.activity = { kind: "rest" }; keepToday(s, t.id); } };
 
 /**
  * Every choice has an upside and a cost (money, energy, mood, training time or a rival's grudge).
@@ -61,7 +65,7 @@ const restToday = (t: Trainee) => { if (t.activity.kind === "train") t.activity 
  */
 export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
   homesick: [
-    (_s, t) => { add(t, "mood", 25); add(t, "energy", 20); restToday(t); },
+    (s, t) => { add(t, "mood", 25); add(t, "energy", 20); restToday(s, t); },
     (_s, t) => { add(t, "mood", traitsOf(t).includes("hardworking") ? 4 : -4); add(t, "energy", -5); boost(t, training(t) ?? weakest(t), 1); },
   ],
   solo: [
@@ -69,11 +73,11 @@ export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
     (_s, t, o) => { for (const x of [t, o]) if (x) { boost(x, "vocal", 1.5); boost(x, "dance", 1.5); add(x, "energy", -12); add(x, "mood", -2); } },
   ],
   cover: [
-    (s, t) => { s.money -= 1 * M; s.fans += int(s, 40, 120) * (traitsOf(t).includes("natural") ? 2 : 1); add(t, "mood", 10); add(t, "energy", -12); boost(t, "charisma", 0.5); },
+    (s, t) => { s.money -= 1 * M; s.fans += fanGain(s, int(s, 40, 120) * (traitsOf(t).includes("natural") ? 2 : 1)); add(t, "mood", 10); add(t, "energy", -12); boost(t, "charisma", 0.5); },
     (_s, t) => { add(t, "mood", -8); add(t, "energy", 10); },
   ],
   cold: [
-    (s, t) => { s.money -= 0.5 * M; add(t, "energy", 30); restToday(t); },
+    (s, t) => { s.money -= 0.5 * M; add(t, "energy", 30); restToday(s, t); },
     (_s, t) => { add(t, "energy", -20); add(t, "mood", traitsOf(t).includes("competitive") ? 8 : -4); boost(t, training(t) ?? weakest(t), 1); },
   ],
   birthday: [
@@ -81,7 +85,7 @@ export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
     (s, t) => { s.money -= 0.1 * M; add(t, "mood", 15); for (const x of s.trainees) if (x.id !== t.id) add(x, "mood", -2); },
   ],
   scout: [
-    (s, t) => { s.money += 3 * M; s.fans += 30; add(t, "energy", -15); boost(t, "visual", 1); restToday(t); },
+    (s, t) => { s.money += 3 * M; s.fans += fanGain(s, 30); add(t, "energy", -15); boost(t, "visual", 1); restToday(s, t); },
     (_s, t) => { add(t, "mood", -5); add(t, "energy", 5); boost(t, training(t) ?? weakest(t), 0.8); },
   ],
   lateNight: [
@@ -94,12 +98,13 @@ export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
   ],
   fanLetter: [
     (_s, t) => { add(t, "mood", 18); boost(t, "charisma", 1); },
-    (s, t) => { add(t, "mood", 8); add(t, "energy", -8); s.fans += 25; },
+    (s, t) => { add(t, "mood", 8); add(t, "energy", -8); s.fans += fanGain(s, 25); },
   ],
   vanta: [
     (s, t) => {
       s.money += 60 * M;
       s.trainees = s.trainees.filter((x) => x.id !== t.id);
+      traineeLeft(s, t);
       for (const x of s.trainees) add(x, "mood", -12);
       s.log.unshift({ day: s.day, key: "logVantaSold", vars: { name: t.name } });
     },
@@ -242,15 +247,16 @@ const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> =
 };
 
 /**
- * Score of a performance: strength x harmony x (0.90 + 0.22 x accuracy). It replaced the stage luck
+ * Score of a performance: (strength x mix x group harmony + team) x (0.90 + 0.22 x accuracy). It replaced the stage luck
  * (0.95 to 1.08): the automatic mode (accuracy 0.5) lands on the average of the old luck.
  * `training` is what they would get with every note missed: the player sees that training is the base.
+ * `boost` is what the agency adds (stageBoost in routine.ts): harmony, choreographer, producer, studio.
  */
-export function stageResult(members: Trainee[], song: Song, accuracy = AUTO_ACCURACY) {
+export function stageResult(members: Trainee[], song: Song, accuracy = AUTO_ACCURACY, boost = { factor: 1, points: 0 }) {
   const strength = members.reduce((sum, t) => sum + stageScore(t, song), 0) / Math.max(1, members.length);
   // A bonus when the lineup mixes strengths.
-  const harmony = new Set(members.map((t) => rankOf(t.attrs))).size >= 2 ? 1.03 : 1;
-  const power = strength * harmony;
+  const mix = new Set(members.map((t) => rankOf(t.attrs))).size >= 2 ? 1.03 : 1;
+  const power = strength * mix * boost.factor + boost.points;
   const score = Math.round(Math.min(100, power * stageFactor(accuracy)));
   const training = Math.min(score, Math.round(power * STAGE_BASE));
   const grade = [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
@@ -264,8 +270,8 @@ export const stageSeed = (s: Pick<GameState, "seed" | "day">) => 1 + (Math.abs(M
 export function runShowcase(state: GameState, lineup: string[], song: Song, performance?: StagePerformance, killing?: string): GameState {
   const next = clone(state);
   const members = next.trainees.filter((t) => lineup.includes(t.id));
-  const { score, training, grade } = stageResult(members, song, performance?.accuracy);
-  const prize = GRADE_PRIZE[grade];
+  const { score, training, grade } = stageResult(members, song, performance?.accuracy, stageBoost(next, song));
+  const prize = { ...GRADE_PRIZE[grade], fans: fanGain(next, GRADE_PRIZE[grade].fans) };
   next.money += prize.money * M;
   next.fans += prize.fans;
   next.fame += prize.fame;
@@ -319,8 +325,8 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   const next = clone(state);
   const members = next.trainees.filter((t) => ids.includes(t.id));
   if (members.length !== ids.length || !members.every(canStreet)) return state;
-  const { score, training, grade } = stageResult(members, song, performance?.accuracy);
-  const prize = STREET_PRIZE[grade];
+  const { score, training, grade } = stageResult(members, song, performance?.accuracy, stageBoost(next, song));
+  const prize = { ...STREET_PRIZE[grade], fans: fanGain(next, STREET_PRIZE[grade].fans) };
   const money = Math.round(prize.money * M);
   next.money += money;
   next.fans += prize.fans;

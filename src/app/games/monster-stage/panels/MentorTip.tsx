@@ -1,11 +1,11 @@
-import { monthlyCost, type GameState } from "../engine";
+import { monthlyCost, trainedAttr, type GameState } from "../engine";
 import Portrait from "../portrait";
 import type { Copy } from "../ui/shared";
 
 /** Han Seol's one-line advice above the management panel. */
 export default function MentorTip({ game, copy, evalTip }: { game: GameState; copy: Copy; evalTip?: string | null }) {
   const t = copy.mentorTips;
-  const tired = game.trainees.find((x) => x.energy < 25 && x.activity.kind === "train");
+  const tired = game.trainees.find((x) => x.energy < 25 && trainedAttr(x.activity));
   const idle = game.trainees.find((x) => x.energy >= 95 && x.activity.kind === "rest");
   const expiring = game.jobs.find((j) => j.expiresDay - game.day <= 1);
   const text = evalTip ? evalTip : tired ? t.tired(tired.name)
