@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { RELEASES, SONGS } from "../src/lib/discography/content.ts";
 import { names, releaseGroup, releaseLength } from "../src/lib/discography/format.ts";
-import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, versionRows } from "../src/lib/discography/model.ts";
+import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, uncounted, versionRows } from "../src/lib/discography/model.ts";
 import { isSearchable } from "../src/lib/search-term.ts";
 import { archiveToday, comingDays, momentsOn, parseMonthDay, pastDates, shiftMonthDay, yearsLabel } from "../src/lib/on-this-day/model.ts";
 
@@ -149,4 +149,12 @@ test("the next Spotify milestone adds every recording and never counts a new one
 
 test("the discography sentence counts albums and mini albums only", () => {
   assert.deepEqual(RELEASES.filter((release) => releaseGroup(release) === "albums").map((release) => release.slug), ["babymons7er", "drip", "we-go-up", "choom"]);
+});
+
+test("a song without the plays of a studio recording is marked as incomplete", () => {
+  const byTrack = Object.fromEntries(RELEASES.flatMap((release) => release.tracks.flatMap((track) => track.spotifyId ? [[track.spotifyId, 1_000_000]] : [])));
+  const streams = { byTrack, weekAgo: {}, daily: {}, weekDays: 7, readOn: "2026-12-20" };
+  assert.deepEqual(SONGS.filter((song) => uncounted(song.slug, streams)).map((song) => song.slug), ["batter-up"]);
+  assert.equal(uncounted("batter-up", streams).date, "2023-11-27");
+  assert.equal(uncounted("batter-up", { ...streams, byTrack: {} }), null);
 });

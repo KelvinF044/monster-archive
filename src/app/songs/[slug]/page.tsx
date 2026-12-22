@@ -7,7 +7,7 @@ import SongView from "@/components/discography/SongView";
 import JsonLd from "@/components/JsonLd";
 import { PageSkeleton } from "@/components/Skeletons";
 import { loadClips, loadStreams } from "@/lib/discography/data";
-import { appearances, awardsOf, listenLinks, NO_STREAMS, songBySlug, songClips, songMilestone, versionRows } from "@/lib/discography/model";
+import { appearances, awardsOf, listenLinks, NO_STREAMS, songBySlug, songClips, songMilestone, uncounted, versionRows } from "@/lib/discography/model";
 import { getLocale } from "@/lib/i18n/server";
 import { loadVideoMilestone } from "@/lib/milestones/youtube";
 import { babymonster, describe, localizedImage, pageMetadata, SITE_URL } from "@/lib/seo";
@@ -64,6 +64,7 @@ async function SongContent({ params }: Props) {
         accent={first.accent}
         versions={versionRows(song.slug, streams.byTrack)}
         plays={songMilestone(song.slug, streams)}
+        uncounted={uncounted(song.slug, streams)}
         readOn={streams.readOn}
         links={listenLinks(song.slug)}
         clips={clips}

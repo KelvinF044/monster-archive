@@ -27,6 +27,14 @@ export function songStreams(songSlug: string, streams: Record<string, number>): 
   return { total: recordings.reduce((sum, item) => sum + item.total, 0), recordings };
 }
 
+/** A studio recording that is out but has no play count, so the total of the song is lower than the real one. */
+export function uncounted(songSlug: string, streams: Streams): Pick<Release, "title" | "label" | "date"> | null {
+  if (!streams.readOn || !songStreams(songSlug, streams.byTrack).total) return null;
+  const missing = appearances(songSlug).find(({ release, track }) =>
+    release.kind !== "live" && release.date <= streams.readOn! && !(track.spotifyId && streams.byTrack[track.spotifyId]));
+  return missing ? { title: missing.track.title, label: missing.release.label, date: missing.release.date } : null;
+}
+
 export type Streams = {
   byTrack: Record<string, number>;
   /** Plays gained on the latest day, and the totals of about a week before it. */
@@ -94,14 +102,14 @@ export const awardsOf = <T extends AwardLike>(awards: T[], type: "song" | "relea
   awards.filter((award) => { const target = awardTarget(award); return target?.type === type && target.slug === slug; });
 
 export type ReleaseCardData = Pick<Release, "slug" | "title" | "label" | "kind" | "market" | "date" | "videoId" | "accent"> & { trackCount: number };
-export type SongRow = { slug: string; title: string; total: number; accent: string; firstDate: string; firstTitle: string };
+export type SongRow = { slug: string; title: string; total: number; partial: boolean; accent: string; firstDate: string; firstTitle: string };
 
 export const releaseCard = ({ slug, title, label, kind, market, date, videoId, accent, tracks }: Release): ReleaseCardData =>
   ({ slug, title, label, kind, market, date, videoId, accent, trackCount: tracks.length });
 
-export const songRow = (song: Song, streams: Record<string, number>): SongRow => {
+export const songRow = (song: Song, streams: Streams): SongRow => {
   const first = appearances(song.slug)[0].release;
-  return { slug: song.slug, title: song.title, total: songStreams(song.slug, streams).total, accent: first.accent, firstDate: first.date, firstTitle: first.title };
+  return { slug: song.slug, title: song.title, total: songStreams(song.slug, streams.byTrack).total, partial: uncounted(song.slug, streams) !== null, accent: first.accent, firstDate: first.date, firstTitle: first.title };
 };
 
 export type TrackRow = Pick<Track, "title" | "length" | "isTitle" | "block"> & {
