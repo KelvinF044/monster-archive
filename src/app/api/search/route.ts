@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { searchText } from "@/lib/admin/news/model";
+import { searchMusic } from "@/lib/discography/model";
+import { isSearchable } from "@/lib/search-term";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
 
 export type PublicSearchResult = {
-  kind: "video" | "news" | "event";
+  kind: "video" | "news" | "event" | "song" | "release";
   id: string;
   href: string;
   title: string;
@@ -22,7 +24,7 @@ const EDITORIAL_LIMIT = 5;
  */
 export async function GET(request: NextRequest) {
   const term = searchText(request.nextUrl.searchParams.get("q"));
-  if (!term || term.length < 2) return NextResponse.json({ results: [] });
+  if (!term || !isSearchable(term)) return NextResponse.json({ results: [] });
 
   const pattern = `%${term}%`;
   const now = new Date().toISOString();
@@ -87,6 +89,10 @@ export async function GET(request: NextRequest) {
   });
 
   const results: PublicSearchResult[] = [
+    ...searchMusic(term).map((item) => ({
+      kind: item.kind, id: item.slug, href: item.kind === "song" ? `/songs/${item.slug}` : `/discography/${item.slug}`, title: item.title, date: item.date,
+      thumbnail: item.videoId ? `https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg` : null,
+    })),
     ...videoResults,
     ...(news.data ?? []).map((item) => ({
       kind: "news" as const,

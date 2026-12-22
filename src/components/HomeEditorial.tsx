@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import Cover from "@/components/editorial/Cover";
 import EventRow from "@/components/editorial/EventRow";
-import { EventCategory } from "@/components/editorial/EventVisual";
+import MomentCard from "@/components/on-this-day/MomentCard";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import type { HomeEventItem, HomeNewsItem } from "@/lib/editorial/data";
 import { displayDate, localText } from "@/lib/editorial/model";
+import { monthDayLabel, type Moment } from "@/lib/on-this-day/model";
 
 const homeCopy = {
   en: {
@@ -16,7 +17,8 @@ const homeCopy = {
     fullSchedule: "View schedule",
     emptyEvents: "No upcoming events confirmed.",
     nextEvent: "Next up",
-    archive: "On this day in the archive",
+    archive: "On this day",
+    archiveAll: (count: number) => (count > 3 ? `See all ${count}` : "See other days"),
   },
   "pt-BR": {
     allNews: "Ver todas as notícias",
@@ -24,7 +26,8 @@ const homeCopy = {
     fullSchedule: "Ver agenda",
     emptyEvents: "Nenhum próximo evento confirmado.",
     nextEvent: "A seguir",
-    archive: "Neste dia no arquivo",
+    archive: "Neste dia",
+    archiveAll: (count: number) => (count > 3 ? `Ver os ${count}` : "Ver outros dias"),
   },
 };
 
@@ -35,12 +38,16 @@ const message = "rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm t
 export default function HomeEditorial({
   news,
   events,
-  archive,
+  moments,
+  momentCount,
+  today,
   now,
 }: {
   news: HomeNewsItem[] | null;
   events: HomeEventItem[] | null;
-  archive: HomeEventItem[];
+  moments: Moment[];
+  momentCount: number;
+  today: string;
   now: string;
 }) {
   const { locale } = useLanguage();
@@ -95,18 +102,13 @@ export default function HomeEditorial({
             </ul>
           ) : <p className={message}>{events ? copy.emptyEvents : editorial.unavailable}</p>}
         </section>
-        {archive.length > 0 && <section aria-labelledby="home-archive-anniversary" className="border-t border-white/10 pt-6 xl:col-span-2">
-          <h2 id="home-archive-anniversary" className="mb-4 text-xl font-black">{copy.archive}</h2>
+        {moments.length > 0 && <section aria-labelledby="home-archive-anniversary" className="min-w-0 border-t border-white/10 pt-6 xl:col-span-2">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <h2 id="home-archive-anniversary" className="text-2xl font-black md:text-3xl">{copy.archive}: {monthDayLabel(today.slice(5), locale === "pt-BR")}</h2>
+            <Link className={sectionLink} href="/on-this-day">{copy.archiveAll(momentCount)} <span aria-hidden="true">→</span></Link>
+          </div>
           <ul className="grid gap-3 md:grid-cols-3">
-            {archive.map(event => <li key={event.id}>
-              <Link className={cardLink + " h-full space-y-1 p-4"} href={`/schedule/${event.slug}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <EventCategory category={event.category} locale={locale}/>
-                  <time className="text-zinc-400" dateTime={event.starts_on ?? undefined}>{displayDate(event.starts_on, locale)}</time>
-                </div>
-                <p className="font-bold">{localText(event.title_pt, event.title_en, locale)}</p>
-              </Link>
-            </li>)}
+            {moments.map((moment) => <li key={moment.id}><MomentCard moment={moment} today={today} pt={locale === "pt-BR"} /></li>)}
           </ul>
         </section>}
       </div>

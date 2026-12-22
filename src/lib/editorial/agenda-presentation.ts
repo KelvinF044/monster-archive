@@ -10,15 +10,6 @@ export function daysUntilEvent(event: Pick<HomeEventItem, "starts_on" | "timezon
   return Math.round((Date.parse(event.starts_on) - Date.parse(today)) / 86_400_000);
 }
 
-export function archiveAnniversaryDates(today: string) {
-  const dates: string[] = [];
-  for (let year = Number(today.slice(0, 4)) - 1; year >= 2023; year--) {
-    const date = `${year}${today.slice(4)}`;
-    if (validDate(date)) dates.push(date);
-  }
-  return dates;
-}
-
 type TourGroup = { tour: string | null; events: Event[] };
 export function groupSchedule(events: Event[]) {
   const months: { month: string; groups: TourGroup[] }[] = [];

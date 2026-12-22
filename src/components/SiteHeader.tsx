@@ -159,7 +159,7 @@ type NavigationItem = NavigationEntry & {
 function matchesPath(pathname: string, href: string) {
   return href === "/"
     ? pathname === "/"
-    : !href.includes("#") && (pathname === href || pathname.startsWith(href + "/"));
+    : !href.includes("#") && (pathname === href || pathname.startsWith(href + "/") || (href === "/discography" && pathname.startsWith("/songs/")));
 }
 
 function DesktopNavigationItem({
@@ -310,10 +310,12 @@ export default function SiteHeader({
       href: "/",
       children: [
         { label: locale === "pt-BR" ? "Comece aqui" : "Start here", href: "/start-here", icon: "👋" },
+        { label: locale === "pt-BR" ? "Discografia" : "Discography", href: "/discography", icon: "💿" },
         { label: dictionary.navigation.news, href: "/news", icon: "📰" },
         { label: dictionary.navigation.events, href: "/schedule", icon: "📅" },
         { label: locale === "pt-BR" ? "Novidades" : "What's new", href: "/whats-new", icon: "✨" },
         { label: locale === "pt-BR" ? "Votações" : "Votes", href: "/votes", icon: "🗳️" },
+        { label: locale === "pt-BR" ? "Neste dia" : "On this day", href: "/on-this-day", icon: "⏳" },
       ],
     },
     {

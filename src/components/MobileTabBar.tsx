@@ -56,7 +56,7 @@ export default function MobileTabBar({
   const pt = locale === "pt-BR";
   const tabs: Tab[] = [
     { id: "home", href: "/", label: labels.home, icon: icons.home,
-      match: (path) => path === "/" || startsWith(path, "/news") || startsWith(path, "/whats-new") || startsWith(path, "/votes") || startsWith(path, "/start-here") },
+      match: (path) => path === "/" || startsWith(path, "/news") || startsWith(path, "/whats-new") || startsWith(path, "/votes") || startsWith(path, "/start-here") || startsWith(path, "/discography") || startsWith(path, "/songs") || startsWith(path, "/on-this-day") },
     { id: "watch", href: "/watch", label: labels.watch, icon: icons.watch, match: (path) => startsWith(path, "/watch") },
     { id: "schedule", href: "/schedule", label: pt ? "Agenda" : "Schedule", icon: icons.schedule, match: (path) => startsWith(path, "/schedule") },
     { id: "status", href: "/status/charts", label: "Status", icon: icons.status, match: (path) => startsWith(path, "/status") },

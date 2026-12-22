@@ -40,6 +40,7 @@ test("near goals are told in days", () => {
 
 test("pace uses the week, and the day while there is no week yet", () => {
   assert.equal(pacePerDay({ day: 10, week: 700 }), 100);
+  assert.equal(pacePerDay({ day: 10, week: 800 }, 8), 100);
   assert.equal(pacePerDay({ day: 10, week: null }), 10);
   assert.equal(pacePerDay({ day: 0, week: 0 }), null);
 });

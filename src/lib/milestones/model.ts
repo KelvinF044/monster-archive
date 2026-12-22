@@ -16,9 +16,9 @@ export type Milestone = {
   date: string | null;
 };
 
-/** Average gain per day: the last week when there is one, otherwise the last day. */
-export function pacePerDay(gains: { day: number | null; week: number | null }) {
-  if (gains.week !== null && gains.week > 0) return gains.week / 7;
+/** Average gain per day: the last week when there is one, otherwise the last day. A day without data can stretch the "week". */
+export function pacePerDay(gains: { day: number | null; week: number | null }, weekDays = 7) {
+  if (gains.week !== null && gains.week > 0) return gains.week / weekDays;
   return gains.day !== null && gains.day > 0 ? gains.day : null;
 }
 
