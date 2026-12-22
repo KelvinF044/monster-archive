@@ -403,10 +403,14 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       x.globalAlpha = tw; x.drawImage(bulb, X(set.bulbs[i]) - z / 2, Y(set.bulbs[i + 1]) - z / 2, z, z);
     }
 
-    /* Performers: the ones at the sides first, whoever leads on top. */
+    /*
+     * Performers. Whoever has the killing part stands on top. On a phone three people are tight, so the
+     * one in the middle goes behind the other two: nobody's face ends up under somebody else's hair.
+     */
+    const back = L.portrait && count === 3 && !kill;
     const lead = kill ? Math.min(props.killing, count - 1) : Math.floor(count / 2);
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < actors.length; i++) {
-      if ((i === lead) !== (pass === 1)) continue;
+      if ((i === lead) !== (pass === (back ? 0 : 1))) continue;
       const a = actors[i], px = ox + (a.x - ox - cam.x) * cam.z, py = L.base + (a.y - L.base) * cam.z + cam.y;
       const size = L.ph * a.s * cam.z;
       // Light behind them: always a little, much more on a hit.
