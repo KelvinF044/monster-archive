@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "../backdrops";
 import { formatWon } from "../copy";
-import type { GameState } from "../engine";
+import { traitsOf, type GameState } from "../engine";
 import Confetti from "../fx/Confetti";
 import CountUp from "../fx/CountUp";
 import { prefersReducedMotion } from "../fx/reduced";
@@ -16,6 +16,8 @@ import { useSfx } from "../sfx/useSfx";
 import { GSAP_EASE, SPRING } from "../motion-tokens";
 import Portrait from "../portrait";
 import { renderShowcaseCard, shareButton, shareOrDownload } from "../share-card";
+import StageBreakdown from "../stage/StageBreakdown";
+import { getStageCopy } from "../stage/stage-copy-temp";
 import RankBadge from "../ui/RankBadge";
 import type { Copy } from "../ui/shared";
 
@@ -60,6 +62,8 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
   const ui = getFxUiCopy(locale);
   const big = r.grade === "S" || r.grade === "SS";
   const members = game.trainees.filter((t) => r.lineup.includes(t.id));
+  const star = members.find((t) => t.id === r.killing);
+  const words = star ? getStageCopy(locale).killingReaction[traitsOf(star)[0]] : [];
   const share = async () => {
     setSharing(true);
     try {
@@ -113,6 +117,12 @@ export default function ShowcaseResultScreen({ game, copy, locale, onDone }: { g
             <m.span key={String(skipped)} initial={skipped ? false : { scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, transition: { ...SPRING.pop, delay: skipped ? 0 : 2.5 } }} className="inline-flex scale-125"><RankBadge rank={r.grade} /></m.span>
           </p>
           <p className="mt-2 text-sm text-zinc-200">{copy.showcaseLines[r.grade]}</p>
+          <div className="mt-3"><StageBreakdown score={r.score} training={r.training} performance={r.performance} /></div>
+          {star ? (
+            <p data-testid="showcase-reaction" className="mt-3 flex items-center gap-2.5 text-left text-sm italic text-zinc-200">
+              <Portrait look={star.look} title={star.name} className="h-10 w-10 shrink-0 rounded-full border border-amber-300/60" />“{words[r.score % words.length]}”
+            </p>
+          ) : null}
           <p className="mt-3 text-xs text-zinc-400">{copy.showcasePrize}</p>
           <p className="text-sm font-semibold">+{formatWon(r.money, locale)} · +{r.fans} {copy.fans.toLowerCase()} · +{r.fame} {copy.fame.toLowerCase()}</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

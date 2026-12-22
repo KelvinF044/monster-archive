@@ -43,7 +43,7 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "scene-invite":
       return <StoryScene key="invite" lines={getScene(locale, "invite", vars)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "invite"] })} />;
     case "showcase-setup":
-      return <ShowcaseSetupScreen game={game} copy={copy} onStart={(lineup, song) => setGame(runShowcase(game, lineup, song))} />;
+      return <ShowcaseSetupScreen game={game} copy={copy} onStart={(lineup, song, performance, killing) => setGame(runShowcase(game, lineup, song, performance, killing))} />;
     case "showcase-result":
       return <ShowcaseResultScreen game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "news":

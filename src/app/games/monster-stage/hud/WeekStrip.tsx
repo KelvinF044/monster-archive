@@ -1,10 +1,11 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { dateOf, type GameState } from "../engine";
-import { IconAuditions, IconCalendar, IconMoney, IconSparkle, IconTrophy, type IconComponent } from "../icons";
+import { IconAuditions, IconCalendar, IconMic, IconMoney, IconSparkle, IconTrophy, type IconComponent } from "../icons";
 import { upcomingDays, type DayMarkerKind } from "../phase1";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
+import { getStageCopy } from "../stage/stage-copy-temp";
 
 const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
   eval: { Icon: IconTrophy, cls: "bg-amber-400/20 text-amber-200" },
@@ -12,11 +13,12 @@ const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
   story: { Icon: IconSparkle, cls: "bg-[#ff2e88]/20 text-pink-200" },
   showcase: { Icon: IconCalendar, cls: "bg-violet-500/25 text-violet-100" },
   audition: { Icon: IconAuditions, cls: "bg-emerald-500/20 text-emerald-200" },
+  street: { Icon: IconMic, cls: "bg-[#ff2e88]/25 text-pink-100" },
 };
 
 /**
  * R4 · "Next 7 days": today and the 6 days after it, with the known dates (monthly evaluation, loan
- * installment, story scenes, showcase, audition cooldown ending). Compact and scrollable on phones.
+ * installment, story scenes, showcase, audition cooldown ending, street stage opening). Compact and scrollable on phones.
  */
 export default function WeekStrip({ game, locale }: { game: GameState; locale: Locale }) {
   const t = getR4Copy(locale);
@@ -29,7 +31,7 @@ export default function WeekStrip({ game, locale }: { game: GameState; locale: L
         {days.map((d) => {
           const date = dateOf(d.day);
           const label = d.offset === 0 ? t.weekStripToday : date.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "");
-          const names = d.markers.map((m) => t.weekStrip[m.kind]);
+          const names = d.markers.map((m) => (m.kind === "street" ? getStageCopy(locale).street.name : t.weekStrip[m.kind]));
           const title = `${date.toLocaleDateString(locale, { day: "2-digit", month: "short", timeZone: "UTC" })}: ${names.length ? names.join(", ") : x.weekStripNone}`;
           return (
             <li key={d.day} data-testid="week-strip-day" data-offset={d.offset} data-markers={d.markers.map((m) => m.kind).join(",")} title={title} aria-label={title}

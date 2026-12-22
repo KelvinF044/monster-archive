@@ -11,22 +11,27 @@
  * R4: the "Next 7 days" strip, the national audition locked in Fase 0 (and Han Seol's hint when it
  * opens), the exhaustion warning in a proposal, and a full agency (10/10): the audition still opens
  * with the "agency full" banner, and "End contract" (with confirmation) frees a place.
+ * The Stage: a street stage played by the robot (it hits the notes on time: keys on the computer, real
+ * multi-touch on the phone), then the December showcase twice: once played, with a pause, a reload in the
+ * middle (nothing may be spent) and a full song, and once in the automatic mode. The robot reads the song
+ * clock and the notes from window.__msStage, which only exists outside the production build.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix r3-prog-]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
 
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 
 import {
   ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
   setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
-import { resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
+import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
@@ -41,11 +46,14 @@ const arg = (name, fallback) => {
 };
 const BASE = arg("url", "http://localhost:3101").replace(/\/$/, "");
 const URL = `${BASE}/games/monster-stage`;
-const OUT = arg("out", "/mnt/project-files/monster-stage/etapa-r/").replace(/\/?$/, "/");
+// A temporary folder unless one is given, so a test never overwrites delivered screenshots.
+const OUT = arg("out", `${tmpdir()}/monster-stage-playtest/`).replace(/\/?$/, "/");
 const LANG = arg("lang", "pt") === "en" ? "en" : "pt-BR";
 const ONLY = arg("only", "");
-const PREFIX = arg("prefix", "r4-prog-");
+const PREFIX = arg("prefix", "prog-");
 const SAVE_KEY = "monster-stage:v1";
+/** Only the opening and the Stage (skips the evaluation, roster and loan parts). */
+const STAGE_ONLY = args.includes("--stage-only");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
@@ -80,7 +88,7 @@ function fastForwardToDay(start, day) {
   return fastForward(start, (s) => s.day >= day && s.step === "hub" && !s.event && !s.proposal && !s.suggestion, true);
 }
 
-function fastForward(start, done, playEvals = false) {
+function fastForward(start, done, playEvals = false, keepMoney = false) {
   let s = structuredClone(start);
   for (let guard = 0; guard < 20000 && !done(s); guard += 1) {
     switch (s.step) {
@@ -114,6 +122,7 @@ function fastForward(start, done, playEvals = false) {
     s = phase1Tick(storyTick(advanceDay(s).state));
   }
   if (!done(s)) throw new Error("fast-forward did not reach its target");
+  if (keepMoney) return s;
   // Money for the long jump: the test is about the screens, not about surviving.
   return { ...s, money: Math.max(s.money, 50_000_000) };
 }
@@ -320,7 +329,11 @@ async function run(vp, browser, report) {
     if (day >= 8) break;
     await sleep(300);
   }
-  await click("speed-0");
+  // The new day may have opened a popup over the time bar after the last check.
+  for (let i = 0; i < 6; i += 1) {
+    if (await page.locator(`${live("speed-0")}:visible`).first().click({ timeout: 1500 }).then(() => true, () => false)) break;
+    await handlePopups();
+  }
   await snap("primeira-semana-agencia");
   await click("tab-goals");
   await page.waitForSelector(tid("weekly-goal"));
@@ -337,10 +350,190 @@ async function run(vp, browser, report) {
   await snap("audicoes-nacional-bloqueada");
   report.steps.push("strip with 7 days, national audition locked before the YG news");
 
+  /* 5c. The Stage ------------------------------------------------------- */
+  const loadSave = async (game) => {
+    await click("topbar-settings");
+    await click("settings-save");
+    await page.waitForSelector(tid("save-modal"));
+    await page.fill(tid("save-import-text"), await exportCode(game));
+    await click("save-import-apply");
+    await page.waitForSelector(tid("save-confirm"));
+    await click("save-confirm-yes");
+  };
+  const stageReady = async () => {
+    await page.waitForSelector(tid("stage-ready"));
+    await sleep(300);
+  };
+  const songAt = (t) => page.waitForFunction((x) => (window.__msStage?.time() ?? -99) >= x, t, { polling: 30, timeout: 90000 });
+  const clockRuns = () => page.evaluate(() => new Promise((done) => {
+    const from = window.__msStage.time();
+    const look = () => (window.__msStage.time() > from + 0.05 ? done() : setTimeout(look, 10));
+    look();
+  }));
+
+  /**
+   * Plays the song from where it is: plans every press from the song clock and sends real input. On
+   * the phone each lane is one finger, so a hold and a tap happen at the same time like with two thumbs.
+   */
+  const cdp = vp.hasTouch ? await context.newCDPSession(page) : null;
+  const playNotes = async () => {
+    await clockRuns(); // the clock stands still while the browser unlocks the sound
+    const { notes, lanes, t, early } = await page.evaluate(() => {
+      const s = window.__msStage;
+      return { notes: s.notes().filter((n) => n.state === "coming"), lanes: s.lanes(), t: s.time(), early: 0.008 };
+    });
+    const zero = performance.now() - t * 1000;
+    const fingers = new Map();
+    const touch = (type) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...fingers.values()] }).catch(() => {});
+    const down = (lane) => {
+      if (!cdp) return page.keyboard.down("asd"[lane]).catch(() => {});
+      fingers.set(lane, { x: lanes[lane].x, y: lanes[lane].y, id: lane });
+      return touch("touchStart");
+    };
+    const up = (lane) => {
+      if (!cdp) return page.keyboard.up("asd"[lane]).catch(() => {});
+      if (!fingers.delete(lane)) return null;
+      return touch(fingers.size ? "touchMove" : "touchEnd");
+    };
+    const timers = [];
+    const plan = (at, fn) => timers.push(setTimeout(fn, zero + (at - early) * 1000 - performance.now()));
+    for (const n of notes) {
+      plan(n.t, () => down(n.lane));
+      plan(n.t + (n.dur ? n.dur + 0.06 : 0.07), () => up(n.lane));
+    }
+    return { count: notes.length, stop: () => { for (const x of timers) clearTimeout(x); fingers.clear(); } };
+  };
+
+  // Street stage: day 14, card on top of the jobs, two trainees, played by the robot.
+  const atStreet = fastForwardToDay(await saved(), STREET_FIRST_DAY);
+  for (const t of atStreet.trainees) { if (t.activity.kind !== "job") t.energy = 80; }
+  await loadSave(atStreet);
+  await toHub();
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  await click("tab-jobs");
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  if ((await page.locator(`${tid("street-card")}:visible`).getAttribute("data-open")) !== "true") throw new Error("street stage not open on day 14");
+  await snap("palco-cartao-rua");
+  const beforeStreet = await saved();
+  await click("street-open");
+  await page.waitForSelector(tid("street-setup"));
+  const singers = page.locator(`${tid("street-trainee")}:visible`);
+  for (let i = 0; i < Math.min(2, await singers.count()); i += 1) await singers.nth(i).click();
+  await snap("palco-rua-escolha");
+  await click("street-start");
+  await stageReady();
+  await click("stage-mode-play");
+  await click("stage-level-easy");
+  await snap("palco-rua-inicio");
+  await click("stage-start");
+  const street = await playNotes();
+  await songAt(9);
+  await snap("palco-rua-tocando");
+  await page.waitForSelector(tid("street-result"), { timeout: 60000 });
+  await sleep(900);
+  await snap("palco-rua-resultado");
+  const afterStreet = await saved();
+  const sp = afterStreet.street;
+  if (!sp || sp.day !== beforeStreet.day || sp.performance?.mode !== "play") throw new Error("street stage not saved");
+  if (sp.performance.accuracy < 0.8) throw new Error(`the robot hit only ${sp.performance.accuracy} on the street`);
+  if (afterStreet.fame !== beforeStreet.fame || afterStreet.fans <= beforeStreet.fans) throw new Error("street rewards");
+  await click("street-done");
+  await page.waitForSelector(tid("hub"));
+  if ((await page.locator(`${tid("street-card")}:visible`).getAttribute("data-open").catch(() => null)) === "true") throw new Error("street stage still open after playing");
+  report.steps.push(`street stage played (${street.count} notes, accuracy ${sp.performance.accuracy}, grade ${sp.grade}, +${sp.fans} fans)`);
+
+  // December showcase.
+  const atShow = fastForward(await saved(), (s) => s.step === "showcase-setup", false, true);
+  for (const t of atShow.trainees) { if (t.activity.kind !== "job") { t.energy = 85; t.mood = 80; } }
+  if (atShow.day < SHOWCASE_DAY) throw new Error("showcase too early");
+  const pickShow = async () => {
+    await page.waitForSelector(tid("showcase-setup"));
+    await sleep(1100); // the cards come in one by one
+    const cards = page.locator(`${tid("showcase-trainee")}:visible`);
+    for (let i = 0; i < Math.min(3, await cards.count()); i += 1) await cards.nth(i).click();
+    await click("showcase-start");
+    await stageReady();
+  };
+  await loadSave(atShow);
+  await pickShow();
+  await click("stage-mode-play");
+  await click("stage-level-normal");
+  const others = page.locator('[data-testid^="stage-killing-"]');
+  if (await others.count()) await others.last().click();
+  await snap("palco-showcase-inicio");
+  const beforeShow = await saved();
+  await click("stage-start");
+  await songAt(3);
+  // The tab goes to the background: the song stops by itself.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+  });
+  await page.waitForSelector(tid("stage-pause-window"));
+  const frozen = await page.evaluate(() => window.__msStage.time());
+  await snap("palco-pausa");
+  if (Math.abs((await page.evaluate(() => window.__msStage.time())) - frozen) > 0.001) throw new Error("the song kept going while paused");
+  await click("stage-resume");
+  await page.waitForSelector(tid("stage-count"));
+  await songAt(frozen + 0.5);
+  // Restart from the pause window: the same song, from the count-in, with nothing counted yet.
+  await click("stage-pause");
+  await click("stage-restart");
+  await page.waitForFunction(() => window.__msStage.time() < 0, null, { timeout: 5000 });
+  if ((await page.evaluate(() => window.__msStage.notes().some((n) => n.state !== "coming")))) throw new Error("restart kept notes already played");
+  await songAt(1);
+  // Reload in the middle of the song: back to the choice, nothing spent.
+  await page.reload();
+  await page.waitForSelector(tid("showcase-setup"));
+  const reloaded = await saved();
+  if (reloaded.step !== "showcase-setup" || reloaded.money !== beforeShow.money || reloaded.showcase) throw new Error("a reload in the middle of the song changed the save");
+  report.steps.push("pause on hidden tab, count-in and reload in the middle of the song");
+
+  // Automatic mode, skipped after a while; then the same showcase again, played to the end.
+  await pickShow();
+  await click("stage-mode-auto");
+  await snap("palco-auto-inicio");
+  await click("stage-start");
+  await songAt(12);
+  await snap("palco-auto");
+  await click("stage-skip");
+  const showResult = async (name) => {
+    await page.waitForSelector(tid("showcase-result"), { timeout: 60000 });
+    await page.waitForSelector(`${tid("showcase-result")}:not([data-playing])`);
+    await snap(name);
+    return (await saved()).showcase;
+  };
+  const auto = await showResult("palco-showcase-auto-resultado");
+  if (auto.performance?.mode !== "auto" || auto.performance.accuracy !== 0.5) throw new Error("automatic showcase must be 0.5");
+  await click("showcase-back");
+  await toHub();
+
+  await loadSave(atShow);
+  await pickShow();
+  await click("stage-mode-play");
+  await click("stage-level-normal");
+  await click("stage-start");
+  const show = await playNotes();
+  await songAt(18);
+  await snap("palco-showcase-tocando");
+  await songAt(25);
+  await snap("palco-showcase-killing");
+  const played = await showResult("palco-showcase-resultado");
+  if (played.performance?.mode !== "play" || played.performance.accuracy < 0.8) throw new Error(`the robot hit only ${played.performance?.accuracy} at the showcase`);
+  if (played.score < auto.score) throw new Error("playing well scored less than automatic");
+  if (!(await visible("stage-breakdown"))) throw new Error("no training / performance split");
+  await click("showcase-back");
+  await toHub();
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
+  report.steps.push(`showcase: automatic ${auto.score} (${auto.grade}), played ${played.score} (${played.grade}) with ${show.count} notes and accuracy ${played.performance.accuracy}`);
+  if (STAGE_ONLY) { report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
+
   /* 6. Jump to the monthly evaluation through Save / load ------------- */
   const current = await saved();
   const atEval = fastForwardToEvaluation(current);
   const code = await exportCode(atEval);
+  for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(200);
   if (await visible("topbar-save")) await click("topbar-save");
   else { await click("tab-agency"); await click("agency-save"); }
   await page.waitForSelector(tid("save-modal"));
@@ -501,6 +694,7 @@ for (const vp of VIEWPORTS) {
     await run(vp, browser, report);
   } catch (e) {
     failed = true;
+    await browser.contexts().at(-1)?.pages()[0]?.screenshot({ path: `${OUT}${PREFIX}${vp.name}-failed.png` }).catch(() => {});
     report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n").filter((l) => /Timeout|locator|intercepts/.test(l)).slice(0, 3).join(" / ")} ${(e.stack ?? "").split("\n").find((l) => l.includes("playtest.mjs:")) ?? ""}`);
   }
   summary.push({ viewport: vp.name, ...report });

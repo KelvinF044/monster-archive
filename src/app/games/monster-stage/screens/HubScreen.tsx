@@ -35,6 +35,7 @@ import { getTutorialCopy, type HintId } from "../tutorial-copy";
 import { SPEED_MS, TAB_ICON, type Copy, type HelpKey, type Tab } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
 import StoryScene from "./StoryScene";
+import StreetStageScreen from "./StreetStageScreen";
 
 /** The agency: time controls, tabs, management panel, building and the popups on top. */
 export default function HubScreen({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
@@ -45,6 +46,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [openJob, setOpenJob] = useState<JobOffer | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** The street stage is open over the agency (never saved: a reload comes back to the agency). */
+  const [street, setStreet] = useState(false);
   /** One-time hints set off by something the player did (clicked the building, a trainee got exhausted). */
   const [triggered, setTriggered] = useState<HintId[]>([]);
   const trigger = useCallback((id: HintId) => setTriggered((list) => (list.includes(id) ? list : [...list, id])), []);
@@ -87,12 +90,13 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : contextHint;
   const showHelp = help !== null;
-  const paused = frozen || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
+  const paused = frozen || street || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
   const lastSpeed = useRef(1);
   useEffect(() => { if (speed) lastSpeed.current = speed; }, [speed]);
 
-  // Keyboard: space pauses/resumes, 1-3 pick a speed.
+  // Keyboard: space pauses/resumes, 1-3 pick a speed. On the street stage the keys belong to the song.
   useEffect(() => {
+    if (street) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select, [role=dialog], [role=alertdialog]")) return;
@@ -101,7 +105,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [street]);
 
   const pushToasts = useCallback((events: DayEvent[]) => {
     if (!events.length) return;
@@ -143,6 +147,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     return <StoryScene lines={getScene(locale, "tutorialDone", { agency: game.agencyName, manager: game.managerName })} copy={copy}
       onDone={() => setGame({ ...game, seen: [...game.seen, "tutorialDone"] })} />;
   }
+
+  if (street) return <StreetStageScreen game={game} setGame={setGame} copy={copy} locale={locale} onClose={() => setStreet(false)} />;
 
   const markHelp = () => { if (help) setGame({ ...game, helpSeen: [...helpSeen, help] }); };
   const helpText = help === popupHelp && popupHelp ? copy.tut.help[popupHelp] : contextHint ? getTutorialCopy(locale).hints[contextHint] : "";
@@ -198,7 +204,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           <WeekStrip game={game} locale={locale} />
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} /> : null}
-            {tab === "jobs" ? <JobsPanel game={game} copy={copy} money={money} onPick={setOpenJob} /> : null}
+            {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
             {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
             {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}

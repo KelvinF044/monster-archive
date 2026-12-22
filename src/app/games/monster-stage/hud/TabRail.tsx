@@ -5,6 +5,7 @@ import * as m from "motion/react-m";
 import type { GameState } from "../engine";
 import { TAB_ICONS } from "../icons";
 import { SPRING } from "../motion-tokens";
+import { streetOpen } from "../phase0";
 import { TABS, type Copy, type Tab } from "../ui/shared";
 
 /** Bottom nav on phones (64 px + safe area), icon rail on computers. The active pill slides between tabs. */
@@ -25,6 +26,7 @@ export default function TabRail({ game, copy, tab, tutorialDone, onTab }: {
               {!on ? <span className="absolute inset-0 rounded-full group-hover:bg-white/10" /> : null}
               <span className="relative"><Icon size={22} duo={on} /></span>
               {t === "goals" && !tutorialDone ? <span className="absolute right-1.5 top-0 h-2.5 w-2.5 rounded-full bg-[#ff2e88] ring-2 ring-[#0e0a19]" /> : null}
+              {t === "jobs" && streetOpen(game) ? <span data-testid="tab-jobs-street" className="absolute left-1.5 top-0 h-2.5 w-2.5 rounded-full bg-[#ff2e88] ring-2 ring-[#0e0a19]" /> : null}
               {t === "jobs" && game.jobs.length ? (
                 <span className="absolute -right-0.5 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[0.625rem] font-bold leading-none text-black ring-2 ring-[#0e0a19]">{game.jobs.length}</span>
               ) : null}
