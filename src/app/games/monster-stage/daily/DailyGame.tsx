@@ -136,7 +136,7 @@ export default function DailyGame({ locale, inside = false, day: fixed, header }
             </div>
             {inside ? null : <div data-quiet="" className="order-last pb-1 lg:hidden"><PlayLink text={c.play} /></div>}
             <div className="sticky bottom-0 z-20 -mx-3 mt-auto bg-gradient-to-t from-[#0d0519] via-[#0d0519]/92 to-transparent px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-3 lg:static lg:col-start-2 lg:row-start-2 lg:mx-auto lg:mt-0 lg:w-full lg:max-w-[34rem] lg:bg-none lg:p-0">
-              {waiting && puzzle && hand !== null ? <p className="mb-1.5 text-center text-[0.86rem] font-semibold leading-tight text-[#fff2a8] lg:text-lg">{x.whose(givenOf(puzzle.candidates[hand]))}</p> : null}
+              {waiting && puzzle && hand !== null ? <p className="ms-fade mx-auto mb-1.5 w-fit text-balance rounded-2xl bg-[#fff2a8] px-4 py-1.5 text-center text-[0.86rem] font-semibold leading-tight text-[#3d2a00] shadow-lg lg:text-lg">{x.whose(givenOf(puzzle.candidates[hand]))}</p> : null}
               <button type="button" data-testid="daily-send" aria-disabled={!ready} onClick={submit}
                 className={`flex min-h-13 w-full items-center justify-center gap-2.5 rounded-full px-5 text-lg font-bold transition-[background-color,transform,color] duration-150 lg:min-h-15 lg:text-2xl ${ready ? "bg-[#ff2e88] text-white shadow-[0_0.6rem_1.6rem_-0.3rem_rgba(255,46,136,0.75)] hover:bg-[#ff4d9b] active:scale-[0.98]" : "bg-[#2b1d45] text-zinc-200"}`}>
                 <span className="tabular-nums opacity-85">{Math.min(DAILY_TRIES, guesses.length + 1)}/{DAILY_TRIES}</span><i aria-hidden="true" className="h-5 w-px bg-current opacity-40" />{button}

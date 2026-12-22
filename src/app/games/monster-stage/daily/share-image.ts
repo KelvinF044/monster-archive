@@ -64,7 +64,7 @@ export async function renderDailyCard({ copy: c, extra: x, number, tries, streak
 
   // Who chose the trio, and nobody else.
   if (mentor) {
-    const h = 690, w = (h * mentor.naturalWidth) / mentor.naturalHeight, soft = document.createElement("canvas"), pen = soft.getContext("2d");
+    const h = 650, w = (h * mentor.naturalWidth) / mentor.naturalHeight, soft = document.createElement("canvas"), pen = soft.getContext("2d");
     soft.width = Math.ceil(w); soft.height = h;
     if (pen) {
       // The drawing is cut at its left edge: it melts into the hall instead.
