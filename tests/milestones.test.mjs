@@ -4,6 +4,7 @@ import test from "node:test";
 import { byProximity, crossedMilestone, formatForecast, formatLeft, milestoneOf, pacePerDay, passedThisWeek } from "../src/lib/milestones/model.ts";
 import { ESSENTIALS, GLOSSARY, MEMBER_LINES, OFFICIAL_ACCOUNTS, SOURCES, SUPPORT } from "../src/lib/start/content.ts";
 import { members } from "../src/data/members.ts";
+import { ENGLISH, PORTUGUESE } from "../src/lib/i18n/translate.ts";
 
 test("next milestone, what is missing and the expected day", () => {
   const drip = milestoneOf(337_560_616, 300_230, "2026-12-20");
@@ -11,16 +12,16 @@ test("next milestone, what is missing and the expected day", () => {
   assert.equal(drip.missing, 62_439_384);
   assert.equal(drip.days, 208);
   assert.equal(drip.date, "2027-07-16");
-  assert.equal(formatLeft(drip.missing, true), "Faltam 62,4 milhões");
-  assert.equal(formatLeft(drip.missing, false), "62.4 million to go");
-  assert.equal(formatForecast(drip, true), "por volta de julho de 2027");
-  assert.equal(formatForecast(drip, false), "around July 2027");
+  assert.equal(formatLeft(drip.missing, PORTUGUESE), "Faltam 62,4 milhões");
+  assert.equal(formatLeft(drip.missing, ENGLISH), "62.4 million to go");
+  assert.equal(formatForecast(drip, PORTUGUESE), "por volta de julho de 2027");
+  assert.equal(formatForecast(drip, ENGLISH), "around July 2027");
 });
 
 test("no pace, or a goal years away, means no date", () => {
   assert.equal(milestoneOf(431_204_232, null, "2026-12-21").days, null);
   assert.equal(milestoneOf(20_000_000, 100, "2026-12-21").days, null);
-  assert.equal(formatForecast(milestoneOf(20_000_000, 100, "2026-12-21"), true), null);
+  assert.equal(formatForecast(milestoneOf(20_000_000, 100, "2026-12-21"), PORTUGUESE), null);
   assert.equal(milestoneOf(null, 10, "2026-12-21"), null);
   assert.equal(milestoneOf(0, 10, "2026-12-21"), null);
 });
@@ -31,11 +32,11 @@ test("exactly on a round number the next one counts", () => {
 });
 
 test("near goals are told in days", () => {
-  assert.equal(formatForecast(milestoneOf(96_703_882, 123_849, "2026-12-21"), true), "em cerca de 27 dias");
-  assert.equal(formatForecast(milestoneOf(99_999_999, 100_000, "2026-12-21"), true), "em cerca de 1 dia");
-  assert.equal(formatLeft(1_200_000, true), "Falta 1,2 milhão");
-  assert.equal(formatLeft(1_960_000, true), "Faltam 2 milhões");
-  assert.equal(formatLeft(950_000, true), "Faltam 950.000");
+  assert.equal(formatForecast(milestoneOf(96_703_882, 123_849, "2026-12-21"), PORTUGUESE), "em cerca de 27 dias");
+  assert.equal(formatForecast(milestoneOf(99_999_999, 100_000, "2026-12-21"), PORTUGUESE), "em cerca de 1 dia");
+  assert.equal(formatLeft(1_200_000, PORTUGUESE), "Falta 1,2 milhão");
+  assert.equal(formatLeft(1_960_000, PORTUGUESE), "Faltam 2 milhões");
+  assert.equal(formatLeft(950_000, PORTUGUESE), "Faltam 950.000");
 });
 
 test("pace uses the week, and the day while there is no week yet", () => {

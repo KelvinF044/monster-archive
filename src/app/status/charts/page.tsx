@@ -7,12 +7,18 @@ import { loadSpotifyCharts } from "@/lib/charts/data";
 import { loadYouTubeCharts } from "@/lib/charts/youtube";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
+import { getTranslate } from "@/lib/i18n/server";
+import type { Metadata } from "next";
 
-export const metadata = pageMetadata({
-  title: "Charts",
-  description: "BABYMONSTER on Spotify and YouTube: total and daily streams per song and album, monthly listeners and more, updated every day.",
-  path: "/status/charts",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return pageMetadata({
+    title: t("Charts", "Charts"),
+    description: t("BABYMONSTER no Spotify e no YouTube: streams totais e diários por música e álbum, ouvintes mensais e mais, atualizados todos os dias.", "BABYMONSTER on Spotify and YouTube: total and daily streams per song and album, monthly listeners and more, updated every day."),
+    path: "/status/charts",
+    locale: t.locale,
+  });
+}
 
 export default function ChartsPage() {
   return (

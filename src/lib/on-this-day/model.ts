@@ -1,4 +1,5 @@
 import { validDate } from "../admin/schedule/model.ts";
+import type { Translate } from "../i18n/translate.ts";
 
 export type MomentKind = "release" | "mv" | "win" | "award" | "birthday" | "event" | "news" | "stage" | "video";
 
@@ -9,6 +10,8 @@ export type Moment = {
   date: string;
   titlePt: string;
   titleEn: string;
+  /** Birthdays: whose it is, so the sentence can be written in any language. */
+  member?: string;
   detailPt?: string | null;
   detailEn?: string | null;
   href: string;
@@ -67,12 +70,15 @@ export function comingDays(moments: Moment[], monthDay: string, today: string, l
 /** Years completed on that day of the current year. */
 export const yearsAgo = (date: string, today: string) => Number(today.slice(0, 4)) - Number(date.slice(0, 4));
 
-export function yearsLabel(date: string, today: string, pt: boolean): string {
+export function yearsLabel(date: string, today: string, t: Translate): string {
   const years = yearsAgo(date, today);
-  if (years <= 0) return pt ? "este ano" : "this year";
-  return pt ? (years === 1 ? "1 ano" : `${years} anos`) : years === 1 ? "1 year" : `${years} years`;
+  if (years <= 0) return t("este ano", "this year");
+  return (years === 1 ? t("1 ano", "1 year") : t("{years} anos", "{years} years", { years }));
 }
 
-export function monthDayLabel(monthDay: string, pt: boolean, month: "long" | "short" = "long"): string {
-  return new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "numeric", month, timeZone: "UTC" }).format(new Date(`2024-${monthDay}T00:00:00Z`));
+export function monthDayLabel(monthDay: string, t: Translate, month: "long" | "short" = "long"): string {
+  return new Intl.DateTimeFormat(t.tag, { day: "numeric", month, timeZone: "UTC" }).format(new Date(`2024-${monthDay}T00:00:00Z`));
 }
+
+export const momentTitle = (moment: Moment, t: Translate) =>
+  moment.member ? t("Aniversário da {name}", "{name}'s birthday", { name: moment.member }) : t.pick({ pt: moment.titlePt, en: moment.titleEn });

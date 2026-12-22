@@ -48,9 +48,8 @@ const noop = () => () => undefined;
 
 /** Turn notifications on/off for this phone and choose topics. Works without an account. */
 export default function NotificationSettings({ id = "notificacoes" }: { id?: string }) {
-  const { locale } = useLanguage();
-  const lang = locale === "pt-BR" ? "pt-BR" : "en";
-  const text = copy[lang];
+  const { locale: lang, t } = useLanguage();
+  const text = t.all(copy[lang]);
   const support = useSyncExternalStore<PushSupport | null>(noop, pushSupport, () => null);
   const [topics, setTopics] = useState<PushTopic[] | null>(null);
   const [denied, setDenied] = useState(false);
@@ -154,7 +153,7 @@ export default function NotificationSettings({ id = "notificacoes" }: { id?: str
             <p className="text-sm font-semibold text-emerald-300">{text.on}</p>
             <ul className="mt-3 divide-y divide-white/5 rounded-2xl border border-white/10">
               {PUSH_TOPICS.map((topic) => {
-                const [label, hint] = TOPIC_LABELS[topic][lang];
+                const [label, hint] = t.all(TOPIC_LABELS[topic][lang]);
                 const checked = topics.includes(topic);
                 return (
                   <li key={topic}>

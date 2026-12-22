@@ -12,8 +12,8 @@ const statusLabel: Record<CalendarLang, Record<string, string>> = {
   en: { postponed: "POSTPONED", cancelled: "CANCELLED", rescheduled: "RESCHEDULED" },
 };
 
-const text = (event: CalendarEvent, lang: CalendarLang, pt: keyof CalendarEvent, en: keyof CalendarEvent) =>
-  String((lang === "pt" ? event[pt] || event[en] : event[en] || event[pt]) ?? "");
+const text = (event: CalendarEvent, lang: CalendarLang, t: keyof CalendarEvent, en: keyof CalendarEvent) =>
+  String((lang === "pt" ? event[t] || event[en] : event[en] || event[t]) ?? "");
 
 export function eventTitle(event: CalendarEvent, lang: CalendarLang) {
   const title = text(event, lang, "title_pt", "title_en");

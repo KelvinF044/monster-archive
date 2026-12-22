@@ -15,17 +15,17 @@ type Counts = { favorites: number | null; lists: number | null; watched: number 
 
 /** One navigation for everything that belongs to the fan: profile and library sections. */
 export default function AccountTabs({ active, counts }: { active: AccountTab; counts?: Counts }) {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   const tabs: { id: AccountTab; href: string; label: string; count?: number | null }[] = [
-    { id: "profile", href: "/account", label: profileMessages(locale).yourProfile },
-    { id: "favorites", href: "/library", label: favoritesMessages(locale).favorites, count: counts?.favorites },
-    { id: "history", href: historyHref, label: historyMessages(locale).history, count: counts?.watched },
-    { id: "lists", href: listsHref, label: listsMessages(locale).lists, count: counts?.lists },
-    { id: "settings", href: "/account/settings", label: profileMessages(locale).settings },
+    { id: "profile", href: "/account", label: profileMessages(t).yourProfile },
+    { id: "favorites", href: "/library", label: favoritesMessages(t).favorites, count: counts?.favorites },
+    { id: "history", href: historyHref, label: historyMessages(t).history, count: counts?.watched },
+    { id: "lists", href: listsHref, label: listsMessages(t).lists, count: counts?.lists },
+    { id: "settings", href: "/account/settings", label: profileMessages(t).settings },
   ];
 
   return (
-    <nav aria-label={favoritesMessages(locale).library} className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 sm:top-[calc(5rem+env(safe-area-inset-top))] -mx-4 border-b border-white/10 bg-[#0d0a14]/90 px-4 backdrop-blur sm:mx-0 sm:rounded-full sm:border sm:px-1.5">
+    <nav aria-label={favoritesMessages(t).library} className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 sm:top-[calc(5rem+env(safe-area-inset-top))] -mx-4 border-b border-white/10 bg-[#0d0a14]/90 px-4 backdrop-blur sm:mx-0 sm:rounded-full sm:border sm:px-1.5">
       <ul className="flex snap-x gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
         {tabs.map((tab) => {
           const current = tab.id === active;

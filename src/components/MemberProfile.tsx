@@ -13,6 +13,7 @@ import BiasButton from "@/components/BiasButton";
 import StoryButton from "@/components/StoryButton";
 import ShareButton from "@/components/ShareButton";
 import type { MemberHighlights } from "@/lib/watch/member-archive";
+import type { Translate } from "@/lib/i18n/translate";
 
 const highlightCopy = {
   "pt-BR": {
@@ -50,10 +51,10 @@ function birthdayCountdown(birthday: string, today: string) {
   return { days, age: Number(next.slice(0, 4)) - Number(birthday.slice(0, 4)) };
 }
 
-function shortDate(value: string | null, locale: string) {
+function shortDate(value: string | null, t: Translate) {
   if (!value) return "";
   const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
-  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(t.tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 type Props = {
@@ -69,18 +70,17 @@ type Props = {
 };
 
 export default function MemberProfile({ member, imageUrl, imageAlt, covers, highlights, today }: Props) {
-  const { locale, dictionary } = useLanguage();
+  const { locale, dictionary, t } = useLanguage();
   const copy = dictionary.memberProfile;
-  const bio = member.bio[locale];
+  const bio = t.all(member.bio[locale]);
   const { slug } = member;
-  const extra = highlightCopy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const extra = t.all(highlightCopy[locale]);
   const countdown = birthdayCountdown(member.birthday, today);
-  const localTitle = (item: { title_pt: string | null; title_en: string | null }) =>
-    (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
+  const localTitle = (item: { title_pt: string | null; title_en: string | null }) => t.pick({ pt: item.title_pt, en: item.title_en });
   const hasHighlights = Boolean(highlights && (highlights.latest.length || highlights.events.length || highlights.news.length));
 
   const formattedBirthday = new Intl.DateTimeFormat(
-    locale === "pt-BR" ? "pt-BR" : "en-US",
+    t.tag,
     {
       day: "numeric",
       month: "long",
@@ -89,54 +89,27 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
     }
   ).format(new Date(`${member.birthday}T00:00:00.000Z`));
 
-  const labels =
-    locale === "pt-BR"
-      ? {
-          nationality: "Nacionalidade",
-          birthday: "Nascimento",
-          birthName: "Nome de nascimento",
-          hometown: "Cidade natal",
-          archiveEyebrow: "ARQUIVO DA INTEGRANTE",
-          archiveTitle: "Explore os vídeos.",
-          archiveDescription:
-            "Performances, entrevistas e momentos especiais de cada integrante.",
-          biographyEyebrow: "CONHEÇA A INTEGRANTE",
-          biographyTitle: `A história de ${member.name}.`,
-          earlyInterest: "Primeiros interesses",
-          ygJourney: "Trajetória na YG",
-          offStage: "Personalidade e interesses",
-          highlights: "Momentos importantes",
-          trivia: "Curiosidades",
-          triviaTitle: "Para conhecer melhor",
-          triviaSource: "Fonte: perfis públicos de fãs (Kprofiles) e informações da curadoria do Monster Archive.",
-          sources: "Fontes e entrevistas",
-          sourceDescription:
-            "Referências públicas utilizadas para construir esta biografia.",
-          backToMembers: "VOLTAR PARA TODAS AS INTEGRANTES",
-        }
-      : {
-          nationality: "Nationality",
-          birthday: "Date of birth",
-          birthName: "Birth name",
-          hometown: "Hometown",
-          archiveEyebrow: "MEMBER ARCHIVE",
-          archiveTitle: "Explore the videos.",
-          archiveDescription:
-            "Performances, interviews and special moments from each member.",
-          biographyEyebrow: "GET TO KNOW THE MEMBER",
-          biographyTitle: `${member.name}'s story.`,
-          earlyInterest: "Early interests",
-          ygJourney: "Journey at YG",
-          offStage: "Personality and interests",
-          highlights: "Career highlights",
-          trivia: "Fun facts",
-          triviaTitle: "Little things to know",
-          triviaSource: "Source: public fan profiles (Kprofiles) and Monster Archive curation.",
-          sources: "Sources and interviews",
-          sourceDescription:
-            "Public references used to build this biography.",
-          backToMembers: "BACK TO ALL MEMBERS",
-        };
+  const labels = {
+    nationality: t("Nacionalidade", "Nationality"),
+    birthday: t("Nascimento", "Date of birth"),
+    birthName: t("Nome de nascimento", "Birth name"),
+    hometown: t("Cidade natal", "Hometown"),
+    archiveEyebrow: t("ARQUIVO DA INTEGRANTE", "MEMBER ARCHIVE"),
+    archiveTitle: t("Explore os vídeos.", "Explore the videos."),
+    archiveDescription: t("Performances, entrevistas e momentos especiais de cada integrante.", "Performances, interviews and special moments from each member."),
+    biographyEyebrow: t("CONHEÇA A INTEGRANTE", "GET TO KNOW THE MEMBER"),
+    biographyTitle: t("A história de {name}.", "{name}'s story.", { name: member.name }),
+    earlyInterest: t("Primeiros interesses", "Early interests"),
+    ygJourney: t("Trajetória na YG", "Journey at YG"),
+    offStage: t("Personalidade e interesses", "Personality and interests"),
+    highlights: t("Momentos importantes", "Career highlights"),
+    trivia: t("Curiosidades", "Fun facts"),
+    triviaTitle: t("Para conhecer melhor", "Little things to know"),
+    triviaSource: t("Fonte: perfis públicos de fãs (Kprofiles) e informações da curadoria do Monster Archive.", "Source: public fan profiles (Kprofiles) and Monster Archive curation."),
+    sources: t("Fontes e entrevistas", "Sources and interviews"),
+    sourceDescription: t("Referências públicas utilizadas para construir esta biografia.", "Public references used to build this biography."),
+    backToMembers: t("VOLTAR PARA TODAS AS INTEGRANTES", "BACK TO ALL MEMBERS"),
+  };
 
   return (
     <main className="relative min-h-screen bg-transparent text-white" style={{ "--accent": memberAccent(member.slug) } as CSSProperties}>
@@ -174,7 +147,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 </p>
 
                 <p className="mt-1.5 text-[15px] font-black leading-snug sm:mt-3 sm:text-lg">
-                  {member.nationality[locale]}
+                  {t.all(member.nationality[locale])}
                 </p>
               </div>
 
@@ -207,7 +180,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 </p>
 
                 <p className="mt-1.5 text-sm font-black leading-snug sm:mt-3 sm:text-base">
-                  {member.hometown[locale]}
+                  {t.all(member.hometown[locale])}
                 </p>
               </div>
 
@@ -286,7 +259,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                     <Link key={video.id} href={video.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-(--accent)/60 focus-visible:outline-2 focus-visible:outline-(--accent)">
                       <YouTubeThumbnail videoId={video.youtube_video_id} thumbnailUrl={video.thumbnail_url} alt="" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 300px" fallbackGradient={member.gradient} />
                       <div className="p-4">
-                        <p className="text-[10px] font-bold tracking-widest text-(--accent)">{shortDate(video.published_at, locale)}</p>
+                        <p className="text-[10px] font-bold tracking-widest text-(--accent)">{shortDate(video.published_at, t)}</p>
                         <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{video.title}</p>
                       </div>
                     </Link>
@@ -315,7 +288,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                               <img src={item.image} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded object-cover" />
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{shortDate(item.date, locale)}</span>
+                              <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{shortDate(item.date, t)}</span>
                               <span className="mt-1 block line-clamp-2 text-sm font-semibold text-zinc-100">{localTitle(item)}</span>
                             </span>
                             <span aria-hidden="true" className="text-(--accent)">→</span>
@@ -495,7 +468,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
 
           </div>
 
-          {member.trivia[locale].length > 0 && (
+          {t.all(member.trivia[locale]).length > 0 && (
             <article className="mt-4 rounded-xl border border-(--accent)/30 bg-(--accent)/[0.04] p-6 md:p-8">
               <p className="text-[10px] font-bold tracking-[0.2em] text-(--accent)">
                 05 / {labels.trivia.toUpperCase()}
@@ -504,7 +477,7 @@ export default function MemberProfile({ member, imageUrl, imageAlt, covers, high
                 {labels.triviaTitle}
               </h3>
               <ul className="mt-5 grid gap-3 md:grid-cols-2">
-                {member.trivia[locale].map((fact, index) => (
+                {t.all(member.trivia[locale]).map((fact, index) => (
                   <li
                     key={`${member.slug}-trivia-${index}`}
                     className="flex gap-3 text-sm leading-7 text-zinc-300"

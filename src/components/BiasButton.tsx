@@ -8,8 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 /** "My favorite" toggle on a member profile: the whole site then takes her color. Same value as the account profile's "Bias". */
 export default function BiasButton({ slug, name }: { slug: string; name: string }) {
   const [bias, setBias] = useBias();
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const chosen = bias === slug;
   return (
     <button
@@ -29,8 +28,8 @@ export default function BiasButton({ slug, name }: { slug: string; name: string 
     >
       <span aria-hidden="true" className={`transition ${chosen ? "scale-110" : "group-hover:scale-110"}`}>{chosen ? "💜" : "🤍"}</span>
       {chosen
-        ? (pt ? "Sua favorita" : "Your favorite")
-        : (pt ? `Escolher ${name} como favorita` : `Pick ${name} as favorite`)}
+        ? t("Sua favorita", "Your favorite")
+        : t("Escolher {name} como favorita", "Pick {name} as favorite", { name })}
     </button>
   );
 }

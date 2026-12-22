@@ -10,8 +10,12 @@ import { parseFilters, type SearchParams } from "@/lib/editorial/model";
 import { loadGuideCards } from "@/lib/shows/data";
 import { guideIsCurrent } from "@/lib/shows/model";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
+import { getTranslate } from "@/lib/i18n/server";
 
-export const metadata:Metadata={title:"Events",robots:editorialRobots};
+export async function generateMetadata():Promise<Metadata>{
+  const t=await getTranslate();
+  return {title:t("Agenda","Events"),robots:editorialRobots};
+}
 type Props={searchParams:Promise<SearchParams>};
 export default function SchedulePage(props:Props){return <Suspense fallback={<Loading/>}><ScheduleContent {...props}/></Suspense>;}
 async function ScheduleContent({searchParams}:Props){

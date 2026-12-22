@@ -43,8 +43,9 @@ const copy = {
 };
 
 export default function InstallPage() {
+  const { t } = useLanguage();
   const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const text = t.all(copy[locale]);
   const platform = useInstallPlatform();
   const [other, setOther] = useState<InstallPlatform>("ios-safari");
 

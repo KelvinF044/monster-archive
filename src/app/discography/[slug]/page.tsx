@@ -9,7 +9,7 @@ import { PageSkeleton } from "@/components/Skeletons";
 import { RELEASES } from "@/lib/discography/content";
 import { loadClips, loadStreams } from "@/lib/discography/data";
 import { awardsOf, NO_STREAMS, releaseBySlug, trackRows } from "@/lib/discography/model";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { archiveToday } from "@/lib/on-this-day/model";
 import { babymonster, describe, localizedImage, pageMetadata, SITE_URL } from "@/lib/seo";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
@@ -20,13 +20,13 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const { slug } = await params;
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   const release = releaseBySlug(slug);
-  if (!release) return { title: pt ? "Lançamento" : "Release", robots: { index: false } };
+  if (!release) return { title: t("Lançamento", "Release"), robots: { index: false } };
   return pageMetadata({
-    title: `${release.title}: ${pt ? `${release.label.pt} do BABYMONSTER` : `BABYMONSTER ${release.label.en.toLowerCase()}`}`,
-    description: describe(`${pt ? release.about.pt : release.about.en} ${pt ? "Faixas" : "Tracks"}: ${release.tracks.map((track) => track.title).join(", ")}.`),
+    title: `${release.title}: ${t("{kind} do BABYMONSTER", "BABYMONSTER {kind}", { kind: t.pt ? release.label.pt : t.pick(release.label).toLowerCase() })}`,
+    description: describe(`${t.pick(release.about)} ${t("Faixas", "Tracks")}: ${release.tracks.map((track) => track.title).join(", ")}.`),
     path: `/discography/${release.slug}`,
     image: localizedImage(`/discography/${release.slug}/og`, locale),
     locale,

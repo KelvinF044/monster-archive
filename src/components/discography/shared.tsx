@@ -10,19 +10,20 @@ import type { Credits, Release, Source, Text } from "@/lib/discography/content";
 import { names } from "@/lib/discography/format";
 import type { Trophy } from "@/lib/trophies/data";
 import { trophyDesign } from "@/lib/trophies/designs";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const pill = "inline-flex min-h-10 items-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-sm font-bold text-zinc-200 transition hover:border-fuchsia-300/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400";
 export const panel = "rounded-2xl border border-white/10 bg-white/[0.03]";
 export const accentOf = (release: Pick<Release, "accent">) => ({ "--accent": eraAccent(release.accent) }) as CSSProperties;
 
-export const pick = (text: Text, pt: boolean) => (pt ? text.pt : text.en);
+export const pick = (text: Text, t: Translate) => t.pick(text);
 
-export function longDate(date: string, pt: boolean) {
-  return new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+export function longDate(date: string, t: Translate) {
+  return new Intl.DateTimeFormat(t.tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export const plays = (total: number, pt: boolean) =>
-  new Intl.NumberFormat(pt ? "pt-BR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(total);
+export const plays = (total: number, t: Translate) =>
+  new Intl.NumberFormat(t.tag, { notation: "compact", maximumFractionDigits: 1 }).format(total);
 
 /** Picture of the release: a frame of its official M/V, or its name on its color. The album covers belong to YG and are never copied. */
 export function ReleasePicture({ release, sizes, priority = false }: { release: Pick<Release, "title" | "videoId" | "accent" | "kind">; sizes: string; priority?: boolean }) {
@@ -57,20 +58,20 @@ function CreditLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function CreditList({ credits, pt }: { credits: Credits; pt: boolean }) {
+export function CreditList({ credits, t }: { credits: Credits; t: Translate }) {
   return (
     <>
       <dl className="space-y-2">
-        <CreditLine label={pt ? "Letra" : "Lyrics"} value={credits.lyrics} />
-        <CreditLine label={pt ? "Composição" : "Music"} value={credits.music} />
-        <CreditLine label={pt ? "Arranjo" : "Arrangement"} value={credits.arrangement} />
+        <CreditLine label={t("Letra", "Lyrics")} value={credits.lyrics} />
+        <CreditLine label={t("Composição", "Music")} value={credits.music} />
+        <CreditLine label={t("Arranjo", "Arrangement")} value={credits.arrangement} />
       </dl>
-      {credits.note ? <p className="mt-2 text-xs text-zinc-500">{pick(credits.note, pt)}</p> : null}
+      {credits.note ? <p className="mt-2 text-xs text-zinc-500">{pick(credits.note, t)}</p> : null}
     </>
   );
 }
 
-export function AwardList({ awards, pt }: { awards: Trophy[]; pt: boolean }) {
+export function AwardList({ awards, t }: { awards: Trophy[]; t: Translate }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {awards.map((award) => (
@@ -78,9 +79,9 @@ export function AwardList({ awards, pt }: { awards: Trophy[]; pt: boolean }) {
           <TrophyArt design={trophyDesign(award.design, award.kind)} className="h-16 w-14 shrink-0" />
           <div className="min-w-0">
             <p className="font-bold text-white">{award.ceremony}</p>
-            <p className="text-sm leading-5 text-zinc-300">{pt ? award.categoryPt ?? award.category : award.category}</p>
+            <p className="text-sm leading-5 text-zinc-300">{t.pick({ pt: award.categoryPt, en: award.category })}</p>
             <p className="mt-0.5 text-xs text-zinc-500">
-              {award.date ? longDate(award.date, pt) : award.year} · <a href={award.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline-offset-4 hover:underline">{pt ? "Fonte" : "Source"}</a>
+              {award.date ? longDate(award.date, t) : award.year} · <a href={award.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline-offset-4 hover:underline">{t("Fonte", "Source")}</a>
             </p>
           </div>
         </li>
@@ -89,23 +90,23 @@ export function AwardList({ awards, pt }: { awards: Trophy[]; pt: boolean }) {
   );
 }
 
-export function Sources({ sources, pt, children }: { sources: Source[]; pt: boolean; children?: ReactNode }) {
+export function Sources({ sources, t, children }: { sources: Source[]; t: Translate; children?: ReactNode }) {
   const unique = sources.filter((source, index) => sources.findIndex((item) => item.url === source.url) === index);
   return (
     <p className="mt-12 max-w-3xl text-sm leading-6 text-zinc-400">
-      {pt ? "Fontes: " : "Sources: "}
+      {t("Fontes: ", "Sources: ")}
       {unique.map((source, index) => <span key={source.url}>{index ? ", " : ""}<a href={source.url} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline-offset-4 hover:underline">{source.name}</a></span>)}
       . {children}
     </p>
   );
 }
 
-export function ListenLinks({ links, pt }: { links: Release["links"]; pt: boolean }) {
+export function ListenLinks({ links, t }: { links: Release["links"]; t: Translate }) {
   if (!links.length) return null;
   return (
     <>
       {links.map((link) => (
-        <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className={pill}>{pt ? `Ouvir no ${link.name}` : `Listen on ${link.name}`}<span aria-hidden="true">&nbsp;↗</span></a>
+        <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className={pill}>{t("Ouvir no {name}", "Listen on {name}", { name: link.name })}<span aria-hidden="true">&nbsp;↗</span></a>
       ))}
     </>
   );

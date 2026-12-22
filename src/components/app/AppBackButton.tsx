@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 
 import { canGoBack, forgetLastPage, haptic, parentPath } from "@/lib/app/native";
+import type { Translate } from "@/lib/i18n/translate";
 
 /**
  * Back arrow for inner pages of the installed app, which has no browser back button.
  * Goes to the previous page, or to the parent section when the app opened straight on this page.
  */
-export default function AppBackButton({ pathname, pt }: { pathname: string; pt: boolean }) {
+export default function AppBackButton({ pathname, t }: { pathname: string; t: Translate }) {
   const router = useRouter();
   return (
     <button
@@ -22,7 +23,7 @@ export default function AppBackButton({ pathname, pt }: { pathname: string; pt: 
           router.push(parentPath(pathname));
         }
       }}
-      aria-label={pt ? "Voltar" : "Back"}
+      aria-label={t("Voltar", "Back")}
       className="tap-target -ml-1 mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white transition active:scale-95 lg:hidden"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { PageSkeleton } from "@/components/Skeletons";
 import StartHereView from "@/components/start/StartHereView";
 import { members } from "@/data/members";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { localizedImage, pageMetadata } from "@/lib/seo";
 import { loadGuideCards } from "@/lib/shows/data";
 import { guideIsCurrent } from "@/lib/shows/model";
@@ -15,13 +15,11 @@ import { eraTimeline } from "@/lib/watch/era-timeline";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   return pageMetadata({
-    title: pt ? "Comece aqui: guia para novos fãs do BABYMONSTER" : "Start here: a guide for new BABYMONSTER fans",
-    description: pt
-      ? "Quem são as sete integrantes, os vídeos para ver primeiro, as eras, o glossário dos fãs e como apoiar o BABYMONSTER pelos canais oficiais."
-      : "Who the seven members are, the videos to watch first, the eras, the fan glossary and how to support BABYMONSTER through official channels.",
+    title: t("Comece aqui: guia para novos fãs do BABYMONSTER", "Start here: a guide for new BABYMONSTER fans"),
+    description: t("Quem são as sete integrantes, os vídeos para ver primeiro, as eras, o glossário dos fãs e como apoiar o BABYMONSTER pelos canais oficiais.", "Who the seven members are, the videos to watch first, the eras, the fan glossary and how to support BABYMONSTER through official channels."),
     path: "/start-here",
     image: localizedImage("/start-here/og", locale),
     locale,

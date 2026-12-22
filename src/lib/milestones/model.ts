@@ -1,4 +1,6 @@
-import { milestonesBetween, nextMilestone } from "../admin/milestones/format.ts";
+import { formatMilestone, milestonesBetween, nextMilestone } from "../admin/milestones/format.ts";
+import { isBeta } from "../i18n/config.ts";
+import type { Translate } from "../i18n/translate.ts";
 
 const DAY = 86_400_000;
 /** Further away than this, a date would be a guess and not a forecast. */
@@ -58,29 +60,32 @@ export function byProximity(a: Milestone, b: Milestone) {
   return b.percent - a.percent;
 }
 
+/** "100 milhões" / "100 million" / "1억". */
+export function formatGoal(value: number, t: Translate) {
+  return isBeta(t.lang) ? new Intl.NumberFormat(t.tag, { notation: "compact" }).format(value) : formatMilestone(value, t.locale);
+}
+
 /** "62,4 milhões" / "62.4 million"; whole numbers below one million. */
-export function formatMissing(value: number, pt: boolean) {
-  const tag = pt ? "pt-BR" : "en-US";
-  if (value < 1_000_000) return new Intl.NumberFormat(tag).format(value);
+export function formatMissing(value: number, t: Translate) {
+  if (isBeta(t.lang)) return new Intl.NumberFormat(t.tag, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  if (value < 1_000_000) return new Intl.NumberFormat(t.tag).format(value);
   const millions = Math.round(value / 100_000) / 10;
-  const text = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(millions);
-  return pt ? `${text} ${millions < 2 ? "milhão" : "milhões"}` : `${text} million`;
+  const text = new Intl.NumberFormat(t.tag, { maximumFractionDigits: 1 }).format(millions);
+  return t.pt ? `${text} ${millions < 2 ? "milhão" : "milhões"}` : `${text} million`;
 }
 
 /** "Faltam 62,4 milhões" / "62.4 million to go". */
-export function formatLeft(value: number, pt: boolean) {
-  if (!pt) return `${formatMissing(value, pt)} to go`;
+export function formatLeft(value: number, t: Translate) {
   const single = value === 1 || (value >= 1_000_000 && Math.round(value / 100_000) / 10 < 2);
-  return `${single ? "Falta" : "Faltam"} ${formatMissing(value, pt)}`;
+  return t(single ? "Falta {amount}" : "Faltam {amount}", "{amount} to go", { amount: formatMissing(value, t) });
 }
 
 /** "em cerca de 24 dias" for the next two months, then only the month: the further, the less exact. */
-export function formatForecast(milestone: Pick<Milestone, "days" | "date">, pt: boolean) {
+export function formatForecast(milestone: Pick<Milestone, "days" | "date">, t: Translate) {
   if (milestone.days === null || !milestone.date) return null;
   if (milestone.days <= 60) {
-    if (pt) return milestone.days === 1 ? "em cerca de 1 dia" : `em cerca de ${milestone.days} dias`;
-    return milestone.days === 1 ? "in about 1 day" : `in about ${milestone.days} days`;
+    return milestone.days === 1 ? t("em cerca de 1 dia", "in about 1 day") : t("em cerca de {days} dias", "in about {days} days", { days: milestone.days });
   }
-  const month = new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${milestone.date}T00:00:00Z`));
-  return pt ? `por volta de ${month}` : `around ${month}`;
+  const month = new Intl.DateTimeFormat(t.tag, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${milestone.date}T00:00:00Z`));
+  return t("por volta de {month}", "around {month}", { month });
 }

@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   login: "Log in",
@@ -86,6 +87,6 @@ const pt: typeof en = {
   resent: "Se o e-mail estiver aguardando confirmação, você receberá um novo link.",
 };
 
-export function authMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function authMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

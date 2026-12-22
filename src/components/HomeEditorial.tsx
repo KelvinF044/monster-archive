@@ -50,9 +50,9 @@ export default function HomeEditorial({
   today: string;
   now: string;
 }) {
-  const { locale } = useLanguage();
-  const copy = homeCopy[locale];
-  const editorial = editorialCopy(locale);
+  const { locale, t } = useLanguage();
+  const copy = t.all(homeCopy[locale]);
+  const editorial = editorialCopy(t);
   const current = new Date(now);
 
   return (
@@ -69,14 +69,14 @@ export default function HomeEditorial({
               {news.map((item) => (
                 <li key={item.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
                   <Link className={cardLink + " group h-full"} href={`/news/${item.slug}`}>
-                    <Cover url={item.cover_image_url} alt={localText(item.cover_image_alt_pt, item.cover_image_alt_en, locale)} />
+                    <Cover url={item.cover_image_url} alt={localText(item.cover_image_alt_pt, item.cover_image_alt_en, t)} />
                     <div className="space-y-1.5 p-3 sm:p-4">
-                      <p className="text-[11px] font-bold text-purple-300">{label(item.category, locale)}</p>
+                      <p className="text-[11px] font-bold text-purple-300">{label(item.category, t)}</p>
                       <h3 className="line-clamp-3 break-words text-sm font-bold leading-snug group-hover:text-purple-300 sm:text-base">
-                        {localText(item.title_pt, item.title_en, locale)}
+                        {localText(item.title_pt, item.title_en, t)}
                       </h3>
                       <time className="block text-xs text-zinc-400" dateTime={item.display_date ?? undefined}>
-                        {displayDate(item.display_date, locale)}
+                        {displayDate(item.display_date, t)}
                       </time>
                     </div>
                   </Link>
@@ -96,7 +96,7 @@ export default function HomeEditorial({
             <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1">
               {events.map((event, index) => (
                 <li key={event.id} className={index === 0 ? "sm:col-span-2 xl:col-span-1" : ""}>
-                  <EventRow event={event} locale={locale} now={current} featured={index === 0} nextLabel={copy.nextEvent} />
+                  <EventRow event={event} now={current} featured={index === 0} nextLabel={copy.nextEvent} />
                 </li>
               ))}
             </ul>
@@ -104,11 +104,11 @@ export default function HomeEditorial({
         </section>
         {moments.length > 0 && <section aria-labelledby="home-archive-anniversary" className="min-w-0 border-t border-white/10 pt-6 xl:col-span-2">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-            <h2 id="home-archive-anniversary" className="text-2xl font-black md:text-3xl">{copy.archive}: {monthDayLabel(today.slice(5), locale === "pt-BR")}</h2>
+            <h2 id="home-archive-anniversary" className="text-2xl font-black md:text-3xl">{copy.archive}: {monthDayLabel(today.slice(5), t)}</h2>
             <Link className={sectionLink} href="/on-this-day">{copy.archiveAll(momentCount)} <span aria-hidden="true">→</span></Link>
           </div>
           <ul className="grid gap-3 md:grid-cols-3">
-            {moments.map((moment) => <li key={moment.id}><MomentCard moment={moment} today={today} pt={locale === "pt-BR"} /></li>)}
+            {moments.map((moment) => <li key={moment.id}><MomentCard moment={moment} today={today} t={t} /></li>)}
           </ul>
         </section>}
       </div>

@@ -98,8 +98,8 @@ function isTyping(target: EventTarget | null) {
 /** Header search: members and collections match instantly, videos/news/events come from /api/search. */
 export default function SiteSearch({ memberLinks }: { memberLinks: { slug: string; name: string }[] }) {
   const router = useRouter();
-  const { locale, dictionary } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const { locale, dictionary, t } = useLanguage();
+  const text = t.all(copy[locale]);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -157,7 +157,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
   const entries = useMemo<Entry[]>(() => {
     if (!isSearchable(query.trim())) return [];
     const term = normalize(query.trim());
-    const dateFormat = new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const dateFormat = new Intl.DateTimeFormat(t.tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     const formatDate = (value: string | null) => {
       if (!value) return "";
       const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
@@ -177,13 +177,13 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
       key: `${item.kind}:${item.id}`,
       kind: item.kind,
       href: item.href,
-      title: (locale !== "pt-BR" && item.title_en) || item.title,
+      title: t.pick({ pt: item.title, en: item.title_en }),
       detail: [text.groups[item.kind], formatDate(item.date)].filter(Boolean).join(" · "),
       thumbnail: item.thumbnail,
     }));
 
     return [...members, ...collections, ...records];
-  }, [query, results, memberImages, memberLinks, locale, dictionary, text]);
+  }, [query, results, memberImages, memberLinks, t, dictionary, text]);
 
   function openSearch() {
     setQuery("");
@@ -262,7 +262,7 @@ export default function SiteSearch({ memberLinks }: { memberLinks: { slug: strin
             <button
               type="button"
               onClick={() => { setQuery(""); input.current?.focus(); }}
-              aria-label={locale === "pt-BR" ? "Apagar texto" : "Clear text"}
+              aria-label={t("Apagar texto", "Clear text")}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs text-zinc-200"
             >
               ×

@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { pickMessages, type Translate } from "@/lib/i18n/translate";
 
 const en = {
   library: "My library",
@@ -32,6 +33,6 @@ const pt: typeof en = {
   next: "Próxima",
 };
 
-export function favoritesMessages(locale: Locale) {
-  return locale === "pt-BR" ? pt : en;
+export function favoritesMessages(who: Translate | Locale) {
+  return pickMessages(who, en, pt);
 }

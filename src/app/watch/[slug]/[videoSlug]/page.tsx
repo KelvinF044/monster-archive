@@ -15,7 +15,7 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import { songOfVideo } from "@/lib/discography/model";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata, youtubeThumbnail } from "@/lib/seo";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 
 type PageProps = {
   searchParams: Promise<{ resume?: string }>;
@@ -52,10 +52,9 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">): P
     supabase.from("watch_videos").select("title, description, youtube_video_id").eq("slug", videoSlug).eq("status", "published").maybeSingle(),
   ]);
   if (!collection || !video) return { title: "Video not found" };
-  const locale = await getLocale();
-  const fallback = locale === "pt-BR"
-    ? `Assista "${video.title}" na coleção ${collection.title} do arquivo de fãs do BABYMONSTER.`
-    : `Watch "${video.title}" in the ${collection.title} collection of the BABYMONSTER fan archive.`;
+  const t = await getTranslate();
+  const { locale } = t;
+  const fallback = t("Assista \"{title}\" na coleção {collection} do arquivo de fãs do BABYMONSTER.", "Watch \"{title}\" in the {collection} collection of the BABYMONSTER fan archive.", { title: video.title, collection: t.en(collection.title) });
   return pageMetadata({
     title: video.title,
     description: describe(video.description) || fallback,

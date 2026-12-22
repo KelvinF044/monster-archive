@@ -128,7 +128,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://i.ytimg.com" />
         <script dangerouslySetInnerHTML={{ __html: biasBootScript() }} />
         <Suspense fallback={null}><BiasTheme /></Suspense>
-        <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR"] }} />
+        <JsonLd data={{ "@type": "WebSite", name: siteName, alternateName: "The Monster Archive", url: "https://www.themonsterarchive.com", description: siteDescription, inLanguage: ["en", "pt-BR", "ko", "ja"] }} />
         <ScrollToTopOnReload />
         <Suspense fallback={null}><PageViewTracker /></Suspense>
         <Suspense fallback={<LayoutFallback />}>

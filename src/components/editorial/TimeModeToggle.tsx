@@ -1,12 +1,12 @@
 "use client";
 
-import type { Locale } from "@/lib/i18n/config";
 import { useTimeMode } from "@/lib/editorial/useTimeMode";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /** Two-option switch: show event times in the fan's time zone or in Korea time (KST). */
-export default function TimeModeToggle({ locale }: { locale: Locale }) {
+export default function TimeModeToggle() {
+  const { t } = useLanguage();
   const [mode, setMode] = useTimeMode();
-  const pt = locale === "pt-BR";
   const option = (value: "local" | "kst", text: string) => (
     <button
       type="button"
@@ -20,10 +20,10 @@ export default function TimeModeToggle({ locale }: { locale: Locale }) {
     </button>
   );
   return (
-    <div role="group" aria-label={pt ? "Fuso dos horários" : "Time zone for times"} className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
+    <div role="group" aria-label={t("Fuso dos horários", "Time zone for times")} className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
       <span aria-hidden="true" className="pl-1.5 text-xs">🕒</span>
-      {option("local", pt ? "Meu horário" : "My time")}
-      {option("kst", pt ? "Coreia (KST)" : "Korea (KST)")}
+      {option("local", t("Meu horário", "My time"))}
+      {option("kst", t("Coreia (KST)", "Korea (KST)"))}
     </div>
   );
 }

@@ -9,21 +9,21 @@ import type { getPublicProfile } from "@/lib/profiles/data";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function PublicProfileView({ result, canReport, handle }: { result: NonNullable<Awaited<ReturnType<typeof getPublicProfile>>>; canReport: boolean; handle: string }) {
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   return (
     <main className="community-surface min-h-[calc(100svh-5rem)] text-white">
       <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <CommunityProfileCard profile={result.profile} catalog={result.catalog} locale={locale} heading="h1" />
+        <CommunityProfileCard profile={result.profile} catalog={result.catalog} heading="h1" />
         {canReport && <ReportContent kind="profile" target={handle} />}
         {result.favorites.length > 0 && (
           <section className="mt-8" aria-labelledby="profile-favorites">
-            <h2 id="profile-favorites" className="mb-4 text-xl font-bold">{favoritesMessages(locale).shared}</h2>
+            <h2 id="profile-favorites" className="mb-4 text-xl font-bold">{favoritesMessages(t).shared}</h2>
             <FavoriteVideoCards cards={result.favorites} />
           </section>
         )}
         {result.history.length > 0 && (
           <section className="mt-8" aria-labelledby="profile-history">
-            <h2 id="profile-history" className="mb-4 text-xl font-bold">{historyMessages(locale).shared}</h2>
+            <h2 id="profile-history" className="mb-4 text-xl font-bold">{historyMessages(t).shared}</h2>
             <FavoriteVideoCards cards={result.history} />
           </section>
         )}

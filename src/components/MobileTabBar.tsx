@@ -2,7 +2,7 @@
 
 import NavigationLink from "@/components/NavigationLink";
 import { haptic } from "@/lib/app/native";
-import type { Locale } from "@/lib/i18n/config";
+import { useLanguage } from "@/components/LanguageProvider";
 
 type Tab = {
   id: string;
@@ -40,26 +40,24 @@ const startsWith = (pathname: string, prefix: string) => pathname === prefix || 
  */
 export default function MobileTabBar({
   pathname,
-  locale,
   labels,
   menuOpen,
   onMore,
   onNavigate,
 }: {
   pathname: string;
-  locale: Locale;
   labels: { home: string; watch: string; members: string };
   menuOpen: boolean;
   onMore: () => void;
   onNavigate: () => void;
 }) {
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const tabs: Tab[] = [
     { id: "home", href: "/", label: labels.home, icon: icons.home,
       match: (path) => path === "/" || startsWith(path, "/news") || startsWith(path, "/whats-new") || startsWith(path, "/votes") || startsWith(path, "/start-here") || startsWith(path, "/discography") || startsWith(path, "/songs") || startsWith(path, "/on-this-day") },
     { id: "watch", href: "/watch", label: labels.watch, icon: icons.watch, match: (path) => startsWith(path, "/watch") },
-    { id: "schedule", href: "/schedule", label: pt ? "Agenda" : "Schedule", icon: icons.schedule, match: (path) => startsWith(path, "/schedule") },
-    { id: "status", href: "/status/charts", label: "Status", icon: icons.status, match: (path) => startsWith(path, "/status") },
+    { id: "schedule", href: "/schedule", label: t("Agenda", "Schedule"), icon: icons.schedule, match: (path) => startsWith(path, "/schedule") },
+    { id: "status", href: "/status/charts", label: t("Status", "Status"), icon: icons.status, match: (path) => startsWith(path, "/status") },
   ];
 
   const item = (active: boolean) =>
@@ -73,7 +71,7 @@ export default function MobileTabBar({
 
   return (
     <nav
-      aria-label={pt ? "Navegação rápida" : "Quick navigation"}
+      aria-label={t("Navegação rápida", "Quick navigation")}
       className="mobile-tabbar fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#07060b]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto flex max-w-xl items-stretch px-1">
@@ -100,7 +98,7 @@ export default function MobileTabBar({
           className={item(menuOpen)}
         >
           <span className={pill(menuOpen)}>{icons.more}</span>
-          <span>{pt ? "Mais" : "More"}</span>
+          <span>{t("Mais", "More")}</span>
         </button>
       </div>
     </nav>

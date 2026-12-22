@@ -13,6 +13,8 @@ import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import type { Locale } from "@/lib/i18n/config";
 import { setUrlParams } from "@/lib/app/url-params";
 import { filterFromParams, orderFromParams, paramsFromFilter, type SortOrder } from "@/lib/watch/video-filters";
+import type { Translate } from "@/lib/i18n/translate";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type WatchEra = {
   id: string;
@@ -60,7 +62,7 @@ function normalizeLegacyEra(value: string | null): string {
     .toLocaleUpperCase("en-US");
 }
 
-function formatLocalizedDate(value: string | null, locale: Locale) {
+function formatLocalizedDate(value: string | null, t: Translate) {
   if (!value) return "—";
 
   const date = new Date(value);
@@ -68,7 +70,7 @@ function formatLocalizedDate(value: string | null, locale: Locale) {
   if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat(
-    locale === "pt-BR" ? "pt-BR" : "en-US",
+    t.tag,
     {
       day: "numeric",
       month: "long",
@@ -83,7 +85,6 @@ export default function WatchVideoGrid({
   eras,
   savedIds,
   collectionGradient,
-  locale,
   allLabel,
   videoDetails,
   emptyEraMessage,
@@ -94,6 +95,7 @@ export default function WatchVideoGrid({
   videoSingular,
   videoPlural,
 }: Props) {
+  const { t } = useLanguage();
   const params = useSearchParams();
   const filter = useMemo(() => filterFromParams(params, eras), [params, eras]);
   const sortOrder = orderFromParams(params);
@@ -199,7 +201,7 @@ export default function WatchVideoGrid({
                   <div className="p-3 sm:p-5">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <p className="text-[9px] font-bold tracking-widest text-purple-400 sm:text-[10px]">
-                        {formatLocalizedDate(video.published_at, locale)}
+                        {formatLocalizedDate(video.published_at, t)}
                       </p>
 
                       {eraName && (

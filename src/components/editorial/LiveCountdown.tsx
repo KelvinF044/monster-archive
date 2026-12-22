@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Ticking countdown (days, hours, minutes, seconds) to an exact start time.
  * Renders nothing on the server and once the moment has passed.
  */
-export default function LiveCountdown({ target, locale, className = "" }: { target: string | null; locale: string; className?: string }) {
+export default function LiveCountdown({ target, className = "" }: { target: string | null; className?: string }) {
+  const { t } = useLanguage();
   const [now, setNow] = useState<number | null>(null);
   const end = target ? Date.parse(target) : NaN;
 
@@ -21,7 +23,7 @@ export default function LiveCountdown({ target, locale, className = "" }: { targ
   if (now === null || !Number.isFinite(end) || end <= now) return null;
   const total = Math.floor((end - now) / 1000);
   const parts = [
-    { value: Math.floor(total / 86400), label: locale === "pt-BR" ? "d" : "d" },
+    { value: Math.floor(total / 86400), label: t("d", "d") },
     { value: Math.floor((total % 86400) / 3600), label: "h" },
     { value: Math.floor((total % 3600) / 60), label: "m" },
     { value: total % 60, label: "s" },

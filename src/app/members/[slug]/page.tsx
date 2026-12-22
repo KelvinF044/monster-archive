@@ -12,7 +12,7 @@ import { birthdayDay } from "@/lib/editorial/birthdays";
 import { memberArchiveCategoryKeys } from "@/lib/watch/member-archive-categories";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, babymonster, describe, localizedImage, pageMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -29,11 +29,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const member = members.find((item) => item.slug === slug);
   if (!member) return { title: "Member not found" };
   await connection();
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   return pageMetadata({
-    title: pt ? `${member.name} — perfil da integrante do BABYMONSTER` : `${member.name} — BABYMONSTER member profile`,
-    description: describe(member.bio[locale].intro),
+    title: t("{name} — perfil da integrante do BABYMONSTER", "{name} — BABYMONSTER member profile", { name: member.name }),
+    description: describe(t.all(member.bio[t.locale]).intro),
     path: `/members/${member.slug}`,
     image: localizedImage(`/members/${member.slug}/og`, locale),
     imageAlt: `${member.name} — BABYMONSTER`,

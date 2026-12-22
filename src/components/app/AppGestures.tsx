@@ -35,8 +35,7 @@ function insideScroller(target: EventTarget | null, axis: "x" | "y") {
 export default function AppGestures() {
   const router = useRouter();
   const pathname = usePathname();
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [swipe, setSwipe] = useState(0);
@@ -168,7 +167,7 @@ export default function AppGestures() {
               <path d="M20 12a8 8 0 1 1-2.34-5.66" />
               <path d="M20 4v4h-4" />
             </svg>
-            <span className="sr-only">{refreshing ? (pt ? "Atualizando" : "Refreshing") : ready ? (pt ? "Solte para atualizar" : "Release to refresh") : (pt ? "Puxe para atualizar" : "Pull to refresh")}</span>
+            <span className="sr-only">{refreshing ? t("Atualizando", "Refreshing") : ready ? t("Solte para atualizar", "Release to refresh") : t("Puxe para atualizar", "Pull to refresh")}</span>
           </span>
         </div>
       )}

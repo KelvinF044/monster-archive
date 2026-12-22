@@ -14,8 +14,8 @@ export default function FavoriteButton({
   saved: boolean;
   compact?: boolean;
 }) {
-  const { locale } = useLanguage();
-  const copy = favoritesMessages(locale);
+  const { t } = useLanguage();
+  const copy = favoritesMessages(t);
   const [optimistic, setOptimistic] = useOptimistic(saved);
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);

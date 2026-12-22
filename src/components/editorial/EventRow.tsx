@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import type { HomeEventItem } from "@/lib/editorial/data";
-import type { Locale } from "@/lib/i18n/config";
 import { editorialCopy, label } from "@/lib/editorial/copy";
 import { localText } from "@/lib/editorial/model";
+import { isBeta } from "@/lib/i18n/config";
 import { useDisplayZone } from "@/lib/editorial/useTimeMode";
 import { EventCategory, EventCountdown, eventVisual } from "./EventVisual";
+import { useLanguage } from "@/components/LanguageProvider";
+import type { Translate } from "@/lib/i18n/translate";
 
 function validZone(zone: string | null) {
   if (!zone) return false;
@@ -14,17 +16,22 @@ function validZone(zone: string | null) {
 }
 
 /** Date parts shown in the date block: the fan's own day for timed events, the listed day otherwise. */
-export function dateParts(event: HomeEventItem, zone: string, locale: Locale) {
-  const lang = locale === "pt-BR" ? "pt-BR" : "en-US";
+export function dateParts(event: HomeEventItem, zone: string, t: Translate) {
+  const lang = t.tag;
   const timed = event.time_kind === "timed" && event.starts_at && Number.isFinite(Date.parse(event.starts_at));
   const timeZone = timed ? (validZone(zone) ? zone : validZone(event.timezone) ? event.timezone! : "UTC") : "UTC";
   const date = timed ? new Date(event.starts_at!) : event.starts_on ? new Date(event.starts_on.slice(0, 10) + "T00:00:00Z") : null;
   if (!date || Number.isNaN(date.getTime())) return null;
   const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone }).format(date);
+  const month = part({ month: "short" }).replace(".", "").toUpperCase();
+  const weekday = part({ weekday: "short" }).replace(".", "");
+  // Korean and Japanese write the month first, and add a word to the number of the day.
+  const beta = isBeta(t.lang);
+  const day = beta ? part({ day: "numeric" }).replace(/\D/g, "") : part({ day: "2-digit" });
   return {
-    month: part({ month: "short" }).replace(".", "").toUpperCase(),
-    day: part({ day: "2-digit" }),
-    weekday: part({ weekday: "short" }).replace(".", ""),
+    month, day, weekday,
+    short: beta ? part({ month: "long", day: "numeric" }) : `${day} ${month}`,
+    full: beta ? part({ month: "long", day: "numeric", weekday: "short" }) : `${weekday}, ${day} ${month}`,
     time: timed ? part({ hour: "2-digit", minute: "2-digit" }) : "",
   };
 }
@@ -33,22 +40,22 @@ export function dateParts(event: HomeEventItem, zone: string, locale: Locale) {
  * Compact event row: date block, category, title and one line of time and place.
  * Times are shown in the fan's own time zone; the event page keeps the full details.
  */
-export default function EventRow({ event, locale, now, featured = false, nextLabel }: {
+export default function EventRow({ event, now, featured = false, nextLabel }: {
   event: HomeEventItem;
-  locale: Locale;
   now?: Date;
   featured?: boolean;
   nextLabel?: string;
 }) {
+  const { t } = useLanguage();
   const { zone, mode } = useDisplayZone();
-  const c = editorialCopy(locale);
+  const c = editorialCopy(t);
   const visual = eventVisual(event.category);
-  const parts = dateParts(event, zone, locale);
+  const parts = dateParts(event, zone, t);
   const place = event.location || event.venue_name;
   const when = parts?.time
-    ? `${parts.time} ${mode === "kst" ? "KST" : locale === "pt-BR" ? "(seu horário)" : "(your time)"}`
+    ? `${parts.time} ${mode === "kst" ? "KST" : t("(seu horário)", "(your time)")}`
     : event.time_kind === "all_day" ? c.allDay : c.timeTba;
-  const status = event.event_status !== "confirmed" ? label(event.event_status, locale) : "";
+  const status = event.event_status !== "confirmed" ? label(event.event_status, t) : "";
 
   return (
     <Link
@@ -66,12 +73,12 @@ export default function EventRow({ event, locale, now, featured = false, nextLab
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="min-w-0 truncate">
             {featured && nextLabel ? <span className="mr-2 font-bold uppercase tracking-widest text-zinc-300">{nextLabel}</span> : null}
-            <EventCategory category={event.category} locale={locale} />
+            <EventCategory category={event.category} />
           </span>
-          {now && <EventCountdown event={event} locale={locale} now={now} />}
+          {now && <EventCountdown event={event} now={now} />}
         </div>
         <h3 className={`mt-1 line-clamp-2 font-bold leading-snug group-hover:underline ${featured ? "text-base sm:text-lg" : "text-sm"}`}>
-          {localText(event.title_pt, event.title_en, locale)}
+          {localText(event.title_pt, event.title_en, t)}
         </h3>
         <p className="mt-1 truncate text-xs text-zinc-400">
           {status && <span className="mr-1 font-bold text-amber-300">{status} ·</span>}

@@ -5,6 +5,7 @@ import { shareCard, wantsPortuguese } from "@/lib/share-card";
 import { loadGuide } from "@/lib/shows/data";
 import { clock, nextDate } from "@/lib/shows/model";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
+import { plainTranslate } from "@/lib/i18n/translate";
 
 /** Link preview of a show guide: city, dates, place and the countdown. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return shareCard({
     eyebrow: pt ? "Guia do show" : "Show guide",
     title: pt ? guide.titlePt : guide.titleEn,
-    lines: [[dates, guide.showTime ? clock(guide.showTime, pt) : ""].filter(Boolean).join(" · "), guide.venueName],
+    lines: [[dates, guide.showTime ? clock(guide.showTime, plainTranslate(pt)) : ""].filter(Boolean).join(" · "), guide.venueName],
     big: next ? (next.days === 0 ? "D-DAY" : `D-${next.days}`) : undefined,
   });
 }

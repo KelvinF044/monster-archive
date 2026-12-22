@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 import type { InstallPlatform } from "@/lib/app/install";
+import type { Translate } from "@/lib/i18n/translate";
 
-type Step = { icon: React.ReactNode; text: React.ReactNode };
+type Step = { icon: React.ReactNode; text: string };
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const ShareIcon = () => (
@@ -29,84 +30,67 @@ const Ui = ({ children }: { children: React.ReactNode }) => (
   <span className="mx-0.5 inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 align-middle text-[0.8em] font-semibold text-white">{children}</span>
 );
 
-function steps(platform: InstallPlatform, pt: boolean): Step[] {
+const CHIP_ICONS: Record<string, React.ReactNode> = { share: <ShareIcon />, add: <AddIcon />, dots: <DotsIcon />, menu: <DotsIcon vertical /> };
+
+/** Text with buttons in brackets: "Tap [share:Share] first" draws the icon and the name inside a chip. */
+function WithChips({ text }: { text: string }) {
+  return text.split(/(\[[^\]]+\])/).map((part, index) => {
+    const chip = /^\[(?:(share|add|dots|menu):)?([^\]]*)\]$/.exec(part);
+    return chip ? <Ui key={index}>{chip[1] ? CHIP_ICONS[chip[1]] : null}{chip[2] ? <> {chip[2]}</> : null}</Ui> : part;
+  });
+}
+
+function steps(platform: InstallPlatform, t: Translate): Step[] {
   switch (platform) {
     case "ios-safari":
       return [
-        { icon: <ShareIcon />, text: pt
-          ? <>Toque em <Ui><ShareIcon /> Compartilhar</Ui> na barra do Safari. Se não aparecer, toque antes em <Ui><DotsIcon /></Ui>.</>
-          : <>Tap <Ui><ShareIcon /> Share</Ui> in Safari&apos;s bar. If you can&apos;t see it, tap <Ui><DotsIcon /></Ui> first.</> },
-        { icon: <AddIcon />, text: pt
-          ? <>Role a lista e toque em <Ui><AddIcon /> Adicionar à Tela de Início</Ui>.</>
-          : <>Scroll the list and tap <Ui><AddIcon /> Add to Home Screen</Ui>.</> },
-        { icon: <CheckIcon />, text: pt
-          ? <>Deixe <Ui>Abrir como App Web</Ui> ligado, se aparecer, e toque em <Ui>Adicionar</Ui>. Pronto: o M. Archive fica na sua tela inicial.</>
-          : <>Keep <Ui>Open as Web App</Ui> on, if shown, and tap <Ui>Add</Ui>. Done: M. Archive is on your home screen.</> },
+        { icon: <ShareIcon />, text: t("Toque em [share:Compartilhar] na barra do Safari. Se não aparecer, toque antes em [dots:].", "Tap [share:Share] in Safari's bar. If you can't see it, tap [dots:] first.") },
+        { icon: <AddIcon />, text: t("Role a lista e toque em [add:Adicionar à Tela de Início].", "Scroll the list and tap [add:Add to Home Screen].") },
+        { icon: <CheckIcon />, text: t("Deixe [Abrir como App Web] ligado, se aparecer, e toque em [Adicionar]. Pronto: o M. Archive fica na sua tela inicial.", "Keep [Open as Web App] on, if shown, and tap [Add]. Done: M. Archive is on your home screen.") },
       ];
     case "ios-other":
       return [
-        { icon: <ShareIcon />, text: pt
-          ? <>Toque em <Ui><ShareIcon /> Compartilhar</Ui>, ao lado do endereço do site.</>
-          : <>Tap <Ui><ShareIcon /> Share</Ui>, next to the site address.</> },
-        { icon: <AddIcon />, text: pt
-          ? <>Toque em <Ui><AddIcon /> Adicionar à Tela de Início</Ui>.</>
-          : <>Tap <Ui><AddIcon /> Add to Home Screen</Ui>.</> },
-        { icon: <CheckIcon />, text: pt ? <>Confirme em <Ui>Adicionar</Ui>.</> : <>Confirm with <Ui>Add</Ui>.</> },
+        { icon: <ShareIcon />, text: t("Toque em [share:Compartilhar], ao lado do endereço do site.", "Tap [share:Share], next to the site address.") },
+        { icon: <AddIcon />, text: t("Toque em [add:Adicionar à Tela de Início].", "Tap [add:Add to Home Screen].") },
+        { icon: <CheckIcon />, text: t("Confirme em [Adicionar].", "Confirm with [Add].") },
       ];
     case "android":
     case "android-manual":
       return [
-        { icon: <DotsIcon vertical />, text: pt
-          ? <>Toque no menu <Ui><DotsIcon vertical /></Ui> do navegador.</>
-          : <>Tap the browser menu <Ui><DotsIcon vertical /></Ui>.</> },
-        { icon: <AddIcon />, text: pt
-          ? <>Escolha <Ui>Instalar app</Ui> ou <Ui>Adicionar à tela inicial</Ui>.</>
-          : <>Choose <Ui>Install app</Ui> or <Ui>Add to Home screen</Ui>.</> },
-        { icon: <CheckIcon />, text: pt ? <>Confirme em <Ui>Instalar</Ui>.</> : <>Confirm with <Ui>Install</Ui>.</> },
+        { icon: <DotsIcon vertical />, text: t("Toque no menu [menu:] do navegador.", "Tap the browser menu [menu:].") },
+        { icon: <AddIcon />, text: t("Escolha [Instalar app] ou [Adicionar à tela inicial].", "Choose [Install app] or [Add to Home screen].") },
+        { icon: <CheckIcon />, text: t("Confirme em [Instalar].", "Confirm with [Install].") },
       ];
     case "in-app":
       return [
-        { icon: <DotsIcon />, text: pt
-          ? <>Você está no navegador de outro app (Instagram, X, TikTok...). Toque em <Ui><DotsIcon /></Ui> no canto da tela.</>
-          : <>You&apos;re inside another app&apos;s browser (Instagram, X, TikTok...). Tap <Ui><DotsIcon /></Ui> in the corner.</> },
-        { icon: <BrowserIcon />, text: pt
-          ? <>Escolha <Ui>Abrir no navegador</Ui> (Safari ou Chrome). Se não tiver essa opção, copie o link abaixo e cole no navegador.</>
-          : <>Choose <Ui>Open in browser</Ui> (Safari or Chrome). If there&apos;s no such option, copy the link below and paste it there.</> },
-        { icon: <AddIcon />, text: pt
-          ? <>No navegador, volte aqui e siga o passo a passo de instalação.</>
-          : <>In the browser, come back here and follow the install steps.</> },
+        { icon: <DotsIcon />, text: t("Você está no navegador de outro app (Instagram, X, TikTok...). Toque em [dots:] no canto da tela.", "You're inside another app's browser (Instagram, X, TikTok...). Tap [dots:] in the corner.") },
+        { icon: <BrowserIcon />, text: t("Escolha [Abrir no navegador] (Safari ou Chrome). Se não tiver essa opção, copie o link abaixo e cole no navegador.", "Choose [Open in browser] (Safari or Chrome). If there's no such option, copy the link below and paste it there.") },
+        { icon: <AddIcon />, text: t("No navegador, volte aqui e siga o passo a passo de instalação.", "In the browser, come back here and follow the install steps.") },
       ];
     default:
       return [
-        { icon: <AddIcon />, text: pt
-          ? <>No Chrome ou Edge, clique no ícone <Ui><AddIcon /> Instalar</Ui> no fim da barra de endereço.</>
-          : <>In Chrome or Edge, click the <Ui><AddIcon /> Install</Ui> icon at the end of the address bar.</> },
-        { icon: <BrowserIcon />, text: pt
-          ? <>No Safari do Mac, use <Ui>Arquivo</Ui> → <Ui>Adicionar ao Dock</Ui>.</>
-          : <>In Safari on a Mac, use <Ui>File</Ui> → <Ui>Add to Dock</Ui>.</> },
-        { icon: <CheckIcon />, text: pt
-          ? <>No celular é ainda melhor: abra themonsterarchive.com e instale por lá.</>
-          : <>It&apos;s even better on your phone: open themonsterarchive.com and install it there.</> },
+        { icon: <AddIcon />, text: t("No Chrome ou Edge, clique no ícone [add:Instalar] no fim da barra de endereço.", "In Chrome or Edge, click the [add:Install] icon at the end of the address bar.") },
+        { icon: <BrowserIcon />, text: t("No Safari do Mac, use [Arquivo] → [Adicionar ao Dock].", "In Safari on a Mac, use [File] → [Add to Dock].") },
+        { icon: <CheckIcon />, text: t("No celular é ainda melhor: abra themonsterarchive.com e instale por lá.", "It's even better on your phone: open themonsterarchive.com and install it there.") },
       ];
   }
 }
 
 /** Numbered, illustrated install steps for the fan's own phone and browser. */
 export default function InstallGuide({ platform }: { platform: InstallPlatform }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   return (
     <div>
       <ol className="grid gap-3">
-        {steps(platform, pt).map((step, index) => (
+        {steps(platform, t).map((step, index) => (
           <li key={index} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-sm leading-relaxed text-zinc-200">
             <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/30 to-fuchsia-500/20 text-white">
               {step.icon}
               <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] font-black text-night">{index + 1}</span>
             </span>
-            <span className="pt-1">{step.text}</span>
+            <span className="pt-1"><WithChips text={step.text} /></span>
           </li>
         ))}
       </ol>
@@ -116,7 +100,7 @@ export default function InstallGuide({ platform }: { platform: InstallPlatform }
           onClick={() => navigator.clipboard?.writeText("https://www.themonsterarchive.com/app").then(() => setCopied(true)).catch(() => undefined)}
           className="mt-4 w-full rounded-full border border-white/15 bg-white/5 px-4 py-3 text-sm font-bold text-white"
         >
-          {copied ? (pt ? "Link copiado!" : "Link copied!") : (pt ? "Copiar link do site" : "Copy site link")}
+          {copied ? t("Link copiado!", "Link copied!") : t("Copiar link do site", "Copy site link")}
         </button>
       )}
     </div>

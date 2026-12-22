@@ -4,6 +4,7 @@ import { readObject } from "@/lib/admin/news/model";
 import { requireActiveAdmin } from "@/lib/admin/requireActiveAdmin";
 import { TROPHY_COLUMNS, toTrophy } from "@/lib/trophies/data";
 import { isTrophyKind } from "@/lib/trophies/designs";
+import { translateSoon } from "@/lib/translations/run";
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -67,11 +68,13 @@ export async function POST(request: NextRequest) {
         ? db.from("trophies").update({ ...row, updated_at: new Date().toISOString() }).eq("id", input.id)
         : db.from("trophies").insert(row);
       const { data, error } = await query.select(TROPHY_COLUMNS).single();
+      if (data && row.is_published) translateSoon(db, request);
       return error || !data ? reply({ error: "database_error" }, 500) : reply({ ok: true, trophy: toTrophy(data as never) });
     }
     case "publish": {
       if (!isUuid(input.id) || typeof input.published !== "boolean") return reply({ error: "invalid_request" }, 400);
       const { error } = await db.from("trophies").update({ is_published: input.published, updated_at: new Date().toISOString() }).eq("id", input.id);
+      if (!error && input.published) translateSoon(db, request);
       return error ? reply({ error: "database_error" }, 500) : reply({ ok: true });
     }
     case "delete": {

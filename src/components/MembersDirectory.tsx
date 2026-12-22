@@ -18,7 +18,7 @@ type MemberCard = {
 };
 
 export default function MembersDirectory({ members }: { members: MemberCard[] }) {
-  const { dictionary, locale } = useLanguage();
+  const { dictionary, t } = useLanguage();
   const copy = dictionary.members;
   const [bias] = useBias();
 
@@ -87,7 +87,7 @@ export default function MembersDirectory({ members }: { members: MemberCard[] })
                 )}
 
                 {bias === member.slug && (
-                  <span className="absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">💜 {locale === "pt-BR" ? "Sua favorita" : "Your favorite"}</span>
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">💜 {t("Sua favorita", "Your favorite")}</span>
                 )}
 
                 {/* IMAGE OVERLAY */}

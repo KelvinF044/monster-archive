@@ -52,8 +52,8 @@ type Slot = { field: "format" | "era" | "release" | "year"; value: string | null
  * derived from the same comparisons shown on each guess card.
  */
 export function KnownSummary({ guesses }: { guesses: Guess[] }) {
-  const { locale } = useLanguage();
-  const copy = getArchiveCopy(locale);
+  const { t } = useLanguage();
+  const copy = getArchiveCopy(t);
 
   const formatMatch = guesses.find((guess) => guess.format === "match");
   const formatMiss = guesses.find((guess) => guess.format === "different");

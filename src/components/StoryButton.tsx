@@ -5,14 +5,13 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 /** Makes a story image (1080x1920) and opens the phone's share sheet, or downloads it on a computer. */
 export default function StoryButton({ src, fileName, className = "" }: { src: string; fileName: string; className?: string }) {
-  const { locale } = useLanguage();
-  const pt = locale === "pt-BR";
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
   async function share() {
     setBusy(true);
     try {
-      const url = `${src}${src.includes("?") ? "&" : "?"}lang=${pt ? "pt" : "en"}`;
+      const url = `${src}${src.includes("?") ? "&" : "?"}lang=${t.pt ? "pt" : "en"}`;
       const response = await fetch(url);
       if (!response.ok) throw new Error("story failed");
       const blob = await response.blob();
@@ -37,7 +36,7 @@ export default function StoryButton({ src, fileName, className = "" }: { src: st
     <button type="button" onClick={share} disabled={busy}
       className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/20 px-4 text-xs font-bold text-white transition hover:bg-white/10 disabled:opacity-60 ${className}`}>
       <span aria-hidden="true">{busy ? "⏳" : "📲"}</span>
-      {busy ? (pt ? "Gerando…" : "Making…") : (pt ? "Cartão para story" : "Story card")}
+      {busy ? t("Gerando…", "Making…") : t("Cartão para story", "Story card")}
     </button>
   );
 }

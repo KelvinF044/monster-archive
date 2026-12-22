@@ -34,7 +34,7 @@ function ThumbnailImage({
   const [sourceIndex, setSourceIndex] = useState(0);
 
   const currentSource = sources[sourceIndex];
-  const { locale } = useLanguage();
+  const { t } = useLanguage();
   const tryNext = () => setSourceIndex((current) => current + 1);
 
   return (
@@ -67,7 +67,7 @@ function ThumbnailImage({
 
           {showLabels && (
             <span className="text-[10px] font-bold tracking-widest text-white/60">
-              {locale === "pt-BR" ? "MINIATURA INDISPONÍVEL" : "THUMBNAIL UNAVAILABLE"}
+              {t("MINIATURA INDISPONÍVEL", "THUMBNAIL UNAVAILABLE")}
             </span>
           )}
         </div>

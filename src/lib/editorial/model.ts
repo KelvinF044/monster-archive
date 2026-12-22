@@ -1,6 +1,7 @@
 import { isUuid, isNewsCategory, searchText, publicUrl } from "../admin/news/model.ts";
 import { isEventCategory, isEventStatus, validMonth, validDate, validTimezone, monthBounds } from "../admin/schedule/model.ts";
 import type { Locale } from "../i18n/config.ts";
+import { asTranslate, type Translate } from "../i18n/translate.ts";
 
 export const PUBLIC_PAGE_SIZE = 12;
 export const CALENDAR_LIMIT = 200;
@@ -34,18 +35,18 @@ export function editorialHref(section: "news" | "schedule", f: Filters, change: 
   return "/" + section + (query ? "?" + query : "");
 }
 export const validSlug = (s: string) => s.length <= 120 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
-export function localText(pt: string | null, en: string | null, locale: Locale) { return (locale === "pt-BR" ? pt || en : en || pt) || ""; }
+export function localText(pt: string | null, en: string | null, who: Translate | Locale) { return asTranslate(who).pick({ pt, en }); }
 export function coverUrl(value: unknown) {
   const safe = publicUrl(value);
   return safe && safe.startsWith("https://") ? safe : null;
 }
-export function displayDate(day: string | null, locale: Locale) {
+export function displayDate(day: string | null, who: Translate | Locale) {
   if (!day || !validDate(day.slice(0, 10))) return "";
-  return new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day.slice(0, 10) + "T00:00:00Z"));
+  return new Intl.DateTimeFormat(asTranslate(who).tag, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day.slice(0, 10) + "T00:00:00Z"));
 }
-export function eventClock(instant: string | null, zone: string | null, locale: Locale) {
+export function eventClock(instant: string | null, zone: string | null, who: Translate | Locale) {
   if (!instant || !zone || !validTimezone(zone) || !Number.isFinite(Date.parse(instant))) return "";
-  return new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", {
+  return new Intl.DateTimeFormat(asTranslate(who).tag, {
     dateStyle: "medium", timeStyle: "short", timeZone: zone,
   }).format(new Date(instant));
 }

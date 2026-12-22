@@ -1,19 +1,20 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-import type { Locale } from "@/lib/i18n/config";
 import { eraAccent, memberAccent } from "@/lib/design/colors";
 import type { ProfileCatalog } from "@/lib/profiles/data";
 import { profileMessages } from "@/lib/profiles/messages";
 import { themeStyles, type Profile } from "@/lib/profiles/model";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type ProfileStat = { label: string; value: number; href?: string };
 
 export default function CommunityProfileCard({
   profile,
   catalog,
-  locale,
   fallbackName,
   heading,
   stats,
@@ -21,13 +22,13 @@ export default function CommunityProfileCard({
 }: {
   profile: Profile | null;
   catalog: ProfileCatalog;
-  locale: Locale;
   fallbackName?: string;
   heading: "h1" | "h2";
   stats?: ProfileStat[];
   actions?: ReactNode;
 }) {
-  const copy = profileMessages(locale);
+  const { t } = useLanguage();
+  const copy = profileMessages(t);
   const Heading = heading;
   const name = profile?.display_name || fallbackName || copy.unnamed;
   const avatar = catalog.members.find((member) => member.id === profile?.avatar_member_id);

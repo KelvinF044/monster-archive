@@ -35,8 +35,8 @@ const TEXT = {
 };
 
 export default function VotesView({ current, past, now }: { current: VoteCampaign[]; past: VoteCampaign[]; now: string }) {
-  const { locale } = useLanguage();
-  const text = TEXT[locale === "pt-BR" ? "pt" : "en"];
+  const { t } = useLanguage();
+  const text = t.all(t.pt ? TEXT.pt : TEXT.en);
   const at = new Date(now);
   const open = current.filter((vote) => voteState(vote.opensAt, vote.closesAt, at) === "open");
   const upcoming = current.filter((vote) => voteState(vote.opensAt, vote.closesAt, at) === "upcoming");

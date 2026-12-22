@@ -11,6 +11,7 @@ import { loadReviewSummary } from "@/lib/admin/review/data";
 import { gapCounts, loadGaps } from "@/lib/admin/gaps/data";
 import { loadSourceHealth } from "@/lib/admin/sources/health";
 import { moderationHref } from "@/lib/moderation/model";
+import { translationAlerts } from "@/lib/translations/admin";
 
 const createActions = [
   { href: "/admin/videos/new", label: "Video" },
@@ -28,7 +29,7 @@ export default async function AdminDashboard() {
   // getAccount already confirmed an active admin; RLS still protects every query.
   const db = await createClient();
 
-  const [published, collections, links, newsPublished, eventsPublished, backlog, tasks, gaps, health, milestones] = await Promise.all([
+  const [published, collections, links, newsPublished, eventsPublished, backlog, tasks, gaps, health, milestones, translations] = await Promise.all([
     db.from("watch_videos").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("watch_collections").select("id, title").eq("is_active", true).order("display_order"),
     db.from("watch_video_collections").select("collection_id"),
@@ -39,6 +40,7 @@ export default async function AdminDashboard() {
     loadGaps(db).then(gapCounts).catch(() => null),
     loadSourceHealth(db).catch(() => null),
     db.from("watch_video_milestones").select("video_id", { count: "exact", head: true }).eq("status", "new"),
+    translationAlerts(db).catch(() => ({ reports: 0, failed: 0 })),
   ]);
 
   const statsError = published.error || collections.error || links.error || newsPublished.error || eventsPublished.error;
@@ -76,7 +78,7 @@ export default async function AdminDashboard() {
         )}
       />
 
-      <AdminDashboardTasks data={tasks} gaps={gaps} backlog={backlog.count ?? 0} milestones={milestones.count ?? 0} health={health} />
+      <AdminDashboardTasks data={tasks} gaps={gaps} backlog={backlog.count ?? 0} milestones={milestones.count ?? 0} translations={translations} health={health} />
 
       <section className="mt-12" aria-labelledby="archive-overview">
         <AdminSectionTitle id="archive-overview">ARCHIVE OVERVIEW</AdminSectionTitle>

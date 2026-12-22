@@ -6,12 +6,18 @@ import TrophyRoom from "@/components/trophies/TrophyRoom";
 import { loadTrophies } from "@/lib/trophies/data";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
+import { getTranslate } from "@/lib/i18n/server";
+import type { Metadata } from "next";
 
-export const metadata = pageMetadata({
-  title: "Trophy Room",
-  description: "BABYMONSTER's music show wins, awards and certifications, each one with its source.",
-  path: "/status/trophies",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return pageMetadata({
+    title: t("Sala de Troféus", "Trophy Room"),
+    description: t("Vitórias em music shows, prêmios e certificações do BABYMONSTER, cada um com a sua fonte.", "BABYMONSTER's music show wins, awards and certifications, each one with its source."),
+    path: "/status/trophies",
+    locale: t.locale,
+  });
+}
 
 export default function TrophiesPage() {
   return (

@@ -19,7 +19,7 @@ const fixedMoments: Moment[] = [
     youtubeId: release.kind === "live" ? null : release.videoId ?? null,
   })),
   ...members.map((member): Moment => ({
-    id: `birthday:${member.slug}`, kind: "birthday", date: member.birthday, titlePt: `Aniversário da ${member.name}`, titleEn: `${member.name}'s birthday`, href: `/members/${member.slug}`,
+    id: `birthday:${member.slug}`, kind: "birthday", date: member.birthday, titlePt: `Aniversário da ${member.name}`, titleEn: `${member.name}'s birthday`, member: member.name, href: `/members/${member.slug}`,
   })),
 ];
 

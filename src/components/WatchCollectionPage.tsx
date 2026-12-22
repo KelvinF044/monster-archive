@@ -23,7 +23,7 @@ const gradients: Record<string, string> = {
 };
 
 export default function WatchCollectionPage({ slug, collection, videos, eras, savedIds }: Props) {
-  const { locale, dictionary } = useLanguage();
+  const { locale, dictionary, t } = useLanguage();
   const copy = dictionary.watch;
 
   const collectionTranslation =
@@ -44,9 +44,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
     "from-zinc-800 to-black";
 
   const emptyEraMessage =
-    locale === "pt-BR"
-      ? "Nenhum vídeo encontrado para esta Era."
-      : "No videos found for this era.";
+    t("Nenhum vídeo encontrado para esta Era.", "No videos found for this era.");
 
   return (
     <main className="min-h-screen bg-transparent text-white">
@@ -54,7 +52,7 @@ export default function WatchCollectionPage({ slug, collection, videos, eras, sa
       <section className="mx-auto max-w-7xl px-6 py-20">
 
         <p className="mb-5 text-xs font-bold tracking-[0.3em] text-purple-400">
-          {locale === "pt-BR" ? "VÍDEOS" : "WATCH"} /{" "}
+          {t("VÍDEOS", "WATCH")} /{" "}
           {categoryLabel.toUpperCase()}
         </p>
 

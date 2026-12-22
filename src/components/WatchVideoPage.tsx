@@ -23,7 +23,7 @@ import { historyMessages } from "@/lib/history/messages";
 import { historyHref } from "@/lib/history/model";
 import type { getWatchHistoryContext } from "@/lib/history/data";
 import type { getListChoices } from "@/lib/lists/data";
-import type { Locale } from "@/lib/i18n/config";
+import type { Translate } from "@/lib/i18n/translate";
 
 type Props = {
   video: { id: string; title: string; description: string | null; published_at: string | null; youtube_video_id: string; source_name: string; source_url: string };
@@ -44,7 +44,7 @@ type Props = {
 
 function formatLocalizedDate(
   value: string | null,
-  locale: Locale
+  t: Translate
 ) {
   if (!value) return "—";
 
@@ -53,7 +53,7 @@ function formatLocalizedDate(
   if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat(
-    locale === "pt-BR" ? "pt-BR" : "en-US",
+    t.tag,
     {
       day: "numeric",
       month: "long",
@@ -76,7 +76,8 @@ const contextCopy = {
   },
 };
 
-function ContextCard({ item, label, locale, align = "left" }: { item: ContextVideo; label?: string; locale: Locale; align?: "left" | "right" }) {
+function ContextCard({ item, label, align = "left" }: { item: ContextVideo; label?: string; align?: "left" | "right" }) {
+  const { t } = useLanguage();
   return (
     <Link href={item.href} className={`group flex min-w-0 gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400 ${align === "right" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
       <div className="w-32 shrink-0 overflow-hidden rounded-lg sm:w-40">
@@ -85,18 +86,18 @@ function ContextCard({ item, label, locale, align = "left" }: { item: ContextVid
       <div className="min-w-0 self-center">
         {label && <p className="text-[10px] font-bold tracking-widest text-purple-400">{label}</p>}
         <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug group-hover:text-purple-100">{item.title}</p>
-        <p className="mt-1 text-[11px] text-zinc-400">{formatLocalizedDate(item.published_at, locale)}</p>
+        <p className="mt-1 text-[11px] text-zinc-400">{formatLocalizedDate(item.published_at, t)}</p>
       </div>
     </Link>
   );
 }
 
 export default function WatchVideoPage({ video, context, milestone, song, slug, watchPath, origin, resume, account, savedIds, history, listChoices, canSeeStaffDetails }: Props) {
-  const { locale, dictionary } = useLanguage();
+  const { locale, dictionary, t } = useLanguage();
   const copy = dictionary.videoPage;
-  const favoriteCopy = favoritesMessages(locale);
-  const formattedDate = formatLocalizedDate(video.published_at, locale);
-  const extra = contextCopy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const favoriteCopy = favoritesMessages(t);
+  const formattedDate = formatLocalizedDate(video.published_at, t);
+  const extra = t.all(contextCopy[locale]);
   const [marathon] = useMarathon();
   const [showNext, setShowNext] = useState(false);
   // Arrived here from marathon mode: start playing on its own (a one-time flag for this page).
@@ -107,8 +108,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
   useEffect(() => {
     try { if (window.sessionStorage.getItem(AUTOSTART_KEY) === watchPath) window.sessionStorage.removeItem(AUTOSTART_KEY); } catch { /* ignore */ }
   }, [watchPath]);
-  const localTitle = (item: { title_pt: string | null; title_en: string | null }) =>
-    (locale === "pt-BR" ? item.title_pt || item.title_en : item.title_en || item.title_pt) ?? "";
+  const localTitle = (item: { title_pt: string | null; title_en: string | null }) => t.pick({ pt: item.title_pt, en: item.title_en });
   const linked = [
     ...context.events.map((item) => ({ ...item, kind: extra.event })),
     ...context.news.map((item) => ({ ...item, kind: extra.news })),
@@ -146,9 +146,9 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
 
         {history && canSeeStaffDetails && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-400">
-            <p>{history.paused ? historyMessages(locale).paused : historyMessages(locale).active}</p>
+            <p>{history.paused ? historyMessages(t).paused : historyMessages(t).active}</p>
             <Link href={historyHref} prefetch={false} className="font-semibold text-purple-200 hover:underline">
-              {historyMessages(locale).history}
+              {historyMessages(t).history}
             </Link>
           </div>
         )}
@@ -174,7 +174,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
           <VideoReactions videoId={video.id} loginHref={`/login?next=${encodeURIComponent(watchPath)}`} />
         </div>
 
-        {milestone && <VideoMilestoneCard data={milestone} color={eraAccent(context.era?.slug)} pt={locale === "pt-BR"} />}
+        {milestone && <VideoMilestoneCard data={milestone} color={eraAccent(context.era?.slug)} t={t} />}
 
         {(song || context.era || context.members.length > 0) && (
           <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -193,7 +193,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
             )}
             {song && (
               <Link href={`/songs/${song.slug}`} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-bold text-zinc-200 hover:border-purple-400/50 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400">
-                <span aria-hidden="true">🎵</span>{locale === "pt-BR" ? `Sobre a música ${song.title}` : `About the song ${song.title}`}
+                <span aria-hidden="true">🎵</span>{t("Sobre a música {title}", "About the song {title}", { title: song.title })}
               </Link>
             )}
             {context.members.map((member) => (
@@ -282,8 +282,8 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
           <nav aria-label={extra.inCollection} className="mt-14">
             <p className="mb-4 text-xs font-bold tracking-[0.25em] text-purple-400">{extra.inCollection.toUpperCase()}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              {context.previous ? <ContextCard item={context.previous} label={extra.previous} locale={locale} /> : <span className="hidden sm:block" />}
-              {context.next && <ContextCard item={context.next} label={extra.next} locale={locale} align="right" />}
+              {context.previous ? <ContextCard item={context.previous} label={extra.previous} /> : <span className="hidden sm:block" />}
+              {context.next && <ContextCard item={context.next} label={extra.next} align="right" />}
             </div>
           </nav>
         )}
@@ -296,7 +296,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                 <li key={item.href}>
                   <Link href={item.href} className="flex items-center justify-between gap-4 px-5 py-4 text-sm hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="min-w-0">
-                      <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, locale)}</span>
+                      <span className="block text-[10px] font-bold tracking-widest text-zinc-400">{item.kind.toUpperCase()} · {formatLocalizedDate(item.date, t)}</span>
                       <span className="mt-1 block truncate font-semibold text-zinc-100">{localTitle(item)}</span>
                     </span>
                     <span aria-hidden="true" className="text-purple-300">→</span>
@@ -315,7 +315,7 @@ export default function WatchVideoPage({ video, context, milestone, song, slug, 
                 <Link key={item.id} href={item.href} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-purple-400/50 focus-visible:outline-2 focus-visible:outline-purple-400">
                   <YouTubeThumbnail videoId={item.youtube_video_id} thumbnailUrl={item.thumbnail_url} alt="" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 280px" fallbackGradient="from-purple-950 to-black" />
                   <div className="p-4">
-                    <p className="text-[10px] font-bold tracking-widest text-purple-400">{formatLocalizedDate(item.published_at, locale)}</p>
+                    <p className="text-[10px] font-bold tracking-widest text-purple-400">{formatLocalizedDate(item.published_at, t)}</p>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug">{item.title}</p>
                   </div>
                 </Link>

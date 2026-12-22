@@ -12,7 +12,7 @@ import WatchPageError from "@/components/WatchPageError";
 
 import { getVideoEras } from "@/lib/watch/eras";
 import { describe, pageMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 
 import type { WatchVideo } from "@/components/WatchVideoGrid";
 
@@ -26,11 +26,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const supabase = await createClient();
   const { data: collection } = await supabase.from("watch_collections").select("title, description").eq("slug", slug).eq("is_active", true).maybeSingle();
   if (!collection) return { title: "Collection not found" };
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   return pageMetadata({
-    title: pt ? `${collection.title} — vídeos do BABYMONSTER` : `${collection.title} — BABYMONSTER videos`,
-    description: describe(collection.description) || (pt ? `Todos os vídeos do BABYMONSTER na coleção ${collection.title}, organizados por era.` : `Every BABYMONSTER video in the ${collection.title} collection, organized by era.`),
+    title: t("{title} — vídeos do BABYMONSTER", "{title} — BABYMONSTER videos", { title: t.en(collection.title) }),
+    description: describe(t.en(collection.description ?? "")) || t("Todos os vídeos do BABYMONSTER na coleção {title}, organizados por era.", "Every BABYMONSTER video in the {title} collection, organized by era.", { title: t.en(collection.title) }),
     path: `/watch/${slug}`,
     locale,
   });

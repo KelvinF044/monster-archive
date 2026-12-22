@@ -8,7 +8,7 @@ import JsonLd from "@/components/JsonLd";
 import { PageSkeleton } from "@/components/Skeletons";
 import { loadClips, loadStreams } from "@/lib/discography/data";
 import { appearances, awardsOf, listenLinks, NO_STREAMS, songBySlug, songClips, songMilestone, uncounted, versionRows } from "@/lib/discography/model";
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { loadVideoMilestone } from "@/lib/milestones/youtube";
 import { babymonster, describe, localizedImage, pageMetadata, SITE_URL } from "@/lib/seo";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
@@ -19,14 +19,14 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const { slug } = await params;
-  const locale = await getLocale();
-  const pt = locale === "pt-BR";
+  const t = await getTranslate();
+  const { locale } = t;
   const song = songBySlug(slug);
-  if (!song) return { title: pt ? "Música" : "Song", robots: { index: false } };
-  const about = song.about ? `${pt ? song.about.pt : song.about.en} ` : "";
+  if (!song) return { title: t("Música", "Song"), robots: { index: false } };
+  const about = song.about ? `${t.pick(song.about)} ` : "";
   return pageMetadata({
-    title: pt ? `${song.title}, do BABYMONSTER: MV, créditos e apresentações` : `${song.title} by BABYMONSTER: M/V, credits and performances`,
-    description: describe(`${about}${pt ? "Quem escreveu, versões, números e apresentações." : "Who wrote it, versions, numbers and performances."}`),
+    title: t("{title}, do BABYMONSTER: MV, créditos e apresentações", "{title} by BABYMONSTER: M/V, credits and performances", { title: song.title }),
+    description: describe(`${about}${t("Quem escreveu, versões, números e apresentações.", "Who wrote it, versions, numbers and performances.")}`),
     path: `/songs/${song.slug}`,
     image: localizedImage(`/songs/${song.slug}/og`, locale),
     locale,

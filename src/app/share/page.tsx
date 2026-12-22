@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { getLocale } from "@/lib/i18n/server";
+import { getTranslate } from "@/lib/i18n/server";
 import { createClient, createStatelessAuthClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "MONSTER ARCHIVE", robots: { index: false, follow: false } };
@@ -33,11 +33,11 @@ async function isAdmin() {
  * - Fans: the video's page in the archive, when it is there.
  */
 export default async function SharePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const t = await getTranslate();
   await connection();
   const params = await searchParams;
   const shared = [first(params.url), first(params.text), first(params.title)].join(" ");
   const id = youtubeId(shared);
-  const pt = (await getLocale()) === "pt-BR";
 
   if (id) {
     if (await isAdmin()) redirect(`/admin/import?videos=${id}`);
@@ -59,21 +59,21 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" width={72} height={72} className="rounded-[18px]" />
       <h1 className="mt-6 text-3xl uppercase tracking-wide">
-        {id ? (pt ? "Ainda não está no arquivo" : "Not in the archive yet") : (pt ? "Nada para abrir" : "Nothing to open")}
+        {id ? t("Ainda não está no arquivo", "Not in the archive yet") : t("Nada para abrir", "Nothing to open")}
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-zinc-400">
         {id
-          ? (pt ? "Esse vídeo ainda não foi adicionado ao Monster Archive." : "This video hasn't been added to Monster Archive yet.")
-          : (pt ? "Compartilhe um link de vídeo do YouTube para abrir no app." : "Share a YouTube video link to open it in the app.")}
+          ? t("Esse vídeo ainda não foi adicionado ao Monster Archive.", "This video hasn't been added to Monster Archive yet.")
+          : t("Compartilhe um link de vídeo do YouTube para abrir no app.", "Share a YouTube video link to open it in the app.")}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {id && (
           <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-bold text-white">
-            {pt ? "Abrir no YouTube" : "Open on YouTube"}
+            {t("Abrir no YouTube", "Open on YouTube")}
           </a>
         )}
         <Link href="/watch" className="rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-5 py-2.5 text-sm font-bold text-white">
-          {pt ? "Ver vídeos" : "Browse videos"}
+          {t("Ver vídeos", "Browse videos")}
         </Link>
       </div>
     </main>

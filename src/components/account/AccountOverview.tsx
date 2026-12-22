@@ -70,8 +70,8 @@ function VideoCard({ href, title, videoId, thumbnail, badge }: { href: string; t
 }
 
 export default function AccountOverview({ data, hasBias }: { data: Overview; hasBias: boolean }) {
-  const { locale } = useLanguage();
-  const text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
+  const { locale, t } = useLanguage();
+  const text = t.all(copy[locale]);
   const bias = data.bias;
   const summary = data.summary;
   const game = data.game;
@@ -154,7 +154,7 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
                 <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
                   {bias.highlights.latest.map((video) => (
                     <VideoCard key={video.id} href={video.href} title={video.title} videoId={video.youtube_video_id} thumbnail={video.thumbnail_url}
-                      badge={formatShortDate(video.published_at, locale)} />
+                      badge={formatShortDate(video.published_at, t)} />
                   ))}
                 </div>
               </div>
@@ -164,7 +164,7 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
               {bias.celebrations.length > 0 && (
                 <div className="mb-2 grid grid-cols-2 gap-2">
                   {bias.celebrations.map((item) => (
-                    <CelebrationCard key={`${item.kind}-${item.slug}-${item.date}`} item={item} members={bias.members} locale={locale} />
+                    <CelebrationCard key={`${item.kind}-${item.slug}-${item.date}`} item={item} members={bias.members} />
                   ))}
                 </div>
               )}
@@ -173,8 +173,8 @@ export default function AccountOverview({ data, hasBias }: { data: Overview; has
                   {bias.highlights.events.map((event) => (
                     <li key={event.href}>
                       <Link href={event.href} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-[color:var(--accent)]">
-                        <span className="chip chip-accent shrink-0">{formatShortDate(event.date, locale)}</span>
-                        <span className="line-clamp-2 text-sm font-semibold">{(locale === "pt-BR" ? event.title_pt : event.title_en) ?? event.title_pt ?? event.title_en}</span>
+                        <span className="chip chip-accent shrink-0">{formatShortDate(event.date, t)}</span>
+                        <span className="line-clamp-2 text-sm font-semibold">{t.pick({ pt: event.title_pt, en: event.title_en })}</span>
                       </Link>
                     </li>
                   ))}

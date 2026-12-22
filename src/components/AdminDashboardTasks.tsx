@@ -16,13 +16,14 @@ type Props = {
   gaps: GapCounts | null;
   backlog: number;
   milestones: number;
+  translations: { reports: number; failed: number };
   health: SourceHealth[] | null;
 };
 
 const SEARCH_EVERY_HOURS = 3;
 
 /** Dashboard body: the automation status line and only the work that is waiting. */
-export default function AdminDashboardTasks({ data, gaps, backlog, milestones, health }: Props) {
+export default function AdminDashboardTasks({ data, gaps, backlog, milestones, translations, health }: Props) {
   const { t, locale } = useAdminLocale();
   const tag = locale === "en" ? "en-US" : "pt-BR";
   const time = (value: string) => new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value));
@@ -61,6 +62,13 @@ export default function AdminDashboardTasks({ data, gaps, backlog, milestones, h
     { icon: "trophy", tone: "publish", label: "New view milestones", detail: "Ready text for a news item", value: milestones, href: "/admin/milestones", action: "See" },
     { icon: "pulse", tone: "publish", label: "Drafts waiting to be published", detail: draftParts, value: drafts, href: counts.draftVideos ? "/admin/videos?status=draft" : counts.draftNews ? "/admin/news" : "/admin/schedule", action: "Open" },
     { icon: "link", tone: "fix", label: "Gaps in published content", detail: gapParts, value: gaps?.total ?? 0, href: "/admin/gaps", action: "Fix" },
+    {
+      icon: "translate", tone: "fix", label: "Translations to check", value: translations.reports + translations.failed, href: "/admin/translations", action: "Check",
+      detail: [
+        translations.reports ? plural(translations.reports, "report from a visitor", "reports from visitors") : "",
+        translations.failed ? `${translations.failed} ${t("refused by the checks")}` : "",
+      ].filter(Boolean).join(" · "),
+    },
     { icon: "download", tone: "publish", label: "Older videos never imported", detail: "From your sources, before the automatic search", value: backlog, href: "/admin/review?tab=videos", action: "See" },
   ];
   const tasks = allTasks.filter((task) => task.value > 0);

@@ -9,6 +9,7 @@ import NextMilestones, { type MilestoneItem } from "@/components/milestones/Next
 import type { ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data";
 import type { ChartMv, YouTubeCharts } from "@/lib/charts/youtube";
 import { milestoneOf, pacePerDay, passedThisWeek } from "@/lib/milestones/model";
+import type { Translate } from "@/lib/i18n/translate";
 
 const copy = {
   "pt-BR": {
@@ -30,13 +31,13 @@ const copy = {
     periods: { day: "Dia", week: "Semana", month: "Mês", year: "Ano" } as Record<Period, string>,
     periodLabel: "Período",
     gainOf: { day: "no dia", week: "na semana", month: "no mês", year: "no ano" } as Record<Period, string>,
-    collecting: (since: string | null) => `Ainda juntando histórico para este período${since ? ` (coletando desde ${since})` : ""}. Enquanto isso, aparece "—".`,
+    collecting: (since: string | null) => since ? `Ainda juntando histórico para este período (coletando desde ${since}). Enquanto isso, aparece "—".` : 'Ainda juntando histórico para este período. Enquanto isso, aparece "—".',
     songs: "Músicas",
     mvs: "MVs",
     albums: "Álbuns",
     sortBy: "Ordenar por",
     sortTotal: "Total",
-    sortGain: "Ganho",
+    sortGain: (period: string) => `Ganho ${period}`,
     all: "Todos",
     others: "Singles e outras",
     total: "Total",
@@ -76,13 +77,13 @@ const copy = {
     periods: { day: "Day", week: "Week", month: "Month", year: "Year" } as Record<Period, string>,
     periodLabel: "Period",
     gainOf: { day: "today", week: "this week", month: "this month", year: "this year" } as Record<Period, string>,
-    collecting: (since: string | null) => `Still building history for this period${since ? ` (collecting since ${since})` : ""}. Meanwhile it shows "—".`,
+    collecting: (since: string | null) => since ? `Still building history for this period (collecting since ${since}). Meanwhile it shows "—".` : 'Still building history for this period. Meanwhile it shows "—".',
     songs: "Songs",
     mvs: "M/Vs",
     albums: "Albums",
     sortBy: "Sort by",
     sortTotal: "Total",
-    sortGain: "Gain",
+    sortGain: (period: string) => `Gain ${period}`,
     all: "All",
     others: "Singles and others",
     total: "Total",
@@ -113,18 +114,19 @@ type Group = { id: string; title: string; color: string; total: number | null; g
 const LIST_LIMIT = 20;
 const PERIODS: Period[] = ["day", "week", "month", "year"];
 
-function formatDate(date: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "pt-BR" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
+function formatDate(date: string, t: Translate) {
+  return new Intl.DateTimeFormat(t.tag, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 }
 
-function useNumbers(locale: string) {
+function useNumbers() {
+  const { t } = useLanguage();
   return useMemo(() => {
-    const tag = locale === "pt-BR" ? "pt-BR" : "en-US";
+    const tag = t.tag;
     const full = new Intl.NumberFormat(tag);
     const compact = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 2 });
     const signed = (value: number | null | undefined) => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${full.format(Math.abs(value))}`;
     return { full: (value: number | null) => value === null ? "—" : full.format(value), compact: (value: number | null) => value === null ? "—" : compact.format(value), signed };
-  }, [locale]);
+  }, [t]);
 }
 
 const changeClass = (value: number | null | undefined) => value == null || value === 0 ? "text-zinc-400" : value > 0 ? "text-emerald-300" : "text-rose-300";
@@ -170,9 +172,9 @@ function Card({ title, dot, note, children }: { title: string; dot: string; note
 }
 
 export default function ChartsView({ spotify, youtube }: { spotify: SpotifyCharts | null; youtube: YouTubeCharts | null }) {
-  const { locale } = useLanguage();
-  const text: Text = copy[locale === "pt-BR" ? "pt-BR" : "en"];
-  const n = useNumbers(locale);
+  const { locale, t } = useLanguage();
+  const text: Text = t.all(copy[locale]);
+  const n = useNumbers();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -334,7 +336,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
 
         {/* Overview of both platforms. */}
         <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
-          <Card title="Spotify" dot="rounded-full bg-[#1ed760]" note={spotify ? text.dataFrom(formatDate(spotify.dataDate, locale)) : undefined}>
+          <Card title="Spotify" dot="rounded-full bg-[#1ed760]" note={spotify ? text.dataFrom(formatDate(spotify.dataDate, t)) : undefined}>
             {spotify ? (
               <>
                 <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
@@ -372,14 +374,14 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
           ))}
         </div>
 
-        <NextMilestones items={milestones} unit={platform === "spotify" ? "streams" : "views"} forecast={forecast} pt={locale === "pt-BR"} />
+        <NextMilestones items={milestones} unit={platform === "spotify" ? "streams" : "views"} forecast={forecast} t={t} />
 
         <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label={text.periodLabel}>
           {PERIODS.map((value) => (
             <button key={value} type="button" aria-pressed={period === value} className={chip(period === value)} onClick={() => setParams({ periodo: value === "day" ? null : value })}>{text.periods[value]}</button>
           ))}
         </div>
-        {!empty && !periodHasData && <p className="mt-3 text-xs text-zinc-400">{text.collecting(historySince ? formatDate(historySince, locale) : null)}</p>}
+        {!empty && !periodHasData && <p className="mt-3 text-xs text-zinc-400">{text.collecting(historySince ? formatDate(historySince, t) : null)}</p>}
 
         <div role="tablist" aria-label={text.title} className="mt-6 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
           {(["list", "albums"] as const).map((value) => (
@@ -410,7 +412,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
                 {(["total", "gain"] as const).map((value) => (
                   <button key={value} type="button" aria-pressed={sort === value} onClick={() => setParams({ ordem: value === "gain" ? "ganho" : null })}
                     className={`rounded-full px-3 py-1 font-bold ${sort === value ? "bg-white/15 text-white" : "hover:text-white"}`}>
-                    {value === "total" ? text.sortTotal : `${text.sortGain} ${text.gainOf[period]}`}
+                    {value === "total" ? text.sortTotal : text.sortGain(text.gainOf[period])}
                   </button>
                 ))}
               </div>
@@ -430,7 +432,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
 
         <footer className="mt-14 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-500">
           <p className="font-bold uppercase tracking-[0.18em] text-zinc-400">{text.sources}</p>
-          {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, locale))}</p> : null}
+          {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, t))}</p> : null}
           <p className="mt-1">{text.youtubeSource}</p>
         </footer>
       </div>

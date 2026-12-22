@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { kstDay, liveStreak, previousDay, timeLeft, toggleMark, voteState } from "../src/lib/votes/time.ts";
+import { ENGLISH, PORTUGUESE } from "../src/lib/i18n/translate.ts";
 
 test("the voting day follows Korea: noon in Brasília starts a new day", () => {
   assert.equal(kstDay(new Date("2026-12-21T14:59:00Z")), "2026-12-21"); // 11:59 BRT
@@ -14,9 +15,9 @@ test("vote state and time left", () => {
   assert.equal(voteState("2026-12-18T02:00:00Z", "2026-12-30T14:59:00Z", now), "open");
   assert.equal(voteState("2026-12-31T02:00:00Z", "2027-01-14T14:59:00Z", now), "upcoming");
   assert.equal(voteState("2026-12-01T00:00:00Z", "2026-12-10T00:00:00Z", now), "closed");
-  assert.equal(timeLeft("2026-12-30T14:59:00Z", now, true), "8 dias");
-  assert.equal(timeLeft("2026-12-22T02:00:00Z", now, false), "9 h");
-  assert.equal(timeLeft("2026-12-21T17:30:00Z", now, true), "30 min");
+  assert.equal(timeLeft("2026-12-30T14:59:00Z", now, PORTUGUESE), "8 dias");
+  assert.equal(timeLeft("2026-12-22T02:00:00Z", now, ENGLISH), "9 h");
+  assert.equal(timeLeft("2026-12-21T17:30:00Z", now, PORTUGUESE), "30 min");
 });
 
 test("I voted today: streak of consecutive Korean days, undo and expiry", () => {
