@@ -11,6 +11,7 @@ import { useFitRootFont } from "../../hooks/useFitRootFont";
 import ScreenRouter from "../../screens/ScreenRouter";
 import HubScreen from "../../screens/HubScreen";
 import { SfxProvider } from "../../sfx/useSfx";
+import AgencyDoors from "../../sheets/AgencyDoors";
 import Sheets, { type Sheet } from "../../sheets/Sheets";
 import type { SongStyle } from "../../stage/contract";
 import MemoryPhoto from "../../memories/MemoryPhoto";
@@ -54,6 +55,7 @@ const VIEWS: Record<string, View> = {
   "eval-plain": { pt: "Avaliação sem música", en: "Evaluation, judges only", game: () => evalGame(false, "B") },
   album: { pt: "Álbum: A nossa vez", en: "Album: Our turn", game: () => albumGame(), sheet: { id: "album", memory: "firstVideo" } },
   "album-page": { pt: "Álbum: a página", en: "Album: the page", game: () => albumGame(), sheet: { id: "album" } },
+  doors: { pt: "As portas da agência", en: "The agency doors", paint: () => <Doors /> },
   photos: { pt: "As 5 fotos novas", en: "The 5 new photos", paint: () => <Photos /> },
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
   clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
@@ -128,6 +130,11 @@ function Covers({ game }: { game: GameState }) {
       </div>
     </>
   );
+}
+
+function Doors() {
+  const { locale } = useLanguage();
+  return <div className="grid gap-4 sm:grid-cols-3">{[0, 2, 4].map((i) => <AgencyDoors key={i} game={ROADS[i]()} copy={getCopy(locale)} locale={locale} onOpen={() => {}} />)}</div>;
 }
 
 function Photos() {

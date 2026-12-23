@@ -1,7 +1,7 @@
 import { ATTRS, M, type GameState } from "../../engine";
 import { faceOf } from "../../face";
 import { FAN_COLORS, filmSeed, HYPE_STEPS, videoFit, type FanColor, type GroupSong, type IntroVideo, type RoadState, type SongBudget } from "../../road";
-import type { Memory, MemoryId } from "../../memories";
+import { MEMORY_IDS, type Memory, type MemoryId } from "../../memories";
 import type { KillingStyle, SongTheme } from "../../content/road-copy";
 import { autoTakes, planTakes, takesQuality, type Take } from "../../road/filming";
 import type { SongStyle } from "../../stage/contract";
@@ -68,7 +68,7 @@ export function albumGame(few = 7): GameState {
   const g = roadGame({ step: 4, videos: 7, song: "out", fandom: "mint" });
   const cast = (from: number, n: number) => g.trainees.slice(from, from + n).map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) }));
   const add = (id: MemoryId, day: number, people: Memory["cast"], vars?: Memory["vars"]): Memory => ({ id, day: g.day - day, cast: people, seen: false, ...(vars ? { vars } : {}) });
-  return { ...g, memories: [...(g.memories ?? []), add("firstVideo", 60, cast(few === 7 ? 4 : 1, 1), { format: "vocal" }), add("allVideos", 24, cast(0, few)), add("recording", 18, cast(2, Math.min(3, few))), add("songOut", 9, cast(0, few), { grade: "S", song: few === 7 ? "dance" : "ballad" }), add("fandom", 2, cast(0, few), few === 7 ? undefined : { color: "mint" })] };
+  return { ...g, memories: [...(g.memories ?? []).filter((v) => MEMORY_IDS.indexOf(v.id) < 26), add("firstVideo", 60, cast(few === 7 ? 4 : 1, 1), { format: "vocal" }), add("allVideos", 24, cast(0, few)), add("recording", 18, cast(2, Math.min(3, few))), add("songOut", 9, cast(0, few), { grade: "S", song: few === 7 ? "dance" : "ballad" }), add("fandom", 2, cast(0, few), few === 7 ? undefined : { color: "mint" })] };
 }
 
 export { FAN_COLORS };

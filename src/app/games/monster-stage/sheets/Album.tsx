@@ -77,8 +77,8 @@ export default function Album({ game, setGame, locale, first, onClose }: {
         const on = spread.chapter === i;
         return (
           <button key={i} type="button" data-testid={`album-chapter-${i}`} aria-pressed={on} onClick={() => go(SPREADS.findIndex((s) => s.chapter === i))}
-            className={`${HAND} min-h-11 whitespace-nowrap rounded-t-xl px-2 text-[1rem] leading-none transition-transform lg:px-6 lg:text-2xl ${on ? "bg-[#f9eddb] text-[#3a2148]" : `translate-y-1 text-white hover:translate-y-0 ${TABS[i]}`}`}>
-            {c.phase[i] ?? getP4ExtraCopy(locale).album.chapter} <span className="opacity-70">{ids.filter(find).length}/{ids.length}</span>
+            className={`${HAND} min-h-12 whitespace-nowrap rounded-t-xl px-2.5 pb-1.5 pt-1 text-[1.05rem] lg:pb-0 leading-none transition-transform lg:px-6 lg:text-2xl ${on ? "bg-[#f9eddb] text-[#3a2148]" : `translate-y-1 text-white hover:translate-y-0 ${TABS[i]}`}`}>
+            {c.phase[i] ?? getP4ExtraCopy(locale).album.chapter} <span className="opacity-75 max-lg:mt-0.5 max-lg:block max-lg:text-[0.95rem]">{ids.filter(find).length}/{ids.length}</span>
           </button>
         );
       })}
@@ -126,7 +126,7 @@ export default function Album({ game, setGame, locale, first, onClose }: {
           <div className="flex min-h-0 flex-1 flex-col px-2 pt-3">
             {tabs}
             <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto rounded-t-lg shadow-[0_0_0_3px_#fff7ea]" style={PAPER}>
-              <div className="relative grid grid-cols-2 gap-x-1 gap-y-3 px-2 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">{CHAPTERS[spread.chapter].map(cell)}</div>
+              <div className="relative grid grid-cols-2 gap-x-1 gap-y-3 px-2 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 [&>div:last-child:nth-child(odd)]:col-span-2 [&>div:last-child:nth-child(odd)]:mx-auto [&>div:last-child:nth-child(odd)]:w-1/2">{CHAPTERS[spread.chapter].map(cell)}</div>
             </div>
           </div>
         )}
