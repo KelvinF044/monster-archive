@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+
+import { useLanguage } from "@/components/LanguageProvider";
+
+import { SONG_THEMES, songSheet, type SongTheme } from "../../content/road-copy";
+import { getCopy } from "../../copy";
+import type { GameState } from "../../engine";
+import { useFitRootFont } from "../../hooks/useFitRootFont";
+import HubScreen from "../../screens/HubScreen";
+import { SfxProvider } from "../../sfx/useSfx";
+import Sheets, { type Sheet } from "../../sheets/Sheets";
+import type { SongStyle } from "../../stage/contract";
+import SingleCover from "../../stage/SingleCover";
+import MotionRoot from "../../ui/MotionRoot";
+import { roadGame } from "./sample";
+
+/**
+ * Lab of package P4: every window and state, without playing. Address for pictures: ?v=road-2&lang=en
+ * The names of the views are the keys of VIEWS.
+ */
+export default function PacoteLab() {
+  return <SfxProvider><MotionRoot><Lab /></MotionRoot></SfxProvider>;
+}
+
+type View = { pt: string; en: string; game?: () => GameState; sheet?: Sheet; screen?: string; paint?: (g: GameState) => ReactNode };
+const VIEWS: Record<string, View> = {
+  covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
+};
+
+function Lab() {
+  const { locale, setLocale } = useLanguage();
+  const pt = locale === "pt-BR";
+  const [view, setView] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  useFitRootFont();
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search), lang = q.get("lang"), v = q.get("v");
+    if (lang) setLocale(lang.startsWith("pt") ? "pt-BR" : "en");
+    /* eslint-disable react-hooks/set-state-in-effect -- the lab starts from the address, once */
+    if (v && VIEWS[v]) setView(v);
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once
+  }, []);
+  if (!ready) return null;
+  const now = view ? VIEWS[view] : null;
+  if (now?.paint) return <main className="fixed inset-0 z-[100] overflow-y-auto bg-[#1a0f2b] p-3 text-zinc-100"><button type="button" onClick={() => setView(null)} className="mb-3 h-11 rounded-full bg-white/10 px-4 text-sm">◂ lab</button>{now.paint(roadGame())}</main>;
+  if (now) {
+    return (
+      <div data-testid="monster-stage" className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#0b0814] text-zinc-100">
+        <Play key={view} view={now} onLeave={() => setView(null)} />
+      </div>
+    );
+  }
+  return (
+    <main data-testid="pacote-lab" className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0814] p-4 text-zinc-100">
+      <div className="mx-auto max-w-4xl space-y-5 pb-10">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-2xl">Monster Stage · {pt ? "Pacote 4" : "Package 4"}</h1>
+          <div className="flex gap-1">{(["pt-BR", "en"] as const).map((l) => <button key={l} type="button" data-testid={`lab-lang-${l}`} aria-pressed={locale === l} onClick={() => setLocale(l)} className={`h-11 min-w-11 rounded-full px-3 text-sm font-bold ${locale === l ? "bg-violet-600" : "bg-white/10"}`}>{l === "en" ? "EN" : "PT"}</button>)}</div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {Object.entries(VIEWS).map(([id, v]) => <button key={id} type="button" data-testid={`lab-${id}`} onClick={() => setView(id)} className="min-h-11 rounded-xl border border-white/20 bg-white/5 px-4 py-2 text-left text-sm font-semibold hover:bg-white/15">{pt ? v.pt : v.en}</button>)}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** The real agency under the window, so nothing is judged alone. */
+function Play({ view, onLeave }: { view: View; onLeave: () => void }) {
+  const { locale } = useLanguage();
+  const copy = getCopy(locale);
+  const [game, setGame] = useState(() => (view.game ?? roadGame)());
+  const [sheet, setSheet] = useState<Sheet | null>(view.sheet ?? null);
+  return (
+    <>
+      <button type="button" data-testid="lab-back" onClick={onLeave} className="h-7 shrink-0 bg-black/60 text-xs text-zinc-400">◂ lab</button>
+      <main className="relative flex min-h-0 flex-1 flex-col">
+        <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={onLeave} />
+        {sheet ? <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} /> : null}
+      </main>
+    </>
+  );
+}
+
+function Covers({ game }: { game: GameState }) {
+  const { locale } = useLanguage();
+  const [n, setN] = useState(7);
+  const faces = game.trainees.map((t) => t.look.face ?? 0);
+  return (
+    <>
+      <div className="mb-3 flex gap-1">{[0, 1, 3, 5, 7].map((v) => <button key={v} type="button" aria-pressed={n === v} onClick={() => setN(v)} className={`h-11 min-w-11 rounded-full ${n === v ? "bg-violet-600" : "bg-white/10"}`}>{v}</button>)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {(["ballad", "dance", "hiphop"] as SongStyle[]).flatMap((genre) => SONG_THEMES.map((theme: SongTheme) => <SingleCover key={genre + theme} genre={genre} theme={theme} title={songSheet(locale, genre, theme, "voice").title} group="Lunaris" faces={faces.slice(0, n)} className="rounded-lg shadow-2xl" />))}
+      </div>
+    </>
+  );
+}
