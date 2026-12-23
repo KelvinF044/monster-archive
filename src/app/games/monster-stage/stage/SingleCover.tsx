@@ -71,7 +71,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
   dance: {
     // Fridge Light Disco: the door is open and the party is inside.
     night: (p) => (<>
-      <g fill={p.b} opacity="0.75">{range(10).map((i) => <path key={i} d="M200 176L176 -260H224Z" transform={`rotate(${i * 36} 200 176)`} />)}</g>
+      <g fill={p.b} opacity="0.75">{range(8).map((i) => <path key={i} d={`M${-220 + i * 84} 420L${20 + i * 84} -20H${62 + i * 84}L${-178 + i * 84} 420Z`} />)}</g>
       <path d="M0 312H400V400H0Z" fill={p.ink} />{range(40).map((i) => <path key={i} d={`M${(i % 10) * 40} ${312 + Math.floor(i / 10) * 22}h40v22h-40Z`} fill={(i + Math.floor(i / 10)) % 2 ? p.b : p.hot} opacity="0.5" />)}
       <rect x="112" y="44" width="176" height="290" rx="22" fill={p.pale} stroke={p.ink} strokeWidth="8" /><path d="M128 62H272V316H128Z" fill={p.c} /><path d="M128 130H272M128 206H272" stroke={p.pale} strokeWidth="7" />
       <path d="M112 44L30 84V360L112 334Z" fill={p.hot} stroke={p.ink} strokeWidth="8" strokeLinejoin="round" /><path d="M46 180V252" stroke={p.pale} strokeWidth="9" strokeLinecap="round" />
@@ -80,7 +80,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
     </>),
     // Postcard Sneakers.
     home: (p) => (<>
-      <g fill={p.b} opacity="0.5">{range(12).map((i) => <path key={i} d="M200 420L180 -80H220Z" transform={`rotate(${-82 + i * 15} 200 420)`} />)}</g>
+      <g fill={p.b} opacity="0.5">{range(8).map((i) => <path key={i} d={`M-20 ${-60 + i * 62}L420 ${-110 + i * 62}V${-80 + i * 62}L-20 ${-30 + i * 62}Z`} />)}</g>
       <g transform="rotate(-7 200 160)"><rect x="42" y="42" width="316" height="224" rx="6" fill={p.pale} stroke={p.ink} strokeWidth="7" /><rect x="56" y="56" width="288" height="196" fill="none" stroke={p.a} strokeWidth="8" strokeDasharray="22 14" /><path d="M206 78V230" stroke={p.ink} strokeWidth="4" />
         <rect x="266" y="76" width="62" height="70" fill={p.hot} stroke={p.ink} strokeWidth="5" /><path d={sparklePath(297, 111, 26, 0.32)} fill={p.c} stroke={p.ink} strokeWidth="4" /><path d="M224 172H326M224 196H326M224 220H290" stroke={p.b} strokeWidth="7" strokeLinecap="round" />
         <path d="M76 190V130C90 142 104 138 112 124L152 160C168 170 192 166 196 190V202H76Z" fill={p.a} stroke={p.ink} strokeWidth="7" strokeLinejoin="round" /><path d="M74 198H200V214H74Z" fill="#fff" stroke={p.ink} strokeWidth="6" /></g>
@@ -107,7 +107,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
     </>),
     // Rice Cooker Anthem.
     home: (p) => (<>
-      <g fill={p.c} opacity="0.75">{range(16).map((i) => <path key={i} d="M200 170L186 -220H214Z" transform={`rotate(${i * 22.5} 200 170)`} />)}</g>
+      <g fill="none" stroke={p.c} strokeWidth="20" opacity="0.6">{range(6).map((i) => <circle key={i} cx="200" cy="200" r={90 + i * 42} />)}</g>
       <g fill="none" stroke={p.pale} strokeWidth="12" strokeLinecap="round"><path d="M140 72C122 50 156 36 140 8M200 62C180 38 218 24 200 -4M260 72C242 50 276 36 260 8" /></g>
       <path d="M84 132C90 92 310 92 316 132Z" fill={p.pale} stroke={p.ink} strokeWidth="9" strokeLinejoin="round" /><rect x="180" y="84" width="40" height="20" rx="8" fill={p.hot} stroke={p.ink} strokeWidth="7" /><path d="M72 132H328V252C328 292 72 292 72 252Z" fill={p.b} stroke={p.ink} strokeWidth="9" /><path d="M72 132H328V160H72Z" fill={p.pale} stroke={p.ink} strokeWidth="8" />
       <circle cx="140" cy="216" r="40" fill={p.ink} /><circle cx="140" cy="216" r="25" fill={p.c} /><circle cx="140" cy="216" r="10" fill={p.ink} /><circle cx="260" cy="216" r="40" fill={p.ink} /><circle cx="260" cy="216" r="25" fill={p.c} /><circle cx="260" cy="216" r="10" fill={p.ink} />

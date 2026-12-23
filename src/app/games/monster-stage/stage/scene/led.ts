@@ -88,6 +88,15 @@ export function createLed(pal: Palette, w: number, h: number) {
     x.restore();
     x.globalAlpha = 1;
   };
+  /** Slanted stripes that slide. The red wall of hip hop uses them: red rays around a centre read as the Rising Sun flag. */
+  const slants = (shift: number, color: string, alpha: number) => {
+    const gap = w / 5, wide = gap * 0.4, lean = h * 0.45;
+    x.fillStyle = color; x.globalAlpha = alpha;
+    x.beginPath();
+    for (let at = (shift % 1) * gap - gap - lean; at < w; at += gap) { x.moveTo(at + lean, 0); x.lineTo(at + lean + wide, 0); x.lineTo(at + wide, h); x.lineTo(at, h); x.closePath(); }
+    x.fill();
+    x.globalAlpha = 1;
+  };
   const stamp = (s: Sprite, px: number, py: number, size: number, alpha: number) => {
     x.globalAlpha = Math.min(1, Math.max(0, alpha));
     x.drawImage(s, px - size / 2, py - size / 2, size, size);
@@ -212,7 +221,7 @@ export function createLed(pal: Palette, w: number, h: number) {
       x.fillRect((gx / cols) * w, (gy / rows) * h, (w / cols) * (1 + Math.round(u * 2)), h / rows);
     }
     x.globalAlpha = 1;
-    if (power > 0.75) { rays(9, s.b * 0.05, light, 0.16, big); rays(9, -s.b * 0.07, ink, 0.4, big); }
+    if (power > 0.75) { slants(s.b * 0.12, light, 0.16); slants(s.b * 0.12 + 0.5, ink, 0.34); }
     // Halftone: dots that breathe with the beat along a diagonal.
     const step = w / 26;
     x.fillStyle = ink; x.globalAlpha = 0.85;
@@ -257,7 +266,7 @@ export function createLed(pal: Palette, w: number, h: number) {
         const k = ease(s.since / 1.5);
         x.fillStyle = ink; x.globalAlpha = 0.42 * k; x.fillRect(0, 0, w, h);
         x.globalCompositeOperation = "lighter";
-        rays(14, s.b * 0.03, bright, 0.14 * k, big);
+        if (pal.style !== "hiphop") rays(14, s.b * 0.03, bright, 0.14 * k, big);
         stamp(sun, cx, cy, big * 1.1, 0.3 * k);
         x.globalCompositeOperation = "source-over";
         const zoom = (1.5 + s.since * 0.012) * (h / s.live.height) * (w < h ? 0.95 : 1.15);

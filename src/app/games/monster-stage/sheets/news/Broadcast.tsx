@@ -6,6 +6,7 @@ import { sparklePath } from "../../icons";
 /**
  * What the office TV and the phone show (package P5): animated graphics of our own, one idea per piece of news.
  * People are always silhouettes. Never a photo, a logo, the look of a real channel or a member's face.
+ * Never rays around a centre either: they read as the Rising Sun flag. The backdrop is made of slanted stripes.
  */
 export type Theme = "reveal" | "dance" | "voice" | "rap" | "seven" | "social" | "curtain" | "record" | "chart" | "views" | "calendar" | "batter" | "noctyra" | "midnight";
 const THEME: Record<string, Theme> = {
@@ -16,7 +17,7 @@ export const themeOf = (id: string): Theme => THEME[id] ?? "reveal";
 
 /** Sky, light and accent of each one. */
 const TONE: Record<Theme, [deep: string, mid: string, hot: string, pale: string]> = {
-  reveal: ["#1a0633", "#7a1147", "#ff3d8f", "#ffd9ea"], dance: ["#0c1450", "#3b2bb5", "#35d0ff", "#e2f8ff"], voice: ["#3b0a4a", "#a3246e", "#ffb14a", "#fff0cf"], rap: ["#4a0d12", "#c2331f", "#ffd23d", "#fff3c8"],
+  reveal: ["#1a0633", "#7a1147", "#ff3d8f", "#ffd9ea"], dance: ["#0c1450", "#3b2bb5", "#35d0ff", "#e2f8ff"], voice: ["#3b0a4a", "#a3246e", "#ffb14a", "#fff0cf"], rap: ["#12103f", "#4a2fb8", "#ffd23d", "#fff3c8"],
   seven: ["#2c0a3e", "#c21f68", "#ffe27a", "#fff7d8"], social: ["#0a3a4a", "#12808a", "#ff7ab8", "#e6fff8"], curtain: ["#2a0410", "#8d0f2c", "#ffd98a", "#fff2d4"], record: ["#180a4a", "#5b34c9", "#ff8fd0", "#f0e6ff"],
   chart: ["#06303a", "#0f7a6c", "#ffe27a", "#eafff6"], views: ["#33083f", "#9a1f8e", "#ff6fae", "#ffe6f6"], calendar: ["#4a1408", "#d8622a", "#fff0a8", "#fff8e2"], batter: ["#0b2a5a", "#1f66c9", "#ff4d5e", "#eaf4ff"],
   noctyra: ["#03040f", "#1c2a66", "#9db8ff", "#e6ecff"], midnight: ["#0b0630", "#3a1a8a", "#ff5fa2", "#fff0f8"],
@@ -59,7 +60,7 @@ export default function Broadcast({ theme, digits, still = false, className = ""
   const [deep, mid, hot] = TONE[theme];
   return (
     <span className={`absolute inset-0 block overflow-hidden [container-type:size] ${still ? "ms-paused" : ""} ${className}`} style={{ background: `radial-gradient(90% 90% at 50% 40%, ${mid}, ${deep})` }}>
-      <i aria-hidden="true" className="ms-dawn absolute left-1/2 top-[42%] block aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ background: `repeating-conic-gradient(${hot} 0deg 9deg, transparent 9deg 30deg)`, maskImage: "radial-gradient(closest-side, #000, transparent)" }} />
+      <i aria-hidden="true" className="ms-slant absolute inset-y-0 left-[-30%] block w-[160%] opacity-25" style={{ background: `repeating-linear-gradient(115deg, ${hot} 0 9cqh, transparent 9cqh 30cqh)`, maskImage: "linear-gradient(#000 20%, transparent)" }} />
       <i aria-hidden="true" className="absolute inset-0 opacity-25" style={{ backgroundImage: `radial-gradient(${hot} 28%, transparent 30%)`, backgroundSize: "3.600cqh 3.600cqh", maskImage: "linear-gradient(to top left, #000, transparent 46%)" }} />
       {/* With words over it, a group stands higher. */}
       <span aria-hidden="true" className="absolute inset-0 isolate" style={{ "--lift": children ? "23cqh" : "0cqh" } as CSSProperties}><Art theme={theme} digits={digits} /></span>
