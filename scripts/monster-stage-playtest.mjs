@@ -229,7 +229,11 @@ async function run(vp, browser, report) {
   // R3: windows now fade out for ~180 ms; ignore the ones already leaving (data-leaving) so a click never hits a closing window.
   const live = (id) => `${tid(id)}:not([data-leaving]):not([data-leaving] *)`;
   const visible = (id) => page.locator(`${live(id)}:visible`).first().isVisible().catch(() => false);
-  const click = (id) => page.locator(`${live(id)}:visible`).first().click();
+  const click = async (id) => {
+    // A tip or a proposal can open right before a tab is clicked: answer it first, as a player would.
+    if (id.startsWith("tab-")) for (let i = 0; i < 6 && (await handlePopups()); i += 1) await sleep(300);
+    await page.locator(`${live(id)}:visible`).first().click();
+  };
   const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
 
   /** Clicks through a story scene. Text may type itself first: keep clicking until the step changes. */
@@ -447,7 +451,7 @@ async function run(vp, browser, report) {
       await click("album-chapter-0");
       await count();
       if (await visible("album-next")) for (let i = 0; i < 6 && (await page.locator(tid("album-next")).isEnabled()); i += 1) { await click("album-next"); await count(); }
-      else { await click("album-chapter-1"); await count(); }
+      else for (let i = 1; await visible(`album-chapter-${i}`); i += 1) { await click(`album-chapter-${i}`); await count(); }
       await click(`album-chapter-${MEMORY_IDS.indexOf(game.memories[0].id) < 15 ? 0 : 1}`);
       await sleep(900);
       await snap("p3-album-fotos");
