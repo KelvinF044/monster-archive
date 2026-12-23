@@ -13,7 +13,8 @@ import { fanGain } from "./facilities.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
 import { evalBoost } from "./routine.ts";
-import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay } from "./phase0.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay, type Song } from "./phase0.ts";
+import type { StagePerformance } from "./stage/contract.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
 export const EVAL_GOAL = 6;
@@ -38,7 +39,15 @@ export type EvalEntry = {
   line: number;
 };
 
+/**
+ * P4: before the judges, three of them may sing one song on the Stage (optional, once a month). The
+ * performance replaces the luck of the day for the three; everybody else is judged as always.
+ */
+export type EvalStage = { trio: string[]; song: Song; /** The group's own song (road.ts). */ own?: boolean; performance: StagePerformance; killing?: string };
+
 export type EvalRecord = {
+  /** P4: the song of the month, when there was one, and the hype it brought. */
+  stage?: EvalStage & { score: number; grade: Rank; hype: number };
   month: string; // "2023-01"
   day: number;
   entries: EvalEntry[];

@@ -28,7 +28,8 @@ import type { ReplyEffect } from "./messages";
 
 export type GroupTrigger =
   | "groupStart" | "newcomer" | "farewell" | "streetGood" | "streetBad" | "showcaseWait" | "showcaseDone" | "evalWait" | "evalDone"
-  | "cafeOpen" | "dormOpen" | "studioOpen" | "socialNight" | "christmas" | "newYear" | "ygNews" | "rain" | "everybodyTired" | "quietWeek";
+  | "cafeOpen" | "dormOpen" | "studioOpen" | "socialNight" | "christmas" | "newYear" | "ygNews" | "rain" | "everybodyTired" | "quietWeek"
+  | "videoOut" | "songReady" | "songOut" | "fandomBorn";
 
 export type Slot = "a" | "b" | "c";
 export type GroupLine = [Slot, string];

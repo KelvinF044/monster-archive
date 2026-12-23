@@ -9,16 +9,22 @@ import type { GameState } from "../engine";
 import { poachedPerson, type StaffRole, type WorkId } from "../facilities";
 import type { Copy } from "../ui/shared";
 import type { MemoryId } from "../memories";
+import { roadOf } from "../road";
 import Album from "./Album";
 import DailySheet from "./DailySheet";
+import Film from "./Film";
 import GroupTraining from "./GroupTraining";
 import Harmony from "./Harmony";
 import Moment from "./Moment";
+import Naming from "./Naming";
 import Opening from "./Opening";
 import Phone from "./Phone";
 import Planner from "./Planner";
 import Poach from "./Poach";
+import Premiere from "./Premiere";
+import Road from "./Road";
 import Staff from "./Staff";
+import StudioSession from "./StudioSession";
 import Works from "./Works";
 
 /** Windows of packages P2 and P3 over the agency. The clock stops while one is open. */
@@ -31,7 +37,13 @@ export type Sheet =
   /** `chat` = key in game.phone.chats, to open straight in that conversation. */
   | { id: "phone"; chat?: string }
   | { id: "album"; memory?: MemoryId }
-  | { id: "daily" };
+  | { id: "daily" }
+  /** P4: the road to the debut and its three rooms. */
+  | { id: "road" }
+  | { id: "film"; traineeId?: string }
+  | { id: "studio" }
+  | { id: "groupName" }
+  | { id: "fandom" };
 
 /**
  * Shows the open window, the opening scene of a finished room (game.building.opening), Vanta's call to
@@ -51,6 +63,13 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
   if (sheet?.id === "phone") open = <Phone key="phone" game={game} setGame={setGame} locale={locale} chat={sheet.chat} onClose={close} onOpen={onOpen} />;
   if (sheet?.id === "album") open = <Album key="album" game={game} setGame={setGame} locale={locale} first={sheet.memory} onClose={close} />;
   if (sheet?.id === "daily") open = <DailySheet key="daily" locale={locale} onClose={close} />;
+  if (sheet?.id === "road") open = <Road key="road" {...base} onOpen={onOpen} />;
+  if (sheet?.id === "film") open = <Film key="film" {...base} first={sheet.traineeId} onOpen={onOpen} />;
+  if (sheet?.id === "studio") open = <StudioSession key="studio" {...base} onOpen={onOpen} />;
+  if (sheet?.id === "groupName" || sheet?.id === "fandom") open = <Naming key={sheet.id} what={sheet.id} {...base} onOpen={onOpen} />;
+  const premiere = roadOf(game).premieres[0];
+  // Her video just went online: it plays when no other window is open.
+  if (!open && premiere) open = <Premiere key={`premiere-${premiere}`} traineeId={premiere} game={game} setGame={setGame} copy={copy} locale={locale} />;
   const done = game.building?.opening, wanted = poachedPerson(game);
   if (wanted) open = <Poach key={`poach-${wanted.id}`} person={wanted} game={game} setGame={setGame} copy={copy} locale={locale} />;
   // A finished room is seen before anything else.

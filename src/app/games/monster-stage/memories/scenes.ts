@@ -205,6 +205,26 @@ const MAKE: Record<MemoryId, Make> = {
     people: arrange(cast, cycle("excited", "happy", "excited", "excited"), { h: 900, y: 510, size: 0.97 }), tone: STAGE,
     front: (p) => P.heart(70, 330, 1.1, -14) + P.heart(935, 350, 1.2, 14, "#ff8fc0") + P.heart(120, 520, 0.6, 10, "#ffb3d6") + P.heart(890, 540, 0.6, -10) + P.confetti(25, 26, 800, undefined, p) + P.crowd(11, 810, 900, ["#ff5fa2", "#fff", "#ff8fc0"]), light: P.glow(500, 140, 560, "#ffd0f0", 0.5), film: CANDY,
   }),
+  // P4: first draft, the Visual team draws it.
+  firstVideo: (_, cast) => ({
+    h: heightFor(cast.length), bg: bg("rooms/practice", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+  }),
+  // P4: first draft, the Visual team draws it.
+  allVideos: (_, cast) => ({
+    h: heightFor(cast.length), bg: bg("rooms/practice", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+  }),
+  // P4: first draft, the Visual team draws it.
+  recording: (_, cast) => ({
+    h: heightFor(cast.length), bg: bg("rooms/studio", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+  }),
+  // P4: first draft, the Visual team draws it.
+  songOut: (_, cast) => ({
+    h: heightFor(cast.length), bg: bg("bg/showcase", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+  }),
+  // P4: first draft, the Visual team draws it.
+  fandom: (_, cast) => ({
+    h: heightFor(cast.length), bg: bg("rooms/street", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+  }),
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -221,4 +241,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   newYear: { h: WIDE, people: 5, tint: "#c0c4f5" }, firstEval: { h: WIDE, people: 5, tint: "#c4e2ec" }, traineeOfMonth: { h: TALL, people: 1, tint: "#ffe6a0" }, evalTop: { h: TALL, people: 1, tint: "#ffe6a0" },
   firstStaff: { h: SQUARE, people: 2, tint: "#ffdcb0" }, staffStayed: { h: SQUARE, people: 2, tint: "#ffd2b0" }, studioOpen: { h: SQUARE, people: 3, tint: "#cfc0ff" }, dormOpen: { h: WIDE, people: 5, tint: "#c8e4f5" },
   practiceOpen: { h: SQUARE, people: 4, tint: "#c0ecdf" }, harmonyHigh: { h: WIDE, people: 7, tint: "#ffc4e4" }, fans3000: { h: 900, people: 5, tint: "#ffc2dc" },
+  firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: WIDE, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: WIDE, people: 7, tint: "#ffc4e4" },
 };

@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Building from "../building";
 import { p2Text } from "../content/p2-copy";
+import { p4Text } from "../content/p4-news";
 import { formatWon } from "../copy";
 import {
   M, ROSTER_MAX, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates,
@@ -13,6 +14,7 @@ import {
 } from "../engine";
 import { poachedPerson, workBlocked } from "../facilities";
 import PhoneDock from "../hud/PhoneDock";
+import RoadDock from "../hud/RoadDock";
 import TabRail from "../hud/TabRail";
 import TimeBar from "../hud/TimeBar";
 import Toasts from "../hud/Toasts";
@@ -27,6 +29,7 @@ import TraineePanel from "../panels/TraineePanel";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { roadOf } from "../road";
 import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
@@ -96,8 +99,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     ["speedKeys", speed >= 2],
     ["mentor", mentorWarns],
   ];
-  // Two scenes of package P2 wait for the player: a new room opens, or Vanta calls someone of the team.
-  const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null;
+  // Scenes that wait for the player: a new room opens, Vanta calls someone of the team (P2), a video goes online (P4).
+  const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null || roadOf(game).premieres.length > 0;
   // Each window of P2 and P3 explains itself the first time it opens.
   const sheetHint = sheet && tutStep === null && !waiting && !helpSeen.includes(sheet.id) ? sheet.id : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
@@ -128,7 +131,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     // Only two fit at a time: what the bank says never loses its place to a finished job.
     const first = (e: DayEvent) => (e.key.startsWith("eventLoan") ? 0 : 1);
     const texts = [...events].sort((a, b) => first(a) - first(b)).map((e) => {
-      const text = financeText(locale, e, money) ?? p2Text(locale, e, money);
+      const text = financeText(locale, e, money) ?? p2Text(locale, e, money) ?? p4Text(locale, e, money);
       if (text) return text;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
@@ -231,6 +234,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
 
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
         <div className="relative order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
+          <RoadDock game={game} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
           <PhoneDock game={game} setGame={setGame} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
           <div data-tut="building" data-testid="building" onClickCapture={onBuildingClick} className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">

@@ -74,6 +74,9 @@ export type StagePerformance = {
 
 export type Venue = "street" | "showcase" | "hall";
 
+/** P4: the group's own song on stage. The words of the chorus show up as they are sung; the fourth line is the killing part. */
+export type OwnSong = { title: string; mood: string; chorus: [string, string, string, string] };
+
 export type Performer = { id: string; name: string; look: Look; /** 0..100 */ energy: number; /** 0..100 */ mood: number };
 
 export type StageSceneProps = {
@@ -88,6 +91,8 @@ export type StageSceneProps = {
   /** Song clock; the scene has its own requestAnimationFrame loop and reads it every frame. */
   time: () => number;
   paused: boolean;
+  /** P4: lightsticks in the colours of our own fan club (FAN_TONES), instead of the ones of the song. */
+  sticks?: [string, string, string];
   /** Fewer lights and a simpler picture from the start, for computers and phones that stutter. */
   light?: boolean;
 };

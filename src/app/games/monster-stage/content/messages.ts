@@ -26,7 +26,7 @@ import type { RoomId } from "./effects";
 export type MessageTrigger =
   | "restAfterTired" | "workTired" | "traineeOfMonth" | "lastPlace" | "firstStreet" | "showcaseGood" | "showcaseBad"
   | "birthday" | "arrived" | "friendLeft" | "vantaRefused" | "vantaAccepted" | "renovated" | "longSilence"
-  | "goodMorning" | "goodNight";
+  | "goodMorning" | "goodNight" | "videoOut" | "songOut";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {

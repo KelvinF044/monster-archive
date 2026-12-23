@@ -7,6 +7,7 @@ import { RANKS, clone, dateOf, pick, rng, type DayEvent, type GameState, type Ra
 import { STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy.ts";
 import { remember, rememberRoom } from "./memories.ts";
 import { noteGroupChat, tellRoom } from "./phone.ts";
+import { hypeFans } from "./road.ts";
 import { addHarmony, harmonyOf, weekdayOf } from "./routine.ts";
 import { M } from "./units.ts";
 import type { RoomId, StaffRole } from "./content/effects.ts";
@@ -171,8 +172,8 @@ function removeStaff(s: GameState, role: StaffRole) {
   s.log.unshift({ day: s.day, key: "logStaffLeft", vars: { name: staffName(person.id) } });
 }
 
-/** Fans from anything the agency does, with whoever runs the social accounts. */
-export const fanGain = (s: GameState, fans: number) => Math.round(fans * (1 + staffPower(s, "social")));
+/** Fans from anything the agency does, with whoever runs the social accounts and the people already waiting for the debut. */
+export const fanGain = (s: GameState, fans: number) => Math.round(fans * (1 + staffPower(s, "social")) * hypeFans(s));
 
 /* ------------------------------------------------------------------ */
 /* Vanta wants someone from the team                                   */

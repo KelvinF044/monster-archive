@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { p2Text } from "../content/p2-copy";
+import { p4Text } from "../content/p4-news";
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
 import { expressionOf } from "../expressions";
@@ -118,7 +119,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
         <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs text-zinc-400">
           {game.log.slice(0, 40).map((entry, i) => {
             const fn = copy.log[entry.key as keyof typeof copy.log] as (v: Record<string, string | number>, m: MoneyFn) => string;
-            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {entry.key === "logStreet" ? getStageCopy(locale).street.log(String(entry.vars?.grade), Number(entry.vars?.fans)) : financeText(locale, entry, money) ?? p2Text(locale, entry, money) ?? (fn ? fn(entry.vars ?? {}, money) : entry.key)}</li>;
+            return <li key={i}><span className="text-zinc-500">{formatDate(dateOf(entry.day), locale)}</span> · {entry.key === "logStreet" ? getStageCopy(locale).street.log(String(entry.vars?.grade), Number(entry.vars?.fans)) : financeText(locale, entry, money) ?? p2Text(locale, entry, money) ?? p4Text(locale, entry, money) ?? (fn ? fn(entry.vars ?? {}, money) : entry.key)}</li>;
           })}
         </ul>
       </section>

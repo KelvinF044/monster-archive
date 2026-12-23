@@ -18,7 +18,9 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   // P2, routine and building.
   "planner", "group", "harmony", "works", "staff", "cafe",
   // P3, the phone and what is inside it.
-  "phone", "album", "daily"] as const;
+  "phone", "album", "daily",
+  // P4, the road to the debut.
+  "road", "film", "studio", "fandom", "groupName", "evalStage"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -57,6 +59,12 @@ const pt: TutorialCopy = {
     phone: "Seu celular! As meninas escrevem quando algo acontece. Responda quando puder: ninguém perde nada por esperar.",
     album: "O que marca a agência vira foto aqui. Os quadros vazios dão uma dica do que ainda vem.",
     daily: "Um quebra-cabeça por dia, igual para todo mundo. É só diversão: não muda nada na agência.",
+    road: "Aqui fica o caminho até o debut: o que o público espera, os vídeos, a música e os nomes.",
+    film: "Escolha a ideia e aperte quando o rosto dela estiver no ponto. São três tomadas.",
+    studio: "Ouça as três bases, escolha uma e diga quem canta o quê.",
+    fandom: "Já tem gente demais esperando vocês para ficar sem nome.",
+    groupName: "Este nome vai na capa. Dá para mudar até o lançamento.",
+    evalStage: "Quer mostrar uma música para a banca? É opcional.",
   },
 };
 
@@ -92,6 +100,12 @@ const en: TutorialCopy = {
     phone: "Your phone! The girls text when something happens. Reply when you can: nobody loses anything by waiting.",
     album: "The big moments turn into photos here. The empty frames hint at what's still to come.",
     daily: "One puzzle a day, the same for everyone. It's just for fun: it changes nothing at the agency.",
+    road: "This is the road to the debut: what people expect, the videos, the song and the names.",
+    film: "Pick an idea and press when her face is just right. There are three takes.",
+    studio: "Listen to the three demos, pick one and decide who sings what.",
+    fandom: "Too many people are waiting for you to stay without a name.",
+    groupName: "This name goes on the cover. You can change it until the release.",
+    evalStage: "Want to show the judges a song? It's optional.",
   },
 };
 

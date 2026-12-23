@@ -98,6 +98,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   groupStart: 5, newcomer: 5, farewell: 5, christmas: 5, newYear: 5, ygNews: 5,
   firstStreet: 4, showcaseGood: 4, showcaseBad: 4, traineeOfMonth: 4, lastPlace: 4,
   streetGood: 4, streetBad: 4, showcaseWait: 4, showcaseDone: 4, evalWait: 4, evalDone: 4,
+  songReady: 4, songOut: 4, fandomBorn: 4, videoOut: 3,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,

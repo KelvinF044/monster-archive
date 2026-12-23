@@ -15,6 +15,8 @@ import PhaseDoneScreen from "./PhaseDoneScreen";
 import SetupScreen from "./SetupScreen";
 import ShowcaseResultScreen from "./ShowcaseResultScreen";
 import ShowcaseSetupScreen from "./ShowcaseSetupScreen";
+import SongResultScreen from "./SongResultScreen";
+import SongStageScreen from "./SongStageScreen";
 import StoryScene from "./StoryScene";
 
 /** Picks the screen for the current step of the game. */
@@ -50,6 +52,10 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
       return <StoryScene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame({ ...game, step: "phase-done", phaseDone: true })} />;
     case "phase1-intro":
       return <StoryScene key="p1" lines={getPhase1Copy(locale).intro(vars.agency)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "phase1"] })} />;
+    case "song-stage":
+      return <SongStageScreen game={game} setGame={setGame} copy={copy} locale={locale} />;
+    case "song-result":
+      return <SongResultScreen game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "eval-setup":
       return (
         <>

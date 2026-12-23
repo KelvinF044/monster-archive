@@ -153,6 +153,31 @@ const PT: Record<MemoryId, MemoryText> = {
     caption: "Três mil fãs. {n} quis responder todo mundo. Parou no 41 pra jantar, voltou, e ainda está lá.",
     hint: "Mais gente do que cabe na nossa rua.",
   },
+  firstVideo: {
+    title: "No ar",
+    caption: "{n} assistiu ao próprio vídeo tapando os olhos com os dedos abertos.",
+    hint: "Um minuto só dela.",
+  },
+  allVideos: {
+    title: "Sete minutos",
+    caption: "Sete vídeos, um atrás do outro. Ninguém pulou nenhum.",
+    hint: "Quando todas forem apresentadas.",
+  },
+  recording: {
+    title: "Luz vermelha",
+    caption: "{n} pediu silêncio até para a geladeira.",
+    hint: "Atrás do vidro do estúdio.",
+  },
+  songOut: {
+    title: "A nossa",
+    caption: "{n} ouviu o nome da música na rua e não contou para ninguém.",
+    hint: "Uma música com dono.",
+  },
+  fandom: {
+    title: "Eles têm nome",
+    caption: "Hoje quem espera pela gente ganhou um nome.",
+    hint: "Quem espera também merece um nome.",
+  },
 };
 const EN: Record<MemoryId, MemoryText> = {
   // Fase 0
@@ -287,6 +312,31 @@ const EN: Record<MemoryId, MemoryText> = {
     title: "Three thousand",
     caption: "Three thousand fans. {n} wanted to answer them all. She broke for dinner at 41. She's still at it.",
     hint: "More people than our street can hold.",
+  },
+  firstVideo: {
+    title: "Online",
+    caption: "{n} watched her own video through her fingers.",
+    hint: "One minute, all hers.",
+  },
+  allVideos: {
+    title: "Seven minutes",
+    caption: "Seven videos in a row. Nobody skipped one.",
+    hint: "Once everyone has been introduced.",
+  },
+  recording: {
+    title: "Red light",
+    caption: "{n} asked even the fridge to be quiet.",
+    hint: "Behind the studio glass.",
+  },
+  songOut: {
+    title: "Ours",
+    caption: "{n} heard the song on the street and told nobody.",
+    hint: "A song of their own.",
+  },
+  fandom: {
+    title: "They have a name",
+    caption: "Today the people waiting for us got a name.",
+    hint: "Whoever waits deserves a name too.",
   },
 };
 

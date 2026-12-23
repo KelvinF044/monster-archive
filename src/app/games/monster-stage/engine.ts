@@ -11,6 +11,7 @@ import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
+import { roadDay } from "./road.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
 
@@ -126,6 +127,8 @@ export type Step =
   | "news"
   | "phase-done"
   | "phase1-intro"
+  | "song-stage"
+  | "song-result"
   | "eval-setup"
   | "eval-result";
 
@@ -224,6 +227,8 @@ export type GameState = {
   /** P3 (phone.ts, memories.ts): chats of the manager's phone and the album. Undefined until the first one. */
   phone?: import("./phone").PhoneState;
   memories?: import("./memories").Memory[];
+  /** P4 (road.ts): hype, introduction videos, group name, fan club and the pre-debut song. Undefined until something happens. */
+  road?: import("./road").RoadState;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;
@@ -993,7 +998,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
 
   harmonyDay(next, sessions);
   pairMoment(next, sessions);
-  events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore));
+  events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore), ...roadDay(next));
 
   // Weekly: open classes pay, new job offers.
   if (next.day % 7 === 0) {

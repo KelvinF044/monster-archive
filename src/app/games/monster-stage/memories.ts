@@ -18,6 +18,8 @@ export const MEMORY_IDS = [
   // Fase 1
   "newYear", "firstEval", "traineeOfMonth", "evalTop", "firstStaff", "staffStayed", "studioOpen", "dormOpen", "practiceOpen",
   "harmonyHigh", "fans3000",
+  // The road to the debut (P4)
+  "firstVideo", "allVideos", "recording", "songOut", "fandom",
 ] as const;
 export type MemoryId = (typeof MEMORY_IDS)[number];
 

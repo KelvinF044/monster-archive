@@ -47,6 +47,7 @@ const VARS: Partial<Record<MemoryId, Memory["vars"]>> = {
 const COUNT: Record<MemoryId, number> = {
   opening: 0, firstThree: 3, firstJob: 1, firstStreet: 3, firstClick: 2, birthday: 7, lateNight: 1, vanta: 1, cafeOpen: 4, streetTop: 3, fullHouse: 7, christmas: 7,
   showcase: 3, showcaseTop: 3, newsDay: 5, newYear: 6, firstEval: 5, traineeOfMonth: 1, evalTop: 1, firstStaff: 1, staffStayed: 0, studioOpen: 3, dormOpen: 5, practiceOpen: 4, harmonyHigh: 7, fans3000: 5,
+  firstVideo: 1, allVideos: 7, recording: 3, songOut: 3, fandom: 7,
 };
 
 export function memoriesOf(g: GameState, ids: readonly MemoryId[] = MEMORY_IDS, unseen = 0): Memory[] {
