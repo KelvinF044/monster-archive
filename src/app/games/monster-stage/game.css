@@ -444,3 +444,6 @@
 .ms-develop { animation: ms-develop 3.4s ease-in both; }
 .ms-develop-fast { animation: ms-develop 0.7s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .ms-buzz { animation: none; } .ms-dock { transition: none; } .ms-develop { animation-duration: 0.3s; } }
+
+/* The game never scrolls as a whole, not even when the browser follows the focus: only its panels do. */
+[data-testid="monster-stage"] { overflow: hidden; overflow: clip; }

@@ -990,6 +990,8 @@ async function run(vp, browser, report) {
   const lateEntry = late.log.find((e) => e.key === "logLoanLate");
   if (!lateEntry) throw new Error("no late installment in the log");
   if (late.loan !== broke.loan + lateEntry.vars.fine) throw new Error(`debt ${late.loan} should be ${broke.loan} + fine ${lateEntry.vars.fine}`);
+  const slid = await page.evaluate(() => { const root = document.querySelector('[data-testid="monster-stage"]'); root.scrollTop = 500; return root.scrollTop; });
+  if (slid) throw new Error(`the whole game slid up ${slid} px`);
   const toastText = (await page.locator(tid("toast")).allTextContents().catch(() => [])).join(" | ");
   await snap("parcela-atrasada-aviso");
   // Clear any popup (proposal, first-time hint) that may cover the tabs.

@@ -219,7 +219,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
           <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          {/* `relative`: texts only for screen readers are absolute, and without it they made the whole game slide up. */}
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} onOpen={setSheet} /> : null}
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
             {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} onOpen={setSheet} /> : null}
