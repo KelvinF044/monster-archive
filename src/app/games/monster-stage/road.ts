@@ -105,7 +105,7 @@ export const roadOf = (s: GameState): RoadState => s.road ?? NO_ROAD;
 const open = (s: GameState): RoadState => (s.road ??= { ...NO_ROAD, newsDay: s.day, videos: [], premieres: [], dice: s.seed });
 
 /* ------------------------------------------------------------------ */
-/* Numbers (first draft, to be tuned with the simulator)               */
+/* Numbers (tuned with scripts/monster-stage-sim.mjs)                */
 /* ------------------------------------------------------------------ */
 
 /** 12 Jan 2023: the day the first introduction of BABYMONSTER went online. Ours can start then. */
@@ -115,8 +115,8 @@ export const HYPE = {
   video: { match: 7, other: 5, weak: 3 } as Record<VideoFit, number>,
   song: { D: 4, C: 8, B: 13, A: 18, S: 24, SS: 30 } as Record<Rank, number>,
   /** A clip of the monthly evaluation gets out when the group stage goes well. */
-  evaluation: { D: 0, C: 0, B: 1, A: 2, S: 3, SS: 4 } as Record<Rank, number>,
-  job: { D: 0, C: 0, B: 0, A: 0, S: 1, SS: 2 } as Record<Rank, number>,
+  evaluation: { D: 0, C: 0, B: 0, A: 1, S: 2, SS: 3 } as Record<Rank, number>,
+  job: { D: 0, C: 0, B: 0, A: 0, S: 0.4, SS: 0.8 } as Record<Rank, number>,
   /** Without news for this many days, people start to look somewhere else. */
   coldAfter: 14,
   cold: 0.25,
@@ -131,8 +131,10 @@ export const FANDOM_STEP = 2;
 export const VIDEO = { cost: 1.5 * M, energy: 15, minEnergy: 30, days: 3, fans: 60, weakGain: 2 } as const;
 /** `points` go under the performance, like the studio (stageBoost). */
 export const SONG: Record<SongBudget, { cost: number; days: number; points: number }> = {
-  quick: { cost: 15 * M, days: 10, points: 0 }, full: { cost: 30 * M, days: 18, points: 3 }, gala: { cost: 50 * M, days: 28, points: 6 },
+  quick: { cost: 15 * M, days: 10, points: 0 }, full: { cost: 25 * M, days: 18, points: 3 }, gala: { cost: 45 * M, days: 28, points: 6 },
 };
+/** The chart compares them with groups that have already debuted: points taken from the performance. */
+export const SONG_BAR = 22;
 /** A full-power producer takes this much off the price. */
 export const PRODUCER_DISCOUNT = 0.2;
 export const SONG_PRIZE: Record<Rank, { fans: number; fame: number; royalty: number; chart: [number, number] }> = {
@@ -321,7 +323,7 @@ export function releaseSong(state: GameState, performance?: StagePerformance): G
   const next = clone(state), song = open(next).song!, members = songMembers(next);
   if (!members.length || members.some(away)) return state;
   const boost = stageBoost(next, song.genre);
-  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points });
+  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points - SONG_BAR });
   const prize = SONG_PRIZE[grade], [top, bottom] = prize.chart;
   const fans = fanGain(next, prize.fans);
   next.fans += fans;

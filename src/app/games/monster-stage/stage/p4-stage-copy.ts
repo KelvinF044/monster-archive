@@ -15,7 +15,8 @@ export type P4StageCopy = {
   by: (group: string) => string;
   /** Before the judges. */
   pickThree: (n: number) => string;
-  waiting: string;
+  /** On the first stage of the song: why the grade is lower than on the other stages (SONG_BAR in road.ts). */
+  bar: string;
 };
 
 const pt: P4StageCopy = {
@@ -26,7 +27,7 @@ const pt: P4StageCopy = {
   parts: "Cada uma com a sua parte",
   by: (group) => `Música de ${group}`,
   pickThree: (n) => `${n} de 3 escolhidas`,
-  waiting: "A banca espera lá dentro.",
+  bar: "A parada compara com quem já debutou: a nota aqui é mais difícil do que na rua.",
 };
 
 const en: P4StageCopy = {
@@ -37,7 +38,7 @@ const en: P4StageCopy = {
   parts: "Each of them has her part",
   by: (group) => `Song by ${group}`,
   pickThree: (n) => `${n} of 3 picked`,
-  waiting: "The judges are waiting inside.",
+  bar: "The chart compares them with groups that already debuted: grades are tougher here than on the street.",
 };
 
 export const getP4StageCopy = (locale: Locale): P4StageCopy => (locale === "pt-BR" ? pt : en);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { WRITTEN_LINES, buildSong, lineBars } from "../src/app/games/monster-stage/stage/music/song.ts";
 import { SCALES, fitLine, inScale, mod12, readChords, readLine } from "../src/app/games/monster-stage/stage/music/theory.ts";
 import { COUNT_IN_BEATS, createStagePlayer } from "../src/app/games/monster-stage/stage/music/player.ts";
+import { LYRIC_EARLY, lineAt, lyricLines } from "../src/app/games/monster-stage/stage/lyrics.ts";
 import { chorusOf, playDemo } from "../src/app/games/monster-stage/stage/music/demo.ts";
 
 const STYLES = ["ballad", "dance", "hiphop"];
@@ -184,4 +185,33 @@ test("one demo at a time: a new one stops the other, onEnd only at the real end"
     assert.equal(b.progress(), 1);
     a.stop(); b.stop(); b.stop();
   } finally { performance.now = real; }
+});
+
+/* The words of the group's own song (package P4). */
+const CHORUS = ["one two three four five", "six seven eight", "nine ten eleven twelve", "this is the killing line"];
+
+test("lyrics: whole lines in order, inside their sections, and the killing line only in the killing part", () => {
+  for (const style of ["ballad", "dance", "hiphop"]) for (let seed = 1; seed <= 40; seed += 1) {
+    const song = buildSong(style, seed), lines = lyricLines(song, CHORUS), where = `${style} ${seed}`;
+    assert.deepEqual(lines.slice(0, 3).map((l) => l.words.map((w) => w.text).join(" ")), CHORUS.slice(0, 3), where);
+    for (const [i, line] of lines.entries()) {
+      const next = lines[i + 1];
+      assert.ok(line.end - line.start > 1.2 && (!next || next.start >= line.end - 1e-6), `${where} line ${i}`);
+      assert.equal(line.killing, line.words.map((w) => w.text).join(" ") === CHORUS[3], where);
+      const section = song.sections.find((s) => line.start >= s.start - 1e-6 && line.start < s.end - 1e-6);
+      assert.equal(section.id, line.killing ? "killing" : "chorus", where);
+      assert.ok(line.words.every((w, k) => w.t >= line.start - 1e-6 && w.t < line.end && (!k || w.t >= line.words[k - 1].t)), `${where} words of line ${i}`);
+    }
+    assert.ok(lines.some((l) => l.killing), where);
+  }
+});
+
+test("lyrics: a line shows a moment early, never over the one before", () => {
+  const song = buildSong("dance", 5), lines = lyricLines(song, CHORUS), [first, second] = lines;
+  assert.equal(lineAt(lines, 0), -1);
+  assert.equal(lineAt(lines, first.start - LYRIC_EARLY - 0.01), -1);
+  assert.equal(lineAt(lines, first.start - LYRIC_EARLY + 0.01), 0);
+  assert.equal(lineAt(lines, second.start - 0.01), 0);
+  assert.equal(lineAt(lines, second.start), 1);
+  assert.equal(lineAt(lines, song.duration + 5), -1);
 });

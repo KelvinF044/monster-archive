@@ -73,7 +73,7 @@ export default function SongStageScreen({ game, setGame, locale }: { game: GameS
           <footer className="shrink-0 border-t border-white/10 bg-black/40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:px-5 lg:pb-5">
             {away.length || !members.length ? (
               <p role="status" data-testid="song-stage-wait" className="text-sm text-amber-200">{members.length ? x.away(new Intl.ListFormat(locale, { type: "conjunction" }).format(away.map(givenName)), away.length) : x.nobody}</p>
-            ) : <p className="text-sm text-zinc-200">{t.hint}</p>}
+            ) : <p className="text-sm text-zinc-200">{t.hint} <span className="text-zinc-300">{x.bar}</span></p>}
             <div className="mt-2.5 flex gap-2">
               <button type="button" data-testid="song-stage-later" onClick={leave} className="h-12 shrink-0 rounded-full border border-white/25 px-5 font-semibold hover:bg-white/10">{t.later}</button>
               <button type="button" data-testid="song-stage-go" disabled={!ready} onClick={() => setOnStage(true)}

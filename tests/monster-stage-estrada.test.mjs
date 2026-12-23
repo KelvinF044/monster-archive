@@ -438,3 +438,9 @@ test("a screen that lost its song goes back to the agency", () => {
   assert.equal(load({ ...g, step: "eval-result", evals: "x" }).step, "hub");
   assert.equal(migrateGame({ ...R.releaseSong(g) }).game.step, "song-result");
 });
+
+test("the chart is tougher than the street: the same trio gets a lower grade, and more money in the studio helps", () => {
+  const g = ready(), score = (budget) => R.releaseSong({ ...g, road: { ...g.road, song: { ...g.road.song, budget } } }, play(0.8)).road.song.out.score;
+  assert.ok(R.SONG_BAR > R.SONG.gala.points);
+  assert.ok(score("quick") < score("full") && score("full") < score("gala"));
+});
