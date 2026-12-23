@@ -52,6 +52,8 @@ export type SceneMeta = {
   condition?: string;
   /** One background per line; the last one is kept for the rest and for the follow-up. */
   bg: BackdropId[];
+  /** Background of the follow-up, one per choice. Without it the last one of `bg` stays. */
+  bgAfter?: [BackdropId, BackdropId];
   effects?: [ChoiceEffect, ChoiceEffect];
   outcome?: ChoiceEffect;
   repeats?: true;
@@ -1214,3 +1216,15 @@ export const PHASE1_SCENE_IDS = Object.keys(PHASE1_SCENES) as Phase1SceneId[];
 export const getPhase1Scenes = (locale: Locale): Record<Phase1SceneId, SceneText> => (locale === "pt-BR" ? pt : en);
 
 export const getPostponedReason = (locale: Locale, reason: PostponedReason): string => REASONS[locale][reason];
+
+/** Where the pre-debut song was on the day Vanta took the studio: each case has its own words and its own effects. */
+export type NoctyraCase = "none" | "recording" | "out";
+/** Numbers of each case. `songDays`, `songDiscount` (0.2 = 20%) and `songPoints` change the pre-debut song; the rest is a normal effect. */
+export type NoctyraEffect = ChoiceEffect & { songDays?: number; songDiscount?: number; songPoints?: number };
+export const NOCTYRA_BY_SONG: Record<NoctyraCase, [NoctyraEffect, NoctyraEffect]> = {
+  none: [{ money: -15, fame: 3, songDays: -5 }, { songDays: 14, songDiscount: 0.2 }],
+  recording: [{ money: -15, fame: 3 }, { songDays: 14, songPoints: 4 }],
+  out: [{ money: -15, fame: 3, hype: 10 }, { hype: -5, harmony: 5 }],
+};
+/** The scene in the version that fits this save. The story team writes the three. */
+export const getNoctyra = (locale: Locale, song: NoctyraCase): SceneText => { void song; return getPhase1Scenes(locale).noctyra; };

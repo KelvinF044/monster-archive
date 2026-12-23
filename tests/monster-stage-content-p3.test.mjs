@@ -140,9 +140,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 31 photos with title, caption and hint", () => {
+test("memories: 36 photos with title, caption and hint", () => {
   const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"] };
-  assert.equal(MEMORY_IDS.length, 31);
+  assert.equal(MEMORY_IDS.length, 36);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);

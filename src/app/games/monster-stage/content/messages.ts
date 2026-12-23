@@ -29,7 +29,9 @@ import type { RoomId } from "./effects";
 export type MessageTrigger =
   | "restAfterTired" | "workTired" | "traineeOfMonth" | "lastPlace" | "firstStreet" | "showcaseGood" | "showcaseBad"
   | "birthday" | "arrived" | "friendLeft" | "vantaRefused" | "vantaAccepted" | "renovated" | "longSilence"
-  | "goodMorning" | "goodNight" | "videoOut" | "songOut";
+  | "goodMorning" | "goodNight" | "videoOut" | "songOut"
+  /** P5: a week before the final evaluation, the night it passed or was postponed, and who stayed in the reserve. */
+  | "finalSoon" | "finalPassed" | "finalPostponed" | "reserve";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {

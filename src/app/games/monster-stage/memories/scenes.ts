@@ -254,6 +254,9 @@ const MAKE: Record<MemoryId, Make> = {
       light: P.glow(500, h - 60, 760, light, 0.6, 320) + P.bokeh(23, 18, 640, [light, mid, "#fff"]), film: CANDY,
     };
   },
+  // PROVISIONAL (P5): the Visual team paints these five.
+  blossoms: (m, cast) => MAKE.fullHouse(m, cast), fair: (m, cast) => MAKE.streetTop(m, cast), radio: (m, cast) => MAKE.recording(m, cast),
+  finalNight: (m, cast) => MAKE.firstEval(m, cast), ourSeven: (m, cast) => MAKE.harmonyHigh(m, cast),
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -271,4 +274,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   firstStaff: { h: SQUARE, people: 2, tint: "#ffdcb0" }, staffStayed: { h: SQUARE, people: 2, tint: "#ffd2b0" }, studioOpen: { h: SQUARE, people: 3, tint: "#cfc0ff" }, dormOpen: { h: WIDE, people: 5, tint: "#c8e4f5" },
   practiceOpen: { h: SQUARE, people: 4, tint: "#c0ecdf" }, harmonyHigh: { h: WIDE, people: 7, tint: "#ffc4e4" }, fans3000: { h: 900, people: 5, tint: "#ffc2dc" },
   firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: 860, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: 900, people: 7, tint: "#ffc4e4" },
+  blossoms: { h: WIDE, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: WIDE, people: 7, tint: "#d9c4ff" }, ourSeven: { h: WIDE, people: 7, tint: "#ffe6a0" },
 };
