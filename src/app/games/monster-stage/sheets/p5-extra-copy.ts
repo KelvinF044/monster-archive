@@ -21,6 +21,8 @@ const pt = {
   road: { stage: "O palco das sete", ready: "É hoje!", place: (n: number, total: number) => `${n} de ${total} metas`, passed: (date: string) => `Debut em ${date}` },
   event: { harmony: "Harmonia", hype: "Expectativa", today: "Hoje na agência", money: "Caixa" },
   days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
+  // Visual, part B: news, diary, events and road.
+  tv: { nextNews: "Próxima notícia", aloneLine: "Vou guardar no arquivo. Quando a casa encher, a gente assiste junto.", unseen: (n: number) => (n === 1 ? "1 não vista" : `${n} não vistas`), opensTab: "abre em outra aba", waiting: "No ar em breve", stored: (n: number) => (n === 1 ? "1 notícia guardada" : `${n} notícias guardadas`), openNew: (n: number) => (n === 1 ? "Ligar a TV. 1 notícia nova" : `Ligar a TV. ${n} notícias novas`) },
 };
 
 const en: typeof pt = {
@@ -40,6 +42,7 @@ const en: typeof pt = {
   road: { stage: "The stage of the seven", ready: "It's today!", place: (n, total) => `${n} of ${total} goals`, passed: (date) => `Debut on ${date}` },
   event: { harmony: "Harmony", hype: "Hype", today: "Today at the agency", money: "Cash" },
   days: (n) => (n === 1 ? "1 day" : `${n} days`),
+  tv: { nextNews: "Next story", aloneLine: "I'll keep it in the archive. When the house fills up, we'll watch it together.", unseen: (n) => (n === 1 ? "1 new" : `${n} new`), opensTab: "opens in a new tab", waiting: "Coming up", stored: (n) => (n === 1 ? "1 story kept" : `${n} stories kept`), openNew: (n) => (n === 1 ? "Turn on the TV. 1 new story" : `Turn on the TV. ${n} new stories`) },
 };
 
 export type P5ExtraCopy = typeof pt;

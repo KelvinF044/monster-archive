@@ -607,6 +607,8 @@
 .ms-growup { transform-box: fill-box; transform-origin: 50% 100%; animation: ms-growup 0.8s var(--ms-ease-back) backwards; }
 @keyframes ms-drawline { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
 .ms-drawline { stroke-dasharray: 420; animation: ms-drawline 1.6s var(--ms-ease-out) 0.4s backwards; }
+/* A thumbnail is the finished picture. */
+.ms-paused .ms-growup, .ms-paused .ms-drawline { animation: none; }
 .ms-clockhand { animation: ms-spin 12s linear infinite; }
 @keyframes ms-turnon { 0% { transform: scale(1, 0.01); opacity: 1; } 35% { transform: scale(1, 0.02); } 100% { transform: none; } }
 .ms-turnon { animation: ms-turnon 0.42s var(--ms-ease-out) both; }
