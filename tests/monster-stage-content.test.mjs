@@ -134,7 +134,8 @@ test("scenes: sizes, speakers, effects and follow-ups", () => {
     sameLines(pt[id].lines, en[id].lines, 140, id);
     assert.equal(Boolean(pt[id].choices), Boolean(meta.effects), `${id}: choices and effects go together`);
     pt[id].choices?.forEach((choice, i) => {
-      assert.equal(choice.after.length, meta.repeats ? 5 : 1, `${id}: follow-ups`);
+      // The night of the final evaluation may come back too: its speech has three versions.
+      assert.equal(choice.after.length, meta.repeats ? 5 : id.startsWith("finalEvaluation") ? 3 : 1, `${id}: follow-ups`);
       choice.after.forEach((version, v) => sameLines(version, en[id].choices[i].after[v], 140, `${id} ${i}.${v}`));
       for (const [locale, copy] of [["pt-BR", pt], ["en", en]]) {
         const { label, hint } = copy[id].choices[i];

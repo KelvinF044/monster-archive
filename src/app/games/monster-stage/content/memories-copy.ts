@@ -14,7 +14,8 @@ import type { MemoryId } from "../memories";
  * The captions tell what the picture can't show, so they stay true with any cast, grade or room. Only
  * firstClick needs a second person ({o}); all the others use at most {n}, the main one of the photo.
  * {grade} is needed by streetTop, showcaseTop and evalTop, {staff} (the person's name, not the id) by
- * firstStaff and staffStayed. Hints have no placeholders: they are read before anything happened.
+ * firstStaff and staffStayed. blossoms, fair and radio are the choice that goes out (the first button of the scene);
+ * finalNight is true for any score. Hints have no placeholders: they are read before anything happened.
  * In PT nothing agrees with {staff} (men and women) nor with the manager.
  */
 export type MemoryText = { title: string; caption: string; hint: string; left?: string };
@@ -178,11 +179,11 @@ const PT: Record<MemoryId, MemoryText> = {
     caption: "{n} escreveu o nome num papel e colou na janela, virado pra rua. Lá embaixo, acendeu uma luz. E outra.",
     hint: "Quem espera na calçada também merece um nome.",
   },
-  blossoms: { title: "Uma semana por ano", caption: "Pétala no kimbap, pétala no cabelo de {n}. Ninguém avisou.", hint: "Dura uma semana, em abril." },
-  fair: { title: "Cachê: uma melancia", caption: "Choveu no segundo refrão. {n} diz que foi de propósito.", hint: "Um palco pequeno, no verão, no bairro." },
-  radio: { title: "A letra inteira", caption: "Han Seol cantou até o fim. {n} segurou a segunda voz e a respiração.", hint: "Uma fita cassete na última gaveta." },
-  finalNight: { title: "Última nota", caption: "O salão ficou quieto por um segundo. {n} contou: foi o segundo mais longo do ano.", hint: "Uma noite no fim do ano, diante da banca." },
-  ourSeven: { title: "As nossas sete", caption: "Sete nomes no quadro do escritório. Com caneta permanente.", hint: "Quando não faltar mais ninguém." },
+  blossoms: { title: "Uma semana por ano", caption: "Pétala no kimbap, pétala na toalha, pétala no nariz da {n}. Ninguém avisou. Eu também não.", hint: "Dura uma semana, em abril." },
+  fair: { title: "Cachê: uma melancia", caption: "Choveu no segundo refrão e ninguém foi embora. {n} jura que tinha combinado com a nuvem.", hint: "Um palco pequeno, no verão, perto de casa." },
+  radio: { title: "A letra inteira", caption: "Han Seol cantou até o fim. {n} segurou a segunda voz e, com a outra mão, a minha manga.", hint: "Uma fita cassete no fundo de uma gaveta." },
+  finalNight: { title: "Última nota", caption: "Depois da última nota, um segundo de silêncio. {n} contou. Diz que nele coube o ano inteiro.", hint: "Uma noite diante da banca, com o ano inteiro dentro." },
+  ourSeven: { title: "As nossas sete", caption: "Sete nomes no quadro, com caneta permanente. {n} foi conferir se saía. Não saiu. Nem do dedo dela.", hint: "Quando não faltar mais nenhum nome." },
 };
 const EN: Record<MemoryId, MemoryText> = {
   // Fase 0
@@ -343,11 +344,11 @@ const EN: Record<MemoryId, MemoryText> = {
     caption: "{n} wrote the name on paper and taped it to the window. Down below, a light came on. Then another.",
     hint: "People who wait outside deserve a name too.",
   },
-  blossoms: { title: "One week a year", caption: "A petal on the kimbap, a petal in {n}'s hair. Nobody told her.", hint: "It lasts one week, in April." },
-  fair: { title: "The fee: one watermelon", caption: "It rained on the second chorus. {n} says it was on purpose.", hint: "A small stage, in summer, around the corner." },
-  radio: { title: "All the words", caption: "Han Seol sang it to the end. {n} held the harmony, and her breath.", hint: "A cassette in the bottom drawer." },
-  finalNight: { title: "The last note", caption: "The hall went quiet for a second. {n} counted: the longest second of the year.", hint: "One night at the end of the year, before the panel." },
-  ourSeven: { title: "Our seven", caption: "Seven names on the office board. In permanent marker.", hint: "When nobody is missing anymore." },
+  blossoms: { title: "One week a year", caption: "Petals on the kimbap, petals on the blanket, one on {n}'s nose. Nobody told her. Neither did I.", hint: "It lasts one week, in April." },
+  fair: { title: "The fee: one watermelon", caption: "It rained on the second chorus and nobody left. {n} swears she had a deal with the cloud.", hint: "A small stage, in summer, around the corner." },
+  radio: { title: "All the words", caption: "Han Seol sang it to the end. {n} held the harmony and, with her other hand, my sleeve.", hint: "A cassette tape at the back of a drawer." },
+  finalNight: { title: "The last note", caption: "After the last note, one second of silence. {n} counted it. She says the whole year fit inside.", hint: "One night in front of the panel, with a whole year in it." },
+  ourSeven: { title: "Our seven", caption: "Seven names on the board, in permanent marker. {n} tried to rub it off. It stayed. On her finger too.", hint: "When there are no names left to add." },
 };
 
 export function getMemoryText(locale: Locale, id: MemoryId, vars: Record<string, string | number | undefined> = {}): MemoryText {
