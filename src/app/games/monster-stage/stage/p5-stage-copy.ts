@@ -1,6 +1,8 @@
 import type { Locale } from "@/lib/i18n/config";
 
-import type { FinalGoal } from "../final";
+import { getP5Copy } from "../content/p5-copy";
+import type { GameState } from "../engine";
+import { debutOf, finalStatus } from "../final";
 
 /**
  * Words of package P5 written by the programming team: the setup of the final evaluation, the Goals tab, and the
@@ -16,7 +18,8 @@ export type P5StageCopy = {
     harmony: (points: string) => string; fromJob: string; fromJobHint: string;
     recorded: string; strongest: string; auto: string; autoHint: string; judge: string;
   };
-  goals: { next: string; ready: string; missing: string; missingOf: Record<FinalGoal, string>; late: string; debut: (date: string) => string; debutIn: (days: number) => string };
+  /** What is missing and the countdown are Enredo's (P5Copy.goals); this is the rule and what comes after the seven. */
+  goals: { late: string; debut: (date: string) => string; debutIn: (days: number) => string };
   /** What the fit of the seven is worth, and nothing more than that. `fitNow`: with the points of this lineup. */
   fit: { rule: string; points: (n: number) => string; none: string };
   locks: { global: string; globalOpen: string; teacher: (days: number) => string; rest: (days: number) => string; dayOff: string; contract: string };
@@ -36,8 +39,6 @@ const pt: P5StageCopy = {
     recorded: "As vozes da gravação", strongest: "As mais fortes hoje", auto: "Deixar com elas", autoHint: "Elas cantam sozinhas e a apresentação vale o meio do caminho.", judge: "Na mesa",
   },
   goals: {
-    next: "Próxima noite", ready: "Tudo pronto. Agora é treino, energia e humor.", missing: "Ainda falta",
-    missingOf: { team: "ter 7 trainees", evals: "passar por 6 avaliações", videos: "ter 7 vídeos no ar", song: "lançar a música" },
     late: "Se faltar alguma coisa na noite, a Han Seol passa a avaliação para o último dia do mês seguinte.",
     debut: (date) => `Debut em ${date}`, debutIn: (d) => (d === 1 ? "Falta 1 dia para o debut" : `Faltam ${d} dias para o debut`),
   },
@@ -66,8 +67,6 @@ const en: P5StageCopy = {
     recorded: "The voices on the record", strongest: "The strongest today", auto: "Leave it to them", autoHint: "They sing on their own, and the performance counts as halfway.", judge: "At the table",
   },
   goals: {
-    next: "Next night", ready: "All set. Now it's training, energy and mood.", missing: "Still missing",
-    missingOf: { team: "having 7 trainees", evals: "going through 6 evaluations", videos: "having 7 videos online", song: "releasing the song" },
     late: "If something is missing that night, Han Seol moves the evaluation to the last day of the next month.",
     debut: (date) => `Debut on ${date}`, debutIn: (d) => (d === 1 ? "1 day to the debut" : `${d} days to the debut`),
   },
@@ -85,3 +84,15 @@ const en: P5StageCopy = {
 };
 
 export const getP5StageCopy = (locale: Locale): P5StageCopy => (locale === "pt-BR" ? pt : en);
+
+/**
+ * One line about where Fase 1 is going, for the clock of the agency (HubScreen) and the Goals tab: the days to the final
+ * evaluation, or to the debut once the seven are chosen. Null when there is nothing to count (before Fase 1, no trainees,
+ * or the debut day is behind).
+ */
+export function finalCountdown(game: GameState, locale: Locale): string | null {
+  if ((game.phase ?? 0) < 1 || !game.trainees.length) return null;
+  const debut = debutOf(game);
+  if (debut) return debut.date > game.day ? getP5StageCopy(locale).goals.debutIn(debut.date - game.day) : null;
+  return getP5Copy(locale).goals.night(finalStatus(game).daysLeft);
+}

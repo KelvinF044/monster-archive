@@ -7,6 +7,8 @@ import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleC
 import { IconCalendar, IconCap } from "../icons";
 import { getSystemCopy } from "../system-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
+import { teacherLockDays } from "../plot";
+import { getP5StageCopy } from "../stage/p5-stage-copy";
 import AgencyDoors from "../sheets/AgencyDoors";
 import type { Sheet } from "../sheets/Sheets";
 import PanelFade from "../ui/PanelFade";
@@ -39,10 +41,11 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
             <li key={o.id} className="rounded-xl border border-dashed border-white/15 p-3 text-sm">
               <p className="font-semibold">{o.name} · {copy.roles[o.role]}</p>
               <p className="text-xs text-zinc-400">{copy.level(o.level)} · {copy.salary(money(o.salary))}</p>
-              <button type="button" data-testid={`teacher-hire-${o.role}`} disabled={game.money < ECONOMY.teacherHire} onClick={() => setGame(hireTeacher(game, o))}
+              <button type="button" data-testid={`teacher-hire-${o.role}`} disabled={game.money < ECONOMY.teacherHire || teacherLockDays(game, o.role) > 0} onClick={() => setGame(hireTeacher(game, o))}
                 className="mt-2 rounded-full bg-violet-600 px-4 py-1.5 text-xs font-semibold enabled:hover:bg-violet-500 disabled:opacity-40">
                 {copy.hireTeacher(money(ECONOMY.teacherHire))}
               </button>
+              {teacherLockDays(game, o.role) ? <p data-testid={`teacher-lock-${o.role}`} className="mt-1.5 text-xs font-semibold text-amber-200">{getP5StageCopy(locale).locks.teacher(teacherLockDays(game, o.role))}</p> : null}
             </li>
           ))}
         </ul>

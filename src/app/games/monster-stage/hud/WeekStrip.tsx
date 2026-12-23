@@ -11,7 +11,7 @@ import { getR4ExtraCopy } from "../r4-extra-copy";
 import { getStageCopy } from "../stage/stage-copy";
 
 const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
-  final: { Icon: IconSparkle, cls: "bg-amber-300 text-black" },
+  final: { Icon: IconSparkle, cls: "bg-amber-300 text-black shadow-[0_0_0.5rem_rgba(252,211,77,0.9)]" },
   eval: { Icon: IconTrophy, cls: "bg-amber-400/20 text-amber-200" },
   installment: { Icon: IconMoney, cls: "bg-red-500/20 text-red-200" },
   story: { Icon: IconSparkle, cls: "bg-[#ff2e88]/20 text-pink-200" },
@@ -41,7 +41,7 @@ export default function WeekStrip({ game, locale }: { game: GameState; locale: L
           const block = week && !d.markers.length ? week[weekdayOf(d.day)] : null, Plan = block ? blockIcon(block) : null;
           return (
             <li key={d.day} data-testid="week-strip-day" data-offset={d.offset} data-markers={d.markers.map((m) => m.kind).join(",")} title={title} aria-label={title}
-              className={`flex min-w-[2.6rem] flex-1 flex-col items-center rounded-lg px-0.5 py-0.5 ${d.offset === 0 ? "bg-violet-600/30 ring-1 ring-violet-400/60" : d.markers.length ? "bg-white/[0.07]" : "bg-white/[0.03]"}`}>
+              className={`flex min-w-[2.6rem] flex-1 flex-col items-center rounded-lg px-0.5 py-0.5 ${d.markers.some((m) => m.kind === "final") ? "bg-amber-400/25 ring-1 ring-amber-300/80" : d.offset === 0 ? "bg-violet-600/30 ring-1 ring-violet-400/60" : d.markers.length ? "bg-white/[0.07]" : "bg-white/[0.03]"}`}>
               <span className={`text-[0.6rem] uppercase leading-tight ${d.offset === 0 ? "font-bold text-violet-100" : "text-zinc-400"}`}>{label}</span>
               <span className="text-xs font-semibold tabular-nums leading-tight text-zinc-100">{date.getUTCDate()}</span>
               <span className="flex h-4 items-center gap-0.5" aria-hidden="true">

@@ -247,7 +247,7 @@ export function confirmDebut(state: GameState, positions: Positions): GameState 
   tellFinal(next, "finalPassed", seven, reserves);
   // Whoever talks in the last scene is one of the seven.
   const dice = roadDice(next, `seven:${next.day}`), [t, o] = plot.debut.cast.map((p) => ({ p, x: dice() })).sort((a, b) => a.x - b.x).map(({ p }) => ({ id: p.id, name: p.name, face: p.face }));
-  openScene(next, next.day === FINAL_DAY ? "finalPassed" : "finalPassedLate", { t, o, ...(reserves.length ? {} : { noReserve: true as const }) });
+  openScene(next, next.day === FINAL_DAY ? "finalPassed" : "finalPassedLate", { t, o });
   return next;
 }
 /** Her position in the debut group, once decided. */

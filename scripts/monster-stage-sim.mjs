@@ -88,6 +88,7 @@ import {
 import { EVAL_GOAL, EVAL_TRIO, TEAM_GOAL_P1, bestType, evalStageOpen, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
 import { finishScene, sceneEffects, seeNews, unseenNews } from "../src/app/games/monster-stage/plot.ts";
+import { FINAL_COMMENTS } from "../src/app/games/monster-stage/content/p5-copy.ts";
 import { PHASE1_EVENTS } from "../src/app/games/monster-stage/content/phase1-events.ts";
 
 /* ------------------------------------------------------------------ */
@@ -471,7 +472,7 @@ function playGame(styleName, seed) {
       }
       case "final-setup": {
         const before = g;
-        g = runFinal(g, finalPlan(style, g, story), 3);
+        g = runFinal(g, finalPlan(style, g, story), FINAL_COMMENTS);
         if (g === before) throw new Error("stuck in the final evaluation");
         continue;
       }

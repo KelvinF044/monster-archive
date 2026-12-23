@@ -2,11 +2,13 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { p2Text } from "../content/p2-copy";
 import { getP4Copy } from "../content/p4-copy";
+import { finalTip, getP5Copy } from "../content/p5-copy";
 import { p4Text } from "../content/p4-news";
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
 import { expressionOf } from "../expressions";
 import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
+import { finalStatus, debutOf } from "../final";
 import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
@@ -15,9 +17,10 @@ import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } f
 import Portrait from "../portrait";
 import { getP3ExtraCopy } from "../sheets/p3-extra-copy";
 import { givenName } from "../stage/cast";
+import { finalCountdown, getP5StageCopy } from "../stage/p5-stage-copy";
 import { getStageCopy } from "../stage/stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
-import { IconGoals } from "../icons";
+import { IconGoals, IconSparkle } from "../icons";
 import PanelFade from "../ui/PanelFade";
 
 /** Goals tab: phase goals, the weekly goal with last week's report, tutorial goals and the log. */
@@ -32,7 +35,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
   const report = game.weekReport ?? null;
   const extra = getP3ExtraCopy(locale);
   const p4 = getP4Copy(locale).road, song = songStep(game), online = Math.min(videosOut(game), VIDEO_GOAL);
-  const evalCount = (game.evals ?? []).length;
+  const evalCount = (game.evals ?? []).length, final = finalStatus(game);
   return (
     <PanelFade className="space-y-3">
       {game.phaseDone && !isPhase1(game) ? (
@@ -47,7 +50,6 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
               { done: evalCount >= EVAL_GOAL, text: p1.goals.evals(Math.min(evalCount, EVAL_GOAL)) },
               { id: "song", done: song === "out", text: p1.goals.studio, state: song === "out" ? null : p4.songSteps[song] },
               { id: "videos", done: online >= VIDEO_GOAL, text: `${p1.goals.videos} (${online}/${VIDEO_GOAL})` },
-              { done: false, text: `${p1.goals.final} (${p1.soon})` },
             ].map((g: { id?: string; done: boolean; text: string; state?: string | null }) => (
               <li key={g.text} data-testid={g.id ? `goal-${g.id}` : undefined} data-done={g.done} className="flex items-center gap-2">
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
@@ -55,7 +57,8 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-amber-200"><IconGoals size={14} duo={false} className="mr-1 inline-block align-[-0.15em]" />{p1.evalIn(daysToEval(game))}</p>
+          <FinalGoalCard game={game} locale={locale} label={p1.goals.final} />
+          {final.ready && !final.passed && final.daysLeft === daysToEval(game) ? null : <p className="mt-3 text-xs text-amber-200"><IconGoals size={14} duo={false} className="mr-1 inline-block align-[-0.15em]" />{p1.evalIn(daysToEval(game))}</p>}
         </section>
       ) : null}
       <section className="rounded-xl border border-amber-300/30 bg-amber-950/20 p-3" data-testid="weekly-goal">
@@ -127,5 +130,28 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
         </ul>
       </section>
     </PanelFade>
+  );
+}
+
+/** P5: the goal all the others lead to. The night it can happen, what is still missing for it, and the debut once it is decided. */
+function FinalGoalCard({ game, locale, label }: { game: GameState; locale: Locale; label: string }) {
+  const c = getP5Copy(locale).goals, x = getP5StageCopy(locale).goals, { passed, missing, ready, daysLeft, day } = finalStatus(game), debut = debutOf(game);
+  const countdown = finalCountdown(game, locale), date = (d: number) => dateOf(d).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const tip = ready && !passed ? finalTip(locale, daysLeft) : null;
+  return (
+    <div data-testid="goal-final" data-done={passed} data-ready={ready} className={`mt-3 rounded-xl border p-3 text-sm ${passed ? "border-emerald-300/40 bg-emerald-400/10" : "border-amber-300/50 bg-gradient-to-br from-amber-400/15 to-[#ff2e88]/15"}`}>
+      <p className="flex items-start gap-2">
+        <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${passed ? "bg-emerald-500 text-black" : "bg-amber-300 text-black"}`}>{passed ? "✓" : <IconSparkle size={12} duo={false} />}</span>
+        <span className="min-w-0"><b className="block text-white">{debut ? c.passed : label}</b>
+          <span className="block text-xs text-amber-100">{debut ? x.debut(date(debut.date)) : date(day)}{countdown ? ` · ${countdown}` : ""}</span></span>
+      </p>
+      {passed ? null : ready ? <p className="mt-2 text-xs font-semibold text-emerald-200">{c.ready}</p> : (
+        <ul data-testid="goal-final-missing" className="mt-2 space-y-1 text-xs text-zinc-200">
+          {missing.map((g) => <li key={g.id} data-goal={g.id} className="flex gap-1.5"><span aria-hidden="true" className="text-amber-200">•</span>{c.missing[g.id](g.target - g.current)}</li>)}
+        </ul>
+      )}
+      {tip ? <p className="mt-2 text-xs italic text-zinc-100">“{tip}”</p> : null}
+      {passed || ready ? null : <p className="mt-2 text-xs text-zinc-400">{x.late}</p>}
+    </div>
   );
 }

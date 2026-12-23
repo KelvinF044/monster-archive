@@ -31,8 +31,6 @@ export type SceneNow = {
   reason?: PostponedReason;
   /** Where the pre-debut song was when Vanta took the studio (noctyra): the text and the effect depend on it. */
   song?: NoctyraCase;
-  /** finalPassed: nobody stayed in the reserve, so the line about them is not said. */
-  noReserve?: true;
 };
 /** A scene already lived, for the diary: with the choice and the follow-up that was shown. */
 export type SceneDone = SceneNow & { choice?: 0 | 1; version?: number };

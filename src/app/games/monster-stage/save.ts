@@ -295,7 +295,6 @@ function validScene(v: unknown): Raw | null {
   return {
     id: v.id, day: v.day, ...(t ? { t } : {}), ...(o ? { o } : {}), ...(isStr(v.teacher) ? { teacher: v.teacher.slice(0, 40) } : {}), ...(isOne(TAUGHT, v.role) ? { role: v.role } : {}),
     ...(isOne(REASONS, v.reason) ? { reason: v.reason } : v.id === "finalPostponed" ? { reason: "grade" } : {}), ...(isOne(SONG_CASES, v.song) ? { song: v.song } : v.id === "noctyra" ? { song: "none" } : {}),
-    ...(v.noReserve === true ? { noReserve: true } : {}),
   };
 }
 function validDone(v: unknown): Raw | null {
