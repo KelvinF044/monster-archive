@@ -14,9 +14,20 @@ import type { ChoiceEffect } from "./effects";
  * (More in bm-news.ts.) Never say how many members debuted in November 2023, or why.
  *
  * How to use: play `lines`, then the two buttons (label + hint), then one version of `after`.
- * Story scenes happen once and have one version; finalPostponed can come back every month and has
- * five per choice (use nextVariant from phase0.ts). PHASE1_SCENES holds date, condition,
- * backgrounds and effects, in the same order as the choices.
+ * Story scenes happen once and have one version. The night of the final evaluation can come back, so
+ * its speech has three; finalPostponed can come back every month and has five per choice (sceneVersion in
+ * plot.ts rotates them). PHASE1_SCENES holds date, condition, backgrounds and effects, in the same order
+ * as the choices.
+ *
+ * Every line is true in every save. The group may have a name or not, the song may be out, recording or
+ * not started, videos may be online, rooms may be new and there may be nobody hired to teach. So:
+ *   - "vocal", "dance" and "rap" are the fixed panel (Choi Hana, Lee Dongmin, Oh Taeyang) and only speak on
+ *     the nights of the evaluation and in what follows a postponed one. In the other scenes nobody teaches,
+ *     except {teacher} in teacherOffer.
+ *   - nobody says the name of the group, says it has none, or speaks of "our song". Only noctyra does, and it
+ *     has one version for each case (getNoctyra).
+ *   - no line counts the trainees: there may be three or ten. Month names are fine, "today is the 20th" is not:
+ *     a scene waits when another thing stops the day.
  *
  * Placeholders: {agency}, {m} the manager's name, {n} and {o} two trainees, {teacher} the teacher
  * Vanta wants, {date} the debut date, {reason} one line of POSTPONED_REASONS (getPostponedReason).
@@ -68,7 +79,8 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   newYear: {
     date: "2023-01-01",
     condition: "Replaces the `intro` of phase1-copy.ts. Opens the Fase 1 goals.",
-    bg: ["city", "phone", "agency", "office"],
+    bg: ["city", "phone", "agency"],
+    bgAfter: ["sunrise", "stairs"],
     effects: [
       { all: { mood: 8, energy: -10 }, harmony: 4 },
       { all: { energy: 12, mood: -3 } },
@@ -87,6 +99,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
     date: "2023-02-15",
     condition: "December showcase graded B or better.",
     bg: ["agency", "studio"],
+    bgAfter: ["agency", "agency"],
     effects: [
       { money: 40, rule: "Check the May evaluation: group average B or better plays investorHappy, below B plays investorUpset." },
       { all: { mood: 6 }, rule: "No money and no later check." },
@@ -96,6 +109,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
     date: "2023-02-15",
     condition: "December showcase graded C or D, or never held. Instead of `investor`.",
     bg: ["agency", "studio"],
+    bgAfter: ["studio", "agency"],
     effects: [
       { money: -2, all: { attrs: { vocal: 2 } } },
       { all: { energy: -6, attrs: { charisma: 2 } } },
@@ -105,6 +119,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
     date: "2023-03-20",
     condition: "At least one teacher hired. {teacher} is the one with the highest level.",
     bg: ["street", "street", "agency"],
+    bgAfter: ["agency", "studio"],
     effects: [
       { rule: "The teacher goes up 1 level and the salary goes up by ₩2 mi per month (double)." },
       { all: { mood: -4 }, rule: "The teacher leaves; that role can't be hired for 10 days (the same person may come back)." },
@@ -112,7 +127,8 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   blossoms: {
     date: "2023-04-02",
-    bg: ["street", "agency"],
+    bg: ["river", "studio"],
+    bgAfter: ["river", "studio"],
     effects: [
       { all: { mood: 10 }, harmony: 6, skipDay: "all" },
       { all: { mood: -5, attrs: { current: 1.5 } } },
@@ -120,7 +136,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   videoDiary: {
     date: "2023-05-08",
-    bg: ["office"],
+    bg: ["agency"],
     effects: [
       { hype: 10, fans: 60, all: { energy: -10 } },
       { all: { energy: 8, mood: -3 } },
@@ -140,7 +156,8 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   summerFair: {
     date: "2023-06-24",
-    bg: ["agency", "agency", "agency", "agency", "agency", "hall"],
+    bg: ["agency"],
+    bgAfter: ["fair", "fair"],
     effects: [
       { fans: 90, fame: 3, harmony: 6, all: { energy: -15 } },
       { money: -1, all: { mood: 6, attrs: { variety: 2 } } },
@@ -156,7 +173,8 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   moonveil: {
     date: "2023-08-19",
-    bg: ["office", "office", "studio"],
+    bg: ["agency"],
+    bgAfter: ["radio", "studio"],
     effects: [
       { fame: 8, fans: 50, all: { energy: -10 }, skipDay: "all" },
       { fame: -2, harmony: 5, all: { attrs: { vocal: 2 } } },
@@ -164,16 +182,20 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   noctyra: {
     date: "2023-09-12",
-    bg: ["phone", "office", "street", "street", "office"],
+    condition: "Always. The song decides the version: text getNoctyra, effects NOCTYRA_BY_SONG, places NOCTYRA_BG. What is here is the case `recording`.",
+    // "office" is Vanta's: Baek Jinho calls from there.
+    bg: ["office", "agency", "office", "office", "agency"],
+    bgAfter: ["studio", "garage"],
     effects: [
       { money: -15, fame: 3, rule: "The pre-debut song keeps its date." },
-      { rule: "The pre-debut song is delayed 14 days; the next recording costs 20% less." },
+      { rule: "The pre-debut song is delayed 14 days and gets 4 more points when it comes out." },
     ],
   },
   lineupFear: {
     date: "2023-10-14",
     condition: "{n}: lowest mood among the trainees ranked 5th or lower in the last evaluation.",
-    bg: ["agency"],
+    bg: ["stairs"],
+    bgAfter: ["stairs", "studio"],
     effects: [
       { t: { mood: 18, energy: -10 }, harmony: 3 },
       { t: { energy: -8, attrs: { weakest: 3 } } },
@@ -182,7 +204,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   finalEvaluation: {
     date: "2023-11-26",
     condition: "All Fase 1 goals met on 26 Nov 2023. Before the final evaluation; the lineup screen comes after it.",
-    bg: ["hall", "phone", "hall"],
+    bg: ["hall"],
     effects: FINAL_EFFECTS,
   },
   finalEvaluationLate: {
@@ -193,18 +215,19 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
   },
   finalPassed: {
     date: "2023-11-26",
-    condition: "Final average B or better and lineup confirmed on 26 Nov 2023. Ends the Fase. Skip the 2nd line when nobody is a reserve.",
-    bg: ["hall", "hall", "hall", "office"],
+    condition: "Final average B or better and lineup confirmed on 26 Nov 2023. Ends the Fase.",
+    bg: ["hall", "hall", "hall", "phone"],
   },
   finalPassedLate: {
     date: "2023-12-31",
     condition: "Same as finalPassed, in a later month.",
-    bg: ["hall", "hall", "hall", "office"],
+    bg: ["hall", "hall", "hall", "agency"],
   },
   finalPostponed: {
     date: "2023-11-26",
     condition: "A goal is missing or the final average was below B. Repeats on the last day of each month until it passes.",
     bg: ["hall"],
+    bgAfter: ["studio", "agency"],
     repeats: true,
     effects: [
       { all: { mood: -6 }, rule: "+20% training for 30 days." },
@@ -221,14 +244,14 @@ const REASONS: Record<Locale, Record<PostponedReason, string>> = {
     team: "Um grupo de sete precisa de sete, e aqui ainda falta gente.",
     evals: "Elas passaram por poucas avaliações. Palco grande não perdoa pressa.",
     videos: "O público ainda não conhece todas. Falta vídeo de apresentação.",
-    song: "Falta a música. Ninguém estreia cantarolando.",
+    song: "A nossa música ainda não saiu. Ninguém estreia cantarolando.",
     grade: "A média ainda não chegou em B. O público não dá desconto, e a gente também não.",
   },
   en: {
     team: "A group of seven needs seven, and we're still short.",
     evals: "They haven't been through enough evaluations. Big stages don't forgive a rush.",
     videos: "People haven't met all of them yet. We're missing introduction videos.",
-    song: "We don't have the song. Nobody debuts humming.",
+    song: "Our song isn't out yet. Nobody debuts humming.",
     grade: "The average isn't a B yet. The audience won't round it up, and neither will we.",
   },
 };
@@ -237,20 +260,117 @@ const PT_FINAL_CHOICES: [SceneChoice, SceneChoice] = [
   {
     label: "Falar com o coração",
     hint: "+10 humor para todas · −5 energia para todas (emoção cansa)",
-    after: [[
-      ["narrator", "Você lembra a primeira audição e a única sala que funcionava. Alguém funga. Alguém ri. Todas se levantam."],
-      ["t", "Eu tava maquiada até você começar a falar."],
-    ]],
+    after: [
+      [
+        ["narrator", "Você lembra a primeira audição e a única sala que funcionava. Alguém funga. Alguém ri. Todas se levantam."],
+        ["t", "Eu tava maquiada até você começar a falar."],
+      ],
+      [
+        ["narrator", "Você começa uma frase bonita e esquece o final. {n} termina por você, e ficou melhor assim."],
+        ["t", "É que você já falou essa frase umas cem vezes. Sem perceber. Todo dia."],
+      ],
+      [
+        ["narrator", "Você diz o nome de cada uma e uma coisa que só você viu. Ninguém olha pro chão."],
+        ["o", "Eu achava que ninguém tinha visto aquilo."],
+        ["mentor", "Sempre tem alguém vendo. Subam."],
+      ],
+    ],
   },
   {
     label: "Um minuto de silêncio",
     hint: "+10 energia para todas · −5 humor para todas (o silêncio também pesa)",
-    after: [[
-      ["narrator", "Dá pra ouvir a caixa de som zumbindo. Uma por uma, elas abrem os olhos."],
-      ["t", "Pronta."],
-    ]],
+    after: [
+      [
+        ["narrator", "Dá pra ouvir a caixa de som zumbindo. Uma por uma, elas abrem os olhos."],
+        ["t", "Pronta."],
+      ],
+      [
+        ["narrator", "Um minuto inteiro. Lá pelos quarenta segundos, uma barriga ronca. Todas fingem que não ouviram."],
+        ["t", "Fui eu. Podem abrir a cortina."],
+      ],
+      [
+        ["narrator", "Ninguém fala. {n} estende a mão pro lado, sem olhar. Quando o minuto acaba, é uma corrente."],
+        ["mentor", "Agora soltem. No palco vocês vão precisar das mãos."],
+      ],
+    ],
   },
 ];
+
+/** Vanta takes our time in the studio. The song decides what was booked there: see NOCTYRA_BY_SONG. */
+const ptNoctyra = (call: string, choices: [SceneChoice, SceneChoice]): SceneText => ({
+  title: "NOCTYRA",
+  lines: [
+    ["news", "A Vanta Entertainment anuncia NOCTYRA, seu novo girl group. O debut está marcado para o inverno."],
+    ["narrator", call],
+    ["rival", "Um mal-entendido. Elas precisavam do mesmo dia, e nós pagamos melhor."],
+    ["rival", "Mas eu sou razoável. Cubra o valor e o horário volta a ser seu."],
+    ["mentor", "Ele nunca rouba. Só compra o que já estava na sua mão."],
+  ],
+  choices,
+});
+const PT_NOCTYRA: Record<NoctyraCase, SceneText> = {
+  none: ptNoctyra("Dez minutos depois, liga o estúdio de mixagem: a vaga guardada pra nossa primeira música agora é da NOCTYRA.", [
+    {
+      label: "Cobrir o valor",
+      hint: "+3 fama, e a nossa gravação vai levar 5 dias a menos · −₩15 mi",
+      after: [[
+        ["rival", "Pagamento em dia. Admirável."],
+        ["narrator", "O técnico mostra a sala. {n} testa o microfone com a única letra que tem no bolso: a lista do mercado."],
+        ["t", "Cebola, alho, detergenteee..."],
+        ["mentor", "Guarda esse agudo. A letra a gente arruma."],
+      ]],
+    },
+    {
+      label: "Ceder e remarcar",
+      hint: "A nossa gravação vai custar 20% menos · e levar 14 dias a mais",
+      after: [[
+        ["mentor", "Conheço uma engenheira de som que saiu da Vanta. Trabalha de madrugada e cobra barato de quem o Baek irrita."],
+        ["narrator", "O endereço é uma garagem. Caixa de ovo na parede, um microfone só, e ela já guardou o nosso lugar na fila."],
+        ["t", "Tem cheiro de gasolina. É aqui que a gente vai ficar famosa."],
+      ]],
+    },
+  ]),
+  recording: ptNoctyra("Dez minutos depois, liga o estúdio de mixagem: o horário da nossa música agora é da NOCTYRA.", [
+    {
+      label: "Cobrir o valor",
+      hint: "+3 fama, e a nossa música mantém a data · −₩15 mi",
+      after: [[
+        ["rival", "Pagamento em dia. Admirável. Boa mixagem."],
+        ["narrator", "O técnico ouve a nossa música duas vezes. Na segunda, tira o fone e pergunta quem são elas."],
+        ["t", "Eu travei. Falei “{agency}”, fiz uma reverência e dei com a testa no vidro."],
+      ]],
+    },
+    {
+      label: "Ceder e remarcar",
+      hint: "+4 pontos na nota do lançamento · a música atrasa 14 dias",
+      after: [[
+        ["mentor", "Conheço uma engenheira de som que saiu da Vanta. Trabalha de madrugada, numa garagem, e não tem pressa."],
+        ["narrator", "Caixa de ovo na parede. Ela ouve a nossa música de olhos fechados e muda um detalhe só. Muda tudo."],
+        ["t", "Tem cheiro de gasolina e parece mágica. É aqui que a gente vai ficar famosa."],
+      ]],
+    },
+  ]),
+  out: ptNoctyra("Dez minutos depois, liga o estúdio das sessões ao vivo: o horário em que a gente ia cantar agora é da NOCTYRA.", [
+    {
+      label: "Cobrir o valor",
+      hint: "+3 fama, +10 expectativa · −₩15 mi",
+      after: [[
+        ["rival", "Pagamento em dia. Admirável. Boa sessão."],
+        ["narrator", "Ao vivo, sem segunda chance. No último refrão, o técnico larga os botões e canta junto."],
+        ["t", "Perguntaram quem a gente era. Eu falei “{agency}”, fiz uma reverência e dei com a testa no microfone."],
+      ]],
+    },
+    {
+      label: "Ceder e cantar em casa",
+      hint: "+5 harmonia · −5 expectativa (a sessão ao vivo fica pra outro dia)",
+      after: [[
+        ["narrator", "Na hora que era nossa, elas cantam na cozinha. Colher de pau, tampa de panela, vizinho na janela."],
+        ["o", "Foi a nossa melhor versão. Alguém gravou?"],
+        ["mentor", "Eu. Está sem foco, sem luz e com o meu dedo na frente. Vou guardar pra sempre."],
+      ]],
+    },
+  ]),
+};
 
 const pt: Record<Phase1SceneId, SceneText> = {
   newYear: {
@@ -259,6 +379,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
       ["narrator", "Seul, 1º de janeiro de 2023. Meia-noite e cinco. Ninguém foi dormir."],
       ["news", "A YG Entertainment publica o primeiro vídeo do seu novo girl group e revela o nome: BABYMONSTER. São sete integrantes."],
       ["narrator", "Na TV do escritório, sete garotas ensaiam. No sofá, as nossas esquecem o macarrão esfriando."],
+      ["t", "A gente também tem sete. Sete rachaduras no espelho."],
       ["mentor", "A corrida começou. Em um ano, quero as nossas sete num palco."],
       ["mentor", "E corrida longa se ganha com rotina: avaliação todo fim de mês, prédio em ordem e gente boa na equipe."],
       ["mentor", "Daqui a umas horas nasce o primeiro sol do ano. Dizem que dá sorte. O que a gente faz com elas?"],
@@ -287,10 +408,10 @@ const pt: Record<Phase1SceneId, SceneText> = {
   firstEvaluation: {
     title: "A banca",
     lines: [
-      ["narrator", "31 de janeiro. O salão do bairro, o mesmo da primeira audição. Uma mesa, quatro cadeiras."],
-      ["mentor", "Primeira avaliação do mês. Aqui ninguém é cortada. Mas ninguém sai sem ouvir a verdade."],
+      ["narrator", "Último dia do mês. O salão do bairro, o mesmo da primeira audição. Uma mesa, quatro cadeiras."],
+      ["mentor", "A nossa primeira avaliação. Aqui ninguém é cortada. Mas ninguém sai sem ouvir a verdade."],
       ["vocal", "Oi, meninas. Eu escuto o ar antes da nota. Então, antes de tudo: respirem."],
-      ["dance", "Eu conto até oito. Vocês também. Vamos nos entender."],
+      ["dance", "Eu conto até oito. Vocês também. É o suficiente pra gente conversar."],
       ["rap", "E eu vim pela energia, time! Esqueceu a letra? Inventa outra. Mas rima."],
       ["narrator", "{n} levanta a mão, como na escola."],
       ["t", "Os comentários vão ser na frente de todo mundo?"],
@@ -302,7 +423,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Cada comentário vira aula pra sala inteira. No terceiro, todo mundo já está anotando."],
           ["t", "Eu ia errar igualzinho a ela. Agora não vou mais."],
-          ["dance", "Viram? Economizamos seis broncas."],
+          ["dance", "Viram? Uma bronca só, e serviu pra todas."],
         ]],
       },
       {
@@ -320,11 +441,11 @@ const pt: Record<Phase1SceneId, SceneText> = {
     title: "A gravata-borboleta",
     guest: "Pyo Gwangsik",
     lines: [
-      ["narrator", "Fevereiro. Um senhor de gravata-borboleta entra, bate na parede com os nós dos dedos e escuta."],
+      ["narrator", "Fevereiro. Um senhor de gravata-borboleta entra, bate na parede do corredor com os nós dos dedos e escuta."],
       ["guest", "Oca. Seol, você jurou que esta parede era acústica."],
       ["mentor", "Este é o Gwangsik. Ele tinha uma loja de guitarras. Hoje investe em gente teimosa."],
       ["guest", "Eu vi o showcase de dezembro. As meninas são boas. O prédio, nem tanto."],
-      ["guest", "Eu ajudo a pagar uma reforma. Em troca, na avaliação de maio, quero ver a média do grupo em B."],
+      ["guest", "Eu ajudo a pagar a próxima reforma. Em troca, na avaliação de maio, quero a média do grupo em B ou mais."],
       ["mentor", "Dinheiro com prazo é dinheiro com despertador. Quem decide é você."],
     ],
     choices: [
@@ -352,10 +473,10 @@ const pt: Record<Phase1SceneId, SceneText> = {
     title: "A gravata-borboleta",
     guest: "Pyo Gwangsik",
     lines: [
-      ["narrator", "Fevereiro. Um senhor de gravata-borboleta entra, bate na parede com os nós dos dedos e escuta."],
+      ["narrator", "Fevereiro. Um senhor de gravata-borboleta entra, bate na parede do corredor com os nós dos dedos e escuta."],
       ["guest", "Oca. Seol, você jurou que esta parede era acústica."],
       ["mentor", "Este é o Gwangsik. Ele tinha uma loja de guitarras. Hoje investe em gente teimosa."],
-      ["guest", "Em dezembro, faltou fôlego e sobrou vontade. Dinheiro eu ainda não coloco aqui."],
+      ["guest", "O que eu ouvi delas até agora tem mais vontade do que fôlego. Dinheiro, eu ainda não coloco aqui."],
       ["guest", "Mas tenho uma mesa de som parada na garagem e uma tarde livre. Pode escolher uma."],
     ],
     choices: [
@@ -412,10 +533,10 @@ const pt: Record<Phase1SceneId, SceneText> = {
   blossoms: {
     title: "Pétalas na sala de dança",
     lines: [
-      ["narrator", "Abril. As cerejeiras da rua combinaram de florir todas na mesma semana."],
+      ["narrator", "Abril. As cerejeiras do bairro combinaram de florir todas na mesma semana."],
       ["t", "{m}! Tem pétala entrando pela janela da sala de dança!"],
-      ["dance", "Pétala no chão escorrega. Assim não dá pra ensaiar."],
-      ["o", "Ouviu? Ele tá praticamente pedindo um passeio."],
+      ["narrator", "Na porta da sala apareceu uma placa: “CHÃO ESCORREGADIO. NÃO ENSAIE.” A letra é da {o}."],
+      ["o", "Eu não faço as regras. Quem faz é a placa."],
       ["mentor", "Dura uma semana. A primavera é pior que artista: chega atrasada e sai mais cedo."],
     ],
     choices: [
@@ -425,16 +546,16 @@ const pt: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Kimbap, toalha xadrez, beira do rio. {n} cochila com uma pétala no nariz e ninguém avisa."],
           ["t", "Por que vocês tão rindo? ...Tem alguma coisa na minha cara?"],
-          ["mentor", "Guardem essa foto. É de quando ninguém pedia foto pra vocês."],
+          ["mentor", "Guardem essa foto. Quando perguntarem como tudo começou, mostrem o nariz dela."],
         ]],
       },
       {
         label: "Treino de janela aberta",
         hint: "+1,5 no treino atual de cada uma · −5 humor para todas",
         after: [[
-          ["narrator", "O refrão sai limpo às quatro da tarde. Lá fora, uma turma de escola passa cantando."],
-          ["dance", "Limpo. Podem ir na janela. Cinco minutos."],
-          ["t", "Cinco minutos de primavera. Vou usar todos."],
+          ["narrator", "O refrão sai limpo às quatro da tarde. Lá fora, umas crianças passam cantando."],
+          ["mentor", "Agora, sim. Podem ir na janela. Cinco minutos."],
+          ["t", "Cinco minutos de primavera. Vou usar até o último segundo."],
         ]],
       },
     ],
@@ -488,6 +609,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
       ["guest", "Trato é trato. A média de maio não chegou em B."],
       ["guest", "Levo metade do dinheiro de volta. Eu vou ter que contar por aí, e vai doer mais em mim."],
       ["mentor", "Vai nada. Mas foi justo."],
+      ["t", "A palheta de fevereiro continua em cima da mesa. Ele viu e não levou."],
       ["guest", "Seol, eu não vim fechar a porta. Me chama pro próximo palco. Eu pago o ingresso."],
     ],
     outcome: "−₩20 mi, −8 fama",
@@ -509,7 +631,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "A chuva cai no segundo refrão. Ninguém vai embora: quarenta guarda-chuvas balançam no tempo."],
           ["o", "Eu escorreguei e fingi que era coreografia."],
-          ["dance", "Eu vi. Vai ficar na coreografia."],
+          ["guest", "A fila da frente copiou. Agora é coreografia."],
         ]],
       },
       {
@@ -526,8 +648,8 @@ const pt: Record<Phase1SceneId, SceneText> = {
   airConditioning: {
     title: "O dia mais quente",
     lines: [
-      ["narrator", "Julho. Trinta e quatro graus. Às duas da tarde, o ar-condicionado tosse, treme e desiste."],
-      ["rap", "Time, o beat derreteu."],
+      ["narrator", "Julho. Trinta e quatro graus. Às duas da tarde, o ar-condicionado do prédio tosse, treme e desiste."],
+      ["o", "O refrão derreteu."],
       ["t", "O espelho tá suando. O ESPELHO."],
       ["mentor", "Esse aparelho é mais velho que vocês. Pedi que ele aguentasse até setembro. Ele tentou."],
     ],
@@ -547,7 +669,8 @@ const pt: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Ensaio às seis da manhã e às nove da noite. No meio, sombra, picolé e segredos trocados."],
           ["o", "Descobri que eu existo às seis da manhã. Não gostei, mas descobri."],
-          ["dance", "Às seis, vocês falam menos. Interessante."],
+          ["mentor", "Às seis vocês falam menos. Pensei em deixar assim pra sempre."],
+          ["t", "NÃO."],
         ]],
       },
     ],
@@ -584,41 +707,12 @@ const pt: Record<Phase1SceneId, SceneText> = {
       },
     ],
   },
-  noctyra: {
-    title: "NOCTYRA",
-    lines: [
-      ["news", "A Vanta Entertainment anuncia NOCTYRA, seu novo girl group. O debut está marcado para o inverno."],
-      ["narrator", "Dez minutos depois, liga o estúdio de mixagem: o horário que era nosso agora é da NOCTYRA."],
-      ["rival", "Um mal-entendido. Elas precisavam do mesmo dia, e nós pagamos melhor."],
-      ["rival", "Mas eu sou razoável. Cubra o valor e o horário volta a ser seu."],
-      ["mentor", "Ele nunca rouba. Só compra o que já estava na sua mão."],
-    ],
-    choices: [
-      {
-        label: "Cobrir o valor",
-        hint: "A música sai na data, +3 fama · −₩15 mi",
-        after: [[
-          ["rival", "Pagamento em dia. Admirável. Boa gravação."],
-          ["narrator", "Na sessão, {n} acerta de primeira. O técnico tira o fone e pergunta o nome do grupo."],
-          ["t", "A gente ainda não tem nome! Eu falei “{agency}” e saí correndo."],
-        ]],
-      },
-      {
-        label: "Ceder e remarcar",
-        hint: "A próxima gravação custa 20% menos · a música atrasa 14 dias",
-        after: [[
-          ["mentor", "Conheço uma engenheira de som que saiu da Vanta. Trabalha de madrugada e cobra barato de quem o Baek irrita."],
-          ["narrator", "Duas semanas depois: uma garagem, caixa de ovo na parede e o melhor som que elas já ouviram."],
-          ["t", "Tem cheiro de gasolina. É aqui que a gente vai ficar famosa."],
-        ]],
-      },
-    ],
-  },
+  noctyra: PT_NOCTYRA.recording,
   lineupFear: {
     title: "O terceiro degrau",
     lines: [
       ["narrator", "Outubro. Onze da noite, escada dos fundos. {n} está sentada no terceiro degrau, de fone, sem música."],
-      ["t", "E se no fim eu não estiver entre as sete?"],
+      ["t", "E se eu não for boa o bastante pra ser uma das sete?"],
       ["t", "Não precisa dizer que vai dar certo. Eu só queria falar isso em voz alta."],
       ["narrator", "Você se senta no degrau de baixo. Lá em cima, a luz da Han Seol ainda está acesa."],
     ],
@@ -635,9 +729,9 @@ const pt: Record<Phase1SceneId, SceneText> = {
         label: "Chamar a Han Seol",
         hint: "+3 no ponto mais fraco dela · −8 energia para ela (treino até meia-noite)",
         after: [[
-          ["mentor", "Medo tem força. Vamos gastar essa força no agudo."],
-          ["narrator", "A mesma frase, vinte vezes. Na última, a voz não treme."],
-          ["t", "Eu ainda tô com medo. Mas agora eu tô com medo e afinada."],
+          ["mentor", "Medo tem força. Vamos gastar essa força na parte mais difícil."],
+          ["narrator", "O mesmo trecho, vinte vezes. Na última, nada treme."],
+          ["t", "Eu ainda tô com medo. Mas agora eu tô com medo e no tempo certo."],
         ]],
       },
     ],
@@ -671,9 +765,10 @@ const pt: Record<Phase1SceneId, SceneText> = {
     title: "As nossas sete",
     lines: [
       ["mentor", "São vocês. Olhem pro lado: é com elas que vocês vão estar quando a luz acender."],
-      ["mentor", "E quem ficou na reserva não está fora. É o começo do próximo grupo."],
+      ["mentor", "E escutem bem: nesta casa, reserva não é sobra. É o começo do próximo grupo."],
       ["mentor", "Agora anotem: {date}. É o dia do nosso debut."],
       ["narrator", "Meia-noite. Na TV do escritório, o BABYMONSTER acaba de estrear. Ninguém pisca."],
+      ["o", "Elas conseguiram."],
       ["t", "A próxima é a gente."],
     ],
   },
@@ -681,7 +776,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
     title: "As nossas sete",
     lines: [
       ["mentor", "São vocês. Olhem pro lado: é com elas que vocês vão estar quando a luz acender."],
-      ["mentor", "E quem ficou na reserva não está fora. É o começo do próximo grupo."],
+      ["mentor", "E escutem bem: nesta casa, reserva não é sobra. É o começo do próximo grupo."],
       ["mentor", "Agora anotem: {date}. É o dia do nosso debut."],
       ["narrator", "No quadro do escritório, alguém apaga “ainda não” e escreve a data. Com caneta permanente."],
       ["t", "Agora não dá mais pra apagar. Que bom."],
@@ -690,9 +785,9 @@ const pt: Record<Phase1SceneId, SceneText> = {
   finalPostponed: {
     title: "Ainda não",
     lines: [
-      ["narrator", "O salão está reservado e as cadeiras estão no lugar. Han Seol fecha a agenda devagar."],
+      ["narrator", "O salão fica em silêncio. Han Seol fecha a agenda devagar, com o dedo marcando a página."],
       ["mentor", "{reason}"],
-      ["mentor", "Então o debut fica pro mês que vem. Adiar não é desistir: fruta verde ninguém colhe."],
+      ["mentor", "Então as sete ficam pro fim do mês que vem. Adiar não é desistir: fruta verde ninguém colhe."],
       ["t", "Quer dizer que a gente tem mais um mês?"],
     ],
     choices: [
@@ -713,9 +808,9 @@ const pt: Record<Phase1SceneId, SceneText> = {
         after: [
           [["narrator", "Dois dias sem música. No primeiro, todo mundo dorme. No segundo, alguém começa a dançar lavando a louça."], ["mentor", "Pronto. Voltou."]],
           [["t", "A gente passou a tarde no jjimjilbang, de toalha na cabeça. Meu ombro desceu uns cinco centímetros."], ["vocal", "Era o ombro que estava segurando a sua voz."]],
-          [["narrator", "Elas passam o domingo vendo o vídeo da primeira avaliação. Riem. Depois ficam quietas."], ["o", "A gente melhorou demais, né?"]],
+          [["narrator", "Elas passam a tarde vendo o vídeo da primeira avaliação. Riem. Depois ficam quietas."], ["o", "A gente melhorou demais, né?"]],
           [["mentor", "Fiz sopa pra um batalhão. Ninguém fala de nota na mesa."], ["t", "Pode falar de sobremesa?"], ["mentor", "Deve."]],
-          [["narrator", "Um dia de cinema, um dia de nada. Na segunda, {n} é a primeira a chegar na sala."], ["t", "Senti falta. Não conta pra ninguém."]],
+          [["narrator", "Um dia de cinema, um dia de nada. No terceiro, {n} é a primeira a chegar na sala."], ["t", "Senti falta. Não conta pra ninguém."]],
         ],
       },
     ],
@@ -726,20 +821,116 @@ const EN_FINAL_CHOICES: [SceneChoice, SceneChoice] = [
   {
     label: "Speak from the heart",
     hint: "+10 mood for all · −5 energy for all (feelings are tiring)",
-    after: [[
-      ["narrator", "You bring up the first audition and the only room that worked. Someone sniffles. Someone laughs. They all stand."],
-      ["t", "My makeup was fine until you started talking."],
-    ]],
+    after: [
+      [
+        ["narrator", "You bring up the first audition and the only room that worked. Someone sniffles. Someone laughs. They all stand."],
+        ["t", "My makeup was fine until you started talking."],
+      ],
+      [
+        ["narrator", "You start a beautiful sentence and forget how it ends. {n} finishes it for you. Hers is better."],
+        ["t", "You've said it about a hundred times. You just never noticed. Every single day."],
+      ],
+      [
+        ["narrator", "You say each name, and one thing only you ever saw. Nobody looks at the floor."],
+        ["o", "I thought nobody had seen that."],
+        ["mentor", "Somebody's always watching. Up you go."],
+      ],
+    ],
   },
   {
     label: "One minute of silence",
     hint: "+10 energy for all · −5 mood for all (silence is heavy too)",
-    after: [[
-      ["narrator", "You can hear the speaker humming. One by one, they open their eyes."],
-      ["t", "Ready."],
-    ]],
+    after: [
+      [
+        ["narrator", "You can hear the speaker humming. One by one, they open their eyes."],
+        ["t", "Ready."],
+      ],
+      [
+        ["narrator", "One whole minute. Around second forty, a stomach growls. Everyone pretends they didn't hear it."],
+        ["t", "That was me. You can open the curtain."],
+      ],
+      [
+        ["narrator", "Nobody speaks. {n} reaches out to the side without looking. By the end of the minute, it's a chain."],
+        ["mentor", "Now let go. You're going to need those hands on stage."],
+      ],
+    ],
   },
 ];
+
+const enNoctyra = (call: string, choices: [SceneChoice, SceneChoice]): SceneText => ({
+  title: "NOCTYRA",
+  lines: [
+    ["news", "Vanta Entertainment announces NOCTYRA, its new girl group. The debut is set for this winter."],
+    ["narrator", call],
+    ["rival", "A misunderstanding. They needed the same day, and we pay better."],
+    ["rival", "But I'm a reasonable man. Match the price and the slot is yours again."],
+    ["mentor", "He never steals. He just buys whatever was already in your hand."],
+  ],
+  choices,
+});
+const EN_NOCTYRA: Record<NoctyraCase, SceneText> = {
+  none: enNoctyra("Ten minutes later the mixing studio calls: the slot they were saving for our first song now belongs to NOCTYRA.", [
+    {
+      label: "Match the price",
+      hint: "+3 fame, and our recording will take 5 days less · −₩15M",
+      after: [[
+        ["rival", "Paid on time. Admirable."],
+        ["narrator", "The engineer shows them the room. {n} tests the mic with the only lyrics in her pocket: the grocery list."],
+        ["t", "Onions, garlic, dish soooap..."],
+        ["mentor", "Hold on to that high note. We'll find you the words."],
+      ]],
+    },
+    {
+      label: "Give it up, rebook",
+      hint: "Our recording will cost 20% less · and take 14 days longer",
+      after: [[
+        ["mentor", "I know a sound engineer who left Vanta. She works nights and gives a discount to anyone Baek annoys."],
+        ["narrator", "The address is a garage. Egg cartons on the wall, a single mic, and our name already on her waiting list."],
+        ["t", "It smells like gasoline. This is where we get famous."],
+      ]],
+    },
+  ]),
+  recording: enNoctyra("Ten minutes later the mixing studio calls: the slot for our song now belongs to NOCTYRA.", [
+    {
+      label: "Match the price",
+      hint: "+3 fame, and our song stays on schedule · −₩15M",
+      after: [[
+        ["rival", "Paid on time. Admirable. Enjoy your session."],
+        ["narrator", "The engineer plays our song twice. The second time, he takes off his headphones and asks who they are."],
+        ["t", "I froze. I said “{agency}”, bowed, and hit my forehead on the glass."],
+      ]],
+    },
+    {
+      label: "Give it up, rebook",
+      hint: "+4 points on the song's release score · the song is delayed 14 days",
+      after: [[
+        ["mentor", "I know a sound engineer who left Vanta. She works nights, in a garage, and she's never in a hurry."],
+        ["narrator", "Egg cartons on the wall. She plays our song with her eyes closed and changes one tiny thing. It changes everything."],
+        ["t", "It smells like gasoline and it feels like magic. This is where we get famous."],
+      ]],
+    },
+  ]),
+  out: enNoctyra("Ten minutes later the live session studio calls: the slot where we were going to sing now belongs to NOCTYRA.", [
+    {
+      label: "Match the price",
+      hint: "+3 fame, +10 hype · −₩15M",
+      after: [[
+        ["rival", "Paid on time. Admirable. Enjoy your session."],
+        ["narrator", "Live, no second takes. On the last chorus, the engineer lets go of the knobs and sings along."],
+        ["t", "They asked who we were. I said “{agency}”, bowed, and hit my forehead on the mic."],
+      ]],
+    },
+    {
+      label: "Give it up, sing at home",
+      hint: "+5 harmony · −5 hype (the live session waits for another day)",
+      after: [[
+        ["narrator", "At the hour that was ours, they sing in the kitchen. Wooden spoon, pot lid, a neighbor at the window."],
+        ["o", "That was our best version ever. Did anyone record it?"],
+        ["mentor", "I did. It's blurry, it's dark and my thumb is in it. I'm keeping it forever."],
+      ]],
+    },
+  ]),
+};
 
 const en: Record<Phase1SceneId, SceneText> = {
   newYear: {
@@ -748,6 +939,7 @@ const en: Record<Phase1SceneId, SceneText> = {
       ["narrator", "Seoul, January 1, 2023. Five past midnight. Nobody went to bed."],
       ["news", "YG Entertainment posts the first video of its new girl group and reveals the name: BABYMONSTER. There are seven members."],
       ["narrator", "On the office TV, seven girls are rehearsing. On the couch, ours forget their noodles are getting cold."],
+      ["t", "We've got seven too. Seven cracks in the mirror."],
       ["mentor", "The race is on. A year from now, I want our seven on a stage."],
       ["mentor", "And long races are won with routine: an evaluation every month, a building that works, good people on staff."],
       ["mentor", "The year's first sunrise is a few hours away. They say it's lucky. What do we do with them?"],
@@ -776,10 +968,10 @@ const en: Record<Phase1SceneId, SceneText> = {
   firstEvaluation: {
     title: "The panel",
     lines: [
-      ["narrator", "January 31. The community hall, same one as the first audition. One table, four chairs."],
-      ["mentor", "First monthly evaluation. Nobody gets cut here. But nobody leaves without hearing the truth."],
+      ["narrator", "Last day of the month. The community hall, same one as the first audition. One table, four chairs."],
+      ["mentor", "Our first evaluation. Nobody gets cut here. But nobody leaves without hearing the truth."],
       ["vocal", "Hi, girls. I listen for the breath before the note. So first of all: breathe."],
-      ["dance", "I count to eight. So do you. We'll get along."],
+      ["dance", "I count to eight. So do you. That's all the small talk we need."],
       ["rap", "And I'm here for the energy, team! Forgot the lyrics? Make some up. But they'd better rhyme."],
       ["narrator", "{n} raises her hand, like at school."],
       ["t", "Are the comments going to be in front of everyone?"],
@@ -791,7 +983,7 @@ const en: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Every comment turns into a lesson for the whole room. By the third one, everybody's taking notes."],
           ["t", "I was about to make the exact same mistake. Not anymore."],
-          ["dance", "See? We just saved six lectures."],
+          ["dance", "See? One lecture, and it covered everybody."],
         ]],
       },
       {
@@ -809,11 +1001,11 @@ const en: Record<Phase1SceneId, SceneText> = {
     title: "The bow tie",
     guest: "Pyo Gwangsik",
     lines: [
-      ["narrator", "February. An older man in a bow tie walks in, knocks on the wall and listens."],
+      ["narrator", "February. An older man in a bow tie walks in, knocks on the hallway wall and listens."],
       ["guest", "Hollow. Seol, you swore this wall was soundproof."],
       ["mentor", "This is Gwangsik. He used to own a guitar shop. Now he invests in stubborn people."],
       ["guest", "I saw the December showcase. The girls are good. The building, not so much."],
-      ["guest", "I'll help pay for a renovation. In return, I want the group averaging a B at the May evaluation."],
+      ["guest", "I'll help pay for the next renovation. In return, I want the group averaging a B or better in May."],
       ["mentor", "Money with a deadline is money with an alarm clock. It's your call."],
     ],
     choices: [
@@ -841,10 +1033,10 @@ const en: Record<Phase1SceneId, SceneText> = {
     title: "The bow tie",
     guest: "Pyo Gwangsik",
     lines: [
-      ["narrator", "February. An older man in a bow tie walks in, knocks on the wall and listens."],
+      ["narrator", "February. An older man in a bow tie walks in, knocks on the hallway wall and listens."],
       ["guest", "Hollow. Seol, you swore this wall was soundproof."],
       ["mentor", "This is Gwangsik. He used to own a guitar shop. Now he invests in stubborn people."],
-      ["guest", "In December they were short on breath and long on heart. I'm not putting money in yet."],
+      ["guest", "What I've heard from them so far is longer on heart than on breath. I'm not putting money in yet."],
       ["guest", "But I do have a mixing desk sitting in my garage and a free afternoon. Pick one."],
     ],
     choices: [
@@ -901,10 +1093,10 @@ const en: Record<Phase1SceneId, SceneText> = {
   blossoms: {
     title: "Petals in the dance room",
     lines: [
-      ["narrator", "April. Every cherry tree on the street agreed to bloom in the same week."],
+      ["narrator", "April. Every cherry tree in the neighborhood agreed to bloom in the same week."],
       ["t", "{m}! There are petals blowing in through the dance room window!"],
-      ["dance", "Petals on the floor are slippery. We can't rehearse like this."],
-      ["o", "Hear that? He's basically asking for a picnic."],
+      ["narrator", "A sign has appeared on the door: “SLIPPERY FLOOR. NO REHEARSING.” It's in {o}'s handwriting."],
+      ["o", "I don't make the rules. The sign does."],
       ["mentor", "It lasts a week. Spring is worse than a pop star: shows up late, leaves early."],
     ],
     choices: [
@@ -914,16 +1106,16 @@ const en: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Kimbap, a checkered blanket, the river. {n} dozes off with a petal on her nose and nobody tells her."],
           ["t", "Why are you all laughing? ...Is there something on my face?"],
-          ["mentor", "Keep that photo. It's from back when nobody asked you for photos."],
+          ["mentor", "Keep that photo. When people ask how it all started, show them her nose."],
         ]],
       },
       {
         label: "Practice, windows open",
         hint: "+1.5 in each one's current training · −5 mood for all",
         after: [[
-          ["narrator", "The chorus comes out clean at four in the afternoon. Outside, a school class walks by singing."],
-          ["dance", "Clean. You may go to the window. Five minutes."],
-          ["t", "Five minutes of spring. I'm using every one of them."],
+          ["narrator", "The chorus comes out clean at four in the afternoon. Outside, some kids walk by singing."],
+          ["mentor", "There it is. You may go to the window. Five minutes."],
+          ["t", "Five minutes of spring. I'm using every last second."],
         ]],
       },
     ],
@@ -977,6 +1169,7 @@ const en: Record<Phase1SceneId, SceneText> = {
       ["guest", "A deal is a deal. The May average didn't make it to B."],
       ["guest", "I'm taking half the money back. People will ask me why, and that'll hurt me more than you."],
       ["mentor", "It won't. But it's fair."],
+      ["t", "The guitar pick from February is still on the table. He saw it. He left it there."],
       ["guest", "Seol, I'm not here to close a door. Invite me to the next stage. I'll buy a ticket."],
     ],
     outcome: "−₩20M, −8 fame",
@@ -998,7 +1191,7 @@ const en: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "The rain hits on the second chorus. Nobody leaves: forty umbrellas sway on the beat."],
           ["o", "I slipped and pretended it was choreography."],
-          ["dance", "I saw. It's staying in the choreography."],
+          ["guest", "The front row copied you. It's choreography now."],
         ]],
       },
       {
@@ -1015,8 +1208,8 @@ const en: Record<Phase1SceneId, SceneText> = {
   airConditioning: {
     title: "The hottest day",
     lines: [
-      ["narrator", "July. Ninety-three degrees. At two in the afternoon, the air conditioner coughs, shakes and gives up."],
-      ["rap", "Team, the beat has melted."],
+      ["narrator", "July. Ninety-three degrees. At two in the afternoon, the building's air conditioner coughs, shakes and gives up."],
+      ["o", "The chorus has melted."],
       ["t", "The mirror is sweating. The MIRROR."],
       ["mentor", "That thing is older than you are. I asked it to hang on until September. It tried."],
     ],
@@ -1036,7 +1229,8 @@ const en: Record<Phase1SceneId, SceneText> = {
         after: [[
           ["narrator", "Practice at six in the morning and nine at night. In between, shade, popsicles and traded secrets."],
           ["o", "I found out I exist at six in the morning. I didn't enjoy it, but I found out."],
-          ["dance", "You talk less at six. Interesting."],
+          ["mentor", "You all talk less at six. I might keep it this way forever."],
+          ["t", "NO."],
         ]],
       },
     ],
@@ -1073,41 +1267,12 @@ const en: Record<Phase1SceneId, SceneText> = {
       },
     ],
   },
-  noctyra: {
-    title: "NOCTYRA",
-    lines: [
-      ["news", "Vanta Entertainment announces NOCTYRA, its new girl group. The debut is set for this winter."],
-      ["narrator", "Ten minutes later the mixing studio calls: the slot that was ours now belongs to NOCTYRA."],
-      ["rival", "A misunderstanding. They needed the same day, and we pay better."],
-      ["rival", "But I'm a reasonable man. Match the price and the slot is yours again."],
-      ["mentor", "He never steals. He just buys whatever was already in your hand."],
-    ],
-    choices: [
-      {
-        label: "Match the price",
-        hint: "The song stays on schedule, +3 fame · −₩15M",
-        after: [[
-          ["rival", "Paid on time. Admirable. Enjoy your session."],
-          ["narrator", "At the session, {n} nails it on the first take. The engineer takes off his headphones and asks the group's name."],
-          ["t", "We don't have a name yet! I said “{agency}” and ran."],
-        ]],
-      },
-      {
-        label: "Give it up, rebook",
-        hint: "The next recording costs 20% less · the song is delayed 14 days",
-        after: [[
-          ["mentor", "I know a sound engineer who left Vanta. She works nights and gives a discount to anyone Baek annoys."],
-          ["narrator", "Two weeks later: a garage, egg cartons on the wall and the best sound they've ever heard."],
-          ["t", "It smells like gasoline. This is where we get famous."],
-        ]],
-      },
-    ],
-  },
+  noctyra: EN_NOCTYRA.recording,
   lineupFear: {
     title: "The third step",
     lines: [
       ["narrator", "October. Eleven at night, the back stairs. {n} is on the third step with her headphones on and no music."],
-      ["t", "What if I'm not one of the seven in the end?"],
+      ["t", "What if I'm not good enough to be one of the seven?"],
       ["t", "You don't have to tell me it'll be fine. I just wanted to say it out loud."],
       ["narrator", "You sit down one step below her. Upstairs, Han Seol's light is still on."],
     ],
@@ -1124,9 +1289,9 @@ const en: Record<Phase1SceneId, SceneText> = {
         label: "Get Han Seol",
         hint: "+3 in her weakest stat · −8 energy for her (practice until midnight)",
         after: [[
-          ["mentor", "Fear is strong. Let's spend all that strength on the high note."],
-          ["narrator", "The same line, twenty times. On the last one, her voice doesn't shake."],
-          ["t", "I'm still scared. But now I'm scared and in tune."],
+          ["mentor", "Fear is strong. Let's spend all that strength on the hardest part."],
+          ["narrator", "The same part, twenty times. On the last one, nothing shakes."],
+          ["t", "I'm still scared. But now I'm scared and right on the beat."],
         ]],
       },
     ],
@@ -1160,9 +1325,10 @@ const en: Record<Phase1SceneId, SceneText> = {
     title: "Our seven",
     lines: [
       ["mentor", "It's you. Look to your side: that's who'll be there when the lights come on."],
-      ["mentor", "And the reserves aren't out. They're the start of the next group."],
+      ["mentor", "And listen closely: in this house, a reserve isn't a leftover. She's the start of the next group."],
       ["mentor", "Now write this down: {date}. That's our debut."],
       ["narrator", "Midnight. On the office TV, BABYMONSTER has just debuted. Nobody blinks."],
+      ["o", "They made it."],
       ["t", "We're next."],
     ],
   },
@@ -1170,7 +1336,7 @@ const en: Record<Phase1SceneId, SceneText> = {
     title: "Our seven",
     lines: [
       ["mentor", "It's you. Look to your side: that's who'll be there when the lights come on."],
-      ["mentor", "And the reserves aren't out. They're the start of the next group."],
+      ["mentor", "And listen closely: in this house, a reserve isn't a leftover. She's the start of the next group."],
       ["mentor", "Now write this down: {date}. That's our debut."],
       ["narrator", "On the office board, someone wipes off “not yet” and writes the date. In permanent marker."],
       ["t", "Now nobody can erase it. Good."],
@@ -1179,9 +1345,9 @@ const en: Record<Phase1SceneId, SceneText> = {
   finalPostponed: {
     title: "Not yet",
     lines: [
-      ["narrator", "The hall is booked and the chairs are out. Han Seol slowly closes her planner."],
+      ["narrator", "The hall goes quiet. Han Seol slowly closes her planner, one finger still marking the page."],
       ["mentor", "{reason}"],
-      ["mentor", "So the debut moves to next month. Waiting isn't quitting: nobody picks green fruit."],
+      ["mentor", "So we choose the seven at the end of next month. Waiting isn't quitting: nobody picks green fruit."],
       ["t", "So we get one more month?"],
     ],
     choices: [
@@ -1202,9 +1368,9 @@ const en: Record<Phase1SceneId, SceneText> = {
         after: [
           [["narrator", "Two days without music. On the first, everyone sleeps. On the second, someone starts dancing at the sink."], ["mentor", "There it is. It's back."]],
           [["t", "We spent the afternoon at the jjimjilbang with towels on our heads. My shoulders dropped two inches."], ["vocal", "Those shoulders were sitting on your voice."]],
-          [["narrator", "They spend Sunday watching the tape of their first evaluation. They laugh. Then they go quiet."], ["o", "We got so much better, didn't we?"]],
+          [["narrator", "They spend the afternoon watching the tape of their first evaluation. They laugh. Then they go quiet."], ["o", "We got so much better, didn't we?"]],
           [["mentor", "I made soup for an army. Nobody mentions scores at the table."], ["t", "Can we mention dessert?"], ["mentor", "You must."]],
-          [["narrator", "One day at the movies, one day of nothing. On Monday, {n} is the first one in the room."], ["t", "I missed it. Don't tell anyone."]],
+          [["narrator", "One day at the movies, one day of nothing. On the third, {n} is the first one in the room."], ["t", "I missed it. Don't tell anyone."]],
         ],
       },
     ],
@@ -1226,5 +1392,20 @@ export const NOCTYRA_BY_SONG: Record<NoctyraCase, [NoctyraEffect, NoctyraEffect]
   recording: [{ money: -15, fame: 3 }, { songDays: 14, songPoints: 4 }],
   out: [{ money: -15, fame: 3, hype: 10 }, { hype: -5, harmony: 5 }],
 };
-/** The scene in the version that fits this save. The story team writes the three. */
-export const getNoctyra = (locale: Locale, song: NoctyraCase): SceneText => { void song; return getPhase1Scenes(locale).noctyra; };
+/** The scene in the version that fits this save: `out` when the song came out, `recording` also when it is ready and waits for the stage. */
+export const getNoctyra = (locale: Locale, song: NoctyraCase): SceneText => (locale === "pt-BR" ? PT_NOCTYRA : EN_NOCTYRA)[song];
+
+type SceneBackdrops = Pick<SceneMeta, "bg" | "bgAfter">;
+/** Places of each case: the live session has a studio of its own, and giving it up ends in our kitchen. */
+export const NOCTYRA_BG: Record<NoctyraCase, SceneBackdrops> = {
+  none: { bg: PHASE1_SCENES.noctyra.bg, bgAfter: ["studio", "garage"] },
+  recording: { bg: PHASE1_SCENES.noctyra.bg, bgAfter: ["studio", "garage"] },
+  out: { bg: PHASE1_SCENES.noctyra.bg, bgAfter: ["radio", "agency"] },
+};
+
+/** Where a moment of a scene happens: line `line` of the scene, or its follow-up when there is a `choice`. */
+export function sceneBackdrop(id: Phase1SceneId, line: number, choice?: 0 | 1, song: NoctyraCase = "recording"): BackdropId {
+  const { bg, bgAfter } = id === "noctyra" ? NOCTYRA_BG[song] : PHASE1_SCENES[id];
+  if (choice !== undefined) return bgAfter?.[choice] ?? bg[bg.length - 1];
+  return bg[Math.min(line, bg.length - 1)];
+}

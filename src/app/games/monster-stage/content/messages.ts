@@ -22,6 +22,9 @@ import type { RoomId } from "./effects";
  * videoOut is written by who filmed, with no idea, take or number in the text; it comes up to seven times
  * in a game, so every version is repeatable. songOut is written by somebody who sang on the first stage
  * (the killing part, when she is still here), happens once, and has to be true for any grade.
+ * finalSoon may come again a month later, and a goal may still be missing. finalPassed is written by one of
+ * the seven, reserve by somebody who is not (the house has eight or more then). finalPostponed is written by
+ * anybody and never says why: a goal or the score.
  *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
@@ -1164,6 +1167,358 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     },
   },
 
+  /* ---------------- A week before the final evaluation: with or without every goal met, so nobody says it is certain ---------------- */
+  {
+    id: "final-soon-stairs", trigger: "finalSoon", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Subi a escada inteira cantando a minha parte da avaliação final.", "No degrau trinta e dois eu lembrei que era pra respirar."],
+        replies: [
+          { label: "Respira no dezesseis", after: ["Testei.", "Cheguei lá em cima viva E afinada."] },
+          { label: "Amanhã, de elevador", after: ["Elevador tem eco.", "Você acabou de criar um monstro."] },
+        ],
+      },
+      en: {
+        lines: ["I climbed the whole staircase singing my part for the final evaluation.", "On step thirty-two I remembered I was supposed to breathe."],
+        replies: [
+          { label: "Breathe on sixteen", after: ["Tested it.", "I got to the top alive AND in tune."] },
+          { label: "Take the elevator", after: ["Elevators have echo.", "You've just created a monster."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-soon-star", trigger: "finalSoon", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Marquei a avaliação final no calendário com um X.", "Parecia que tinham cancelado.", "Troquei por uma estrela. Agora parece aniversário."] },
+      en: { lines: ["I marked the final evaluation on the calendar with an X.", "It looked like it was canceled.", "I changed it to a star. Now it looks like a birthday."] },
+    },
+  },
+  {
+    id: "final-soon-dream", trigger: "finalSoon", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Sonhei com a avaliação final.", "A banca inteira era o gato da padaria.", "Ele me deu B e dormiu. Acordei muito confiante."] },
+      en: { lines: ["I dreamed about the final evaluation.", "The whole panel was the bakery cat.", "He gave me a B and fell asleep. I woke up feeling great."] },
+    },
+  },
+  {
+    id: "final-soon-plant", trigger: "finalSoon", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["ensaiei pra avaliação final na frente da planta do escritório", "ela não desviou o olhar nenhuma vez", "agora só falta fazer isso com pessoas"],
+        replies: [
+          { label: "Começa comigo", after: ["tá", "mas você vai ter que ficar na janela sem piscar, igual a ela"] },
+          { label: "A planta aprovou", after: ["ela mexeu uma folha", "eu vi. vou dormir com isso"] },
+        ],
+      },
+      en: {
+        lines: ["I rehearsed for the final evaluation in front of the office plant", "it never once looked away", "now I just have to do that with people"],
+        replies: [
+          { label: "Start with me", after: ["okay", "but you have to stand by the window and not blink, like the plant"] },
+          { label: "The plant approves", after: ["it moved a leaf", "I saw it. I'm going to sleep on that"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-soon-thirty", trigger: "finalSoon", traits: ["competitive", "hardworking"], repeat: "repeatable",
+    effects: [{ energy: 4, mood: -1 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Passei a minha apresentação trinta vezes hoje.", "A {o} passou trinta e uma.", "Alguém precisa parar uma de nós."],
+        replies: [
+          { label: "As duas, pro sofá", after: ["Empate técnico.", "O sofá é bom. Não conta pra ela."] },
+          { label: "Trinta já bastam", after: ["Ouviu, {o}? TRINTA JÁ BASTAM.", "Ela fez trinta e duas só de birra."] },
+        ],
+      },
+      en: {
+        lines: ["I ran my performance thirty times today.", "{o} did thirty-one.", "Somebody needs to stop one of us."],
+        replies: [
+          { label: "Both of you, couch", after: ["A technical tie.", "It's a nice couch. Don't tell her I said so."] },
+          { label: "Thirty is plenty", after: ["Hear that, {o}? THIRTY IS PLENTY.", "She did thirty-two out of spite."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-soon-thanks", trigger: "finalSoon", traits: ["cheerful", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Ensaiei até o agradecimento da avaliação final!", "Agradeci a você, ao padeiro, à escada e ao meu tênis esquerdo.", "O direito ficou chateado. Vou refazer."] },
+      en: { lines: ["I even rehearsed my thank-you speech for the final evaluation!", "I thanked you, the baker, the stairs and my left shoe.", "The right one got upset. I'm redoing it."] },
+    },
+  },
+  {
+    id: "final-soon-plan", trigger: "finalSoon", traits: ["lazy"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Meu plano pra semana da avaliação final:", "1. dormir", "2. brilhar", "Não é preguiça. É estratégia em dois passos."] },
+      en: { lines: ["My plan for final evaluation week:", "1. sleep", "2. shine", "It's not laziness. It's a two-step strategy."] },
+    },
+  },
+  {
+    id: "final-soon-iron", trigger: "finalSoon", traits: ["perfectionist"], repeat: "repeatable",
+    effects: [{ energy: 4 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Passei a ferro a minha roupa da avaliação final.", "Depois a da {o}. Depois a cortina.", "Acho que eu tô nervosa."],
+        replies: [
+          { label: "Larga o ferro. Chá", after: ["Larguei.", "O chá ajudou. A toalha da mesa vai ficar amassada e eu vou ser forte."] },
+          { label: "Tenho uma camisa aqui", after: ["ME DÁ", "Obrigada. Eu precisava disso."] },
+        ],
+      },
+      en: {
+        lines: ["I ironed my outfit for the final evaluation.", "Then {o}'s. Then the curtain.", "I think I'm nervous."],
+        replies: [
+          { label: "Iron down. Have tea", after: ["It's down.", "The tea helped. The tablecloth will stay wrinkled and I will be strong."] },
+          { label: "I have a shirt here", after: ["GIVE IT", "Thank you. I needed that."] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The seven are chosen: written by one of the seven, whatever her position ---------------- */
+  {
+    id: "final-passed-name", trigger: "finalPassed", repeat: "once",
+    effects: [{ mood: 5 }, { mood: 3, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Quando você disse o meu nome, eu olhei pra trás.", "Pra ver se tinha outra pessoa com o mesmo nome.", "Não tinha. Era eu."],
+        replies: [
+          { label: "Sempre foi você", after: ["...", "Vou guardar essa mensagem junto com a chave do dormitório."] },
+          { label: "Respira e liga pra casa", after: ["Liguei.", "Minha mãe gritou tanto que a vizinha dela me deu parabéns também."] },
+        ],
+      },
+      en: {
+        lines: ["When you said my name, I looked behind me.", "To see if there was somebody else with the same name.", "There wasn't. It was me."],
+        replies: [
+          { label: "It was always you", after: ["...", "I'm keeping this message with my dorm key."] },
+          { label: "Breathe, then call home", after: ["I called.", "My mom screamed so loud that her neighbor congratulated me too."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-passed-board", trigger: "finalPassed", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Três da manhã. Fui beber água e parei na frente do quadro.", "Li os sete nomes em voz alta.", "Aí apaguei a luz e li de novo. Já sei de cor."] },
+      en: { lines: ["Three in the morning. I went for water and stopped at the board.", "I read the seven names out loud.", "Then I turned off the light and read them again. I know them by heart."] },
+    },
+  },
+  {
+    id: "final-passed-write", trigger: "finalPassed", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["eu tô entre as sete", "escrevi isso pra ver se parecia verdade", "pareceu um pouquinho"],
+        replies: [
+          { label: "É verdade inteira", after: ["eu tô entre as sete", "agora pareceu mais"] },
+          { label: "Dorme e lê amanhã", after: ["tá", "vou deixar aberto no travesseiro"] },
+        ],
+      },
+      en: {
+        lines: ["I'm one of the seven", "I typed that to see if it looked true", "it did, a little"],
+        replies: [
+          { label: "It's completely true", after: ["I'm one of the seven", "it looks truer now"] },
+          { label: "Sleep, read it again", after: ["okay", "I'll leave it open on my pillow"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-passed-face", trigger: "finalPassed", traits: ["competitive", "perfectionist"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Eu tinha ensaiado uma cara de surpresa, bem elegante.", "Não usei.", "Saiu uma de verdade. Tem foto. Apaga essa foto."] },
+      en: { lines: ["I had rehearsed a very elegant surprised face.", "I didn't use it.", "A real one came out. There's a photo. Delete the photo."] },
+    },
+  },
+  {
+    id: "final-passed-grandma", trigger: "finalPassed", traits: ["cheerful", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["LIGUEI PRA TODO MUNDO", "Minha avó quis saber se tem alguém fazendo sopa pra mim.", "Passei pra Han Seol. Faz duas horas. Agora elas trocam receita."] },
+      en: { lines: ["I CALLED EVERYBODY", "My grandma wanted to know if someone's making me soup.", "I handed the phone to Han Seol. That was two hours ago. They're trading recipes."] },
+    },
+  },
+  {
+    id: "final-passed-shoe", trigger: "finalPassed", traits: ["hardworking", "lazy"], repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 3, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Meu tênis de ensaio furou hoje. Justo hoje.", "Como se dissesse: “pronto, chegamos”.", "Posso pendurar ele na sala?"],
+        replies: [
+          { label: "Na parede, com moldura", after: ["A {o} achou nojento.", "Depois pediu pra pendurar o dela do lado."] },
+          { label: "Lava antes, por favor", after: ["Justo.", "Lavei. Agora ele é o mais bonito da casa."] },
+        ],
+      },
+      en: {
+        lines: ["My practice shoe got a hole in it today. Today, of all days.", "Like it was saying: “okay, we're here”.", "Can I hang it in the practice room?"],
+        replies: [
+          { label: "On the wall, framed", after: ["{o} said it was gross.", "Then she asked to hang hers next to it."] },
+          { label: "Wash it first, please", after: ["Fair.", "It's clean. It's now the best-looking thing in the building."] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The final evaluation moved to the end of next month: a goal is missing, or the score. No text says which ---------------- */
+  {
+    id: "final-later-outfit", trigger: "finalPostponed", repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Fui guardar a roupa da apresentação.", "Aí pensei: pra quê? Mês que vem eu uso.", "Ficou pendurada na porta. Toda manhã a gente se cumprimenta."],
+        replies: [
+          { label: "Dá um nome pra ela", after: ["Falta Pouco.", "Bom dia, Falta Pouco."] },
+          { label: "Descansem, vocês duas", after: ["Ela no cabide, eu na cama.", "Ninguém amassa."] },
+        ],
+      },
+      en: {
+        lines: ["I went to put my stage outfit away.", "Then I thought: why? I'm wearing it next month.", "It's hanging on my door. We greet each other every morning."],
+        replies: [
+          { label: "Give it a name", after: ["Almost There.", "Good morning, Almost There."] },
+          { label: "Get some rest, you two", after: ["It gets the hanger, I get the bed.", "Nobody wrinkles."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-later-dinners", trigger: "finalPostponed", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Mais um mês.", "Fiz a conta: são uns trinta jantares com todo mundo na mesma mesa.", "Dito assim, nem dá pra reclamar."] },
+      en: { lines: ["One more month.", "I did the math: that's about thirty dinners with everyone at the same table.", "When you put it like that, I can't even complain."] },
+    },
+  },
+  {
+    id: "final-later-list", trigger: "finalPostponed", traits: ["competitive", "hardworking", "perfectionist"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Fiz uma lista do que dá pra melhorar em um mês.", "Coube numa página.", "Quando eu cheguei aqui, ia precisar de um caderno."],
+        replies: [
+          { label: "Cola na geladeira", after: ["Colei.", "Alguém já riscou o item 3. Era “rir menos no ensaio”."] },
+          { label: "Item 1: dormir", after: ["Esse não tava na lista.", "...Agora tá."] },
+        ],
+      },
+      en: {
+        lines: ["I made a list of what I can improve in a month.", "It fits on one page.", "When I first got here, I'd have needed a notebook."],
+        replies: [
+          { label: "Put it on the fridge", after: ["Done.", "Someone already crossed out number 3. It was “laugh less in practice”."] },
+          { label: "Number 1: sleep", after: ["That wasn't on the list.", "...It is now."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-later-relief", trigger: "finalPostponed", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["posso contar uma coisa?", "eu fiquei um pouquinho aliviada", "a minha coragem tava quase chegando. agora dá tempo dela estacionar"],
+        replies: [
+          { label: "Eu guardo a vaga dela", after: ["obrigada", "ela é meio lenta, mas é grande"] },
+          { label: "Ela dorme bem também?", after: ["melhor do que eu", "vou copiar"] },
+        ],
+      },
+      en: {
+        lines: ["can I tell you something?", "I was a little bit relieved", "my courage was almost here. now it has time to park"],
+        replies: [
+          { label: "I'll save it a spot", after: ["thank you", "it's kind of slow, but it's big"] },
+          { label: "Does it sleep well?", after: ["better than I do", "I'm going to copy it"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-later-baker", trigger: "finalPostponed", traits: ["cheerful", "natural", "lazy"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Avisei o padeiro que vai ter mais um mês de ensaio.", "Ele disse “oba” e pôs mais um pão no saco.", "Pelo menos alguém aqui planejou isso direito."] },
+      en: { lines: ["I told the baker we've got one more month of practice.", "He said “great” and put an extra bun in the bag.", "At least somebody planned this well."] },
+    },
+  },
+
+  /* ---------------- Not one of the seven: she stays, she trains, and she is fine. Warm, never a complaint ---------------- */
+  {
+    id: "reserve-poster", trigger: "reserve", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Escolhi o melhor lugar do corredor pro cartaz das sete.", "Sobrou um espaço do lado.", "Eu medi. Cabe outro cartaz."] },
+      en: { lines: ["I picked the best spot in the hallway for the poster of the seven.", "There was some space left next to it.", "I measured. Another poster fits."] },
+    },
+  },
+  {
+    id: "reserve-pancakes", trigger: "reserve", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Conferi tudo hoje: mesma cama, mesma caneca, mesmo lugar na mesa.", "Reserva é igualzinho.", "Amanhã tem treino, né?"],
+        replies: [
+          { label: "Tem. Panqueca antes", after: ["ENTÃO NÃO É IGUAL.", "É melhor. Já tô de avental."] },
+          { label: "Às oito, como sempre", after: ["“Como sempre.”", "Gostei dessa parte."] },
+        ],
+      },
+      en: {
+        lines: ["I checked everything today: same bed, same mug, same seat at the table.", "Being a reserve is exactly the same.", "We've got practice tomorrow, right?"],
+        replies: [
+          { label: "Yes. Pancakes first", after: ["THEN IT'S NOT THE SAME.", "It's better. I've got my apron on."] },
+          { label: "At eight, as always", after: ["“As always.”", "I like that part."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "reserve-notebook", trigger: "reserve", traits: ["competitive", "hardworking"], repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Comecei um caderno novo.", "Na capa eu escrevi “Próximo grupo”.", "Na primeira página: “lugar 1: eu”. Faltam seis."],
+        replies: [
+          { label: "Bom começo de lista", after: ["Eu sei.", "Aceito sugestões pro lugar 2, mas eu que decido."] },
+          { label: "Começa amanhã às oito", after: ["Sete e meia.", "Eu levo a caneta."] },
+        ],
+      },
+      en: {
+        lines: ["I started a new notebook.", "On the cover I wrote “Next group”.", "Page one: “spot 1: me”. Six to go."],
+        replies: [
+          { label: "That's a good start", after: ["I know.", "I'm taking suggestions for spot 2, but I decide."] },
+          { label: "Start at eight tomorrow", after: ["Seven thirty.", "I'll bring the pen."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "reserve-hands", trigger: "reserve", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["segurei a mão da {o} na hora dos nomes", "ela apertou mais forte do que eu", "acho que eu sou boa nisso. em segurar"],
+        replies: [
+          { label: "É a melhor da casa", after: ["vou pôr no meu currículo", "logo abaixo de “canta bem”. porque eu canto"] },
+          { label: "E quem segura a sua?", after: ["três pessoas", "é um problema de logística"] },
+        ],
+      },
+      en: {
+        lines: ["I held {o}'s hand while you read the names", "she squeezed harder than I did", "I think I'm good at that. at holding on"],
+        replies: [
+          { label: "Best in the building", after: ["I'm putting it on my resume", "right under “sings well”. because I do"] },
+          { label: "And who holds yours?", after: ["three people", "it's a logistics problem"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "reserve-cheer", trigger: "reserve", traits: ["cheerful", "natural", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Virei presidente da torcida das sete! Eu me elegi.", "Já tenho faixa, apito e um grito de guerra.", "O próximo grito vai ser pra mim, então caprichei na rima."] },
+      en: { lines: ["I'm the president of the seven's cheering section! I elected myself.", "I've got a banner, a whistle and a chant.", "The next chant will be for me, so I worked hard on the rhyme."] },
+    },
+  },
+  {
+    id: "reserve-thursday", trigger: "reserve", traits: ["perfectionist", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Assisti ao ensaio das sete e anotei quatro coisas.", "Elas pediram pra ver a lista. Depois pediram pra eu voltar.", "Agora eu tenho hora marcada toda quinta."] },
+      en: { lines: ["I watched the seven rehearse and wrote down four things.", "They asked to see the list. Then they asked me to come back.", "I now have an appointment every Thursday."] },
+    },
+  },
+
   /* ---------------- Good morning ---------------- */
   {
     id: "morning-any", trigger: "goodMorning", repeat: "repeatable",
@@ -1268,6 +1623,14 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     },
   },
 
+  {
+    id: "morning-petal", trigger: "goodMorning", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Bom dia! Abri o meu caderno e caiu uma pétala de cerejeira, sequinha.", "Tava na página do passo que eu nunca acertava.", "Tentei agora no corredor. Acertei."] },
+      en: { lines: ["Good morning! I opened my notebook and a dried cherry petal fell out.", "It was on the page with the move I could never get.", "I just tried it in the hallway. I got it."] },
+    },
+  },
+
   /* ---------------- Good night ---------------- */
   {
     id: "night-any", trigger: "goodNight", repeat: "repeatable",
@@ -1362,6 +1725,13 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Boa noite! O quarto inteiro dormiu e eu tô rindo no travesseiro.", "Lembrei de uma coisa engraçada de terça.", "Na terça não foi engraçada. Agora é."] },
       en: { lines: ["Good night! The whole room's asleep and I'm laughing into my pillow.", "I remembered something funny from Tuesday.", "It wasn't funny on Tuesday. It is now."] },
+    },
+  },
+  {
+    id: "night-pillow", trigger: "goodNight", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Boa noite! Descobri a melhor coisa do mundo: o lado frio do travesseiro.", "Dura quatro minutos.", "Aí a gente vira e começa tudo de novo."] },
+      en: { lines: ["Good night! I found the best thing in the world: the cold side of the pillow.", "It lasts four minutes.", "Then you flip it and start all over."] },
     },
   },
   {

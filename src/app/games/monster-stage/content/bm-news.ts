@@ -12,7 +12,8 @@ import type { Phase1SceneId, SceneLine } from "./phase1-scenes";
  * If something here changes, change the source too. What was left out, and why, is in
  * docs/monster-stage/enredo-fase-1.md.
  *
- * "vocal", "dance" and "rap" are the panel of the monthly evaluation, like in phase1-scenes.ts.
+ * Our people who react are {n}, {o} and Han Seol: a teacher may not be hired, so none speaks here. The news
+ * stay in the archive and may be read months later, so no reaction says what our group does or doesn't have.
  * "{n}" is the trainee reacting and "{o}" another one (skip or reuse {n} if there is only one).
  * Headlines up to 45 characters, news up to 140, reactions up to 120.
  */
@@ -80,12 +81,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "Ahyeon canta e faz rap",
         body: "No segundo vídeo solo do BABYMONSTER, Ahyeon canta e faz rap ao vivo.",
-        reaction: [["t", "Ela canta E faz rap. Na mesma música."], ["o", "Com licença. Vou ali treinar a minha outra metade."]],
+        reaction: [["t", "Ela canta E faz rap. No mesmo vídeo. Isso pode?"], ["o", "Com licença. Vou ali treinar a minha outra metade."]],
       },
       en: {
         headline: "Ahyeon sings and raps",
         body: "In BABYMONSTER's second solo video, Ahyeon sings and raps live.",
-        reaction: [["t", "She sings AND raps. In the same song."], ["o", "Excuse me. I'm off to train my other half."]],
+        reaction: [["t", "She sings AND raps. In the same video. Is that allowed?"], ["o", "Excuse me. I'm off to train my other half."]],
       },
     },
   },
@@ -97,12 +98,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "BABYMONSTER mostra a dança",
         body: "Ruka, Haram, Asa, Rora e Ahyeon dançam juntas num vídeo de performance. A coreografia é da Leejung Lee.",
-        reaction: [["dance", "Volta vinte segundos. De novo."], ["narrator", "É a nona vez. {n} decorou os primeiros oito tempos só de ficar do lado dele."]],
+        reaction: [["mentor", "Volta vinte segundos. De novo."], ["narrator", "É a nona vez. {n} já decorou os primeiros oito tempos, sentada, só com os ombros."]],
       },
       en: {
         headline: "BABYMONSTER shows the dancing",
         body: "Ruka, Haram, Asa, Rora and Ahyeon dance together in a performance video. The choreography is by Leejung Lee.",
-        reaction: [["dance", "Back twenty seconds. Again."], ["narrator", "It's the ninth time. {n} has learned the first eight counts just by standing next to him."]],
+        reaction: [["mentor", "Back twenty seconds. Again."], ["narrator", "It's the ninth time. {n} has learned the first eight counts sitting down, using only her shoulders."]],
       },
     },
   },
@@ -130,12 +131,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "Asa, do Japão, chega com rap",
         body: "O quarto vídeo solo do BABYMONSTER é da Asa, que mostra seu rap ao vivo.",
-        reaction: [["rap", "Isso é flow, time! Alguém anota!"], ["narrator", "{n} anota. Depois lê em voz alta, no ritmo, sem perceber."]],
+        reaction: [["o", "Isso é que é flow! Alguém anota!"], ["narrator", "{n} anota. Depois lê a lista do mercado em voz alta. No ritmo, sem perceber."]],
       },
       en: {
         headline: "Asa, from Japan, brings the rap",
         body: "BABYMONSTER's fourth solo video belongs to Asa, rapping live.",
-        reaction: [["rap", "Now that's flow, team! Somebody write this down!"], ["narrator", "{n} writes it down. Then she reads it out loud, on the beat, without noticing."]],
+        reaction: [["o", "Now THAT is flow! Somebody write this down!"], ["narrator", "{n} writes it down. Then she reads the grocery list out loud. On the beat, without noticing."]],
       },
     },
   },
@@ -146,12 +147,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "Rora canta “Forfeit”",
         body: "A quinta integrante apresentada do BABYMONSTER é a Rora, com uma versão ao vivo da música de Kiana Ledé.",
-        reaction: [["vocal", "Alguém ouviu onde ela respira? Ninguém. Esse é o segredo."], ["t", "Eu ouvi! ...Tá, não ouvi."]],
+        reaction: [["mentor", "Alguém ouviu onde ela respira? Ninguém. Esse é o segredo."], ["t", "Eu ouvi! ...Tá, não ouvi."]],
       },
       en: {
         headline: "Rora sings “Forfeit”",
         body: "The fifth BABYMONSTER member to be introduced is Rora, with a live version of the Kiana Ledé song.",
-        reaction: [["vocal", "Did anyone hear where she breathes? Nobody. That's the secret."], ["t", "I did! ...Okay, I didn't."]],
+        reaction: [["mentor", "Did anyone hear where she breathes? Nobody. That's the secret."], ["t", "I did! ...Okay, I didn't."]],
       },
     },
   },
@@ -180,12 +181,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "Ruka completa as sete",
         body: "Com o vídeo de rap da Ruka, do Japão, as sete integrantes do BABYMONSTER estão apresentadas.",
-        reaction: [["t", "Sete. Agora eu sei o nome de todas."], ["o", "E quando é que vão saber o nosso?"], ["mentor", "Boa pergunta. Alguém pega a câmera."]],
+        reaction: [["t", "Sete. Agora eu sei o nome de todas."], ["o", "E o nosso? Quem é que já sabe?"], ["mentor", "Boa pergunta. Alguém pega a câmera."]],
       },
       en: {
         headline: "Ruka makes seven",
         body: "With a rap video from Ruka, from Japan, all seven BABYMONSTER members have been introduced.",
-        reaction: [["t", "Seven. I know all their names now."], ["o", "And when will people know ours?"], ["mentor", "Good question. Somebody get the camera."]],
+        reaction: [["t", "Seven. I know all their names now."], ["o", "And ours? Who knows ours?"], ["mentor", "Good question. Somebody get the camera."]],
       },
     },
   },
@@ -267,12 +268,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "“DREAM” está no ar",
         body: "O BABYMONSTER lança sua música de pré-debut. O clipe tem cenas de “Last Evaluation”.",
-        reaction: [["narrator", "{n} ouve num fone, {o} no outro. Nenhuma das duas pede o fone de volta."], ["t", "E a nossa música? Vai falar de quê?"]],
+        reaction: [["narrator", "{n} ouve num fone, {o} no outro. Nenhuma das duas pede o fone de volta."], ["t", "Imagina duas pessoas dividindo um fone pra ouvir a gente."]],
       },
       en: {
         headline: "“DREAM” is out",
         body: "BABYMONSTER releases its pre-debut song. The video uses scenes from “Last Evaluation”.",
-        reaction: [["narrator", "{n} has one earbud, {o} has the other. Neither asks for hers back."], ["t", "What about our song? What will it be about?"]],
+        reaction: [["narrator", "{n} has one earbud, {o} has the other. Neither asks for hers back."], ["t", "Imagine two people sharing earbuds to listen to us."]],
       },
     },
   },
@@ -283,12 +284,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "“DREAM” no topo da Billboard",
         body: "A YG conta que a música chegou ao 1º lugar do ranking Hot Trending Songs, da Billboard, antes da estreia do grupo.",
-        reaction: [["t", "Antes de estrear? ANTES?"], ["rap", "Sonho grande, time. Tá no nome da música."]],
+        reaction: [["t", "Antes de estrear? ANTES?"], ["o", "Sonho grande. Tá até no nome da música."]],
       },
       en: {
         headline: "“DREAM” tops a Billboard chart",
         body: "YG says the song hit No. 1 on Billboard's Hot Trending Songs chart before the group's debut.",
-        reaction: [["t", "Before they debut? BEFORE?"], ["rap", "Big dream, team. It's right there in the title."]],
+        reaction: [["t", "Before they debut? BEFORE?"], ["o", "Big dream. It's right there in the title."]],
       },
     },
   },
@@ -300,12 +301,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "Estreia prevista para setembro",
         body: "A YG confirma o plano: o BABYMONSTER deve estrear em setembro.",
-        reaction: [["narrator", "{n} circula setembro no calendário da cozinha. De rosa. Três vezes."], ["dance", "Faltam dois meses. Quem tem tempo de circular tem tempo de alongar."]],
+        reaction: [["narrator", "{n} circula setembro no calendário da cozinha. De rosa. Três vezes."], ["mentor", "Quem tem tempo de circular tem tempo de alongar."]],
       },
       en: {
         headline: "Debut planned for September",
         body: "YG confirms the plan: BABYMONSTER is set to debut in September.",
-        reaction: [["narrator", "{n} circles September on the kitchen calendar. In pink. Three times."], ["dance", "Two months. If you have time to circle, you have time to stretch."]],
+        reaction: [["narrator", "{n} circles September on the kitchen calendar. In pink. Three times."], ["mentor", "If you have time to circle, you have time to stretch."]],
       },
     },
   },
@@ -363,17 +364,17 @@ export const BM_NEWS: NewsItem[] = [
     id: "debut-date", date: "2023-11-10", screen: "tv",
     source: "https://www.soompi.com/article/1625417wpp/yg-announces-babymonsters-debut-date-with-official-teaser", outlet: "Soompi",
     also: "https://v.daum.net/v/20231110155450802",
-    hook: "The day after our final evaluation (26 Nov).",
+    hook: "The day after the first night of our final evaluation (26 Nov).",
     text: {
       "pt-BR": {
         headline: "BABYMONSTER estreia em 27/11",
         body: "A YG publica a data oficial: 27 de novembro de 2023, à meia-noite.",
-        reaction: [["narrator", "A nossa avaliação final é no dia 26. Ninguém fala nada. Todo mundo fez a conta."], ["t", "Um dia. A gente sobe um dia antes."]],
+        reaction: [["narrator", "A noite da nossa avaliação final é no dia 26. Ninguém fala nada. Todo mundo fez a conta."], ["t", "Um dia. A gente sobe um dia antes."]],
       },
       en: {
         headline: "BABYMONSTER debuts November 27",
         body: "YG posts the official date: November 27, 2023, at midnight.",
-        reaction: [["narrator", "Our final evaluation is on the 26th. Nobody says anything. Everybody did the math."], ["t", "One day. We go on one day before."]],
+        reaction: [["narrator", "The night of our final evaluation is the 26th. Nobody says anything. Everybody did the math."], ["t", "One day. We go on one day before."]],
       },
     },
   },
@@ -386,12 +387,12 @@ export const BM_NEWS: NewsItem[] = [
       "pt-BR": {
         headline: "O single se chama “BATTER UP”",
         body: "A YG revela o nome da música de estreia do BABYMONSTER, a uma semana do lançamento.",
-        reaction: [["o", "“Batter up” é o que gritam no beisebol, né? Pra chamar a próxima rebatedora."], ["t", "A próxima..."], ["narrator", "Nesse dia, ninguém sai da sala antes das dez."]],
+        reaction: [["o", "“Batter up” é o que gritam no beisebol, né? Pra chamar a próxima rebatedora."], ["t", "A próxima..."], ["narrator", "Nessa noite, a luz da sala de ensaio foi a última da rua a apagar."]],
       },
       en: {
         headline: "The single is called “BATTER UP”",
         body: "YG reveals the title of BABYMONSTER's debut song, one week before its release.",
-        reaction: [["o", "“Batter up” is what they yell in baseball, right? To call the next one to the plate."], ["t", "The next one..."], ["narrator", "That day, nobody leaves the practice room before ten."]],
+        reaction: [["o", "“Batter up” is what they yell in baseball, right? To call the next one to the plate."], ["t", "The next one..."], ["narrator", "That night, the practice room light was the last one on the street to go out."]],
       },
     },
   },
