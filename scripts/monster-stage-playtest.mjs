@@ -32,10 +32,14 @@
  * and a low average). --p5-stubs accepts screens that are still provisional: what they do not have is skipped and listed.
  * Package P6: the guide (a new topic, a closed one, "show me" to a window and to a tab), the opinion card of the testers
  * (from the settings, copied) and the end of Fase 0.
- * Screenshots at 1440x900 and 390x844; --only 1365 is a laptop with a low window (1365x633). Everything is found by data-testid.
+ * Fase 2, package 1: right after the seven are chosen, the badge of the road opens the room of the debut: the concept, the
+ * single (demos, who sings what, the budget, nothing paid by a reload), the days of the recording, and two full rehearsals:
+ * one played by the robot (who is in front, the words and the pause checked) and one in the automatic mode, for fun.
+ * --f2p1-stubs plays with the rules what the room does not have yet, and says so.
+ * Screenshots at 1440x900 and 390x844; --only 1365 is a laptop with a low window (1365x633), --only 320 the smallest phone. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390|1365] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs] | --p6-only]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390|1365|320] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs] | --p6-only | --f2p1-only [--f2p1-stubs]]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -56,7 +60,11 @@ import { finishScene } from "../src/app/games/monster-stage/plot.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
 import { PHASE1_SCENES, getPhase1Scenes } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { BM_NEWS } from "../src/app/games/monster-stage/content/bm-news.ts";
-import { storyAgency } from "./monster-stage-story-save.mjs";
+import { debutAgency, storyAgency } from "./monster-stage-story-save.mjs";
+import { CONCEPTS, EXTRAS, PARTS, REHEARSAL, chooseConcept, debutWork, rehearse, singleCost, singleDemos, startSingle, suggestVoices } from "../src/app/games/monster-stage/debut.ts";
+import { singleSheet } from "../src/app/games/monster-stage/content/debut-songs.ts";
+import { buildSong } from "../src/app/games/monster-stage/stage/music/song.ts";
+import { PART_OF } from "../src/app/games/monster-stage/stage/seven.ts";
 import { songSheet } from "../src/app/games/monster-stage/content/road-copy.ts";
 import { HINT_IDS, TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
@@ -97,6 +105,8 @@ const P4_STUBS = args.includes("--p4-stubs");
 /** Only package P5. */
 const P5_ONLY = args.includes("--p5-only");
 const P5_STUBS = args.includes("--p5-stubs");
+/** Only Fase 2, package 1. */
+const F2P1_ONLY = args.includes("--f2p1-only"), F2P1_STUBS = args.includes("--f2p1-stubs");
 /** Only package P6. */
 const P6_ONLY = args.includes("--p6-only");
 
@@ -104,6 +114,7 @@ const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
   { name: "390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   { name: "1365", viewport: { width: 1365, height: 633 }, asked: true },
+  { name: "320", viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, asked: true },
 ].filter((v) => (ONLY ? v.name === ONLY : !v.asked));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1206,6 +1217,214 @@ async function run(vp, browser, report) {
     check((await saved()).phase === 1, "Fase 1 did not start");
     report.steps.push("P6: end of Fase 0");
   };
+  /* 5i. Fase 2, package 1: concept, single, rehearsal ----------------------- */
+  const debutPackage = async () => {
+    const check = (ok, what) => { if (!ok) throw new Error(`F2P1: ${what}`); }, stubbed = [];
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const put = async (game) => {
+      await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify(game)]);
+      await page.reload();
+      await page.waitForSelector(tid("monster-stage"));
+      await toHub();
+      await closePopups();
+    };
+    const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
+    const there = async (id) => {
+      if (await page.locator(live(id)).first().waitFor({ state: "visible", timeout: F2P1_STUBS ? 2500 : 8000 }).then(() => true, () => false)) return true;
+      check(F2P1_STUBS, `no ${id}`);
+      stubbed.push(id);
+      return false;
+    };
+    const room = async () => {
+      await page.locator(`${live("road-button")}:visible`).first().click();
+      await page.waitForSelector(live("sheet-debut"));
+      await sleep(700);
+      await closePopups();
+    };
+    // The cards sway on their pins: there is no moment of rest to wait for.
+    const piece = (id) => page.locator(live(`debut-piece-${id}`)).first().click({ force: true });
+    const badge = () => page.getAttribute(tid("road-button"), "data-ready");
+
+    await page.goto(URL);
+    const first = debutAgency();
+    await put({ ...first, helpSeen: first.helpSeen.filter((h) => h !== "debut") });
+    const lang = `settings-lang-${LANG === "en" ? "en" : "pt"}`;
+    await click("topbar-settings");
+    await page.waitForSelector(tid(lang));
+    if ((await page.getAttribute(tid(lang), "aria-pressed")) !== "true") { await click(lang); await sleep(1200); }
+    await click("settings-close");
+    await closePopups();
+    check((await badge()) === "true" && (await page.getAttribute(tid("road-button"), "data-opens")) === "debut", "the road does not lead to the room of the debut");
+    await snap("f2-agencia");
+    await click("tab-goals");
+    await page.locator(`${tid("goals-debut")}:visible`).scrollIntoViewIfNeeded();
+    check((await page.locator(`${tid("goal-debut-concept")}:visible`).getAttribute("data-done")) !== "true", "the concept is done before it was chosen");
+    await snap("f2-metas");
+    await room();
+    check(report.hints.includes("debut"), "no first-time hint in the room");
+    await snap("f2-parede");
+    await noScroll("the room");
+
+    // The concept: look at two, choose one, change your mind.
+    let s = await saved();
+    if (await there("debut-piece-concept")) {
+      await piece("concept");
+      await there(`debut-concept-${CONCEPTS[1]}`);
+      for (const id of [CONCEPTS[1], CONCEPTS[3]]) { await click(`debut-concept-${id}`); await sleep(900); await snap(`f2-conceito-${id}`); }
+      await noScroll("the concepts");
+      check(!debutWork(await saved()).concept, "looking at a concept chose it");
+      await click("debut-concept-choose");
+      await sleep(900);
+      check(debutWork(await saved()).concept === CONCEPTS[3], "the concept is not in the save");
+      check((await saved()).money === s.money, "the concept cost something");
+    } else await put(chooseConcept(s, CONCEPTS[3]));
+
+    // The single: nothing is paid before the last button.
+    s = await saved();
+    const concept = debutWork(s).concept, demos = singleDemos(s, concept);
+    await put(s);
+    await room();
+    await piece("single");
+    if (await there("debut-demo-dance")) {
+      await sleep(700);
+      await snap("f2-single-demos");
+      await noScroll("the demos");
+      await click("debut-listen-hiphop");
+      await sleep(1500);
+      await snap("f2-single-ouvindo");
+      await click("debut-demo-dance");
+      await click("debut-next");
+      await there("debut-suggest");
+      await sleep(600);
+      await snap("f2-single-partes");
+      // One part by hand, the rest by the suggestion.
+      const her = s.trainees[2].id;
+      await click("debut-part-rap");
+      await click(`debut-singer-${her}`);
+      check((await page.getAttribute(live("debut-part-rap"), "data-trainee-id")) === her, "the part was not given");
+      await click("debut-suggest");
+      await sleep(700);
+      const voices = suggestVoices(s);
+      for (const p of PARTS) check((await page.getAttribute(live(`debut-part-${p}`), "data-trainee-id")) === voices.parts[p], `the suggestion for ${p}`);
+      for (const e of EXTRAS) check((await page.getAttribute(live(`debut-extra-${e}`), "data-trainee-id")) === voices.extras[e], `the suggestion for ${e}`);
+      await snap("f2-single-partes-cheias");
+      await noScroll("the parts");
+      await click("debut-next");
+      await there("debut-budget-full");
+      await click("debut-budget-full");
+      await sleep(600);
+      await snap("f2-single-orcamento");
+      await noScroll("the budget");
+      check((await saved()).money === s.money, "something was paid before the end");
+      await click("debut-record");
+      await sleep(900);
+    } else await put(startSingle(s, { style: "dance", voices: suggestVoices(s), budget: "full" }));
+    let g = await saved();
+    check(g.money === s.money - singleCost(s, "full") && debutWork(g).single?.style === "dance" && debutWork(g).single.seed === demos.find((d) => d.style === "dance").seed, "the single in the save");
+    await snap("f2-gravando");
+    await put(g);
+    check((await saved()).money === g.money, "a reload paid again");
+    check((await badge()) !== "true", "the badge is on with nothing to do");
+    report.steps.push(`F2P1: concept ${concept}, single recorded (${singleCost(s, "full") / 1e6} M)`);
+
+    // The recording ends by itself.
+    await put(later(g, debutWork(g).single.readyDay - g.day - 1));
+    check((await page.locator(`${tid("week-strip")} [data-markers*="single"]:visible`).count()) > 0, "the week does not show the day of the single");
+    await snap("f2-semana-do-single");
+    await put(later(g, debutWork(g).single.readyDay - g.day));
+    g = await saved();
+    check((await badge()) === "true", "no badge for the rehearsal");
+    await room();
+    await snap("f2-parede-pronta");
+    await click("debut-rehearse");
+    await page.waitForSelector(live("rehearsal-go"));
+    await sleep(900);
+    await snap("f2-ensaio");
+    await noScroll("the rehearsal");
+    check((await page.locator(`${tid("rehearsal-singer")}:visible`).count()) === 7, "not all seven are on the list");
+
+    const { single } = debutWork(g), song = buildSong(single.style, single.seed, "single", concept), sheet = singleSheet(LANG, concept, single.style);
+    const nameOf = (part) => g.trainees.find((t) => t.id === single.voices.parts[part]).name;
+    await click("rehearsal-go");
+    await stageReady();
+    await snap("f2-palco-inicio");
+    await click("stage-mode-play");
+    await click("stage-level-easy");
+    await click("stage-start");
+    await songAt(1);
+    await page.reload();
+    await toHub();
+    check(JSON.stringify((await saved()).trainees) === JSON.stringify(g.trainees) && !debutWork(await saved()).rehearsals.length, "a reload in the middle of the rehearsal cost something");
+    await room();
+    await click("debut-rehearse");
+    await page.waitForSelector(live("rehearsal-go"));
+    await sleep(500);
+    await click("rehearsal-go");
+    await stageReady();
+    await click("stage-start");
+    let played = await playNotes();
+    let paused = false;
+    for (const x of song.sections) {
+      const part = PART_OF[x.id], at = x.lines?.at(-1) ?? x;
+      await songAt(at.start + Math.min(0.6, (at.end - at.start) / 2));
+      const front = await page.evaluate(() => window.__msStage.names());
+      if (part) {
+        check(nameOf(part).startsWith(front[1]) || front[1].includes(nameOf(part).split(" ").at(-1)), `${x.id}: ${front} in front, and ${nameOf(part)} sings`);
+        const words = await page.locator(`${tid("stage-lyric")}[data-on="true"]`).textContent();
+        check(words === sheet.lines[part].at(-1), `${x.id}: "${words}" on the screen`);
+      }
+      if (["verse", "rap", "killing"].includes(x.id)) await snap(`f2-palco-${x.id}`);
+      // Esc pauses, and does not leave the room.
+      if (x.id === "pre" && !paused) {
+        paused = true;
+        played.stop();
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(live("stage-resume"));
+        await snap("f2-palco-pausa");
+        await click("stage-resume");
+        played = await playNotes();
+      }
+    }
+    await page.waitForSelector(live("rehearsal-result"), { timeout: 60000 });
+    await sleep(2600);
+    await snap("f2-resultado");
+    await noScroll("the result");
+    let after = await saved(), last = debutWork(after).rehearsals[0];
+    check(last.counted && last.performance.mode === "play" && last.score === rehearse(g, last.performance).debutRoom.best.score, "the rehearsal in the save");
+    check((await page.getAttribute(live("rehearsal-result"), "data-score")) === String(last.score), "another score on the screen");
+    const values = await page.locator(`[data-testid^="rehearsal-piece-"]`).evaluateAll((all) => all.map((e) => Number(e.dataset.value)));
+    check(values.reduce((a, b) => a + b, 0) === last.score, `the pieces ${values} are not the score ${last.score}`);
+    check(after.trainees.filter((t) => t.energy === 90 - REHEARSAL.energy).length === 7, "the energy of the rehearsal");
+    check(last.performance.accuracy > 0.65, `the robot hit only ${last.performance.accuracy}`);
+    report.steps.push(`F2P1: rehearsal played (accuracy ${last.performance.accuracy}, score ${last.score}, ${last.grade})`);
+
+    // Again, for fun: the automatic mode, and nothing is spent.
+    await click("rehearsal-again");
+    await page.waitForSelector(live("rehearsal-go"));
+    await sleep(600);
+    check((await page.getAttribute(live("rehearsal-status"), "data-gain")) === "false", "it counts twice on the same day");
+    await click("rehearsal-go");
+    await stageReady();
+    await click("stage-mode-auto");
+    await click("stage-start");
+    await page.waitForSelector(live("rehearsal-result"), { timeout: 120000 });
+    await sleep(2200);
+    await snap("f2-resultado-automatico");
+    const again = await saved();
+    check(debutWork(again).rehearsals.length === 2 && !debutWork(again).rehearsals[0].counted && again.trainees.every((t, i) => t.energy === after.trainees[i].energy), "the second rehearsal took something");
+    check(debutWork(again).best.score >= last.score, "the best score was lost");
+    await click("rehearsal-done");
+    await sleep(700);
+    check(await visible("debut-piece-concept"), "the end of the rehearsal does not go back to the wall");
+    await click("sheet-close");
+    await sleep(500);
+    await click("tab-goals");
+    await page.locator(`${tid("goals-debut")}:visible`).scrollIntoViewIfNeeded();
+    await snap("f2-metas-fim");
+    report.steps.push("F2P1: second rehearsal in the automatic mode, for fun");
+    if (stubbed.length) report.steps.push(`F2P1: NOT CHECKED, played by the rules: ${[...new Set(stubbed)].join(", ")}`);
+  };
+  if (F2P1_ONLY) { await debutPackage(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (P6_ONLY) { await packageSix(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (P5_ONLY) { await packageFive(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
@@ -1729,6 +1948,7 @@ async function run(vp, browser, report) {
   await packageFour();
   await packageFive();
   await packageSix();
+  await debutPackage();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();

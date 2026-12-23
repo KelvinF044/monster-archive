@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import type { Concept } from "../debut";
 import type { Trait } from "../engine";
 import type { RoomId } from "./effects";
 
@@ -25,6 +26,9 @@ import type { RoomId } from "./effects";
  * finalSoon may come again a month later, and a goal may still be missing. finalPassed is written by one of
  * the seven, reserve by somebody who is not (the house has eight or more then). finalPostponed is written by
  * anybody and never says why: a goal or the score.
+ * Fase 2 (concept to rehearsal): always written by one of the seven, never by a reserve. killingPart, shortPart and
+ * starShare come when the recording starts, each one from the member it is about. rehearsal is true for any grade and
+ * for a rehearsal that counts or not.
  *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
@@ -34,7 +38,9 @@ export type MessageTrigger =
   | "birthday" | "arrived" | "friendLeft" | "vantaRefused" | "vantaAccepted" | "renovated" | "longSilence"
   | "goodMorning" | "goodNight" | "videoOut" | "songOut"
   /** P5: a week before the final evaluation, the night it passed or was postponed, and who stayed in the reserve. */
-  | "finalSoon" | "finalPassed" | "finalPostponed" | "reserve";
+  | "finalSoon" | "finalPassed" | "finalPostponed" | "reserve"
+  /** Fase 2: the concept, who got the killing part, the shortest and the longest time of voice, the single and a full rehearsal. */
+  | "concept" | "killingPart" | "shortPart" | "starShare" | "singleReady" | "rehearsal";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {
@@ -44,6 +50,8 @@ export type MessageWhen = {
   choice?: "party" | "cake";
   /** "self": it happened to who writes. "other": it happened to {o}. */
   about?: "self" | "other";
+  /** Fase 2: the concept that was chosen. Without it, only the texts that don't say which one are used. */
+  concept?: Concept;
 };
 
 /** Hint for the programmer; {} means the reply only changes the conversation. */
@@ -1516,6 +1524,539 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Assisti ao ensaio das sete e anotei quatro coisas.", "Elas pediram pra ver a lista. Depois pediram pra eu voltar.", "Agora eu tenho hora marcada toda quinta."] },
       en: { lines: ["I watched the seven rehearse and wrote down four things.", "They asked to see the list. Then they asked me to come back.", "I now have an appointment every Thursday."] },
+    },
+  },
+
+  /* ---------------- Fase 2: the group has a concept. Written by one of the seven; only the ones with `when.concept` say which one ---------------- */
+  {
+    id: "concept-mirror", trigger: "concept", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Experimentei o conceito novo no espelho do banheiro.", "Ainda sem a roupa. Só a cara.", "Alguém bateu na porta e perguntou se eu tava bem."],
+        replies: [
+          { label: "E você tava bem?", after: ["Eu tava EM CONCEITO.", "Vou voltar pro espelho. Ele me entende."] },
+          { label: "Deixa a cara descansar", after: ["Descansou.", "Caiu no sofá e levou o resto de mim junto."] },
+        ],
+      },
+      en: {
+        lines: ["I tried on the new concept in the bathroom mirror.", "No outfit yet. Just the face.", "Somebody knocked and asked if I was okay."],
+        replies: [
+          { label: "And were you okay?", after: ["I was IN CONCEPT.", "Going back to the mirror. It gets me."] },
+          { label: "Give the face a rest", after: ["It's resting.", "It fell on the couch and took the rest of me with it."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "concept-wall", trigger: "concept", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Fui ver a parede da sala do debut antes de dormir.", "A peça do conceito tá acesa.", "Apaguei a luz do corredor pra ela iluminar sozinha. Ela dá conta."] },
+      en: { lines: ["I went to look at the wall in the debut room before bed.", "The concept piece is lit up.", "I turned off the hallway light so it could do it alone. It can."] },
+    },
+  },
+  {
+    id: "concept-door", trigger: "concept", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["a gente tem um conceito agora", "eu falei o nome dele baixinho, três vezes", "posso ensaiar a pose com a porta fechada?"],
+        replies: [
+          { label: "Até você querer abrir", after: ["tá", "hoje fica fechada. amanhã eu deixo uma fresta"] },
+          { label: "Pode. E depois, cama", after: ["combinado", "a pose vai dormir comigo. ela também tá cansada"] },
+        ],
+      },
+      en: {
+        lines: ["we have a concept now", "I said its name very quietly, three times", "can I practice the pose with the door closed?"],
+        replies: [
+          { label: "Till you want it open", after: ["okay", "closed today. tomorrow I'll leave it open a crack"] },
+          { label: "Yes. Then off to bed", after: ["deal", "the pose is sleeping over. it's tired too"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "concept-folder", trigger: "concept", traits: ["perfectionist", "competitive"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Montei uma pasta do conceito.", "Trinta e duas referências, em ordem de cor.", "A pasta tem índice. O índice tem capa."],
+        replies: [
+          { label: "Quero ver o índice", after: ["Versão três ou versão final?", "Vou mandar as duas. Tem diferença. Eu juro que tem."] },
+          { label: "Fecha a pasta por hoje", after: ["Fechei.", "Tô olhando pra ela. Fechada. Linda."] },
+        ],
+      },
+      en: {
+        lines: ["I made a folder for the concept.", "Thirty-two references, sorted by color.", "The folder has an index. The index has a cover."],
+        replies: [
+          { label: "Show me the index", after: ["Version three or the final version?", "I'll send both. There's a difference. I swear there is."] },
+          { label: "Close it for today", after: ["Closed.", "I'm just looking at it. Closed. Gorgeous."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "concept-plant", trigger: "concept", traits: ["cheerful", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["PERGUNTEI PRA PLANTA DO ESCRITÓRIO O QUE ELA ACHOU DO CONCEITO", "Ela tava virada pra janela. Muito fria.", "Virei o vaso. Agora ela adorou."] },
+      en: { lines: ["I ASKED THE OFFICE PLANT WHAT IT THINKS OF THE CONCEPT", "It was facing the window. Very cold of it.", "I turned the pot around. Now it loves it."] },
+    },
+  },
+  {
+    id: "concept-dishes", trigger: "concept", traits: ["hardworking", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Testei o conceito novo em tudo o que eu fiz hoje.", "Lavar louça: funciona. Subir escada: funciona.", "Acordar cedo: não existe conceito que resolva."] },
+      en: { lines: ["I tested the new concept on everything I did today.", "Washing dishes: works. Climbing stairs: works.", "Getting up early: no concept can fix that."] },
+    },
+  },
+  {
+    id: "concept-elegant", trigger: "concept", when: { concept: "elegant" }, repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Passei o dia de costas retas, por causa do conceito elegante.", "Comi macarrão de costas retas.", "Foi uma luta justa. O macarrão ganhou."] },
+      en: { lines: ["I kept my back straight all day, for the elegant concept.", "I ate noodles with my back straight.", "It was a fair fight. The noodles won."] },
+    },
+  },
+  {
+    id: "concept-rebel", trigger: "concept", when: { concept: "rebel" }, repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Contei pra minha mãe que o nosso conceito é rebelde.", "Ela perguntou se rebelde leva casaco.", "Leva, mãe. Leva casaco e avisa quando chega."] },
+      en: { lines: ["I told my mom our concept is rebel.", "She asked if rebels take a coat.", "Yes, Mom. We take a coat and we text when we get there."] },
+    },
+  },
+  {
+    id: "concept-colorful", trigger: "concept", when: { concept: "colorful" }, repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Abri o armário pra entrar no clima do conceito colorido.", "Três blusas pretas e uma cinza.", "A cinza é a alegre."] },
+      en: { lines: ["I opened my closet to get in the mood for the colorful concept.", "Three black tops and a gray one.", "The gray one is the fun one."] },
+    },
+  },
+  {
+    id: "concept-retro", trigger: "concept", when: { concept: "retro" }, repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Arranjei uma fita cassete pra entrar no clima retrô.", "Passei dez minutos procurando onde aperta o play.", "É só a fita. Falta o aparelho. Tenho muito o que estudar."] },
+      en: { lines: ["I found a cassette tape to get in a retro mood.", "I spent ten minutes looking for the play button.", "It's just the tape. You need a machine. I have a lot to learn."] },
+    },
+  },
+  {
+    id: "concept-dreamy", trigger: "concept", when: { concept: "dreamy" }, repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Dormi pensando no nosso conceito sonhador.", "Sonhei que eu chegava atrasada no ensaio.", "Acordei correndo e cheguei antes de todo mundo."] },
+      en: { lines: ["I fell asleep thinking about our dreamy concept.", "I dreamed I was late for practice.", "I woke up running and got there before everybody."] },
+    },
+  },
+
+  /* ---------------- The parts are given out and the recording starts: she got the killing part ---------------- */
+  {
+    id: "killing-bus", trigger: "killingPart", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Treinei a killing part no ponto de ônibus.", "Um moço perguntou se era com ele.", "Falei que era com o mundo."],
+        replies: [
+          { label: "E o mundo respondeu?", after: ["O ônibus buzinou.", "Eu conto como sim."] },
+          { label: "Guarda pro estúdio", after: ["Guardei.", "Escapou mais uma na catraca. AGORA guardei."] },
+        ],
+      },
+      en: {
+        lines: ["I practiced the killing part at the bus stop.", "A man asked if I was talking to him.", "I said I was talking to the world."],
+        replies: [
+          { label: "Did the world answer?", after: ["The bus honked.", "I'm taking that as a yes."] },
+          { label: "Save it for the studio", after: ["Saved.", "One more slipped out at the gate. NOW it's saved."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "killing-note", trigger: "killingPart", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A killing part é minha.", "É uma linha só. Cabe num bilhete.", "Colei o bilhete no espelho e dei bom dia pra ela."] },
+      en: { lines: ["The killing part is mine.", "It's one line. It fits on a sticky note.", "I put the note on the mirror and told it good morning."] },
+    },
+  },
+  {
+    id: "killing-sheet", trigger: "killingPart", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["a linha mais importante da música ficou comigo", "eu conferi o nome na folha", "depois eu conferi de novo"],
+        replies: [
+          { label: "Eu escolhi com calma", after: ["então eu vou acreditar com calma também", "acho que até quinta eu consigo"] },
+          { label: "Lê só mais uma vez", after: ["li", "ainda é o meu nome. boa noite, {m}"] },
+        ],
+      },
+      en: {
+        lines: ["the most important line of the song is mine", "I checked the name on the sheet", "then I checked again"],
+        replies: [
+          { label: "I took my time choosing", after: ["then I'll take my time believing it", "I think I can get there by Thursday"] },
+          { label: "Read it one last time", after: ["I did", "it's still my name. good night, {m}"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "killing-twenty-three", trigger: "killingPart", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Gravei a killing part quarenta vezes no celular, pra treinar.", "A vinte e três ficou perfeita.", "Apaguei a vinte e três sem querer."],
+        replies: [
+          { label: "A quarenta e uma vem aí", after: ["Veio.", "É melhor que a vinte e três. Não conta pra ela."] },
+          { label: "Descansa a voz hoje", after: ["Tá.", "Vou só pensar nela. Pensar não gasta."] },
+        ],
+      },
+      en: {
+        lines: ["I recorded the killing part forty times on my phone, for practice.", "Number twenty-three was perfect.", "I deleted number twenty-three by accident."],
+        replies: [
+          { label: "Here comes forty-one", after: ["It came.", "It's better than twenty-three. Don't tell her."] },
+          { label: "Rest your voice today", after: ["Okay.", "I'll just think about it. Thinking is free."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "killing-caps", trigger: "killingPart", traits: ["competitive", "cheerful"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["KILLING PART", "EU", "Desculpa. Eu precisava contar pra alguém que ainda não tinha ouvido hoje."] },
+      en: { lines: ["KILLING PART", "ME", "Sorry. I needed to tell somebody who hadn't heard it yet today."] },
+    },
+  },
+  {
+    id: "killing-deal", trigger: "killingPart", traits: ["natural", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Uma linha só, e é a que todo mundo vai lembrar.", "É o melhor negócio que eu já vi.", "Já ensaiei. Deitada. Ficou ótima."] },
+      en: { lines: ["One single line, and it's the one everybody will remember.", "Best deal I've ever seen.", "I already rehearsed it. Lying down. It was great."] },
+    },
+  },
+
+  /* ---------------- The same day: she has the fewest seconds. Never a complaint about the others, and no text says how many or which part ---------------- */
+  {
+    id: "short-frame", trigger: "shortPart", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Contei os meus segundos no single.", "São poucos.", "Vou caprichar na moldura."],
+        replies: [
+          { label: "Poucos e inesquecíveis", after: ["Escrevi isso na mão.", "Agora eu tenho lema."] },
+          { label: "Quer conversar?", after: ["Quero. Amanhã, com chá.", "Já melhorou só de você perguntar."] },
+        ],
+      },
+      en: {
+        lines: ["I counted my seconds in the single.", "There aren't many.", "So I'm going to build them a really nice frame."],
+        replies: [
+          { label: "Few and unforgettable", after: ["I wrote that on my hand.", "I have a motto now."] },
+          { label: "Want to talk about it?", after: ["Yes. Tomorrow, with tea.", "It's better already, just because you asked."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "short-microwave", trigger: "shortPart", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["O micro-ondas demora mais do que a minha parte. Eu testei.", "Cantei a minha parte pra ele, várias vezes, até o apito.", "Foi um show completo."] },
+      en: { lines: ["The microwave takes longer than my part. I tested it.", "I sang my part to it, over and over, until the beep.", "It was a full concert."] },
+    },
+  },
+  {
+    id: "short-relief", trigger: "shortPart", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 3, energy: 2 }, { mood: 5, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["a minha parte é pequenininha", "primeiro eu fiquei aliviada", "depois eu quis mais. isso é novo"],
+        replies: [
+          { label: "Guarda essa vontade", after: ["guardei", "tá do lado do travesseiro"] },
+          { label: "Conta isso pras outras", after: ["contei", "elas gritaram. eu gritei um pouquinho também"] },
+        ],
+      },
+      en: {
+        lines: ["my part is tiny", "first I was relieved", "then I wanted more. that's new"],
+        replies: [
+          { label: "Hold on to that", after: ["I am", "it's right next to my pillow"] },
+          { label: "Tell the others that", after: ["I told them", "they screamed. I screamed a little too"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "short-next", trigger: "shortPart", traits: ["competitive", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Vi a divisão das partes. Eu tenho menos tempo que todo mundo.", "Ótimo.", "Então sobra mais tempo pra ensaiar a próxima."],
+        replies: [
+          { label: "Gostei dessa resposta", after: ["Eu também.", "Já escrevi “próxima” no topo de uma folha. Só isso, por enquanto."] },
+          { label: "Uma música por vez", after: ["Tá. Uma.", "...Duas. Desculpa. Vou deitar."] },
+        ],
+      },
+      en: {
+        lines: ["I saw who sings what. I have less time than everybody else.", "Great.", "That leaves me more time to practice for the next one."],
+        replies: [
+          { label: "I like that answer", after: ["Me too.", "I wrote “next one” at the top of a page. That's all, for now."] },
+          { label: "One song at a time", after: ["Okay. One.", "...Two. Sorry. I'm going to lie down."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "short-syllable", trigger: "shortPart", traits: ["perfectionist", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A minha parte é curta, então eu estudei cada sílaba.", "A terceira é a minha favorita.", "Todo mundo tem uma sílaba favorita, né?"] },
+      en: { lines: ["My part is short, so I studied every syllable.", "The third one is my favorite.", "Everyone has a favorite syllable, right?"] },
+    },
+  },
+  {
+    id: "short-faces", trigger: "shortPart", traits: ["cheerful", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Menos letra pra decorar e mais tempo pra dançar lá atrás fazendo careta!", "Brincadeira.", "Meia brincadeira."] },
+      en: { lines: ["Fewer words to learn and more time to dance in the back making faces!", "Kidding.", "Half kidding."] },
+    },
+  },
+
+  /* ---------------- The same day: she sings much more than the others ---------------- */
+  {
+    id: "star-dishes", trigger: "starShare", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Eu apareço mais do que todo mundo nesse single.", "Fiquei feliz por dez minutos.", "Aí lavei a louça da casa inteira. Não sei por quê."],
+        replies: [
+          { label: "Pode ficar feliz", after: ["Posso?", "Tá. Vou voltar pros dez minutos."] },
+          { label: "Canta com elas hoje", after: ["Chamei todas pra cantar a minha parte comigo.", "Ficou mais bonita. E eu respirei."] },
+        ],
+      },
+      en: {
+        lines: ["I'm in this single more than anybody else.", "I was happy for ten minutes.", "Then I washed everybody's dishes. I don't know why."],
+        replies: [
+          { label: "You can be happy", after: ["I can?", "Okay. Going back to my ten minutes."] },
+          { label: "Sing it with them today", after: ["I got them all to sing my part with me.", "It sounded better. And I could breathe."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "star-page", trigger: "starShare", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A minha folha da letra tem verso.", "Verso do papel, eu digo.", "Verso da música também. É muita coisa. Eu amei."] },
+      en: { lines: ["My lyric sheet has a second page.", "Everybody else's fits on one.", "It's a lot. I love it."] },
+    },
+  },
+  {
+    id: "star-scarf", trigger: "starShare", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["eu canto muito nessa música", "muito mesmo", "e se as pessoas cansarem da minha voz?"],
+        replies: [
+          { label: "Eu não cansei ainda", after: ["você escuta a gente todo dia", "então é uma fonte confiável"] },
+          { label: "Dorme. A voz também", after: ["coloquei um cachecol nela", "boa noite de nós duas"] },
+        ],
+      },
+      en: {
+        lines: ["I sing a lot in this song", "like, a lot", "what if people get tired of my voice?"],
+        replies: [
+          { label: "I'm not tired of it", after: ["you hear us every single day", "so that's a reliable source"] },
+          { label: "Sleep. Your voice too", after: ["I put a scarf on it", "good night from both of us"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "star-fridge", trigger: "starShare", traits: ["competitive", "cheerful"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["EU TÔ EM TODO LUGAR DESSA MÚSICA", "Só falta sair cantando de dentro da geladeira.", "Sim, eu divido o microfone. Não, ninguém precisou pedir. Duas vezes."] },
+      en: { lines: ["I'M EVERYWHERE IN THIS SONG", "The only thing left is to pop out of the fridge singing.", "Yes, I'll share the mic. No, nobody had to ask. Twice."] },
+    },
+  },
+  {
+    id: "star-table", trigger: "starShare", traits: ["hardworking", "perfectionist"], repeat: "once",
+    effects: [{ energy: 4 }, { mood: 4, energy: -2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Quem canta mais, ensaia mais. É justo.", "Fiz uma tabela.", "Não sobrou espaço na tabela pra dormir."],
+        replies: [
+          { label: "Põe o sono na tabela", after: ["Coloquei. Em amarelo.", "Ocupou a folha quase toda. Ficou até bonito."] },
+          { label: "Só hoje, então", after: ["Só hoje.", "Se amanhã eu disser “só hoje”, me mostra esta mensagem."] },
+        ],
+      },
+      en: {
+        lines: ["Whoever sings more, practices more. That's fair.", "I made a chart.", "There was no room left on the chart for sleep."],
+        replies: [
+          { label: "Put sleep on the chart", after: ["Done. In yellow.", "It takes up most of the page. It's actually pretty."] },
+          { label: "Just for today, then", after: ["Just for today.", "If I say “just for today” tomorrow, show me this message."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "star-secret", trigger: "starShare", traits: ["natural", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Perguntaram como eu faço pra cantar tanta parte sem esforço.", "Falei que é natural.", "Eu ensaio escondida, embaixo do cobertor. Não espalha."] },
+      en: { lines: ["Someone asked how I sing so many parts without even trying.", "I said it comes naturally.", "I practice in secret, under a blanket. Don't tell."] },
+    },
+  },
+
+  /* ---------------- The single is ready and only the house has heard it ---------------- */
+  {
+    id: "single-who", trigger: "singleReady", repeat: "once",
+    effects: [{ mood: 5 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Ouvi o single inteiro pela primeira vez.", "Numa hora eu pensei: quem é que tá cantando tão bem?", "Era eu."],
+        replies: [
+          { label: "E tá lindo mesmo", after: ["Fala mais.", "Não, pera. Se falar mais eu choro no ônibus."] },
+          { label: "Ouve mais uma e dorme", after: ["Só mais uma.", "Foram cinco. Mas as cinco eu ouvi deitada."] },
+        ],
+      },
+      en: {
+        lines: ["I listened to the whole single for the first time.", "At one point I thought: who's that singing so well?", "It was me."],
+        replies: [
+          { label: "It really is beautiful", after: ["Say more.", "No, wait. If you say more I'll cry on the bus."] },
+          { label: "Once more, then sleep", after: ["Just once more.", "It was five. But I was lying down for all five."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "single-speaker", trigger: "singleReady", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Toquei o single na Dolores, a caixa de som velha da sala.", "Ela chia com tudo. Com TUDO.", "Com a nossa música, não chiou. Do começo ao fim."] },
+      en: { lines: ["I played the single on Dolores, the old speaker in the practice room.", "She crackles at everything. EVERYTHING.", "Not at our song. Not once, start to finish."] },
+    },
+  },
+  {
+    id: "single-breath", trigger: "singleReady", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["ouvi a música pronta no escuro, com fone", "dá pra ouvir a gente puxar o ar antes do refrão", "todo mundo junto. ninguém ensaiou isso"],
+        replies: [
+          { label: "Minha parte favorita", after: ["a minha também", "vou respirar igual no palco"] },
+          { label: "Agora tira o fone", after: ["tirei", "o quarto tá em silêncio, mas a música continua um pouquinho"] },
+        ],
+      },
+      en: {
+        lines: ["I listened to the finished song in the dark, with headphones", "you can hear us breathe in right before the chorus", "all together. nobody rehearsed that"],
+        replies: [
+          { label: "That's my favorite part", after: ["mine too", "I'm going to breathe just like that on stage"] },
+          { label: "Headphones off now", after: ["they're off", "the room is quiet, but the song keeps going for a bit"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "single-flaw", trigger: "singleReady", traits: ["perfectionist", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Ouvi o single inteiro procurando um defeito.", "Achei um.", "Ele acaba."] },
+      en: { lines: ["I listened to the whole single looking for a flaw.", "I found one.", "It ends."] },
+    },
+  },
+  {
+    id: "single-secret", trigger: "singleReady", traits: ["cheerful", "natural"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 3, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Ninguém de fora pode ouvir o single ainda, né?", "Então eu só contei pra minha mãe que existe um segredo.", "Ela chorou de emoção. Pelo segredo."],
+        replies: [
+          { label: "Segredo bem guardado", after: ["Eu sou um cofre.", "Um cofre que cantarola o refrão."] },
+          { label: "Manda um beijo pra ela", after: ["Mandei.", "Ela mandou você dormir mais. Ela nem te conhece."] },
+        ],
+      },
+      en: {
+        lines: ["Nobody outside can hear the single yet, right?", "So I just told my mom that a secret exists.", "She got emotional. About the secret."],
+        replies: [
+          { label: "A well-kept secret", after: ["I'm a vault.", "A vault that hums the chorus."] },
+          { label: "Tell her I said hi", after: ["I did.", "She says you should sleep more. She hasn't even met you."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "single-light", trigger: "singleReady", traits: ["hardworking", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Acordei pronta pra gravar. A gente já gravou tudo.", "Fui até o estúdio mesmo assim. A luz vermelha tava apagada.", "Sentei lá um pouquinho. Foi bom não fazer nada."] },
+      en: { lines: ["I woke up ready to record. We've already recorded everything.", "I went to the studio anyway. The red light was off.", "I sat there for a while. It was nice to do nothing."] },
+    },
+  },
+
+  /* ---------------- After a full rehearsal of the single: true for any grade, and it comes back ---------------- */
+  {
+    id: "rehearsal-squeak", trigger: "rehearsal", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Meu tênis guinchou no ensaio geral.", "Bem na pausa. No silêncio total.", "A música ganhou um agudo novo."],
+        replies: [
+          { label: "Deixa na versão final", after: ["Contei pro tênis.", "Agora ele quer cachê."] },
+          { label: "Passa um pano na sola", after: ["Passei.", "A gente perdeu o agudo e ganhou o silêncio de volta."] },
+        ],
+      },
+      en: {
+        lines: ["My shoe squeaked during the full rehearsal.", "Right on the pause. In total silence.", "The song has a new high note."],
+        replies: [
+          { label: "Keep it in", after: ["I told the shoe.", "Now it wants to be paid."] },
+          { label: "Wipe the sole", after: ["Wiped.", "We lost the high note and got the silence back."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rehearsal-foot", trigger: "rehearsal", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Do palco dá pra ver você na plateia vazia.", "Você bate o pé a música inteira.", "Meio fora do tempo. Com muita vontade. Não para nunca."] },
+      en: { lines: ["From the stage we can see you out there in the empty seats.", "You tap your foot the whole song.", "A bit off the beat. With all your heart. Never stop."] },
+    },
+  },
+  {
+    id: "rehearsal-middle", trigger: "rehearsal", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 5 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["hoje no ensaio chegou a minha parte e eu fui pro meio", "a luz é quente ali", "eu fiquei até o fim da minha parte"],
+        replies: [
+          { label: "E como foi?", after: ["eu esqueci de ter medo", "lembrei depois, já no banheiro"] },
+          { label: "Agora, água e cama", after: ["água: feito", "cama: a caminho"] },
+        ],
+      },
+      en: {
+        lines: ["today at rehearsal my part came and I walked to the middle", "the light is warm there", "I stayed until my part was over"],
+        replies: [
+          { label: "How did it feel?", after: ["I forgot to be scared", "I remembered later, in the bathroom"] },
+          { label: "Now water, then bed", after: ["water: done", "bed: on my way"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rehearsal-map", trigger: "rehearsal", traits: ["hardworking", "perfectionist"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Desenhei todas as trocas de lugar do ensaio geral.", "Ficou igual a um mapa de metrô.", "Eu sou a linha verde. A linha verde não atrasa."],
+        replies: [
+          { label: "Quero ver esse mapa", after: ["Mandei.", "Repara na baldeação do refrão. Tenho muito orgulho dela."] },
+          { label: "Fecha o caderno", after: ["Fechei.", "O metrô também fecha de noite. É justo."] },
+        ],
+      },
+      en: {
+        lines: ["I drew every position change from the full rehearsal.", "It looks like a subway map.", "I'm the green line. The green line is never late."],
+        replies: [
+          { label: "Show me that map", after: ["Sent.", "Look at the transfer at the chorus. I'm very proud of it."] },
+          { label: "Close the notebook", after: ["Closed.", "The subway shuts down at night too. Fair enough."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rehearsal-look", trigger: "rehearsal", traits: ["competitive", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["No ensaio de hoje eu troquei de lugar sem olhar.", "Depois olhei, pra conferir se alguém tinha visto.", "Tinham visto. Ótimo."] },
+      en: { lines: ["At rehearsal today I switched places without looking.", "Then I looked, to check if anyone saw.", "They saw. Good."] },
+    },
+  },
+  {
+    id: "rehearsal-dinner", trigger: "rehearsal", traits: ["cheerful", "lazy"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["ENSAIO GERAL É IGUAL A SHOW, SÓ QUE DEPOIS TEM JANTA", "Quer dizer, depois do show também tem janta.", "Então é igual a show!"] },
+      en: { lines: ["A FULL REHEARSAL IS JUST LIKE A SHOW, BUT WITH DINNER AFTER", "I mean, there's dinner after a show too.", "So it's just like a show!"] },
     },
   },
 

@@ -8,40 +8,14 @@
  * extra `score`; the rest of the game only sees `SongData`.
  */
 
-import type { SectionId, SongCue, SongData, SongSection, SongStyle } from "../contract.ts";
-import {
-  fitLine, harmonyBelow, leadInto, mod12, noteFrom, readChords, readLine, seededRandom, voiceChord,
-  type Chord, type Key, type LineNote, type Mode,
-} from "./theory.ts";
+import type { Concept } from "../../debut.ts";
+import type { SectionId, SongForm, SongStyle } from "../contract.ts";
+import { STEPS, barsOf, bassBar, chooser, fitted, landing, newSheet, sustain, type Instrument, type StageSong } from "./sheet.ts";
+import { WRITTEN_SINGLES, buildSingle } from "./single.ts";
+import { harmonyBelow, leadInto, mod12, noteFrom, readLine, voiceChord, type LineNote } from "./theory.ts";
 
-export type Instrument =
-  | "kick" | "snare" | "clap" | "snap" | "rim" | "hat" | "openhat" | "shaker" | "tom" | "crash" | "swell" | "impact" | "hey"
-  | "bass" | "sub" | "epiano" | "pluck" | "bell" | "pad" | "strings" | "choir" | "saws" | "brass" | "riser"
-  | "lead" | "harmony" | "chop";
+export type { Instrument, ScoreNote, StageScore, StageSong, SweepPoint } from "./sheet.ts";
 
-export type ScoreNote = {
-  t: number; dur: number; inst: Instrument;
-  /** 0 for drums, except toms (their pitch). */
-  midi: number;
-  /** 0..1. */
-  vel: number;
-  /** Pitch it slides from (start of the note) or to (end of the note). */
-  from?: number; to?: number;
-};
-
-/** Low-pass on the synths: `hz` is reached at `t`, moving from the point before it. */
-export type SweepPoint = { t: number; hz: number };
-export type StageScore = {
-  notes: ScoreNote[];
-  /** Kicks that push the pads and the bass down for a moment. */
-  ducks: number[];
-  sweeps: SweepPoint[];
-  chords: { start: number; end: number; pcs: number[] }[];
-  keys: { start: number; tonic: number; mode: Mode }[];
-};
-export type StageSong = SongData & { score: StageScore };
-
-const STEPS = 16;
 export const STAGE_BPM: Record<SongStyle, number> = { ballad: 86, dance: 124, hiphop: 98 };
 const FORM: Record<SongStyle, [SectionId, number][]> = {
   ballad: [["intro", 1], ["verse", 4], ["chorus", 4], ["killing", 2], ["chorus", 2], ["outro", 1]],
@@ -49,158 +23,7 @@ const FORM: Record<SongStyle, [SectionId, number][]> = {
   hiphop: [["intro", 1], ["verse", 4], ["pre", 2], ["chorus", 4], ["killing", 2], ["chorus", 2], ["outro", 1]],
 };
 
-/* ------------------------------------------------------------------ the sheet everybody writes on */
-
-/** `talk`: the voice drops at the end of each phrase, half sung and half spoken. */
-type LeadOptions = { inst?: Instrument; vel?: number; up?: number; gate?: number; talk?: number };
-
-function newSheet(style: SongStyle, seed: number, tonic: number, mode: Mode, lift: { bar: number; by: number } | null) {
-  const beat = 60 / STAGE_BPM[style];
-  const sec = (step: number) => (step * beat) / 4;
-  const random = seededRandom(seed * 31 + 7);
-  const keyAt = (step: number): Key => ({ tonic: tonic + (lift && step >= lift.bar * STEPS ? lift.by : 0), mode });
-  const notes: ScoreNote[] = [];
-  const cues: SongCue[] = [];
-  const ducks: number[] = [];
-  const sweeps: SweepPoint[] = [];
-  let chords: Chord[] = [];
-
-  const cue = (step: number, kind: SongCue["kind"], strength: number, extra: { dur?: number; pitch?: number } = {}) => {
-    if (step % 1) return; // rolls faster than 16ths are decoration, not something to tap
-    const t = sec(step);
-    const twin = cues.find((c) => c.t === t && c.kind === kind);
-    if (twin) twin.strength = Math.max(twin.strength, strength);
-    else cues.push({ t, kind, strength: Math.round(Math.min(1, strength) * 100) / 100, ...extra });
-  };
-
-  /** Small differences in strength, so nothing sounds like a machine gun. */
-  const human = (vel: number) => Math.max(0.05, Math.min(1, vel * (0.95 + random() * 0.1)));
-  const add = (inst: Instrument, step: number, len: number, midi = 0, vel = 0.8, extra: { from?: number; to?: number; late?: number } = {}) => {
-    const { late = 0, ...slide } = extra;
-    notes.push({ t: sec(step) + late, dur: sec(len), inst, midi, vel: human(vel), ...slide });
-  };
-
-  /** One bar of drums: X strong, x normal, o soft, - ghost. Kicks and snares become cues. */
-  const LEVEL: Record<string, number> = { X: 1, x: 0.78, o: 0.5, "-": 0.28 };
-  const drums = (inst: Instrument, bar: number, pattern: string, gain = 1) => {
-    [...pattern].forEach((c, i) => {
-      if (!(c in LEVEL)) return;
-      const step = bar * STEPS + i;
-      add(inst, step, 1, 0, LEVEL[c] * gain);
-      if (c === "-") return;
-      if (inst === "kick") { cue(step, "kick", i === 0 ? 1 : i % 8 === 0 ? 0.85 : i % 4 === 0 ? 0.75 : 0.5); if (style === "dance") ducks.push(sec(step)); }
-      if (inst === "snare" || inst === "clap" || inst === "snap" || inst === "rim") cue(step, "snare", i % 8 === 4 ? (inst === "rim" || inst === "snap" ? 0.65 : 0.8) : 0.45);
-    });
-  };
-
-  /** Evenly spaced hits that grow: `per` hits per step. */
-  const roll = (inst: Instrument, step: number, len: number, per: number, from: number, to: number) => {
-    const count = Math.round(len * per);
-    for (let i = 0; i < count; i += 1) {
-      add(inst, step + i / per, 1 / per, 0, from + ((to - from) * i) / Math.max(1, count - 1));
-      if (inst === "snare" || inst === "clap") cue(step + i / per, "snare", (step + i / per) % 4 === 0 ? 0.55 : 0.3);
-    }
-  };
-
-  const fill = (bar: number, hits: [number, number, number][]) => hits.forEach(([i, pitch, vel]) => {
-    add(pitch ? "tom" : "snare", bar * STEPS + i, 1, pitch, vel);
-    cue(bar * STEPS + i, "snare", i % 4 === 0 ? 0.6 : 0.4);
-  });
-
-  const setChords = (parts: [number, string][]) => { chords = parts.flatMap(([bar, text]) => readChords(text, bar * STEPS, keyAt)); };
-  const chordAt = (step: number) => chords.find((c) => step >= c.from && step < c.to) ?? chords[chords.length - 1];
-  const chordsIn = (bar: number, bars: number) => chords.filter((c) => c.from >= bar * STEPS && c.from < (bar + bars) * STEPS);
-
-  const line = (text: string, bar: number) => fitLine(text, bar * STEPS, chords);
-
-  /** A melody: joined notes slide into each other, the way a voice does. The lead is what the player taps. */
-  const sing = (melody: LineNote[], section: SectionId, { inst = "lead", vel = 0.8, up = 0, gate = 0.94, talk = 0 }: LeadOptions = {}) => {
-    melody.forEach((n, i) => {
-      const prev = melody[i - 1], next = melody[i + 1];
-      const joined = prev && prev.step + prev.len === n.step;
-      const leap = prev ? Math.abs(prev.midi - n.midi) : 99;
-      const onBeat = n.step % 4 === 0;
-      const ends = !next || next.step > n.step + n.len;
-      const loud = vel * (onBeat ? 1.06 : n.step % 2 === 0 ? 0.97 : 0.9) * (ends && n.len < 4 ? 0.92 : 1);
-      add(inst, n.step, n.len * (ends ? Math.max(gate, 0.92) : gate), n.midi + up, loud, {
-        ...(joined && leap > 0 && leap <= 5 ? { from: prev.midi + up } : {}),
-        ...(talk && ends ? { to: n.midi + up - talk } : {}),
-      });
-      if (inst !== "lead" && inst !== "chop") return;
-      let strength = onBeat ? 0.82 : n.step % 2 === 0 ? 0.6 : 0.4;
-      if (!joined) strength += 0.08;
-      if (n.len >= 4) strength += 0.08;
-      if (section === "killing") strength += 0.1;
-      if (inst === "chop") strength *= 0.7;
-      cue(n.step, "melody", strength, { dur: sec(n.len), pitch: n.midi + up });
-    });
-  };
-
-  /** Rests of a beat or more inside a melody: the room where something else can answer. */
-  const gaps = (melody: LineNote[], bar: number, bars: number) => {
-    const out: { step: number; len: number }[] = [];
-    let at = bar * STEPS;
-    for (const n of [...melody, { step: (bar + bars) * STEPS, len: 0, midi: 0 }]) {
-      if (n.step - at >= 4) out.push({ step: at, len: n.step - at });
-      at = Math.max(at, n.step + n.len);
-    }
-    return out;
-  };
-
-  const hitAll = (step: number, strength: number) => cue(step, "accent", strength);
-
-  const finish = (): StageSong => {
-    let bar = 0;
-    const sections: SongSection[] = FORM[style].map(([id, bars]) => {
-      const s = { id, start: sec(bar * STEPS), end: sec((bar + bars) * STEPS) };
-      bar += bars;
-      return s;
-    });
-    const keys = [{ start: 0, tonic, mode }];
-    if (lift) keys.push({ start: sec(lift.bar * STEPS), tonic: tonic + lift.by, mode });
-    return {
-      style, seed, bpm: STAGE_BPM[style], beat, duration: sec(bar * STEPS), sections,
-      cues: cues.sort((a, b) => a.t - b.t || b.strength - a.strength),
-      score: {
-        notes: notes.sort((a, b) => a.t - b.t), ducks: ducks.sort((a, b) => a - b), sweeps, keys,
-        chords: chords.map((c) => ({ start: sec(c.from), end: sec(c.to), pcs: c.pcs })),
-      },
-    };
-  };
-
-  return { sec, random, add, drums, roll, fill, cue, setChords, chordAt, chordsIn, line, sing, gaps, hitAll, sweep: (step: number, hz: number) => sweeps.push({ t: sec(step), hz }), chords: () => chords, finish };
-}
-type Sheet = ReturnType<typeof newSheet>;
-
-/** Seed 1 is the hand-picked version of each song (always the first option); other seeds draw. */
-function chooser(style: SongStyle, seed: number) {
-  const random = seededRandom(seed * 977 + { ballad: 11, dance: 23, hiphop: 37 }[style]);
-  return <T,>(options: readonly T[]): T => { const r = random(); return seed === 1 ? options[0] : options[Math.floor(r * options.length)]; };
-}
-
-/** Sustained chords with smooth voice leading, one voicing per chord. */
-function sustain(s: Sheet, inst: Instrument, bar: number, bars: number, low: number, high: number, vel: number, gate = 1.02) {
-  let before: number[] | null = null;
-  for (const c of s.chordsIn(bar, bars)) {
-    const notes = voiceChord(c.pcs, low, high, before);
-    before = notes;
-    for (const m of notes) s.add(inst, c.from, (c.to - c.from) * gate, m, vel);
-  }
-}
-
-/** A bass bar written as 16 characters: 0 root, 8 octave, 5 fifth, "-" holds, "." rests. */
-function bassBar(s: Sheet, inst: Instrument, bar: number, pattern: string, low: number, vel: number) {
-  for (let i = 0; i < STEPS; i += 1) {
-    const c = pattern[i];
-    if (!"058".includes(c)) continue;
-    let len = 1;
-    while (i + len < STEPS && pattern[i + len] === "-") len += 1;
-    const chord = s.chordAt(bar * STEPS + i);
-    const root = noteFrom(chord.bass, low);
-    const fifth = chord.pcs[2] !== chord.bass ? noteFrom(chord.pcs[2], root) : root + 12;
-    s.add(inst, bar * STEPS + i, len * 0.94, c === "0" ? root : c === "8" ? root + 12 : fifth, vel * (c === "0" ? 1 : 0.88));
-  }
-}
+const SHEET = Object.fromEntries((Object.keys(FORM) as SongStyle[]).map((style) => [style, { bpm: STAGE_BPM[style], form: FORM[style] }])) as Record<SongStyle, { bpm: number; form: [SectionId, number][] }>;
 
 /* ------------------------------------------------------------------ ballad */
 
@@ -230,21 +53,12 @@ const BALLAD_KILLING = [
   "3:2 5:2 6:4 1':8 | 1':8 7:2 5:4 r:2",
 ];
 
-/** Where a song ends: the tonic closest to the last sung note (or the third, when it is right there). */
-const landing = (tonic: number, melody: LineNote[]) => {
-  const last = melody[melody.length - 1].midi;
-  return [tonic, tonic + 12, tonic + 4].map((midi, i) => ({ midi, far: Math.abs(midi - last) + (i === 2 ? 2 : 0) })).sort((a, b) => a.far - b.far)[0].midi;
-};
-
-/** Some bars of a line: the short last chorus. */
-const barsOf = (text: string, bars: number[]) => { const all = text.split("|"); return bars.map((b) => all[b].trim()).join(" | "); };
-
 function ballad(seed: number): StageSong {
   const pick = chooser("ballad", seed);
   const harmony = pick(BALLAD_HARMONY), verse = pick(BALLAD_VERSE), chorus = pick(BALLAD_CHORUS), killing = pick(BALLAD_KILLING);
   const tonic = pick([65, 63, 66, 67, 68]);
   const flow = pick([0, 1, 2]), drumIdea = pick([0, 1]);
-  const s = newSheet("ballad", seed, tonic, "major", { bar: 10, by: 2 });
+  const s = newSheet("ballad", seed, tonic, "major", { bar: 10, by: 2 }, SHEET.ballad);
   s.setChords([[0, "Iadd9 ."], [1, harmony.verse], [5, harmony.chorus], [9, `${harmony.killing} | Vsus V`], [11, harmony.last], [13, "Iadd9 ."]]);
 
   // Electric piano: broken chords that never stop, the heart of the song.
@@ -402,7 +216,7 @@ function dance(seed: number): StageSong {
   const chorusBass = pick(["0-8.0-8.0-8.0-85", "0.800-8.0.800-58", "0-800-800-800-85"]);
   const stabs = pick(["x..x..x...x.x...", "x..x..x..x..x.x.", "..x..x..x..x..x."]);
   const drumIdea = pick([0, 1]);
-  const s = newSheet("dance", seed, tonic, "major", null);
+  const s = newSheet("dance", seed, tonic, "major", null, SHEET.dance);
   const loopStart = harmony.loop.split("|").slice(0, 2).join("|");
   const loopEnd = `${harmony.loop.split("|").slice(0, 3).join("|")} | Vsus V`;
   s.setChords([[0, loopStart], [2, harmony.loop], [6, harmony.pre], [8, harmony.loop], [12, harmony.killing], [14, loopEnd], [18, "Iadd9 ."]]);
@@ -539,12 +353,6 @@ function dance(seed: number): StageSong {
   return s.finish();
 }
 
-/** Re-fits notes that were moved to another bar (the intro quotes the chorus over its own chords). */
-const fitted = (s: Sheet, melody: LineNote[]): LineNote[] => melody.map((n) => {
-  const pcs = s.chordAt(n.step).pcs;
-  return n.step % 8 === 0 && !pcs.includes(mod12(n.midi)) ? { ...n, midi: pcs.map((pc) => noteFrom(pc, n.midi - 6)).sort((a, b) => Math.abs(a - n.midi) - Math.abs(b - n.midi))[0] } : n;
-});
-
 /* ------------------------------------------------------------------ hip-hop */
 
 const HIPHOP_HARMONY = [
@@ -592,7 +400,7 @@ function hiphop(seed: number): StageSong {
   const harmony = pick(HIPHOP_HARMONY), verse = pick(HIPHOP_VERSE), pre = pick(HIPHOP_PRE), chant = pick(HIPHOP_CHANT), killing = pick(HIPHOP_KILLING), bell = pick(HIPHOP_BELL), kicks = pick(HIPHOP_KICKS);
   const tonic = pick([66, 64, 65, 67, 68]);
   const hats = pick([0, 1]);
-  const s = newSheet("hiphop", seed, tonic, "minor", null);
+  const s = newSheet("hiphop", seed, tonic, "minor", null, SHEET.hiphop);
   s.setChords([[0, "i ."], [1, harmony.loop], [5, harmony.pre], [7, harmony.loop], [11, harmony.killing], [13, harmony.last], [15, "i ."]]);
 
   /** The 808: follows the kicks, holds until the next one, and slides at the end of the bar. */
@@ -731,9 +539,13 @@ function hiphop(seed: number): StageSong {
 
 const COMPOSERS: Record<SongStyle, (seed: number) => StageSong> = { ballad, dance, hiphop };
 
-/** Same style + seed = same song. Seed 1 is the hand-picked version. */
-export function buildSong(style: SongStyle, seed = 1): StageSong {
-  return COMPOSERS[style](Math.max(1, Math.floor(Math.abs(seed)) || 1));
+/**
+ * Same style + seed = same song. Seed 1 is the hand-picked version. `form` "single" (Fase 2) is the whole debut
+ * song, one part for each of the seven, dressed in the `concept` of the group (single.ts).
+ */
+export function buildSong(style: SongStyle, seed = 1, form: SongForm = "short", concept?: Concept): StageSong {
+  const n = Math.max(1, Math.floor(Math.abs(seed)) || 1);
+  return form === "single" ? buildSingle(style, n, concept) : COMPOSERS[style](n);
 }
 
 /** Every written line, so the tests can check that each one fills its bars. */
@@ -741,5 +553,6 @@ export const WRITTEN_LINES: Record<string, { bars: number; lines: readonly strin
   balladVerse: { bars: 4, lines: BALLAD_VERSE }, balladChorus: { bars: 4, lines: BALLAD_CHORUS }, balladKilling: { bars: 2, lines: BALLAD_KILLING },
   danceVerse: { bars: 4, lines: DANCE_VERSE }, dancePre: { bars: 2, lines: DANCE_PRE }, danceHook: { bars: 4, lines: DANCE_HOOK }, danceLast: { bars: 1, lines: DANCE_LAST_BAR }, danceKilling: { bars: 2, lines: DANCE_KILLING },
   hiphopVerse: { bars: 4, lines: HIPHOP_VERSE }, hiphopPre: { bars: 2, lines: HIPHOP_PRE }, hiphopChant: { bars: 4, lines: HIPHOP_CHANT }, hiphopKilling: { bars: 2, lines: HIPHOP_KILLING }, hiphopBell: { bars: 2, lines: HIPHOP_BELL },
+  ...WRITTEN_SINGLES,
 };
 export const lineBars = (line: string) => line.split("|").map((bar) => readLine(bar).length / STEPS);

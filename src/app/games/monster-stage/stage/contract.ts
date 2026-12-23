@@ -27,7 +27,8 @@ export type SongForm = "short" | "single";
  * (whoever sings that part), right. The other four dance behind. A section that is missing keeps the trio of before.
  */
 export type Fronts = Partial<Record<SectionId, [number, number, number]>>;
-export type SongSection = { id: SectionId; start: number; end: number };
+/** `lines` (single only): when each written line of the part is sung, one for each line of its words. */
+export type SongSection = { id: SectionId; start: number; end: number; lines?: { start: number; end: number }[] };
 
 /** Something in the music a note can sit on. `strength` 0..1: stronger cues are kept on easy charts. */
 export type SongCue = { t: number; kind: "kick" | "snare" | "melody" | "accent"; strength: number; dur?: number; pitch?: number };
@@ -104,6 +105,8 @@ export type StageSceneProps = {
   fronts?: Fronts;
   /** Fase 2: colours, wall and clothes of the concept of the group (debut.ts), instead of the ones of the song. */
   concept?: import("../debut.ts").Concept;
+  /** Fase 2: a rehearsal, with nobody in the seats. */
+  empty?: boolean;
   /** Fewer lights and a simpler picture from the start, for computers and phones that stutter. */
   light?: boolean;
 };

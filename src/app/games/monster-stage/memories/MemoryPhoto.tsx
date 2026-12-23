@@ -22,7 +22,7 @@ const inLine = (job: () => Promise<unknown>) => { queue = queue.then(job, job); 
 export default function MemoryPhoto({ memory, locale, className = "", size = "small", fresh = false }: { memory: Memory; locale: Locale; className?: string; size?: "small" | "large"; fresh?: boolean }) {
   const box = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState<string | null>(null);
-  const key = `${memory.id}|${memory.vars?.choice ?? ""}|${memory.vars?.color ?? ""}|${memory.cast.map((c) => c.face).join(",")}|${size}`;
+  const key = `${memory.id}|${memory.vars?.choice ?? ""}|${memory.vars?.color ?? ""}|${memory.vars?.concept ?? ""}|${memory.cast.map((c) => c.face).join(",")}|${size}`;
   const text = getMemoryText(locale, memory.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key says when the photo changes
   const h = useMemo(() => sceneOf(memory).h, [key]);

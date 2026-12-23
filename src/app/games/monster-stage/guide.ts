@@ -1,4 +1,5 @@
 import { formatWon } from "./copy.ts";
+import { REHEARSAL, SHARE_HARMONY, isPhase2 } from "./debut.ts";
 import { DEBUT_SIZE, ECONOMY, JOB_ENERGY_PER_DAY, JOB_REFRESH_DAYS, LOAN_LATE_FAME, LOAN_LATE_FINE, LOAN_MONTHS, ROSTER_MAX, TRAIT_REVEAL_DAYS, type GameState } from "./engine.ts";
 import { CAFE_FIRST_DAY, ROOM_SEATS, STAFF_GROWS } from "./facilities.ts";
 import { FINAL_BAR_STEP, FINAL_WEIGHT } from "./final.ts";
@@ -9,7 +10,7 @@ import { GROUP_MIN, HARMONY, plannerOpen } from "./routine.ts";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * Han Seol's guide (package P6): every system of Fases 0 and 1 in one place, to read again whenever the player
+ * Han Seol's guide (package P6): every system of the game in one place, to read again whenever the player
  * wants. This file has the topics, when each one opens and the numbers; the texts are in content/guide-copy.ts and
  * take their numbers from here, so a change of balance never leaves an old number written in the guide.
  */
@@ -17,10 +18,10 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "phone" | "diary" | "news" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
-export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
+export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
 export type GuideTopic = { id: GuideId; chapter: GuideChapter; /** Under public/games/monster-stage. */ picture: string; open: (s: GameState) => boolean; go?: GuideGo };
 
 const always = () => true;
@@ -42,6 +43,9 @@ export const GUIDE: GuideTopic[] = [
   { id: "song", chapter: "road", picture: "rooms/studio", open: roadOpen, go: { sheet: "studio" } },
   { id: "names", chapter: "road", picture: "bg/river", open: roadOpen, go: { sheet: "road" } },
   { id: "final", chapter: "road", picture: "bg/showcase", open: roadOpen, go: { tab: "goals" } },
+  { id: "debutRoom", chapter: "road", picture: "rooms/office", open: isPhase2, go: { sheet: "debut" } },
+  { id: "parts", chapter: "road", picture: "rooms/studio", open: isPhase2, go: { sheet: "debut" } },
+  { id: "rehearsal", chapter: "road", picture: "bg/showcase", open: isPhase2, go: { sheet: "debut" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
@@ -72,5 +76,6 @@ export function guideVars(locale: Locale): Record<string, string> {
     evals: EVAL_GOAL, hypeCold: HYPE.coldAfter, hypeFans: percent(HYPE.fans), clubHype: HYPE_STEPS[FANDOM_STEP], fanShop: `₩${FAN_SHOP}`,
     videos: VIDEO_GOAL, videoCost: won(VIDEO.cost), videoDays: VIDEO.days, videoEnergy: VIDEO.energy, demos: DEMOS,
     solo: percent(FINAL_WEIGHT.solo), song: percent(FINAL_WEIGHT.song), barStep: FINAL_BAR_STEP,
+    shareHarmony: SHARE_HARMONY, rehearsalDays: REHEARSAL.every, rehearsalHarmony: REHEARSAL.harmony, rehearsalHype: REHEARSAL.hype, rehearsalEnergy: REHEARSAL.energy,
   }).map(([k, v]) => [k, String(v)]));
 }

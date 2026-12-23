@@ -101,6 +101,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   streetGood: 4, streetBad: 4, showcaseWait: 4, showcaseDone: 4, evalWait: 4, evalDone: 4,
   songReady: 4, songOut: 4, fandomBorn: 4, videoOut: 3,
   finalPassed: 5, finalPostponed: 5, finalSoon: 4, reserve: 4,
+  concept: 4, killingPart: 4, starShare: 4, shortPart: 3, singleReady: 4, rehearsal: 3, conceptGroup: 5, singleReadyGroup: 5, rehearsalGroup: 3,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -237,6 +238,30 @@ export function tellFinal(s: GameState, trigger: "finalSoon" | "finalPassed" | "
   noteGroupChat(s, trigger);
   for (const her of reserves) tell(s, "reserve", her);
   if (!reserves.length) tell(s, trigger, seven.length ? one(dice(s, trigger), seven) : witness(s, trigger, []));
+}
+
+/** Fase 2: always one of the seven, never the reserve. */
+const tellSeven = (s: GameState, trigger: MessageTrigger, seven: Trainee[], when?: MessageWhen) => {
+  const own = seven.filter((t) => fitting(s, { day: s.day, trigger, from: t.id, when }, t).some((m) => m.traits || m.when));
+  tell(s, trigger, one(dice(s, trigger), own.length ? own : seven), when ? { when } : {});
+};
+/** The group has a concept. Changing it before anybody wrote changes the message; after that there is nothing new to tell. */
+export function tellConcept(s: GameState, seven: Trainee[], concept: NonNullable<MessageWhen["concept"]>, first: boolean) {
+  const queue = s.phone?.queue ?? [], waiting = queue.some((q) => q.trigger === "concept");
+  if (!first && !waiting) return;
+  if (waiting) s.phone!.queue = queue.filter((q) => q.trigger !== "concept");
+  if (first) noteGroupChat(s, "conceptGroup");
+  tellSeven(s, "concept", seven, { concept });
+}
+/** The parts were given: whoever has the killing part, whoever sings most when it is much more, and whoever sings least. */
+export function tellVoices(s: GameState, { killing, star, short }: { killing: string; star: string | null; short: string }) {
+  notePhone(s, { trigger: "killingPart", traineeId: killing });
+  if (star && star !== killing) notePhone(s, { trigger: "starShare", traineeId: star });
+  if (short !== killing && short !== star) notePhone(s, { trigger: "shortPart", traineeId: short });
+}
+export function tellDebut(s: GameState, trigger: "singleReady" | "rehearsal", seven: Trainee[]) {
+  noteGroupChat(s, `${trigger}Group`);
+  tellSeven(s, trigger, seven);
 }
 
 /** A room opened today. */

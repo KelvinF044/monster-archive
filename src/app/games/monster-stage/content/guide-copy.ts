@@ -11,6 +11,37 @@ type GuideCopy = {
   topicsText: Record<GuideId, GuideText>;
 };
 
+/** Fase 2, package 1. The numbers are {debut} (it exists) and {shareHarmony}, {rehearsalDays}, {rehearsalHarmony}, {rehearsalHype}, {rehearsalEnergy}. */
+type DebutTopic = "debutRoom" | "parts" | "rehearsal";
+const debutPt: Record<DebutTopic, GuideText> = {
+  debutRoom: {
+    title: "A sala do debut", says: "Toda noite grande começa numa parede em branco. A nossa tem quatro pregos.", when: "Abre quando as sete são escolhidas.",
+    points: ["Conceito, single, MV e data: cada peça acende quando fica pronta. O MV ainda está a caminho.", "O conceito é a cara do grupo, e o encaixe vem de dois atributos das sete. Dá para mudar até a gravação começar.", "Três pessoas trazem uma demo cada. Se a data chegar antes de tudo ficar pronto, o debut muda para outra noite."],
+  },
+  parts: {
+    title: "Quem canta o quê", says: "Não existe parte pequena. Já vi uma frase só ganhar a noite inteira.", when: "Abre quando as sete são escolhidas.",
+    points: ["São {debut} partes, uma para cada integrante, e três vozes a mais para quem você quiser.", "Cada parte pede um atributo forte e um de apoio. O encaixe vira nota no Palco.", "Tempo bem dividido dá {shareHarmony} de harmonia. Se uma canta bem mais do que as outras, ela vira o destaque da música."],
+  },
+  rehearsal: {
+    title: "Ensaio geral", says: "Plateia vazia não mente. Se arrepiar a cadeira, está pronto.", when: "Abre quando as sete são escolhidas.",
+    points: ["Com o single gravado, as sete sobem ao Palco. As três da frente trocam a cada parte, e quem canta fica no meio.", "A cada {rehearsalDays} dias um ensaio conta: +{rehearsalHarmony} de harmonia, +{rehearsalHype} de Expectativa e −{rehearsalEnergy} de energia para cada uma.", "Repetir por diversão é livre e não gasta nada. Se preferir assistir, deixe no automático."],
+  },
+};
+const debutEn: Record<DebutTopic, GuideText> = {
+  debutRoom: {
+    title: "The debut room", says: "Every big night starts with a blank wall. Ours has four nails in it.", when: "Opens when the seven are chosen.",
+    points: ["Concept, single, MV and date: each piece lights up when it's ready. The MV is still on its way.", "The concept is the face of the group, and its fit comes from two stats of the seven. You can change it until recording starts.", "Three people bring one demo each. If the date comes before everything is ready, the debut moves to another night."],
+  },
+  parts: {
+    title: "Who sings what", says: "There are no small parts. I've seen a single line win the whole night.", when: "Opens when the seven are chosen.",
+    points: ["There are {debut} parts, one for each member, and three extra voices for anyone you like.", "Each part asks for one main stat and one that helps. The fit becomes score on the Stage.", "Evenly shared time gives {shareHarmony} harmony. If one of them sings much more than the others, she becomes the star of the song."],
+  },
+  rehearsal: {
+    title: "Full rehearsal", says: "Empty seats don't lie. If you give a chair goosebumps, you're ready.", when: "Opens when the seven are chosen.",
+    points: ["Once the single is recorded, all seven go on the Stage. The front three change with every part, and whoever sings stands in the middle.", "Every {rehearsalDays} days a rehearsal counts: +{rehearsalHarmony} harmony, +{rehearsalHype} Hype and −{rehearsalEnergy} energy for each member.", "Replaying it for fun is free and costs nothing. If you'd rather watch, leave it on automatic."],
+  },
+};
+
 const pt: GuideCopy = {
   title: "Guia da Han Seol",
   hint: "Tudo o que existe na agência, em poucas linhas. Volte quando quiser.",
@@ -115,6 +146,7 @@ const pt: GuideCopy = {
       title: "Audição do dia", says: "Um quebra-cabeça com o meu café. Todo dia, um só.",
       points: ["Cinco candidatas por dia, as mesmas para todo mundo.", "É só diversão: não muda nada na agência.", "No fim dá para mandar o resultado para os amigos."],
     },
+    ...debutPt,
   },
 };
 
@@ -222,6 +254,7 @@ const en: GuideCopy = {
       title: "Audition of the day", says: "One puzzle with my coffee. Every day, just one.",
       points: ["Five candidates a day, the same for everyone.", "It's just for fun: it changes nothing at the agency.", "At the end you can send the result to your friends."],
     },
+    ...debutEn,
   },
 };
 

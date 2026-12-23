@@ -295,3 +295,34 @@ export function headLamp(pal: Palette, u: number): Sprite {
 }
 
 export const floorPool = (color: string) => glow(color, 128, 0.12);
+
+/** Fase 2: the platform behind which four of the seven stand. Lamps in the colours of the concept, painted once. */
+export function buildRiser(pal: Palette, L: Layout, scale: number): Sprite {
+  const w = L.portrait ? L.W * 1.3 : (L.xs[2] - L.W / 2) * 5.6, h = L.ph * (L.portrait ? 0.62 : 0.5), top = h * 0.09;
+  const [c, x] = canvas(w * scale, h * scale);
+  x.scale(scale, scale);
+  const front = x.createLinearGradient(0, top, 0, h);
+  front.addColorStop(0, mix(pal.night, pal.led[1], 0.75)); front.addColorStop(0.5, mix(pal.night, pal.led[1], 0.35)); front.addColorStop(1, rgba(pal.night, 0.2));
+  x.fillStyle = front; x.fillRect(0, top, w, h - top);
+  const n = L.portrait ? 9 : 14, cell = w / n;
+  for (let i = 0; i < n; i++) {
+    const px = i * cell, a = i % 2 ? pal.led[2] : pal.led[1], g = x.createLinearGradient(0, top, 0, h);
+    g.addColorStop(0, rgba(a, 0.85)); g.addColorStop(0.7, rgba(a, 0.12)); g.addColorStop(1, rgba(a, 0));
+    x.fillStyle = g; x.beginPath();
+    // The same drawing as the wall: arches, cuts, dots, stripes, scallops.
+    if (pal.concept === "rebel") { x.moveTo(px, h); x.lineTo(px + cell * 0.7, top); x.lineTo(px + cell * 1.1, top); x.lineTo(px + cell * 0.4, h); }
+    else if (pal.concept === "retro") for (let k = 0; k < 3; k++) x.rect(px, top + (k + 0.4) * (h - top) * 0.22, cell, (h - top) * 0.09);
+    else if (pal.concept === "colorful") { x.arc(px + cell / 2, top + cell * 0.55, cell * 0.36, 0, TAU); }
+    else { x.moveTo(px + cell * 0.08, h); x.lineTo(px + cell * 0.08, top + cell * 0.5); x.arc(px + cell / 2, top + cell * 0.52, cell * 0.42, Math.PI, TAU); x.lineTo(px + cell * 0.92, h); }
+    if (pal.concept === "colorful") x.fillStyle = pal.beams[i % 3];
+    x.fill();
+  }
+  x.fillStyle = INK; x.fillRect(0, 0, w, top);
+  x.fillStyle = pal.beams[1]; x.fillRect(0, top * 0.18, w, top * 0.34);
+  x.fillStyle = "rgba(255,255,255,0.75)"; x.fillRect(0, top * 0.26, w, top * 0.12);
+  // The two ends fade in the dark.
+  x.globalCompositeOperation = "destination-in";
+  const side = x.createLinearGradient(0, 0, w, 0); side.addColorStop(0, "rgba(0,0,0,0)"); side.addColorStop(0.1, "#000"); side.addColorStop(0.9, "#000"); side.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = side; x.fillRect(0, 0, w, h);
+  return c;
+}

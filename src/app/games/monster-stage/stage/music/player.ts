@@ -50,7 +50,7 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
   let looking: ReturnType<typeof setInterval> | undefined, preparing: ReturnType<typeof setTimeout> | undefined;
 
   // Instruments are calculated in small pieces between frames, from the moment the screen opens.
-  const kit = createKit(full.style, notes);
+  const kit = createKit(full.style, notes, full.concept);
   const prepare = () => { preparing = state !== "stopped" && kit.prepare() ? setTimeout(prepare, 4) : undefined; };
   if (typeof window !== "undefined") preparing = setTimeout(prepare, 0);
 

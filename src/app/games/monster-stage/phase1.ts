@@ -10,6 +10,7 @@ import {
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
 import { fanGain } from "./facilities.ts";
+import { debutMark } from "./debut.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
 import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
@@ -219,7 +220,9 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
 /* R4 · "Next 7 days" strip                                            */
 /* ------------------------------------------------------------------ */
 
-export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street";
+export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street"
+  /** Fase 2: the debut single is ready, and the night of the debut. */
+  | "single" | "debut";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -241,6 +244,7 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
     // A final evaluation takes the place of the monthly one; when it is going to be postponed, the monthly one still happens.
     if (isPhase1(state) && isLastDayOfMonth(day) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
     if (final) markers.unshift({ kind: "final" });
+    for (const kind of debutMark(state, day)) markers.unshift({ kind });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

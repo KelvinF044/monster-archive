@@ -296,3 +296,39 @@ export function createCrowd(venue: Venue, pal: Palette, L: Layout, dpr: number) 
   };
 }
 export type Crowd = ReturnType<typeof createCrowd>;
+
+/**
+ * A rehearsal: rows of empty seats, and in the middle of them the table of whoever watches, with a small lamp and a
+ * laptop. Everything stands still, so it is a single picture and costs less than the audience.
+ */
+export function createSeats(pal: Palette, L: Layout, dpr: number): Crowd {
+  const q = Math.min(1.6, dpr), U = L.unit, w = L.W * 1.16, top = L.base - L.ph * 0.02, [c, x] = canvas(w * q, (L.H - top + 4) * q);
+  x.scale(q, q);
+  const rows = [{ u: U * 0.6, y: L.H * 0.012 + top, shade: 0.42 }, { u: U * 0.84, y: top + L.H * 0.05, shade: 0.26 }, { u: U * 1.2, y: top + L.H * 0.105, shade: 0.12 }, { u: U * 1.8, y: top + L.H * 0.185, shade: 0.04 }];
+  rows.forEach(({ u, y, shade }, i) => {
+    const dark = mix(mix("#0d0820", pal.ambient, 0.4), pal.haze[0], shade * 0.6), rim = mix(dark, pal.rims[0], i > 2 ? 0.34 : 0.62), step = u * 3.05, n = Math.ceil(w / step) + 1;
+    // The floor between two rows is darker than the seats.
+    const floor = x.createLinearGradient(0, y - top, 0, y - top + u * 5); floor.addColorStop(0, rgba(mix(dark, "#000000", 0.6), 0)); floor.addColorStop(0.3, mix(dark, "#000000", 0.62)); floor.addColorStop(1, mix(dark, "#000000", 0.7));
+    x.fillStyle = floor; x.fillRect(0, y - top, w, L.H);
+    for (let k = 0; k < n; k++) {
+      const px = (k + (i % 2 ? 0.5 : 0)) * step - step * 0.5, e = Math.abs((px / w) * 2 - 1), py = y - top - 0.03 * L.H * e * e;
+      x.fillStyle = mix(dark, "#000000", 0.4); x.beginPath(); x.roundRect(px - u * 1.5, py + u * 1.5, u * 0.42, u * 3.4, u * 0.2); x.roundRect(px + u * 1.08, py + u * 1.5, u * 0.42, u * 3.4, u * 0.2); x.fill();
+      x.fillStyle = rim; x.beginPath(); x.roundRect(px - u * 1.22, py, u * 2.44, u * 4.6, [u * 0.85, u * 0.85, 0, 0]); x.fill();
+      const back = x.createLinearGradient(0, py, 0, py + u * 4); back.addColorStop(0, dark); back.addColorStop(1, mix(dark, "#000000", 0.55));
+      x.fillStyle = back; x.beginPath(); x.roundRect(px - u * 1.16, py + u * 0.13, u * 2.32, u * 4.6, [u * 0.8, u * 0.8, 0, 0]); x.fill();
+      x.strokeStyle = rgba(rim, 0.35); x.lineWidth = Math.max(0.8, u * 0.06); x.beginPath(); x.roundRect(px - u * 0.84, py + u * 0.5, u * 1.68, u * 2.5, u * 0.5); x.stroke();
+    }
+    if (i !== 1) return;
+    // The table of the one who takes notes: away from the rings.
+    const tx = w * (L.portrait ? 0.24 : 0.235), ty = y - top + u * 1.4, light = x.createRadialGradient(tx, ty - u * 2, 0, tx, ty - u * 2, u * 9);
+    light.addColorStop(0, "rgba(255,196,120,0.5)"); light.addColorStop(0.4, "rgba(255,170,100,0.16)"); light.addColorStop(1, "rgba(255,170,100,0)");
+    x.fillStyle = light; x.fillRect(tx - u * 9, ty - u * 11, u * 18, u * 18);
+    x.fillStyle = mix(dark, "#000000", 0.3); x.fillRect(tx - u * 4.6, ty, u * 9.2, u * 3);
+    x.fillStyle = "#7a4d43"; x.fillRect(tx - u * 4.8, ty - u * 0.24, u * 9.6, u * 0.36);
+    x.fillStyle = "#15102a"; x.beginPath(); x.roundRect(tx - u * 0.6, ty - u * 2.1, u * 2.9, u * 1.9, u * 0.16); x.fill(); hornStar(x, tx + u * 0.85, ty - u * 1.15, u * 0.4); x.fillStyle = pal.beams[0]; x.fill();
+    x.strokeStyle = "#2b2036"; x.lineWidth = u * 0.2; x.beginPath(); x.moveTo(tx - u * 3.2, ty - u * 0.2); x.lineTo(tx - u * 3.3, ty - u * 2.2); x.lineTo(tx - u * 2.2, ty - u * 3.1); x.stroke();
+    x.fillStyle = "#ffd9a0"; x.beginPath(); x.moveTo(tx - u * 2.7, ty - u * 3.4); x.lineTo(tx - u * 1.7, ty - u * 3); x.lineTo(tx - u * 1.5, ty - u * 2.1); x.lineTo(tx - u * 2.9, ty - u * 2.7); x.fill();
+    x.fillStyle = "#e9e2f5"; x.fillRect(tx + u * 2.9, ty - u * 0.42, u * 1.3, u * 0.2);
+  });
+  return { draw: (to, _b, _hype, camX) => { to.drawImage(c, -L.W * 0.08 - camX, top, w, L.H - top + 4); } };
+}

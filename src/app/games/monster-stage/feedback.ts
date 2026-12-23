@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
  * it with whoever sent the link. Nothing is sent or stored anywhere, and there is no name in it, not even of the agency.
  */
 /** Which version of the game an opinion is about. Raised with each delivery. */
-export const GAME_BUILD = "Fase 0 + 1 · P6";
+export const GAME_BUILD = "Fase 2 · P1";
 
 export const FUN = [1, 2, 3, 4, 5] as const;
 export type Fun = (typeof FUN)[number];

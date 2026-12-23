@@ -37,11 +37,19 @@ const CHORDS: Record<string, ChordShape> = {
   Vsus: { tones: [7, 0, 2] },
   "V/7": { tones: [7, 11, 2], bass: 11 },
   vi7: { tones: [9, 0, 4, 7] },
+  // The two chords that lead somewhere else for a moment (bridge of the debut single)
+  II7: { tones: [2, 6, 9, 0] },
+  VI7: { tones: [9, 1, 4, 7] },
   // Minor keys (their V is the same shape: the borrowed third is what pulls back home)
   i: { tones: [0, 3, 7] },
   iv: { tones: [5, 8, 0] },
   bVI: { tones: [8, 0, 3] },
   bVII: { tones: [10, 2, 5] },
+  i7: { tones: [0, 3, 7, 10] },
+  iv7: { tones: [5, 8, 0, 3] },
+  v7: { tones: [7, 10, 2, 5] },
+  bIII: { tones: [3, 7, 10] },
+  bVImaj7: { tones: [8, 0, 3, 7] },
 };
 
 export type Key = { tonic: number; mode: Mode };

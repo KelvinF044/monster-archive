@@ -16,6 +16,7 @@ import { GROUP_CHATS } from "./content/group-chats.ts";
 import { PHONE_MESSAGES } from "./content/messages.ts";
 import { KILLING_STYLES, SONG_THEMES } from "./content/road-copy.ts";
 import { ATTRS, DEBUT_SIZE, FACE_COUNT, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { CONCEPTS, EXTRAS, PARTS, REHEARSALS_KEPT, REHEARSAL_PIECES, SINGLE_BUDGETS, moveDebut } from "./debut.ts";
 import { EXPRESSIONS } from "./expressions.ts";
 import { WORKS } from "./facilities.ts";
 import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
@@ -166,7 +167,7 @@ function validPhone(p: unknown): Raw | null {
     lastDay: isNum(p.lastDay) ? p.lastDay : -99,
     queue: (Array.isArray(p.queue) ? p.queue : []).filter((q) => isObj(q) && isNum(q.day) && TRIGGERS[q.from === undefined ? "group" : "private"].has(q.trigger) && (q.from === undefined || isStr(q.from))).slice(-QUEUE_MAX)
       .map((q: Raw) => {
-        const about = people(q.about).map((x) => ({ id: x.id, name: x.name })), when = only(q.when, ["room", "choice", "about"]), vars = only(q.vars, ["o", "client", "attr"]);
+        const about = people(q.about).map((x) => ({ id: x.id, name: x.name })), when = only(q.when, ["room", "choice", "about", "concept"]), vars = only(q.vars, ["o", "client", "attr"]);
         return {
           day: q.day, trigger: q.trigger, ...(q.from === undefined ? {} : { from: q.from }), ...(about.length ? { about } : {}),
           ...(Object.keys(when).length ? { when } : {}), ...(Object.keys(vars).length ? { vars } : {}),
@@ -358,6 +359,44 @@ function packageFive(g: Raw): Raw {
   return { plot, ...(debut ? { lineup: POSITIONS.map((x) => (debut.cast as Raw[]).find((q) => q.position === x)!.id) } : {}) };
 }
 
+/* Fase 2, package 1. Same rule, and it only exists with the seven. What was paid stays paid: a recording with a broken
+   number is mended, and only one that lost its song or its voices is dropped. */
+
+function validSingle(v: unknown, seven: Set<unknown>): Raw | null {
+  if (!isObj(v) || !isOne(STYLES, v.style) || !isInt(v.seed) || v.seed < 1 || !isObj(v.voices) || !isObj(v.voices.parts) || !isObj(v.voices.extras)) return null;
+  const { parts, extras } = v.voices as { parts: Raw; extras: Raw };
+  if (!PARTS.every((p) => seven.has(parts[p])) || new Set(PARTS.map((p) => parts[p])).size !== PARTS.length || !isNum(v.startDay) || !isNum(v.readyDay)) return null;
+  return {
+    style: v.style, seed: v.seed, budget: isOne(SINGLE_BUDGETS, v.budget) ? v.budget : "simple", startDay: v.startDay, readyDay: Math.max(v.startDay, v.readyDay),
+    voices: { parts: Object.fromEntries(PARTS.map((p) => [p, parts[p]])), extras: Object.fromEntries(EXTRAS.map((e, i) => [e, seven.has(extras[e]) ? extras[e] : parts[PARTS[i]]])) },
+    fit: Math.round(inside(v.fit, 0, 100)), share: isOne(["even", "normal", "star"], v.share) ? v.share : "normal",
+  };
+}
+
+function validRehearsal(v: unknown): Raw | null {
+  if (!isObj(v) || !isNum(v.day) || !isNum(v.score) || !isOne(RANKS, v.grade)) return null;
+  const performance = validPerformance(v.performance), given = isObj(v.pieces) ? v.pieces : null, whole = given && REHEARSAL_PIECES.every((p) => isNum(given[p]));
+  return {
+    day: v.day, score: inside(v.score, 0, 100), grade: v.grade, ...(whole ? { pieces: Object.fromEntries(REHEARSAL_PIECES.map((p) => [p, given[p]])) } : {}),
+    ...(v.counted === true ? { counted: true } : {}), ...(performance ? { performance } : {}),
+  };
+}
+
+function packageSeven(g: Raw, debut: unknown): Raw {
+  const d = g.debutRoom;
+  if (!isObj(d) || !isObj(debut)) return {};
+  const concept = isOne(CONCEPTS, d.concept) ? d.concept : undefined, single = concept ? validSingle(d.single, new Set((debut.cast as Raw[]).map((p) => p.id))) : null;
+  const rehearsals = (Array.isArray(d.rehearsals) ? d.rehearsals : []).map(validRehearsal).filter((x) => x !== null).slice(0, REHEARSALS_KEPT);
+  // The best one is worth something on the night of the debut: never less than what the list can prove.
+  const b = validRehearsal(d.best), top = [...(b ? [b] : []), ...rehearsals].reduce<Raw | null>((x, y) => (!x || (y.score as number) > (x.score as number) ? y : x), null);
+  // Without the day of the last one that counted, the newest that says so: nothing is gained twice on the same day.
+  const gain = isNum(d.gainDay) ? d.gainDay : rehearsals.find((x) => x.counted)?.day;
+  return { debutRoom: {
+    ...(concept ? { concept } : {}), ...(single ? { single } : {}), rehearsals, ...(top ? { best: { day: top.day, score: top.score, grade: top.grade } } : {}),
+    ...(isNum(gain) ? { gainDay: Math.min(gain, g.day as number) } : {}), ...(isInt(d.moved) && d.moved > 0 ? { moved: d.moved } : {}),
+  } };
+}
+
 /** The screens of P5 that lost what they were going to show. */
 function lostStory(game: GameState): boolean {
   const { plot, step } = game, last = plot?.finals?.[0], full = game.trainees.length >= DEBUT_SIZE;
@@ -383,13 +422,15 @@ function normalize(g: Raw): GameState | null {
   if (!candidates.every(validPerson)) return null;
   // The Stage: a record that lost its numbers is dropped (the street just opens again), never half-read.
   const { street, showcase, ...rest } = g;
-  for (const key of [...PACKAGE_TWO, "phone", "memories", "road", "evals", "plot", "lineup"]) delete rest[key];
-  return safeStep({
+  for (const key of [...PACKAGE_TWO, "phone", "memories", "road", "evals", "plot", "lineup", "debutRoom"]) delete rest[key];
+  const five = packageFive(g), log = Array.isArray(g.log) ? [...g.log] : [];
+  const game = safeStep({
     ...rest,
     ...packageTwo(g),
     ...packageThree(g),
     ...packageFour(g),
-    ...packageFive(g),
+    ...five,
+    ...packageSeven(g, isObj(five.plot) ? five.plot.debut : undefined),
     // A training activity without a subject can't be played: she rests until the player (or the plan) says otherwise.
     trainees: g.trainees.map((t: Raw) => (isObj(t.activity) && ["rest", "job"].includes(t.activity.kind as string) || validTraining(t.activity as Raw) ? t : { ...t, activity: { kind: "rest" } })),
     ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street: Object.fromEntries(Object.entries(street).filter(([k, v]) => (k === "own" ? isInt(v) && v > 0 : k === "hype" ? isNum(v) : true))) } : {}),
@@ -406,7 +447,7 @@ function normalize(g: Raw): GameState | null {
     auditionKind: isStr(g.auditionKind) ? g.auditionKind : null,
     auditionCooldown: isObj(g.auditionCooldown) ? g.auditionCooldown : { local: 0, national: 0, global: 0 },
     jobs: Array.isArray(g.jobs) ? g.jobs : [],
-    log: Array.isArray(g.log) ? g.log : [],
+    log,
     objectives: isObj(g.objectives) ? g.objectives : { teacher: false, week: false, job: false },
     weekStartDay: isNum(g.weekStartDay) ? g.weekStartDay : null,
     phaseDone: g.phaseDone === true,
@@ -415,6 +456,9 @@ function normalize(g: Raw): GameState | null {
     batches: isNum(g.batches) ? g.batches : 0,
     seed: isNum(g.seed) ? g.seed : Math.floor(Math.random() * 2 ** 31),
   } as GameState);
+  // A save from before Fase 2 may be past the night of the debut: the date moves now, and the clock never counts backwards.
+  if (game.plot?.debut) moveDebut(game);
+  return game;
 }
 
 /** Brings any known save version up to SAVE_VERSION and checks it. */

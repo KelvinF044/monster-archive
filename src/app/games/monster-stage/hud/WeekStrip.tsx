@@ -8,6 +8,7 @@ import { routineOf, weekdayOf } from "../routine";
 import { BLOCK_LOOK, blockIcon } from "../sheets/look";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
+import { getHudCopy } from "./hud-copy";
 import { getStageCopy } from "../stage/stage-copy";
 
 const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
@@ -18,11 +19,13 @@ const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
   showcase: { Icon: IconCalendar, cls: "bg-violet-500/25 text-violet-100" },
   audition: { Icon: IconAuditions, cls: "bg-emerald-500/20 text-emerald-200" },
   street: { Icon: IconMic, cls: "bg-[#ff2e88]/25 text-pink-100" },
+  single: { Icon: IconMic, cls: "bg-amber-300 text-black" },
+  debut: { Icon: IconSparkle, cls: "bg-amber-300 text-black shadow-[0_0_0.5rem_rgba(252,211,77,0.9)]" },
 };
 
 /**
  * R4 · "Next 7 days": today and the 6 days after it, with the known dates (monthly evaluation, loan
- * installment, story scenes, showcase, audition cooldown ending, street stage opening). Compact and scrollable on phones.
+ * installment, story scenes, showcase, audition cooldown ending, street stage opening; Fase 2: single ready and debut). Compact and scrollable on phones.
  */
 export default function WeekStrip({ game, locale }: { game: GameState; locale: Locale }) {
   const t = getR4Copy(locale);
@@ -36,12 +39,12 @@ export default function WeekStrip({ game, locale }: { game: GameState; locale: L
         {days.map((d) => {
           const date = dateOf(d.day);
           const label = d.offset === 0 ? t.weekStripToday : date.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "");
-          const names = d.markers.map((m) => (m.kind === "street" ? getStageCopy(locale).street.name : t.weekStrip[m.kind]));
+          const names = d.markers.map((m) => (m.kind === "street" ? getStageCopy(locale).street.name : m.kind === "single" || m.kind === "debut" ? getHudCopy(locale).days[m.kind] : t.weekStrip[m.kind]));
           const title = `${date.toLocaleDateString(locale, { day: "2-digit", month: "short", timeZone: "UTC" })}: ${[...names, ...(week ? [blocks[week[weekdayOf(d.day)].kind].name] : [])].join(", ") || x.weekStripNone}`;
           const block = week && !d.markers.length ? week[weekdayOf(d.day)] : null, Plan = block ? blockIcon(block) : null;
           return (
             <li key={d.day} data-testid="week-strip-day" data-offset={d.offset} data-markers={d.markers.map((m) => m.kind).join(",")} title={title} aria-label={title}
-              className={`flex min-w-[2.6rem] flex-1 flex-col items-center rounded-lg px-0.5 py-0.5 ${d.markers.some((m) => m.kind === "final") ? "bg-amber-400/25 ring-1 ring-amber-300/80" : d.offset === 0 ? "bg-violet-600/30 ring-1 ring-violet-400/60" : d.markers.length ? "bg-white/[0.07]" : "bg-white/[0.03]"}`}>
+              className={`flex min-w-[2.6rem] flex-1 flex-col items-center rounded-lg px-0.5 py-0.5 ${d.markers.some((m) => m.kind === "final" || m.kind === "debut") ? "bg-amber-400/25 ring-1 ring-amber-300/80" : d.offset === 0 ? "bg-violet-600/30 ring-1 ring-violet-400/60" : d.markers.length ? "bg-white/[0.07]" : "bg-white/[0.03]"}`}>
               <span className={`text-[0.6rem] uppercase leading-tight ${d.offset === 0 ? "font-bold text-violet-100" : "text-zinc-400"}`}>{label}</span>
               <span className="text-xs font-semibold tabular-nums leading-tight text-zinc-100">{date.getUTCDate()}</span>
               <span className="flex h-4 items-center gap-0.5" aria-hidden="true">

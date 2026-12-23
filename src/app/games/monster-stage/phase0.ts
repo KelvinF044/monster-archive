@@ -279,6 +279,11 @@ export function stageScore(t: Trainee, song: Song) {
   const form = 0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1;
   return songStrength(t, song) * nerves * shine * form;
 }
+/** The same shape without the song: how much of what she knows comes out on stage today (about 0.75 to 1.1). */
+export function stageForm(t: Trainee) {
+  const tr = traitsOf(t);
+  return (tr.includes("shy") ? 0.9 : 1) * (tr.includes("natural") ? 1.1 : 1) * (0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1);
+}
 
 const GRADE_MIN: Record<Rank, number> = { D: 0, C: 30, B: 42, A: 54, S: 66, SS: 78 };
 const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> = {
@@ -289,6 +294,8 @@ const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> =
   S: { money: 80, fans: 500, fame: 28 },
   SS: { money: 120, fans: 900, fame: 40 },
 };
+
+export const stageGrade = (score: number): Rank => [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
 
 /**
  * Score of a performance: (strength x mix x group harmony + team) x (0.90 + 0.22 x accuracy). It replaced the stage luck

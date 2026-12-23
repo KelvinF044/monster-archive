@@ -3,10 +3,11 @@ import type { Expression } from "../expressions";
 import type { Memory, MemoryId } from "../memories";
 import { arrange, crownOf, type Figure, type Who } from "./arrange";
 import { FAN_COLORS, FAN_TONES, type FanColor } from "../road";
+import { CONCEPTS, type Concept } from "../debut";
 import * as P from "./props";
 
 /**
- * The 36 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
+ * The 38 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
  * memories/draw.ts paints them, on the page and in the saved image. Everything is measured in a picture 1000
  * wide and `h` high.
  */
@@ -49,6 +50,14 @@ const seol: Who = { kind: "mentor" };
 /** Big groups need a wide picture, a few people a square one. */
 const heightFor = (n: number, few: number = SQUARE) => (n > 4 ? WIDE : few);
 const hats = (people: Figure[], hat: (x: number, y: number, s: number, r: number, i: number) => string, every = 1) => people.map((f, i) => { const c = crownOf(f); return i % every ? "" : hat(c.x, c.y, c.s, c.rot + (i % 2 ? 9 : -8), i); }).join("");
+
+/** Fase 2: the five concepts as colours of a photo (dark, middle, light, hot, pale), and the light on the people. */
+const CONCEPT_INK: Record<Concept, [string, string, string, string, string]> = {
+  elegant: ["#241a4a", "#7a6ad0", "#e9e2ff", "#ffd27a", "#fff3cf"], rebel: ["#2a0a18", "#b3122a", "#ff6b5a", "#ff3b4e", "#ffd0c4"], colorful: ["#2a5fd0", "#ff6fae", "#ffe14a", "#ff4f9a", "#fff3a8"],
+  retro: ["#7a1f3a", "#ff8a3a", "#ffd27a", "#e2473a", "#ffe6b8"], dreamy: ["#5a4ab8", "#a99bff", "#dff0ff", "#ff9fd6", "#f1e6ff"],
+};
+const conceptOf = (m: Memory) => CONCEPTS.find((c) => c === m.vars?.concept);
+const dressed = (cast: Who[], outfit: Concept | undefined) => cast.map((w): Who => (w.kind === "trainee" ? { ...w, outfit } : w));
 
 /** `front` may ask where everybody stands. */
 type Make = (m: Memory, cast: Who[]) => Omit<Scene, "front"> & { front?: string | ((people: Figure[]) => string) };
@@ -300,6 +309,26 @@ const MAKE: Record<MemoryId, Make> = {
       light: P.beam(90, -40, 520, 520, h, "#ffd9a0", 0.35) + P.leak(h, "#ff8a5a", false, 0.45) + P.twinkles(31, 14, h * 0.6), film: WARM,
     };
   },
+  /* ---------------- Fase 2 ---------------- */
+  concept: (m, cast) => {
+    // The white wall is not white any more: the first piece has its light, and they already wear it.
+    const h = 960, concept = conceptOf(m) ?? "dreamy", ink = CONCEPT_INK[concept];
+    return {
+      h, bg: bg("bg/debut-room", 0.5, 0.3, 1.12, 0.35), air: { colour: ink[1], a: 0.26 }, back: P.wallPiece(500, 232, 0.86, ink) + P.twinkles(43, 9, 330, ink[4]),
+      people: arrange(dressed(cast, concept), cycle("excited", "happy", "excited", "happy", "happy", "excited", "happy"), { h, y: h * 0.7, size: 0.84 }), tone: { colour: ink[4], a: 0.5, rim: "rgba(255,246,206,1)" },
+      front: P.star(92, h - 90, 44, ink[3]) + P.star(906, h - 170, 30, "#fff") + P.marker(850, h - 66, 0.9, 18),
+      light: P.beam(500, -30, 500, 760, h, ink[4], 0.4) + P.leak(h, ink[3], false, 0.4) + P.dust(29, 34, h * 0.7), film: CANDY,
+    };
+  },
+  firstRehearsal: (m, cast) => {
+    // From the last row: seven lights on the stage, and nobody between us and them.
+    const h = 880, concept = conceptOf(m), ink = CONCEPT_INK[concept ?? "dreamy"];
+    return {
+      h, bg: bg("bg/showcase", 0.5, 0.4, 1.08, 0.7), air: { colour: "#1c0c4a", a: 0.42 }, back: P.beam(500, -60, 500, 900, h, "#fff0c4", 0.7) + P.beam(110, -40, 300, 420, h, ink[3], 0.42) + P.beam(890, -40, 700, 420, h, ink[1], 0.5) + P.glow(500, h * 0.62, 620, ink[4], 0.4, 220),
+      people: arrange(dressed(cast, concept), cycle("happy", "tired", "excited", "happy", "normal", "happy", "tired"), { h, y: h * 0.4, size: 0.86 }), tone: { colour: "#d9c9ff", a: 0.6, rim: "rgba(255,240,190,1)" },
+      front: P.seats(h), light: P.dust(37, 60, h * 0.7) + P.glow(500, 20, 480, "#fff3cf", 0.55) + P.twinkles(47, 9, h * 0.35, "#fff6d8"), film: [{ colour: "#a58bff", mode: "soft-light", a: 0.3 }, { colour: "#1a0f3a", mode: "screen", a: 0.2 }],
+    };
+  },
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -318,4 +347,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   practiceOpen: { h: SQUARE, people: 4, tint: "#c0ecdf" }, harmonyHigh: { h: WIDE, people: 7, tint: "#ffc4e4" }, fans3000: { h: 900, people: 5, tint: "#ffc2dc" },
   firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: 860, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: 900, people: 7, tint: "#ffc4e4" },
   blossoms: { h: 880, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: 860, people: 7, tint: "#d9c4ff" }, ourSeven: { h: 900, people: 7, tint: "#ffe6a0" },
+  concept: { h: 960, people: 7, tint: "#d9c4ff" }, firstRehearsal: { h: 880, people: 7, tint: "#ffc4e4" },
 };

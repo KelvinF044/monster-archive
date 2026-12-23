@@ -271,3 +271,29 @@ Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Ende
 - **Guia** (`sheets/Guide.tsx`): o cenário do assunto enche o fundo e se repete nítido na página. Cada capítulo tem cor e ícone (`LOOK`). A página entra pelo lado de onde se vem.
 - **Cartão de opinião** (`sheets/Feedback.tsx`): as respostas de diversão são rostos das trainees do jogador, com a expressão de cada nota.
 - **Fim da Fase 0** (`PhaseDoneScreen.tsx`): no celular as trainees ficam bem juntas, em duas profundidades.
+
+## 16. Fase 2, pacote 1: a sala do debut
+
+Um conceito é uma luz. `CONCEPT_LOOK` (`stage/scene/concept-art.tsx`) guarda as cores que a sala, a capa, o prédio e as fotos dividem; a luz do palco fica em `stage/scene/palette.ts` (`CONCEPT_PALETTES`). Conceito novo: preencher os dois, a cena de 400x400 (`ConceptArt`), a capa (`FRAMES` em `SingleCover.tsx`), as coisas da sala (`Things` em `sheets/debut/place.tsx`), as roupas do cabide (`CLOTH` em `agency/debut-touches.tsx`) e os figurinos.
+
+### 16.1 Figurinos
+- `scripts/monster-stage-outfits.py` veste os 33 rostos com 5 roupas: `public/games/monster-stage/outfits/<conceito>/fNN.webp`, 448x608, no mesmo enquadramento do recorte. As expressões continuam caindo por cima. Os ajustes por rosto ficam em tabelas no próprio script.
+- `<Portrait outfit="retro">`, `portraitSrc(look, true, "retro")` e `<Person outfit>` usam o arquivo. Sem `outfit`, tudo fica como antes. Antes de trocar a roupa de um grupo, `dressReady(faces, conceito)` espera as imagens.
+
+### 16.2 As sete no palco (`stage/scene/formation.ts`)
+- Com `fronts`, três ficam na frente e quatro atrás: menores, mais altas na tela e um pouco mais escuras. A troca acontece no começo de cada seção, com percurso suave, e a pose final junta as sete. Sem `fronts`, o palco é o de três, com as mesmas contas de antes.
+- `empty` troca a plateia por cadeiras vazias e a mesa com a luminária.
+
+### 16.3 A sala (`sheets/debut/`)
+- `Place` é o cenário de todas as telas: foto com três cortes (celular, notebook, tela larga), duas luminárias, janelas da cidade, poeira e a luz do conceito. `dim` escurece onde há texto; `red` é a luz da gravação.
+- `Seven` põe as sete na sala. Posições em porcentagem, medidas pelo rosto.
+- Na parede, o desenho balança no alfinete, e o botão por cima fica parado.
+- Cada parte da música tem uma cor só (`PART_TONE` em `parts.ts`), igual na faixa, no cartão da integrante e na fita.
+- Quem canta o quê: tocar na parte e depois na integrante, arrastar, ou teclado. O cartão da integrante usa `touch-action: none`; o resto da tela rola normalmente. O retrato que segue o dedo é movido por `ref`, sem renderizar.
+- `useSong` toca o single inteiro e só renderiza quando a voz muda; as agulhas andam por `ref`.
+
+### 16.4 O prédio (`agency/debut-touches.tsx`)
+Duas faixas longas na fachada, com três e quatro integrantes; cabide com as roupas na sala de dança; luz vermelha no estúdio durante a gravação.
+
+### 16.5 Laboratório
+`/games/monster-stage/lab/fase-2-1` (404 em produção). Pelo endereço: `?v=<vista>&lang=pt|en&bare=1`.

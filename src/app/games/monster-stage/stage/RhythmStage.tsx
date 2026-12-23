@@ -26,6 +26,8 @@ import { loadStagePrefs, saveStagePrefs } from "./prefs";
 import { createRun, type Run, type RunHit } from "./run";
 import { LANE_COLORS, drawBurst, drawNote, drawRing, repaintNotes } from "./scene/notes";
 import StageScene from "./scene/StageScene";
+import { getSevenCopy } from "./seven-copy";
+import { PART_OF, sevenWindows, singleLyrics, trioOf, type SevenShow } from "./seven";
 import SoundSwitch from "./SoundSwitch";
 import { COMBO_STEPS, getStageCopy, songCard } from "./stage-copy";
 import { getStageExtraCopy } from "./stage-ui-copy";
@@ -41,6 +43,8 @@ const COUNT_MS = 550;
 const STUCK_MS = 3000;
 /** How far a late note goes past its ring (1 is on the ring): close enough to see what was lost. */
 const PAST_RING = 1.045;
+/** The names under the rings change this many seconds before the part does: the last note is over and the next one is not close yet. */
+const SWAP_EARLY = 0.3;
 const KEY_LANE: Record<string, Lane> = { a: 0, s: 1, d: 2, arrowleft: 0, arrowdown: 1, arrowright: 2 };
 
 type Phase = "ready" | "playing" | "paused" | "resuming" | "ending";
@@ -58,6 +62,8 @@ type Live = {
   hype: number;
   hypeSent: number;
   section: SectionId | null;
+  /** Fase 2: the section (by number) whose names are under the rings. -1: not yet; -2: the first ones, during the count. */
+  trio: number;
   /** Line of the lyrics on screen (-1: none) and how many of its words were sung. */
   line: number;
   sung: number;
@@ -71,7 +77,7 @@ type Live = {
 };
 
 const newLive = (): Live => ({
-  phase: "ready", player: null, run: null, down: new Map(), press: [0, 0, 0], bursts: [], hype: 0.3, hypeSent: -1, section: null, line: -1, sung: 0, count: 0,
+  phase: "ready", player: null, run: null, down: new Map(), press: [0, 0, 0], bursts: [], hype: 0.3, hypeSent: -1, section: null, trio: -1, line: -1, sung: 0, count: 0,
   clock: 0, movedAt: 0, endedAt: 0, stopped: false, finished: false,
 });
 
@@ -85,7 +91,7 @@ const ROLE_OF: Partial<Record<SectionId, SongRole>> = { verse: "verse", pre: "ve
  * It opens on a start window (the browser only unlocks sound with a tap there); `setup` puts more
  * choices in it. One animation loop reads the song clock and everything follows it.
  */
-export default function RhythmStage({ performers, style, seed, venue, killing, level, mode, own, sticks, parts, onDone, onBack, setup }: {
+export default function RhythmStage({ performers, style, seed, venue, killing, level, mode, own, sticks, parts, seven, onDone, onBack, setup }: {
   performers: StagePerformer[]; style: SongStyle; seed: number; venue: Venue;
   /** Index of the performer with the killing part. */
   killing: number; level: StageLevel; mode: StageMode;
@@ -95,6 +101,8 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   sticks?: [string, string, string];
   /** P4: the part of each one; her name lights up while she sings it. */
   parts?: SongPart[];
+  /** Fase 2: the debut single with the seven (`performers` are the ones of the show). Keep the same object while it is open. */
+  seven?: SevenShow;
   onDone: (performance: StagePerformance) => void;
   onBack?: () => void;
   setup?: ReactNode;
@@ -110,15 +118,15 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   const [light, setLight] = useState(() => loadStagePrefs().light);
 
   const song = useMemo(() => {
-    const whole = buildSong(style, seed);
+    const whole = seven ? buildSong(style, seed, "single", seven.concept) : buildSong(style, seed);
     return venue === "street" ? firstPart(whole) : whole;
-  }, [style, seed, venue]);
-  const laneOf = useMemo(() => lanesFor(performers.length, killing), [performers.length, killing]);
-  const chart = useMemo(() => buildChart(song, level, starLaneOf(laneOf, killing)), [song, level, laneOf, killing]);
-  const title = own?.title ?? songCard(locale, style, seed).title;
+  }, [style, seed, venue, seven]);
+  const laneOf = useMemo(() => (seven ? trioOf(seven, "intro") : lanesFor(performers.length, killing)), [seven, performers.length, killing]);
+  const chart = useMemo(() => buildChart(song, level, seven ? 1 : starLaneOf(laneOf, killing)), [song, level, laneOf, killing, seven]);
+  const title = seven?.title ?? own?.title ?? songCard(locale, style, seed).title;
   // From the whole song: on the street the music stops in the middle of a line, and so do the words.
   const chorus = own?.chorus.join("\n") ?? "";
-  const lyrics = useMemo(() => (chorus ? lyricLines(buildSong(style, seed), chorus.split("\n") as OwnSong["chorus"]).filter((l) => l.start < song.duration - 0.5) : []), [chorus, style, seed, song.duration]);
+  const lyrics = useMemo(() => (seven ? singleLyrics(song, seven.lines) : chorus ? lyricLines(buildSong(style, seed), chorus.split("\n") as OwnSong["chorus"]).filter((l) => l.start < song.duration - 0.5) : []), [chorus, style, seed, song, seven]);
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -134,8 +142,8 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   const verses = useRef<(HTMLParagraphElement | null)[]>([]);
   const live = useRef<Live>(newLive());
   /** Latest values for the loop, so a change of language or sound never restarts it. */
-  const now = useRef({ t, offset, volume, onDone, killingName: "", lyrics, parts, performers, laneOf, sings: getP4StageCopy(locale).sings });
-  useEffect(() => { now.current = { t, offset, volume, onDone, killingName: performers[killing]?.given ?? "", lyrics, parts, performers, laneOf, sings: getP4StageCopy(locale).sings }; });
+  const now = useRef({ t, offset, volume, onDone, killingName: "", lyrics, parts, seven, performers, laneOf, sings: getP4StageCopy(locale).sings });
+  useEffect(() => { now.current = { t, offset, volume, onDone, killingName: performers[killing]?.given ?? "", lyrics, parts, seven, performers, laneOf, sings: getP4StageCopy(locale).sings }; });
 
   const songTime = useCallback(() => {
     const { player } = live.current;
@@ -165,12 +173,12 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     band.current = null;
     player.setMuted(muted);
     player.setVolume(volume);
-    live.current = { ...newLive(), player, run: createRun(chart, windows, mode, level), movedAt: performance.now() };
+    live.current = { ...newLive(), player, run: createRun(chart, seven ? sevenWindows(song, seven, touch) : windows, mode, level), movedAt: performance.now() };
     setAuto(mode === "auto");
     go("playing");
     // The browser may take a moment to unlock the sound; a pause asked meanwhile is honoured when it does.
     void player.start().then(() => { if (live.current.player === player && live.current.phase !== "playing") player.pause(); });
-    if (process.env.NODE_ENV !== "production") exposeForTests(live.current, songTime, surface.current);
+    if (process.env.NODE_ENV !== "production") exposeForTests(live.current, songTime, surface.current, labels.current);
   };
 
   const pause = useCallback(() => {
@@ -320,6 +328,23 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       return part && singer >= 0 && section !== "killing" ? sings(part.label, cast[singer].given) : null;
     };
 
+    /** Fase 2: the three in front change. Their names go under the rings, and the callout says whose part it is. */
+    const swap = (section: SectionId): string | null => {
+      const { seven: show, sings } = now.current, part = PART_OF[section];
+      if (!show) return null;
+      const trio = trioOf(show, section);
+      for (const lane of LANES) {
+        const label = labels.current[lane], name = label?.querySelector("span");
+        if (!label || !name) continue;
+        label.dataset.sings = String(Boolean(part) && lane === 1);
+        const given = show.performers[trio[lane]]?.given ?? "";
+        if (name.textContent === given) continue;
+        name.textContent = given;
+        if (!calm) name.animate([{ opacity: 0, transform: "translateY(0.5rem) scale(1.25)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+      }
+      return part && section !== "killing" ? sings(show.parts[part], show.performers[trio[1]]?.given ?? "") : null;
+    };
+
     /** The song time of an input: when the finger landed, even if the page was busy for a moment. */
     const at = (e: Event) => songTime() - Math.min(0.25, Math.max(0, (performance.now() - e.timeStamp) / 1000));
 
@@ -460,23 +485,29 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
           const beats = Math.ceil(-time / song.beat);
           if (beats !== l.count && beats <= 4) { l.count = beats; show(callout.current, beats === 4 ? now.current.t.start.ready : String(beats), song.beat * 1000); }
         }
+        const words = (id: SectionId) => now.current.t.play.section[id].replace("{n}", now.current.killingName);
+        if (now.current.seven && time < 0 && l.trio === -1) { l.trio = -2; swap("intro"); }
+        if (now.current.seven && time >= 0) {
+          const next = song.sections.findIndex((s) => time + SWAP_EARLY >= s.start && time + SWAP_EARLY < s.end);
+          if (next >= 0 && next !== l.trio) { l.trio = next; const { id } = song.sections[next]; show(callout.current, swap(id) ?? words(id), 1700); }
+        }
         const section = song.sections.find((s) => time >= s.start && time < s.end)?.id;
         if (section && section !== l.section) {
           l.section = section;
           scene.current?.setSection(section);
-          show(callout.current, giveMic(section) ?? now.current.t.play.section[section].replace("{n}", now.current.killingName), 1500);
+          if (!now.current.seven) show(callout.current, giveMic(section) ?? words(section), 1500);
         }
         // In automatic mode the crowd follows the song; when playing it follows the player too.
         const loud = l.section === "chorus" || l.section === "killing" ? 0.2 : 0;
         const hype = Math.min(1, (l.run.auto ? 0.5 : l.hype) + loud);
-        if (Math.abs(hype - l.hypeSent) > 0.03) { l.hypeSent = hype; scene.current?.setHype(hype); l.player?.setCrowd(hype); }
+        if (Math.abs(hype - l.hypeSent) > 0.03) { l.hypeSent = hype; scene.current?.setHype(hype); if (!now.current.seven?.empty) l.player?.setCrowd(hype); }
         if (bar.current) bar.current.style.transform = `scaleX(${Math.max(0, Math.min(1, time / song.duration))})`;
 
         if (time >= song.duration) {
           l.endedAt = wall;
           l.down.clear();
           scene.current?.finale(l.run.auto || accuracySoFar(l.run.tally) >= 0.6);
-          l.player?.setCrowd(1);
+          if (!now.current.seven?.empty) l.player?.setCrowd(1);
           go("ending");
         }
       } else if (l.phase === "ending") {
@@ -498,7 +529,8 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     touch.addEventListener("contextmenu", noMenu);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
-    window.addEventListener("keydown", onKeyDown);
+    // Before the page: a window under the Stage (SheetFrame) keeps Esc for itself.
+    window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     raf = requestAnimationFrame(frame);
@@ -512,7 +544,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       touch.removeEventListener("contextmenu", noMenu);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
@@ -527,7 +559,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     <div ref={root} data-testid="rhythm-stage" data-phase={phase} data-mode={auto ? "auto" : "play"} aria-label={t.screens.play}
       className="fixed inset-0 z-[105] select-none overflow-hidden bg-[#0b0814] text-zinc-100 [-webkit-touch-callout:none]">
       <StageScene ref={scene} venue={venue} style={style} beat={song.beat} performers={performers} laneOf={laneOf} killing={killing} time={songTime}
-        paused={phase === "paused" || phase === "resuming"} sticks={sticks} light={light} />
+        paused={phase === "paused" || phase === "resuming"} sticks={sticks} light={light} {...(seven ? { fronts: seven.fronts, concept: seven.concept, empty: seven.empty } : {})} />
       <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${inSong ? "" : "opacity-0"}`} />
 
       {/* Name and key of each lane, under its ring. */}
@@ -608,9 +640,9 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         <div data-testid="stage-ready" className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/85 via-black/35 to-transparent sm:items-center sm:bg-black/55 sm:p-4">
           <div className="flex max-h-full w-full max-w-[30rem] flex-col overflow-hidden rounded-t-2xl border border-white/15 bg-[#15101f]/95 shadow-2xl sm:rounded-2xl">
             <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-violet-600/30 to-[#ff2e88]/20 px-4 py-2.5">
-              <p className="text-xs font-semibold text-[#ff7ab8]">{t.venues[venue]}</p>
+              <p className="text-xs font-semibold text-[#ff7ab8]">{seven?.empty ? getSevenCopy(locale).venue : t.venues[venue]}</p>
               <h2 className="font-display text-xl tracking-wide text-violet-100">{title}</h2>
-              {own ? <p className="text-xs text-zinc-300">{own.mood}</p> : null}
+              {seven || own ? <p className="text-xs text-zinc-300">{seven?.mood ?? own?.mood}</p> : null}
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               {setup}
@@ -653,10 +685,11 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
 }
 
 /** Only outside the official build: lets the playtest robot know when and where to hit. */
-function exposeForTests(l: Live, time: () => number, surface: HTMLElement | null) {
+function exposeForTests(l: Live, time: () => number, surface: HTMLElement | null, labels: (HTMLElement | null)[]) {
   (window as unknown as Record<string, unknown>).__msStage = {
     time, phase: () => l.phase, tally: () => l.run?.tally, accuracy: () => l.run?.result().accuracy,
     notes: () => l.run?.notes.map(({ t, lane, dur, kind, state }) => ({ t, lane, dur, kind, state })) ?? [],
+    names: () => LANES.map((lane) => labels[lane]?.querySelector("span")?.textContent ?? ""),
     lanes: () => {
       const r = surface?.getBoundingClientRect();
       const s = stageLayout(r?.width ?? 0, r?.height ?? 0);

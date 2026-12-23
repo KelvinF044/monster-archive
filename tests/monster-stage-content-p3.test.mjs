@@ -51,6 +51,8 @@ const TRIGGERS = [
   "videoOut", "songReady", "songOut", "fandomBorn",
   // Package 5.
   "finalSoon", "finalPassed", "finalPostponed",
+  // Fase 2, package 1.
+  "conceptGroup", "singleReadyGroup", "rehearsalGroup",
 ];
 const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed"];
 const slotsOf = (chat) => [...new Set(chat.text["pt-BR"].lines.map(([slot]) => slot))];
@@ -142,9 +144,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 36 photos with title, caption and hint", () => {
-  const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"] };
-  assert.equal(MEMORY_IDS.length, 36);
+test("memories: 38 photos with title, caption and hint", () => {
+  const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"], concept: ["{concept}", "{n}"], firstRehearsal: ["{grade}", "{n}"] };
+  assert.equal(MEMORY_IDS.length, 38);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);

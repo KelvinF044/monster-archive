@@ -1,4 +1,5 @@
 import type { SectionId } from "../contract.ts";
+import { conceptWall } from "./led-concept.ts";
 import { mix, rgb, rgba, type Palette } from "./palette.ts";
 import { canvas, glow, hornStar, scratch, seeded, type Sprite } from "./sprites.ts";
 
@@ -239,6 +240,8 @@ export function createLed(pal: Palette, w: number, h: number) {
     }
   }
 
+  const own = pal.concept ? conceptWall(pal.concept, { x, wall, w, h, cx, cy, big, low, colors: pal.led, sun, halo, cool, moon, stars, bars, rays, stamp, line }) : null;
+
   return {
     canvas: wall,
     draw(s: LedState) {
@@ -248,7 +251,8 @@ export function createLed(pal: Palette, w: number, h: number) {
       const power = Math.max(base * (0.72 + 0.28 * s.hype), s.end);
       x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
       x.fillStyle = back; x.fillRect(0, 0, w, h);
-      if (pal.style === "ballad") ballad(s, power, pulse);
+      if (own) own(s, power, pulse);
+      else if (pal.style === "ballad") ballad(s, power, pulse);
       else if (pal.style === "dance") dance(s, power, pulse);
       else hiphop(s, power, pulse);
 

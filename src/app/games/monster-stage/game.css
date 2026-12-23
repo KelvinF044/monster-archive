@@ -618,3 +618,38 @@
 /* The seven lights of the lineup (screens/final/FinalLineupScreen.tsx): one place for the phone and one for the computer. */
 .ms-spot { --w: min(27cqw, 21cqh); width: calc(var(--w) * var(--ms)); height: calc(var(--w) * 1.42 * var(--ms)); left: calc(var(--mx) * 1cqw); top: calc(var(--my) * 1cqh); translate: -50% -50%; }
 @media (min-width: 1024px) { .ms-spot { --w: min(19cqw, 32cqh); width: calc(var(--w) * var(--s)); height: calc(var(--w) * 1.42 * var(--s)); left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqh); } }
+
+/* ------------------------------------------------------------------------------------------------
+   Fase 2: the room of the debut (sheets/debut/).
+   ------------------------------------------------------------------------------------------------ */
+
+/* One picture, three cuts: the phone sees the whole wall on top, a normal window the middle one, a low window the wide one. */
+.ms-debut-room { position: absolute; left: 50%; top: 0; height: 64%; aspect-ratio: 1344 / 768; transform: translateX(-50%); --lamp0: 41.6%; --lamp1: 59.2%; --city: 35.4%; }
+.ms-debut-photo { background: url(/games/monster-stage/bg/debut-room.webp) 0 0 / 100% 100%; }
+/* Phone: the floor goes on under the picture. */
+.ms-debut-floor { height: 36.5%; background: radial-gradient(60% 40% at 50% 8%, rgba(255, 214, 140, 0.55), transparent), linear-gradient(#a868ae, #6d4696 45%, #3b2464); }
+@media (min-width: 64rem) {
+  .ms-debut-room { height: 100%; min-width: 100%; aspect-ratio: 1605 / 768; --lamp0: 42.7%; --lamp1: 63%; --city: 29.7%; }
+  .ms-debut-photo { background-image: url(/games/monster-stage/bg/debut-room-mid.webp); }
+  .ms-debut-floor { display: none; }
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 19 / 10) {
+  .ms-debut-room { aspect-ratio: 1864 / 768; --lamp0: 43.4%; --lamp1: 65.7%; --city: 25.5%; }
+  .ms-debut-photo { background-image: url(/games/monster-stage/bg/debut-room-wide.webp); }
+}
+@keyframes ms-winlight { 0%, 46% { opacity: 0; } 50%, 92% { opacity: 0.85; } 96%, 100% { opacity: 0; } }
+.ms-winlight { animation: ms-winlight 17s ease-in-out infinite; }
+@keyframes ms-ember { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 12% { opacity: 0.95; } 60% { transform: translate(1.4rem, -52vh) scale(1); opacity: 0.8; } 100% { transform: translate(-0.6rem, -92vh) scale(0.7); opacity: 0; } }
+.ms-ember { opacity: 0; animation: ms-ember 7s linear infinite; }
+@keyframes ms-discodots { from { transform: translateX(-3%) rotate(-2deg); } to { transform: translateX(3%) rotate(2deg); } }
+.ms-discodots { animation: ms-discodots 6s ease-in-out infinite alternate; }
+/* A pinned piece that got its light: the bulb over it and a slow sway from the pin. */
+@keyframes ms-pinned { 0%, 100% { rotate: calc(var(--turn) - 0.5deg); } 50% { rotate: calc(var(--turn) + 0.5deg); } }
+/* The long banners on the front of the building: heavy cloth in a light wind. */
+@keyframes ms-banner { 0%, 100% { rotate: -0.7deg; } 50% { rotate: 0.7deg; } }
+.ms-banner { transform-origin: 50% 0; animation: ms-banner 5.6s ease-in-out infinite; }
+.ms-pinned { transform-origin: 50% 0; rotate: var(--turn); animation: ms-pinned 6s ease-in-out infinite; }
+/* A part of the song waits for somebody. */
+@keyframes ms-wanted { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.8; } }
+.ms-wanted { animation: ms-wanted 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ms-winlight, .ms-ember, .ms-discodots, .ms-banner, .ms-pinned, .ms-wanted { animation: none; } .ms-ember { opacity: 0; } }

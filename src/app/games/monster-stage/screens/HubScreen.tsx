@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Building from "../building";
+import { debutText } from "../content/debut-news";
 import { p2Text } from "../content/p2-copy";
 import { p4Text } from "../content/p4-news";
 import { getRoadWindows } from "../content/road-copy";
@@ -141,7 +142,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     // Only two fit at a time: what the bank says never loses its place to a finished job.
     const first = (e: DayEvent) => (e.key.startsWith("eventLoan") ? 0 : 1);
     const texts = [...events].sort((a, b) => first(a) - first(b)).map((e) => {
-      const text = financeText(locale, e, money) ?? p2Text(locale, e, money) ?? p4Text(locale, e, money);
+      const text = financeText(locale, e, money) ?? p2Text(locale, e, money) ?? p4Text(locale, e, money) ?? debutText(locale, e, money);
       if (text) return text;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
@@ -239,7 +240,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
             {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} openFeedback={openFeedback} onOpen={setSheet} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
-            {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
+            {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} onOpen={setSheet} /> : null}
           </div>
         </section>
 

@@ -20,6 +20,17 @@ import type { MemoryId } from "../memories";
  */
 export type MemoryText = { title: string; caption: string; hint: string; left?: string };
 
+/** Fase 2, package 1: the wall got its first piece, and the seven sang the whole single to empty seats (any grade). */
+type DebutMemory = "concept" | "firstRehearsal";
+const DEBUT_PT: Record<DebutMemory, MemoryText> = {
+  concept: { title: "A primeira peça", caption: "{n} leu o conceito em voz alta e a peça acendeu. A sala inteira aplaudiu uma parede.", hint: "Uma parede em branco, à espera de uma resposta." },
+  firstRehearsal: { title: "Cadeiras vazias", caption: "As sete no palco, ninguém na plateia. No fim, {n} agradeceu assim mesmo, fila por fila.", hint: "Um palco inteiro e nenhum ingresso vendido." },
+};
+const DEBUT_EN: Record<DebutMemory, MemoryText> = {
+  concept: { title: "The first piece", caption: "{n} read the concept out loud and the piece lit up. The whole room gave a wall a round of applause.", hint: "A blank wall, waiting for an answer." },
+  firstRehearsal: { title: "Empty seats", caption: "All seven on stage, nobody in the seats. At the end {n} bowed anyway, one row at a time.", hint: "A whole stage and not one ticket sold." },
+};
+
 const PT: Record<MemoryId, MemoryText> = {
   // Fase 0
   opening: {
@@ -184,6 +195,7 @@ const PT: Record<MemoryId, MemoryText> = {
   radio: { title: "A letra inteira", caption: "Han Seol cantou até o fim. {n} segurou a segunda voz e, com a outra mão, a minha manga.", hint: "Uma fita cassete no fundo de uma gaveta." },
   finalNight: { title: "Última nota", caption: "Depois da última nota, um segundo de silêncio. {n} contou. Diz que nele coube o ano inteiro.", hint: "Uma noite diante da banca, com o ano inteiro dentro." },
   ourSeven: { title: "As nossas sete", caption: "Sete nomes no quadro, com caneta permanente. {n} foi conferir se saía. Não saiu. Nem do dedo dela.", hint: "Quando não faltar mais nenhum nome." },
+  ...DEBUT_PT,
 };
 const EN: Record<MemoryId, MemoryText> = {
   // Fase 0
@@ -349,6 +361,7 @@ const EN: Record<MemoryId, MemoryText> = {
   radio: { title: "All the words", caption: "Han Seol sang it to the end. {n} held the harmony and, with her other hand, my sleeve.", hint: "A cassette tape at the back of a drawer." },
   finalNight: { title: "The last note", caption: "After the last note, one second of silence. {n} counted it. She says the whole year fit inside.", hint: "One night in front of the panel, with a whole year in it." },
   ourSeven: { title: "Our seven", caption: "Seven names on the board, in permanent marker. {n} tried to rub it off. It stayed. On her finger too.", hint: "When there are no names left to add." },
+  ...DEBUT_EN,
 };
 
 export function getMemoryText(locale: Locale, id: MemoryId, vars: Record<string, string | number | undefined> = {}): MemoryText {

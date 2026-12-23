@@ -4,6 +4,9 @@
  */
 
 import { ATTRS, advanceDay, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
+import { SINGLE, chooseConcept, startSingle, suggestVoices, suggestedConcept } from "../src/app/games/monster-stage/debut.ts";
+import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
+import { finishScene } from "../src/app/games/monster-stage/plot.ts";
 import { bestType, runEvaluation } from "../src/app/games/monster-stage/phase1.ts";
 import { VIDEO, finishVideo, nameGroup, releaseSong, seePremiere, startSong } from "../src/app/games/monster-stage/road.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
@@ -43,4 +46,24 @@ export function storyAgency({ day, team = 7, level = 90, videos = team, evals = 
   if (song === "recording" || song === "ready") { s = startSong({ ...s, day: target - 12 }, { genre: "dance", theme: "dare", killing: "move", seed: 41, voices, budget: song === "ready" ? "quick" : "full" }); s.day = target; }
   s = calm(s);
   return clone({ ...s, money, plot: { since: 92, done: [], news: [] }, log: s.log.slice(0, 10) });
+}
+
+const AUTO = { mode: "auto", level: "easy", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 };
+/**
+ * Fase 2: the same agency right after the seven are chosen (26 Nov 2023), back at home. `team`: eight or more leave somebody
+ * in the reserve. `at`: "chosen" (nothing done), "concept", "recording" or "ready" (the single recorded today).
+ */
+export function debutAgency({ at = "chosen", team = 7, level = 95, concept, style = "dance", budget = "simple", voices = (v) => v, money = 300_000_000, ...more } = {}) {
+  let s = { ...storyAgency({ day: FINAL_DAY, team, level, money, ...more }), step: "final-setup" };
+  s = afterFinal(runFinal(s, { types: {}, trio: s.trainees.slice(0, 3).map((t) => t.id), performance: AUTO }, 6));
+  s = confirmDebut(s, suggestPositions(panelSeven(s).map((id) => s.trainees.find((t) => t.id === id))));
+  s = finishScene(s, undefined);
+  s = calm({ ...s, plot: { ...s.plot, news: [] }, log: [], money });
+  if (s.phone) s.phone = { ...s.phone, queue: [] };
+  if (at === "chosen") return clone(s);
+  s = chooseConcept(s, concept ?? suggestedConcept(s));
+  if (at === "concept") return clone(s);
+  s = startSingle(s, { style, voices: voices(suggestVoices(s)), budget });
+  if (at === "ready") s = passDays(s, SINGLE[budget].days);
+  return clone(s);
 }

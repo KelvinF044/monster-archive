@@ -4,7 +4,8 @@
  * the one that was playing.
  */
 
-import type { SongStyle } from "../contract.ts";
+import type { Concept } from "../../debut.ts";
+import type { SongForm, SongStyle } from "../contract.ts";
 import { createStagePlayer } from "./player.ts";
 import { buildSong, type StageSong } from "./song.ts";
 
@@ -44,11 +45,11 @@ let playing: Demo | null = null;
 
 /**
  * Call it inside a tap: that is what lets the browser play sound. `onEnd` runs once, only when the chorus
- * gets to its end by itself (not on stop(), and not when another demo takes its place).
+ * gets to its end by itself (not on stop(), and not when another demo takes its place). `form` and `concept`: as in buildSong.
  */
-export function playDemo(style: SongStyle, seed: number, { muted, volume, onEnd }: { muted: boolean; volume: number; onEnd?: () => void }): Demo {
+export function playDemo(style: SongStyle, seed: number, { muted, volume, onEnd }: { muted: boolean; volume: number; onEnd?: () => void }, form?: SongForm, concept?: Concept): Demo {
   playing?.stop();
-  const song = chorusOf(buildSong(style, seed)), player = createStagePlayer(song, { muted, volume, countIn: 0 });
+  const song = chorusOf(buildSong(style, seed, form, concept)), player = createStagePlayer(song, { muted, volume, countIn: 0 });
   let over = false;
   const close = () => { over = true; clearInterval(timer); player.stop(); if (playing === demo) playing = null; };
   const timer = setInterval(() => {

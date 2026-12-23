@@ -1,5 +1,6 @@
 import type { StaffId } from "../content/facilities-copy";
 import { FACE_BOX } from "../face-box";
+import type { Concept } from "../debut";
 import type { Expression } from "../expressions";
 
 /**
@@ -7,7 +8,7 @@ import type { Expression } from "../expressions";
  * the face and `half` half of its height, so everybody has a natural size whatever the framing of her
  * illustration; the body follows and always runs out of the picture at the bottom.
  */
-export type Who = { kind: "trainee"; face: number } | { kind: "mentor" } | { kind: "staff"; id: StaffId };
+export type Who = { kind: "trainee"; face: number; /** Fase 2: in the stage clothes of this concept. */ outfit?: Concept } | { kind: "mentor" } | { kind: "staff"; id: StaffId };
 export type Figure = { who: Who; expression: Expression; x: number; y: number; half: number; rot: number };
 
 /** Size of each illustration and its face: middle x, middle y, chin. */
