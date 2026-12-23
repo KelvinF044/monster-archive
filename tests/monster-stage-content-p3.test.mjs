@@ -49,8 +49,10 @@ const TRIGGERS = [
   "cafeOpen", "dormOpen", "studioOpen", "socialNight", "christmas", "newYear", "ygNews", "rain", "everybodyTired", "quietWeek",
   // Package 4.
   "videoOut", "songReady", "songOut", "fandomBorn",
+  // Package 5.
+  "finalSoon", "finalPassed", "finalPostponed",
 ];
-const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut"];
+const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed"];
 const slotsOf = (chat) => [...new Set(chat.text["pt-BR"].lines.map(([slot]) => slot))];
 
 test("group chats: every trigger has a version for anybody, and what repeats has at least two", () => {
