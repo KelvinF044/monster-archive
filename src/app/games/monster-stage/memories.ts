@@ -45,13 +45,13 @@ export const PHOTO_MAX = 7;
 export const HARMONY_HIGH = 80;
 export const FANS_GOAL = 3000;
 
-/** Adds a memory once per save. Changes `next` in place. */
-export function remember(next: GameState, id: MemoryId, cast: Trainee[], vars?: Memory["vars"]): void {
+/** Adds a memory once per save. Changes `next` in place. `cast`: also people already copied, who may have left. */
+export function remember(next: GameState, id: MemoryId, cast: (Trainee | MemoryPerson)[], vars?: Memory["vars"]): void {
   if (next.memories?.some((m) => m.id === id)) return;
   next.memories = [...(next.memories ?? []), { id, day: next.day, cast: photo(cast), ...(vars ? { vars } : {}), seen: false }];
 }
 
-const photo = (cast: Trainee[]): MemoryPerson[] => cast.slice(0, PHOTO_MAX).map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) }));
+const photo = (cast: (Trainee | MemoryPerson)[]): MemoryPerson[] => cast.slice(0, PHOTO_MAX).map((t) => ({ id: t.id, name: t.name, face: "look" in t ? faceOf(t.look) : t.face }));
 export const isTop = (grade: Rank) => RANKS.indexOf(grade) >= RANKS.indexOf("S");
 /** The whole house, whoever is here for longer first. */
 const house = (s: GameState) => [...s.trainees].sort((a, b) => a.joinedDay - b.joinedDay);

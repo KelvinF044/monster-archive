@@ -42,7 +42,8 @@ export function planTakes(seed: number): TakePlan[] {
   const roll = dice(seed);
   return Array.from({ length: TAKES }, (_, i) => {
     const at = 1.7 + roll() * 1.5, moment = { t: at, expression: (roll() < 0.6 ? "excited" : "happy") as Expression };
-    const others = EXPRESSIONS.filter((e) => e !== moment.expression && e !== "excited");
+    // A false start is a face that looks like a moment and is not: never the plain one she already has.
+    const others = EXPRESSIONS.filter((e) => e !== moment.expression && e !== "excited" && e !== "normal");
     const beats = [{ t: 0, expression: "normal" as Expression }];
     if (i > 0) beats.push({ t: 0.7 + roll() * 0.5, expression: others[Math.floor(roll() * others.length)] });
     beats.push(moment, { t: Math.min(TAKE_SECONDS - 0.2, at + 0.75), expression: "normal" });

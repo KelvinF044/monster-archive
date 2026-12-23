@@ -338,7 +338,8 @@ export const streetDay = (s: Pick<GameState, "street">) => (s.street ? s.street.
 export const streetOpen = (s: GameState) => s.step === "hub" && s.day >= streetDay(s);
 export const canStreet = (t: Trainee) => t.activity.kind !== "job" && t.energy >= STREET_MIN_ENERGY;
 
-export function runStreetStage(state: GameState, lineup: string[], song: Song, performance?: StagePerformance): GameState {
+/** `own`: the seed of the group's own song, when that is the one they sing (P4). */
+export function runStreetStage(state: GameState, lineup: string[], song: Song, performance?: StagePerformance, own?: number): GameState {
   const ids = [...new Set(lineup)];
   if (!streetOpen(state) || !ids.length || ids.length > STREET_MAX) return state;
   const next = clone(state);
@@ -352,7 +353,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   for (const t of members) { add(t, "energy", -STREET_ENERGY); add(t, "mood", prize.mood); }
   next.street = {
     day: next.day, times: (next.street?.times ?? 0) + 1, lineup: ids, song, score, training, grade, money, fans: prize.fans, mood: prize.mood,
-    ...(performance ? { performance } : {}),
+    ...(performance ? { performance } : {}), ...(own ? { own } : {}),
   };
   next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });
   rememberStage(next, "street", members, grade, song);
