@@ -39,7 +39,7 @@ export function rollOf(game: GameState, now: SceneNow, guest?: string): Roll {
   const t = now.t ? girl(now.t.id, now.t, TAG.t) : null, o = now.o ? girl(now.o.id, now.o, TAG.o) : null;
   const house = game.trainees.map((x) => girl(x.id, { id: x.id, name: x.name, face: faceOf(x.look) }, TAG.o));
   const art = (id: ArtId, name: string, tag: string): Body => ({ key: id, name, art: id, tag });
-  const teacher = teacherOf(game, now.teacher);
+  const teacher = (now as { role?: TeacherRole }).role ?? teacherOf(game, now.teacher);
   return {
     crew: house.filter((x) => x.key !== t?.key && x.key !== o?.key),
     trainee: (id) => house.find((x) => x.key === id) ?? null,
