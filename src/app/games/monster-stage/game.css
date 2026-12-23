@@ -433,3 +433,14 @@
 @keyframes ms-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-45%); opacity: 1; } }
 .ms-typing { animation: ms-typing 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ms-bubble, .ms-typing { animation: none; } }
+
+/* The phone over the building (hud/PhoneDock.tsx): it shakes when something arrives. */
+@keyframes ms-buzz { 0%, 18%, 36%, 54%, 100% { transform: rotate(0deg); } 4%, 12%, 40%, 48% { transform: rotate(-11deg) translateX(-4%); } 8%, 15%, 44%, 51% { transform: rotate(11deg) translateX(4%); } }
+.ms-buzz { animation: ms-buzz 1.1s linear 2 both; }
+.ms-dock { transition: transform 0.2s var(--ms-ease-out); }
+.ms-dock:hover { transform: translateY(-6%) rotate(-3deg); }
+/* An instant photo: white at first, then the shapes, then the colours. */
+@keyframes ms-develop { 0%, 12% { opacity: 1; } 100% { opacity: 0; } }
+.ms-develop { animation: ms-develop 3.4s ease-in both; }
+.ms-develop-fast { animation: ms-develop 0.7s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ms-buzz { animation: none; } .ms-dock { transition: none; } .ms-develop { animation-duration: 0.3s; } }

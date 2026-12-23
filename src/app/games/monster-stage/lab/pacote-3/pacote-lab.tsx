@@ -9,6 +9,7 @@ import { FACE_COUNT, type GameState } from "../../engine";
 import { EXPRESSIONS, type Expression } from "../../expressions";
 import { useFitRootFont } from "../../hooks/useFitRootFont";
 import { MEMORY_IDS, type Memory, type MemoryId } from "../../memories";
+import MemoryPhoto from "../../memories/MemoryPhoto";
 import MoodMarks from "../../mood-marks";
 import { GROUP_CHAT } from "../../phone";
 import Portrait from "../../portrait";
@@ -22,7 +23,7 @@ import { memoriesOf, sampleP3, SCENARIOS, type Scenario } from "./sample";
 
 /**
  * Lab of package P3. Address for pictures: ?s=cheio&open=phone&chat=lab-0&lang=en
- * s: vazio | comeco | cheio · open: phone | album | daily | hub | faces · chat: a trainee id, "group" or "gone" ·
+ * s: vazio | comeco | cheio · open: phone | album | daily | hub | faces | photos (n=1..7: how many people) · chat: a trainee id, "group" or "gone" ·
  * memory: an id of MEMORY_IDS · left=1: the other Vanta photo · new=message | memory | both: what arrives after a moment.
  */
 type View = { game: GameState; sheet: Sheet | null; key: number; news: string | null };
@@ -39,6 +40,7 @@ function Lab() {
   const [scenario, setScenario] = useState<Scenario>("cheio");
   const [view, setView] = useState<View | null>(null);
   const [faces, setFaces] = useState(false);
+  const [photos, setPhotos] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   useFitRootFont();
 
@@ -52,6 +54,7 @@ function Lab() {
     const s = (q.get("s") as Scenario) ?? "cheio", open = q.get("open");
     if (q.has("s")) setScenario(s);
     if (open === "faces") setFaces(true);
+    else if (open === "photos") setPhotos(Number(q.get("n") ?? 0));
     else if (open) {
       const sheet: Sheet | null = open === "phone" ? { id: "phone", chat: q.get("chat") ?? undefined } : open === "album" ? { id: "album", memory: (q.get("memory") as MemoryId) ?? undefined } : open === "daily" ? { id: "daily" } : null;
       show(s, sheet, q.get("new"), q.has("left") ? vantaLeft : undefined);
@@ -69,6 +72,7 @@ function Lab() {
       </div>
     );
   }
+  if (photos !== null) return <Photos n={photos} onChange={setPhotos} />;
   if (faces) return <Faces onLeave={() => setFaces(false)} />;
   const B = "min-h-11 rounded-xl border border-white/20 bg-white/5 px-4 text-left text-sm font-semibold hover:bg-white/15";
   return (
@@ -87,6 +91,7 @@ function Lab() {
           <button type="button" data-testid="lab-album" className={B} onClick={() => show(scenario, { id: "album" })}>{pt ? "Álbum" : "Album"}</button>
           <button type="button" data-testid="lab-daily" className={B} onClick={() => show(scenario, { id: "daily" })}>{pt ? "Audição do dia" : "Daily audition"}</button>
           <button type="button" data-testid="lab-faces" className={B} onClick={() => setFaces(true)}>{pt ? "Todas as expressões" : "All expressions"}</button>
+          <button type="button" data-testid="lab-photos" className={B} onClick={() => setPhotos(0)}>{pt ? "Todas as fotos" : "All photos"}</button>
         </section>
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <button type="button" className={B} onClick={() => show("cheio", { id: "phone", chat: "lab-0" })}>{pt ? "Conversa com resposta" : "Chat to answer"}</button>
@@ -133,6 +138,21 @@ function LabHub({ view, onLeave }: { view: View; onLeave: () => void }) {
         {sheet ? <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} /> : null}
       </main>
     </>
+  );
+}
+
+/** Every photo with the usual people, or with 1 to 7 of them, and both ends of Vanta's. */
+function Photos({ n, onChange }: { n: number; onChange: (n: number | null) => void }) {
+  const { locale } = useLanguage();
+  const g = sampleP3("cheio"), list = [...(g.memories ?? []), ...(vantaLeft(g).memories ?? []).filter((m) => m.id === "vanta")];
+  const cast = g.trainees.map((t) => ({ id: t.id, name: t.name, face: t.look.face ?? 0 }));
+  return (
+    <main data-testid="lab-photos-sheet" className="fixed inset-0 z-[100] overflow-y-auto bg-[#241433] p-3 text-zinc-100">
+      <div className="mb-3 flex flex-wrap gap-2 text-xs"><button type="button" onClick={() => onChange(null)} className="h-11 rounded-full bg-white/10 px-4">◂ lab</button>{[0, 1, 2, 3, 4, 5, 6, 7].map((v) => <button key={v} type="button" aria-pressed={n === v} onClick={() => onChange(v)} className={`h-11 min-w-11 rounded-full px-3 ${n === v ? "bg-violet-600" : "bg-white/10"}`}>{v || "·"}</button>)}</div>
+      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {list.map((m, i) => <MemoryPhoto key={`${m.id}-${i}-${n}`} locale={locale} memory={n && m.cast.length ? { ...m, cast: Array.from({ length: n }, (_, k) => cast[(k + i * 2) % cast.length]) } : m} />)}
+      </div>
+    </main>
   );
 }
 
