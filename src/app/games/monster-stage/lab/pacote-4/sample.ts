@@ -43,4 +43,10 @@ export function roadGame({ step = 2, videos = 3, editing = false, song = null, n
   };
 }
 
+/** The morning after: the video of trainee `i` just went online. */
+export function premiereGame(i: number): GameState {
+  const g = roadGame({ videos: 6, step: i % 5, fandom: i % 2 ? FAN_COLORS[i % FAN_COLORS.length] : null });
+  return { ...g, road: { ...g.road!, premieres: [g.trainees[i].id] } };
+}
+
 export { FAN_COLORS };

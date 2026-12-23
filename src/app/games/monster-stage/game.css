@@ -447,3 +447,86 @@
 
 /* The game never scrolls as a whole, not even when the browser follows the focus: only its panels do. */
 [data-testid="monster-stage"] { overflow: hidden; overflow: clip; }
+
+/* ------------------------------------------------------------------------------------------------
+   Package P4: the road to the debut (sheets/road/, agency/fans.tsx). Transform and opacity only.
+   ------------------------------------------------------------------------------------------------ */
+.ms-still, .ms-still * { animation: none !important; }
+.ms-still .ms-mote, .ms-still .ms-steam, .ms-still .ms-note, .ms-still .ms-flash { opacity: 0; }
+/* Cutouts end at the shoulders: soft sides and a soft lower edge. */
+.ms-soft-sides { mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); }
+
+/* People who wait outside. --a: how far a stick swings. */
+@keyframes ms-stick { 0%, 100% { rotate: calc(var(--a, 10deg) * -1); } 50% { rotate: var(--a, 10deg); } }
+.ms-stick { transform-origin: 50% 100%; animation: ms-stick 1.15s ease-in-out infinite; }
+@keyframes ms-hop { 0%, 60%, 100% { translate: 0 0; } 72% { translate: 0 -7%; } 84% { translate: 0 0; } 92% { translate: 0 -3%; } }
+.ms-hop { animation: ms-hop 3.1s ease-in-out infinite; }
+@keyframes ms-walker { from { transform: translateX(-2em); } to { transform: translateX(calc(100cqw + 2em)); } }
+.ms-walker { left: 0; animation: ms-walker 24s linear infinite; }
+@keyframes ms-steps { 0%, 100% { translate: 0 0; rotate: -2.5deg; } 50% { translate: 0 -5%; rotate: 2.5deg; } }
+.ms-steps { transform-origin: 50% 100%; animation: ms-steps 0.9s ease-in-out infinite; }
+
+/* The places of the videos. */
+@keyframes ms-door { 0%, 8% { transform: scaleX(0.42); } 14%, 78% { transform: scaleX(1); } 96%, 100% { transform: scaleX(0.42); } }
+.ms-door { transform-box: fill-box; transform-origin: 0 50%; animation: ms-door 7s cubic-bezier(0.6, 0, 0.9, 0.4) infinite; }
+@keyframes ms-echo { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } 18% { opacity: 0.75; } 100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
+.ms-echo { transform: translate(-50%, -50%); opacity: 0; animation: ms-echo 3.6s ease-out infinite; }
+@keyframes ms-lampswing { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+.ms-lampswing { transform-box: view-box; transform-origin: 50% -12%; animation: ms-lampswing 4.6s ease-in-out infinite; }
+@keyframes ms-softlight { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+.ms-softlight { animation: ms-softlight 3.2s ease-in-out infinite; }
+/* One soft flash every four seconds: never a strobe. */
+@keyframes ms-flash { 0%, 88%, 100% { opacity: 0; } 91% { opacity: 0.75; } }
+.ms-flash { opacity: 0; animation: ms-flash 4.2s ease-out infinite; }
+@keyframes ms-beatdot { 0%, 100% { transform: scale(0.85); } 40% { transform: scale(1.12); } }
+.ms-together-soft { transform-box: fill-box; transform-origin: center; animation: ms-beatdot 0.7s ease-in-out infinite; }
+.ms-paused, .ms-paused * { animation-play-state: paused !important; }
+/* The camera of the clips: closer, to the side, and a jump to her face. */
+@keyframes ms-cam-in { from { transform: scale(1.02); } to { transform: scale(1.13) translateY(1%); } }
+@keyframes ms-cam-side { from { transform: scale(1.16) translateX(3%); } to { transform: scale(1.16) translateX(-3%); } }
+@keyframes ms-cam-close { 0% { transform: scale(1.2); } 12% { transform: scale(1.42) translateY(4%); } 100% { transform: scale(1.5) translateY(5%); } }
+.ms-cam-in { animation: ms-cam-in 2.5s linear both; }
+.ms-cam-side { animation: ms-cam-side 2.5s ease-in-out both; }
+.ms-cam-close { animation: ms-cam-close 2.5s ease-out both; }
+@keyframes ms-tick { 0% { opacity: 0; scale: 1.5; } 18%, 86% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.9; } }
+.ms-tick { animation: ms-tick 0.8s ease-out both; }
+@keyframes ms-boom { 0%, 10% { transform: scale(0) rotate(-20deg); } 20% { transform: scale(1.2) rotate(6deg); } 28%, 80% { transform: scale(1) rotate(-5deg); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+.ms-boom { animation: ms-boom 1.9s ease-out both; }
+
+/* Filming (sheets/Film.tsx): the clapperboard, the focus and the cut. */
+.ms-clapper-arm { transform-origin: 1% 100%; transform: rotate(-17deg); transition: transform 0.12s cubic-bezier(0.7, 0, 1, 1); }
+.ms-clapper[data-open="false"] .ms-clapper-arm { transform: rotate(0deg); }
+@keyframes ms-clap-in { from { transform: translateY(60vh) rotate(6deg); } }
+@keyframes ms-clap-out { 0%, 45% { transform: none; opacity: 1; } 100% { transform: translateY(75vh) rotate(-9deg); opacity: 0; } }
+.ms-clapper-in { animation: ms-clap-in 0.45s var(--ms-ease-out) both; }
+.ms-clapper[data-open="false"] .ms-clapper-in { animation: ms-clap-out 0.6s ease-in both; }
+.ms-focus[data-go="1"] { color: #5dff9b; filter: drop-shadow(0 0 0.7rem rgba(93, 255, 155, 0.9)); }
+.ms-shutter[data-go="1"] { background: #0f8a4b; box-shadow: 0 0 0 0.55rem rgba(93, 255, 155, 0.45), 0 0 2.4rem rgba(93, 255, 155, 0.8); }
+.ms-shutter:active { transform: scale(0.93); }
+@keyframes ms-reclight { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.ms-reclight { animation: ms-reclight 1.4s ease-in-out infinite; }
+@keyframes ms-shot { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+.ms-shot { opacity: 0; animation: ms-shot 0.4s ease-out both; }
+@keyframes ms-ray { 0% { transform: translateY(1.6rem) scaleY(0.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-2.4rem) scaleY(1); opacity: 0; } }
+.ms-ray { animation: ms-ray 0.8s var(--ms-ease-out) 0.1s both; }
+@keyframes ms-handheld { 0%, 100% { transform: scale(1.03) translate(0, 0) rotate(0deg); } 25% { transform: scale(1.03) translate(0.4%, -0.3%) rotate(0.25deg); } 50% { transform: scale(1.03) translate(-0.3%, 0.35%) rotate(-0.2deg); } 75% { transform: scale(1.03) translate(-0.4%, -0.2%) rotate(0.15deg); } }
+.ms-handheld { animation: ms-handheld 5s ease-in-out infinite; }
+.ms-breathe { transform-origin: 50% 100%; animation: ms-p-breath 2.8s ease-in-out infinite; }
+/* The film strip of the covers, with its holes, and the way to the editing room. */
+.ms-strip { position: relative; background-image: radial-gradient(circle at center, transparent, transparent), repeating-linear-gradient(90deg, #f3e6f4 0 1rem, transparent 1rem 2.1rem), repeating-linear-gradient(90deg, #f3e6f4 0 1rem, transparent 1rem 2.1rem); background-size: 100% 100%, 100% 0.75rem, 100% 0.75rem; background-position: 0 0, 0.5rem 0.75rem, 0.5rem calc(100% - 0.75rem); background-repeat: no-repeat; }
+@keyframes ms-strip-go { 0% { transform: none; } 18% { transform: translateX(4%); } 60%, 100% { transform: translateX(-115%) rotate(-3deg); } }
+.ms-strip-go { animation: ms-strip-go 1.7s cubic-bezier(0.6, 0, 0.8, 0.4) 0.25s both; }
+@media (prefers-reduced-motion: reduce) {
+  .ms-stick, .ms-hop, .ms-steps, .ms-walker, .ms-door, .ms-echo, .ms-lampswing, .ms-softlight, .ms-flash, .ms-together-soft, .ms-cam-in, .ms-cam-side, .ms-cam-close, .ms-boom, .ms-tick, .ms-clapper-in, .ms-reclight, .ms-shot, .ms-ray, .ms-handheld, .ms-breathe, .ms-strip-go { animation: none; }
+  .ms-walker, .ms-ray { opacity: 0; }
+  .ms-tick:first-child { opacity: 1; }
+  .ms-clapper-arm { transition: none; }
+  .ms-clapper[data-open="false"] .ms-clapper-in { animation: none; opacity: 0; }
+}
+
+/* The premiere (sheets/Premiere.tsx): light beams over the city and hearts that go up. */
+@keyframes ms-beam { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.ms-beam { animation: ms-beam 9s ease-in-out infinite; }
+@keyframes ms-floatup { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translateY(-5rem) scale(1.1) rotate(12deg); opacity: 0; } }
+.ms-floatup { animation: ms-floatup 3.2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ms-beam, .ms-floatup { animation: none; } }

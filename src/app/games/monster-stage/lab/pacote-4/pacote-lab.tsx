@@ -13,8 +13,10 @@ import { SfxProvider } from "../../sfx/useSfx";
 import Sheets, { type Sheet } from "../../sheets/Sheets";
 import type { SongStyle } from "../../stage/contract";
 import SingleCover from "../../stage/SingleCover";
+import { ATTRS } from "../../engine";
+import Clip, { VideoCover } from "../../sheets/road/Clip";
 import MotionRoot from "../../ui/MotionRoot";
-import { roadGame } from "./sample";
+import { premiereGame, roadGame, videoFor } from "./sample";
 
 /**
  * Lab of package P4: every window and state, without playing. Address for pictures: ?v=road-2&lang=en
@@ -26,7 +28,12 @@ export default function PacoteLab() {
 
 type View = { pt: string; en: string; game?: () => GameState; sheet?: Sheet; screen?: string; paint?: (g: GameState) => ReactNode };
 const VIEWS: Record<string, View> = {
+  film: { pt: "Filmar: quem", en: "Film: who", game: () => roadGame({ videos: 3 }), sheet: { id: "film" } },
+  "film-her": { pt: "Filmar: a ideia e as tomadas", en: "Film: the idea and the takes", game: () => roadGame({ videos: 3 }), sheet: { id: "film", traineeId: "lab-4" } },
+  "film-busy": { pt: "Filmar: edição ocupada", en: "Film: editing room busy", game: () => roadGame({ videos: 3, editing: true }), sheet: { id: "film" } },
+  ...Object.fromEntries(ATTRS.map((a, i) => [`premiere-${a}`, { pt: `Estreia: ${a}`, en: `Premiere: ${a}`, game: () => premiereGame(i) }])),
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
+  clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
 };
 
 function Lab() {
@@ -97,5 +104,15 @@ function Covers({ game }: { game: GameState }) {
         {(["ballad", "dance", "hiphop"] as SongStyle[]).flatMap((genre) => SONG_THEMES.map((theme: SongTheme) => <SingleCover key={genre + theme} genre={genre} theme={theme} title={songSheet(locale, genre, theme, "voice").title} group="Lunaris" faces={faces.slice(0, n)} className="rounded-lg shadow-2xl" />))}
       </div>
     </>
+  );
+}
+
+function Clips({ game }: { game: GameState }) {
+  const { locale } = useLanguage();
+  const [round, setRound] = useState(0);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {ATTRS.map((a, i) => { const v = videoFor(game, i, true, a); return <div key={a} className="grid grid-cols-[1fr_5rem] gap-2"><span className="relative block aspect-video"><Clip key={round} video={v} locale={locale} playing onEnd={() => setRound(round + 1)} /></span><VideoCover video={v} className="aspect-[3/4]" /></div>; })}
+    </div>
   );
 }

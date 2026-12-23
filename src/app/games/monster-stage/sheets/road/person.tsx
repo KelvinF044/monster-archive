@@ -5,6 +5,12 @@ import { FACE_BOX } from "../../face-box";
 import Portrait from "../../portrait";
 import { lookOf } from "../phone/data";
 
+/** Where the middle of her face really is, as a CSS length from the top (see `Person`). */
+export const faceTop = (face: number, y: number, half: string) => {
+  const [, fy, chin] = FACE_BOX[face] ?? FACE_BOX[0];
+  return `max(${y}cqh, calc(100cqh - ${half} * ${((600 - fy) / (chin - fy)).toFixed(3)}))`;
+};
+
 /**
  * One of us in a scene, measured by her head, so everybody has the same size whatever the framing of her illustration.
  * The parent is a size container. `x`, `y`: middle of the face in percent; `half`: half of its height, a CSS length.
