@@ -611,3 +611,7 @@
 @keyframes ms-turnon { 0% { transform: scale(1, 0.01); opacity: 1; } 35% { transform: scale(1, 0.02); } 100% { transform: none; } }
 .ms-turnon { animation: ms-turnon 0.42s var(--ms-ease-out) both; }
 @media (prefers-reduced-motion: reduce) { .ms-beatdot, .ms-growup, .ms-drawline, .ms-clockhand, .ms-turnon { animation: none; } }
+
+/* The seven lights of the lineup (screens/final/FinalLineupScreen.tsx): one place for the phone and one for the computer. */
+.ms-spot { --w: min(27cqw, 21cqh); width: calc(var(--w) * var(--ms)); height: calc(var(--w) * 1.42 * var(--ms)); left: calc(var(--mx) * 1cqw); top: calc(var(--my) * 1cqh); translate: -50% -50%; }
+@media (min-width: 1024px) { .ms-spot { --w: min(19cqw, 32cqh); width: calc(var(--w) * var(--s)); height: calc(var(--w) * 1.42 * var(--s)); left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqh); } }
