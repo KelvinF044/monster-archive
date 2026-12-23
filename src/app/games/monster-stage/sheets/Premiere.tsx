@@ -94,7 +94,7 @@ export default function Premiere({ traineeId, game, setGame, locale }: { trainee
           <button type="button" data-testid="premiere-close" onClick={close} className={`mt-3 min-h-14 w-full rounded-full text-lg font-extrabold transition-colors duration-500 lg:mt-5 ${landed ? "bg-[#e01b74] text-white shadow-[0_0.5rem_1.6rem_rgba(255,46,136,0.55)] hover:bg-[#f0338a]" : "border-2 border-white/60 bg-black/45 text-white hover:bg-black/70"}`}>{p.close}</button>
         </div>
       </div>
-      {ended && !run ? <Confetti light originY={0.55} /> : null}
+      {ended && !run ? <Confetti light originY={55} /> : null}
     </SheetFrame>
   );
 }

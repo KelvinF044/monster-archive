@@ -550,3 +550,8 @@
 @keyframes ms-wavebeat { 0% { transform: scaleY(1.12); } 60%, 100% { transform: scaleY(0.86); } }
 .ms-wavebeat { animation: ms-wavebeat 0.5s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ms-wavebeat { animation: none; } }
+
+/* The sign of the group name (sheets/Naming.tsx): a tube that wakes up. */
+@keyframes ms-tube { 0% { opacity: 0.1; } 18% { opacity: 1; } 28% { opacity: 0.25; } 46% { opacity: 1; } 56% { opacity: 0.5; } 70%, 100% { opacity: 1; } }
+.ms-tube { animation: ms-tube 0.5s linear both; }
+@media (prefers-reduced-motion: reduce) { .ms-tube { animation: none; } }

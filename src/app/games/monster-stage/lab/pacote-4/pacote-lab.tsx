@@ -8,6 +8,7 @@ import { SONG_THEMES, songSheet, type SongTheme } from "../../content/road-copy"
 import { getCopy } from "../../copy";
 import type { GameState } from "../../engine";
 import { useFitRootFont } from "../../hooks/useFitRootFont";
+import ScreenRouter from "../../screens/ScreenRouter";
 import HubScreen from "../../screens/HubScreen";
 import { SfxProvider } from "../../sfx/useSfx";
 import Sheets, { type Sheet } from "../../sheets/Sheets";
@@ -44,6 +45,10 @@ const VIEWS: Record<string, View> = {
   "studio-ready": { pt: "Estúdio: pronta", en: "Studio: ready", game: () => roadGame({ song: "ready", genre: "ballad", theme: "home" }), sheet: { id: "studio" } },
   "studio-noname": { pt: "Estúdio: pronta, sem nome", en: "Studio: ready, no name", game: () => roadGame({ song: "ready", name: null, genre: "hiphop", theme: "dare" }), sheet: { id: "studio" } },
   "studio-out": { pt: "Estúdio: lançada", en: "Studio: out", game: () => roadGame({ song: "out", genre: "hiphop", theme: "us" }), sheet: { id: "studio" } },
+  "name-group": { pt: "Nome do grupo", en: "Group name", game: () => roadGame({ name: null }), sheet: { id: "groupName" } },
+  "name-fandom": { pt: "Fã-clube", en: "Fan club", game: () => roadGame({ step: 3 }), sheet: { id: "fandom" } },
+  result: { pt: "Noite de lançamento", en: "Release night", game: () => ({ ...roadGame({ step: 3, song: "out", fandom: "gold" }), step: "song-result" as const }) },
+  "result-b": { pt: "Lançamento: nome longo", en: "Release: long name", game: () => ({ ...roadGame({ step: 3, song: "out", genre: "ballad", theme: "us", name: "MIDNIGHT MOCHI W" }), step: "song-result" as const }) },
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
   clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
 };
@@ -98,7 +103,7 @@ function Play({ view, onLeave }: { view: View; onLeave: () => void }) {
     <>
       <button type="button" data-testid="lab-back" onClick={onLeave} className="h-7 shrink-0 bg-black/60 text-xs text-zinc-400">◂ lab</button>
       <main className="relative flex min-h-0 flex-1 flex-col">
-        <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={onLeave} />
+        {game.step === "hub" ? <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={onLeave} /> : <ScreenRouter game={game} setGame={setGame} copy={copy} locale={locale} reset={onLeave} />}
         {sheet ? <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} /> : null}
       </main>
     </>

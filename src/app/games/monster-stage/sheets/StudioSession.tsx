@@ -154,7 +154,7 @@ function Desk({ game, setGame, copy, c, x, locale, onClose }: { game: GameState;
                 <button type="button" data-testid={`studio-channel-${s}`} disabled={!open} aria-current={on ? "step" : undefined} onClick={() => to(s)}
                   className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl border-2 px-0.5 py-1.5 transition-colors lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${on ? "border-[#ffe27a] bg-[#3b2d5e]" : "border-[#0c0618] bg-[#241b3b] enabled:hover:bg-[#33274f]"} disabled:opacity-60`}>
                   <span aria-hidden="true" className="relative block h-9 w-6 shrink-0 rounded bg-[#0c0618] lg:h-14 lg:w-8"><i className="absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-white/25" /><i className="absolute inset-x-0.5 block h-2 rounded-sm border border-[#0c0618] transition-[bottom] duration-300 lg:h-3" style={{ bottom: set ? "68%" : on ? "38%" : "8%", background: set || on ? LIGHT[i] : "#8a7fa3" }} /></span>
-                  <span className="min-w-0 max-w-full lg:text-left"><b className="block truncate text-[0.72rem] font-extrabold leading-tight text-white lg:text-base">{c.steps[s]}</b><span className="hidden truncate text-sm leading-tight text-[#ffe9a3] lg:block">{said[s] ?? "\u00a0"}</span></span>
+                  <span className="min-w-0 max-w-full lg:text-left"><b className="block text-[0.66rem] font-extrabold leading-tight tracking-tight text-white lg:truncate lg:text-base lg:tracking-normal">{c.steps[s]}</b><span className="hidden truncate text-sm leading-tight text-[#ffe9a3] lg:block">{said[s] ?? "\u00a0"}</span></span>
                 </button>
               </li>
             );
@@ -312,8 +312,11 @@ function Made({ game, setGame, song, at, c, x, locale, onClose, onOpen }: { game
             <div className="absolute inset-x-3 bottom-0 top-3 overflow-hidden rounded-t-[1.4rem] border-[5px] border-b-0 border-[#1d1631] shadow-[inset_0_0_3rem_rgba(0,0,0,0.6)] [container-type:size] lg:inset-x-[16%] lg:border-[8px] lg:border-b-0">
               <i aria-hidden="true" className="absolute inset-0 opacity-90" style={{ background: `radial-gradient(70% 70% at 50% 20%, ${look.c}, ${look.b} 55%, ${look.a})` }} />
               <i aria-hidden="true" className="absolute inset-0 bg-[repeating-conic-gradient(rgba(255,255,255,0.12)_0_25%,rgba(0,0,0,0.1)_0_50%)] bg-[length:3.6rem_3.6rem] lg:bg-[length:5rem_5rem]" />
-              {singers.map((t, i) => <Person key={t.id} face={t.face} expression={i === 2 ? "excited" : "happy"} x={[21, 79, 50][i]} y={i === 2 ? 48 : 29} half={i === 2 ? "min(16cqh, 20cqw)" : "min(14.500cqh, 21cqw)"} move="ms-live-sing" name={t.name} />)}
-              <svg viewBox="0 0 120 300" aria-hidden="true" className="absolute bottom-0 left-1/2 h-[46%] -translate-x-1/2" strokeLinejoin="round"><path d="M60 60V300" stroke="#0c0618" strokeWidth="16" /><path d="M60 60V300" stroke="#a79cc4" strokeWidth="7" /><circle cx="60" cy="52" r="46" fill="none" stroke="#0c0618" strokeWidth="9" /><circle cx="60" cy="52" r="46" fill="#ffffff22" stroke="#e4dcf6" strokeWidth="4" /><rect x="38" y="12" width="44" height="78" rx="20" fill="#ffd86b" stroke="#0c0618" strokeWidth="7" /><path d="M42 36h36M42 52h36M42 68h36" stroke="#0c0618" strokeWidth="4" /></svg>
+              {singers.slice(0, 2).map((t, i) => <Person key={t.id} face={t.face} expression="happy" x={i ? 79 : 21} y={30} half="min(14.500cqh, 21cqw)" loose move="ms-live-sing" name={t.name} />)}
+              {/* The low wall of the booth: the two in the back are behind it. */}
+              <i aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[34%] border-t-[6px] border-[#1d1631] bg-[repeating-linear-gradient(90deg,#6b4a3a_0_2.2rem,#5a3c30_2.2rem_4.4rem)] shadow-[0_-0.6rem_1.4rem_rgba(0,0,0,0.4)]" />
+              {singers[2] ? <Person face={singers[2].face} expression="excited" y={54} half="min(16cqh, 17cqw)" move="ms-live-sing" name={singers[2].name} /> : null}
+              <svg viewBox="0 0 120 300" aria-hidden="true" className="absolute bottom-0 left-1/2 h-[33%] -translate-x-1/2 lg:h-[44%]" strokeLinejoin="round"><path d="M60 60V300" stroke="#0c0618" strokeWidth="16" /><path d="M60 60V300" stroke="#a79cc4" strokeWidth="7" /><circle cx="60" cy="52" r="46" fill="none" stroke="#0c0618" strokeWidth="9" /><circle cx="60" cy="52" r="46" fill="#ffffff22" stroke="#e4dcf6" strokeWidth="4" /><rect x="38" y="12" width="44" height="78" rx="20" fill="#ffd86b" stroke="#0c0618" strokeWidth="7" /><path d="M42 36h36M42 52h36M42 68h36" stroke="#0c0618" strokeWidth="4" /></svg>
               {range(6).map((i) => <svg key={i} viewBox="0 0 24 30" aria-hidden="true" className="ms-floatup absolute w-6 lg:w-10" style={{ left: `${10 + i * 15}%`, bottom: `${28 + (i % 3) * 12}%`, animationDelay: `${-i * 0.55}s` }}><path d="M8 24V5l12-3v18" fill="none" stroke="#fff" strokeWidth="3" /><circle cx="5" cy="24" r="4" fill={look.hot} stroke="#fff" strokeWidth="1.500" /><circle cx="17" cy="20" r="4" fill={look.hot} stroke="#fff" strokeWidth="1.500" /></svg>)}
               <i aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.22)_36%,transparent_43%,transparent_60%,rgba(255,255,255,0.12)_64%,transparent_70%)]" />
             </div>
@@ -349,7 +352,7 @@ function Made({ game, setGame, song, at, c, x, locale, onClose, onOpen }: { game
               </dl>
             ) : null}
           </div>
-          {at === "ready" ? <Confetti light originY={0.4} /> : null}
+          {at === "ready" ? <Confetti light originY={40} /> : null}
         </div>
       )}
     </>
