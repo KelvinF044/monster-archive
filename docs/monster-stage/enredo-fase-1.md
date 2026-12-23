@@ -136,3 +136,40 @@ estavam bloqueados no ambiente.
 3. Os 12 títulos de música e os 8 nomes da equipe estão aprovados?
 4. Na notícia de 12/01, pode ficar “Haram”, com a nota “hoje ela usa o nome artístico Rami”?
 5. Resolvida no pacote 2: a cena da Vanta tentando levar alguém da equipe nova está em `content/staff-poach.ts`.
+
+## 8. Pacote 4 · Rumo ao debut
+
+Regras e números: `pacote-4.md`. Teste: `node --test tests/monster-stage-content-p4.test.mjs`.
+
+| Arquivo | O que tem | Como usar |
+|---|---|---|
+| `content/p4-copy.ts` | Botões, títulos e dicas das janelas; 12 ideias de nome para o grupo e 12 para o fã-clube | `getP4Copy(locale)` |
+| `content/p4-news.ts` | Avisos do dia e diário, 9 chaves. O que se repete (vídeo, direitos da música) tem 3 versões, sorteadas pela linha e pelo dia | `p4Text(locale, linha, money)` |
+| `content/road-copy.ts` | 6 ideias de vídeo, 12 músicas com refrão e killing part | `getRoadCopy(locale)`, `songSheet(...)` |
+| `content/road-copy.ts` | 6 comentários por estreia, mais 3 por ideia para o vídeo no atributo mais fraco | `premiereComments(locale, atributo, fraco)` |
+| `content/road-copy.ts` | Rua por parada (5 x 4), sala de gravação (3 killing parts x 3 vozes x 2), parada da semana (3 faixas x 4), Han Seol a cada parada (4 x 2) | `getRoadWindows(locale)`, `chartBand(lugar)` |
+| `content/messages.ts` | `videoOut` e `songOut`: 11 mensagens cada (3 gerais, 8 de personalidade; cada personalidade tem 2) | gatilho no `phone.ts` |
+| `content/group-chats.ts` | `videoOut` (5), `songReady` (3), `songOut` (3), `fandomBorn` (3) | gatilho no `phone.ts` |
+| `content/memories-copy.ts` | As 5 fotos novas | `getMemoryText(locale, id, vars)` |
+
+**O que cada texto supõe**
+
+- Nenhuma fala da rua cita o nome do grupo, do fã-clube ou da música: em qualquer parada eles podem ainda não existir. Por isso a quarta
+  parada se chama “Fila na calçada”, e não “A rua sabe o nome”.
+- `videoOut` serve para qualquer ideia, capa e qualidade. Na mensagem, quem escreve é quem filmou. No grupo, `{o}` é quem filmou e não fala.
+- `songOut` serve para qualquer nota. Na mensagem, quem escreve cantou no palco. No grupo, qualquer uma pode falar, então nenhuma diz “eu cantei”.
+- O “+2” do vídeo desafiador vem de `VIDEO.weakGain`: o teste avisa se mudar. As três produções não citam números.
+- Coisas que voltam: os trinta e dois degraus da escada, a moça da padaria, a senhora do cachorrinho e o carteiro (primeira e última parada).
+
+**Nomes**
+
+Cada nome foi buscado duas vezes em 23/12/2026: sozinho e com palavras como “kpop”, “group” ou “fandom”. A busca mostra títulos e endereços
+e não garante a frase exata, então ela diminui o risco, mas não prova que o nome é livre.
+
+- Grupo: Papercomet, Octavelle, Moonthread, Tigerlace, Plum Thunder, Ninth Window, Loud Lantern, Hushbloom, Novarelle, Kitebloom,
+  Peach Meridian, Starknock. Reserva: Mapo Comets.
+- Fã-clube: Echolings, Stairmates, Glowmates, Encorians, Moonposts, Curbstars, Cheerbells, Rowmates, Lanternies, Windowlights, Third Steppers,
+  Sidewalkies. Reserva: Hummates.
+- Fora por já existir ou parecer demais com algo real: Sunday Riot, Porchlights, Chorusmates, Tiptoers, Kerblings, Doorlights, Lampmates,
+  Kindlings, Sparkadee, Lumaroo, Velvetbell, Matchlights, Everlits, Keylings, Glasskite, Umbrellas, Halo Picnic, Seventh Stair, Lumivee.
+- Os 12 títulos de música do pré-debut também foram buscados, uma vez cada. Nenhum título igual apareceu nos resultados.

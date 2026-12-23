@@ -154,29 +154,29 @@ const PT: Record<MemoryId, MemoryText> = {
     hint: "Mais gente do que cabe na nossa rua.",
   },
   firstVideo: {
-    title: "No ar",
-    caption: "{n} assistiu ao próprio vídeo tapando os olhos com os dedos abertos.",
+    title: "O primeiro play",
+    caption: "{n} viu o próprio vídeo por entre os dedos. No terceiro replay, tirou a mão. No quinto, pediu pipoca.",
     hint: "Um minuto só dela.",
   },
   allVideos: {
     title: "Sete minutos",
-    caption: "Sete vídeos, um atrás do outro. Ninguém pulou nenhum.",
-    hint: "Quando todas forem apresentadas.",
+    caption: "Sete vídeos em fila, na parede da sala. Cada uma tapou os olhos no próprio e gritou no das outras.",
+    hint: "Quando todas tiverem dito oi.",
   },
   recording: {
     title: "Luz vermelha",
-    caption: "{n} pediu silêncio até para a geladeira.",
+    caption: "{n} pediu silêncio até pra geladeira. A luz acendeu, e o corredor inteiro prendeu o ar atrás da porta.",
     hint: "Atrás do vidro do estúdio.",
   },
   songOut: {
-    title: "A nossa",
-    caption: "{n} ouviu o nome da música na rua e não contou para ninguém.",
-    hint: "Uma música com dono.",
+    title: "Agora é de todo mundo",
+    caption: "Na volta pra casa, uma janela tocava a nossa música. {n} parou embaixo e não falou nada até o fim.",
+    hint: "Uma música que só este prédio conhece.",
   },
   fandom: {
     title: "Eles têm nome",
-    caption: "Hoje quem espera pela gente ganhou um nome.",
-    hint: "Quem espera também merece um nome.",
+    caption: "{n} escreveu o nome num papel e colou na janela, virado pra rua. Lá embaixo, acendeu uma luz. E outra.",
+    hint: "Quem espera na calçada também merece um nome.",
   },
 };
 const EN: Record<MemoryId, MemoryText> = {
@@ -314,29 +314,29 @@ const EN: Record<MemoryId, MemoryText> = {
     hint: "More people than our street can hold.",
   },
   firstVideo: {
-    title: "Online",
-    caption: "{n} watched her own video through her fingers.",
+    title: "The first play",
+    caption: "{n} watched her own video through her fingers. By replay three, no hands. By five, she wanted popcorn.",
     hint: "One minute, all hers.",
   },
   allVideos: {
     title: "Seven minutes",
-    caption: "Seven videos in a row. Nobody skipped one.",
-    hint: "Once everyone has been introduced.",
+    caption: "Seven videos in a row, up on the wall. They all hid during their own and screamed during everyone else's.",
+    hint: "Once everyone has said hi.",
   },
   recording: {
     title: "Red light",
-    caption: "{n} asked even the fridge to be quiet.",
+    caption: "{n} even asked the fridge to be quiet. The light came on, and the whole hallway held its breath.",
     hint: "Behind the studio glass.",
   },
   songOut: {
-    title: "Ours",
-    caption: "{n} heard the song on the street and told nobody.",
-    hint: "A song of their own.",
+    title: "It's everybody's now",
+    caption: "On the way home, a window was playing our song. {n} stood under it and said nothing until the end.",
+    hint: "A song only this building knows.",
   },
   fandom: {
     title: "They have a name",
-    caption: "Today the people waiting for us got a name.",
-    hint: "Whoever waits deserves a name too.",
+    caption: "{n} wrote the name on paper and taped it to the window. Down below, a light came on. Then another.",
+    hint: "People who wait outside deserve a name too.",
   },
 };
 

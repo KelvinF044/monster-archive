@@ -115,7 +115,7 @@ const fill = (text: string, vars: Vars) => text.replace(/\{(\w+)\}/g, (all, key:
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Always the same version for the same line. */
-function pick(list: readonly string[], line: P2Line): string {
+export function pick(list: readonly string[], line: P2Line): string {
   const seed = [line.key, line.day ?? "", ...Object.entries(line.vars ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)).flat()].join("|");
   let h = 2166136261;
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;

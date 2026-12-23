@@ -47,8 +47,10 @@ function clean(text, where) {
 const TRIGGERS = [
   "groupStart", "newcomer", "farewell", "streetGood", "streetBad", "showcaseWait", "showcaseDone", "evalWait", "evalDone",
   "cafeOpen", "dormOpen", "studioOpen", "socialNight", "christmas", "newYear", "ygNews", "rain", "everybodyTired", "quietWeek",
+  // Package 4.
+  "videoOut", "songReady", "songOut", "fandomBorn",
 ];
-const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek"];
+const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut"];
 const slotsOf = (chat) => [...new Set(chat.text["pt-BR"].lines.map(([slot]) => slot))];
 
 test("group chats: every trigger has a version for anybody, and what repeats has at least two", () => {
@@ -80,7 +82,7 @@ test("group chats: ids, sizes, slots, placeholders and replies", () => {
     }
     assert.equal(Boolean(pt.replies), Boolean(effects), `${id}: replies and effects go together`);
     assert.equal(Boolean(pt.replies), Boolean(en.replies), id);
-    const known = new Set(["{m}", ...slots.map((s) => `{${s}}`), ...(["newcomer", "farewell"].includes(trigger) ? ["{o}"] : [])]);
+    const known = new Set(["{m}", ...slots.map((s) => `{${s}}`), ...(["newcomer", "farewell", "videoOut"].includes(trigger) ? ["{o}"] : [])]);
     LOCALES.forEach((locale) => {
       const { lines, replies = [] } = text[locale];
       assert.ok(lines.length >= 3 && lines.length <= 7, `${id}: ${lines.length} bubbles`);
@@ -138,8 +140,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 26 photos with title, caption and hint", () => {
+test("memories: 31 photos with title, caption and hint", () => {
   const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"] };
+  assert.equal(MEMORY_IDS.length, 31);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);
@@ -245,7 +248,7 @@ test("package 3 in Portuguese: the player has no gender, and it is Brazilian Por
   for (const label of labels) assert.doesNotMatch(label, /obrigad[oa]|cansad[oa]|orgulhos[oa]|sozinh[oa]|\bprontos?\b|\bpronta\b|\beu mesm[oa]\b/i, label);
 });
 
-test("road to the debut (draft for package 4): six videos, and a whole chorus for every choice", () => {
+test("road to the debut: six videos, and a whole chorus for every choice", () => {
   const [pt, en] = LOCALES.map(getRoadCopy);
   sameShape(pt, en, "road");
   assert.deepEqual(Object.keys(pt.videos).sort(), [...ATTRS].sort());

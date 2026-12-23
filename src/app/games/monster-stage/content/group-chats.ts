@@ -14,11 +14,14 @@ import type { ReplyEffect } from "./messages";
  * personalities the player already knows (traitsRevealed).
  *
  * What has to be true when each one arrives (the texts take it for granted):
- *   newcomer, farewell: {o} is who arrived or left, and never speaks. The other triggers don't use {o}.
+ *   newcomer, farewell: {o} is who arrived or left, and never speaks. Only these and videoOut use {o}.
  *   streetGood, streetBad, showcaseDone, evalDone: anybody may speak, on stage or not; no text says who
  *     performed, the grade or the place. All of them fit the same day or the days right after it.
  *   showcaseWait: before 20 Dec. ygNews: 30 or 31 Dec 2022 only. christmas and newYear: that same day.
  *   socialNight: the café is open. evalWait: any of the last days of the month, Fase 1.
+ *   videoOut: {o} filmed it and never speaks (video-views doesn't name her: it is for a house of two).
+ *   songReady: the recording is done and only the house knows it. songOut: within three days of the first
+ *     stage, any grade, any speaker. fandomBorn: the fan club has a name and a color; no text says which.
  * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
  *
  * Things that come back in many chats, always explained by the chat itself, because the order is not
@@ -895,6 +898,437 @@ export const GROUP_CHATS: GroupChat[] = [
         ["a", "SHE TURNED AROUND TO LISTEN"],
         ["b", "I saw"],
         ["b", "going to bed. I'm smiling too much"],
+      ] },
+    },
+  },
+
+  /* ---------------- An introduction video went online: {o} filmed it and never speaks ---------------- */
+  {
+    id: "video-cinema", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "sessão de cinema: o vídeo da {o}, na parede da sala, AGORA"],
+          ["b", "eu já vi seis vezes"],
+          ["a", "no celular. na parede ela fica do tamanho da parede"],
+          ["c", "tem uma mancha em forma de pato bem no cenário"],
+          ["a", "o pato também veio assistir"],
+          ["b", "shhh. começou"],
+        ],
+        replies: [
+          { label: "Guardem um lugar", after: [["c", "do lado do pato"]] },
+          { label: "Uma sessão e cama", after: [["a", "só uma, prometo"], ["b", "a sétima"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "movie night: {o}'s video, on the practice room wall, NOW"],
+          ["b", "I've already seen it six times"],
+          ["a", "on your phone. on the wall she's the size of a wall"],
+          ["c", "there's a stain shaped like a duck right in the middle"],
+          ["a", "the duck came to watch too"],
+          ["b", "shhh. it's starting"],
+        ],
+        replies: [
+          { label: "Save me a seat", after: [["c", "next to the duck"]] },
+          { label: "One showing, then bed", after: [["a", "just one, promise"], ["b", "the seventh"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-salt", trigger: "videoOut", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a {o} pediu o sal no jantar em três tomadas"],
+        ["b", "eu vi. a primeira ficou meio travada"],
+        ["a", "na segunda ela olhou pra câmera"],
+        ["b", "que câmera?"],
+        ["a", "a geladeira"],
+        ["b", "e a terceira?"],
+        ["a", "perfeita. passei o sal e a gente aplaudiu"],
+      ] },
+      en: { lines: [
+        ["a", "{o} asked for the salt at dinner in three takes"],
+        ["b", "I saw. the first one was a little stiff"],
+        ["a", "on the second one she looked at the camera"],
+        ["b", "what camera?"],
+        ["a", "the fridge"],
+        ["b", "and the third?"],
+        ["a", "perfect. I passed the salt and we all clapped"],
+      ] },
+    },
+  },
+  {
+    id: "video-views", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quantas dessas visualizações são nossas?"],
+          ["b", "define “nossas”"],
+          ["a", "eu, você e o celular da minha tia"],
+          ["b", "a TV do escritório"],
+          ["a", "a TV conta em dobro. é grande"],
+          ["b", "tá. tirando a gente, sobra muita gente"],
+          ["a", "...sobra MUITA gente"],
+        ],
+        replies: [
+          { label: "Contem as minhas", after: [["a", "quantas?"], ["b", "{m} não quis dizer. são muitas"]] },
+          { label: "Chega de atualizar", after: [["b", "só mais uma"], ["a", "foi a última. agora sim. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "how many of these views are ours?"],
+          ["b", "define “ours”"],
+          ["a", "me, you and my aunt's phone"],
+          ["b", "the office TV"],
+          ["a", "the TV counts double. it's big"],
+          ["b", "okay. take us out and there's still a lot of people"],
+          ["a", "...there's SO MANY people"],
+        ],
+        replies: [
+          { label: "Count mine too", after: [["a", "how many?"], ["b", "{m} won't say. it's a lot"]] },
+          { label: "Stop hitting refresh", after: [["b", "just one more"], ["a", "that was the last one. okay NOW. good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-bakery", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a moça da padaria viu o vídeo da {o}"],
+          ["b", "e aí?"],
+          ["a", "perguntou se a {o} é assim de verdade"],
+          ["c", "o que você falou?"],
+          ["a", "que ao vivo tem mais"],
+          ["b", "resposta perfeita"],
+          ["a", "ela mandou um pão com o nome da {o} escrito em açúcar"],
+        ],
+        replies: [
+          { label: "Entreguem o pão inteiro", after: [["c", "entregamos. quase"], ["b", "faltou uma letra. tava uma delícia"]] },
+          { label: "Dividam e vão dormir", after: [["a", "ela já dividiu. ela É assim de verdade"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the girl at the bakery saw {o}'s video"],
+          ["b", "and?"],
+          ["a", "she asked if {o}'s really like that"],
+          ["c", "what did you say?"],
+          ["a", "that there's more of it in person"],
+          ["b", "perfect answer"],
+          ["a", "she sent a bun with {o}'s name on it in sugar"],
+        ],
+        replies: [
+          { label: "Deliver it in one piece", after: [["c", "delivered. mostly"], ["b", "it's missing a letter. it was delicious"]] },
+          { label: "Share it, then sleep", after: [["a", "she already did. she IS really like that"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-research", trigger: "videoOut", repeat: "repeatable",
+    casting: { a: ["competitive"] },
+    text: {
+      "pt-BR": { lines: [
+        ["a", "li todos os comentários do vídeo da {o}"],
+        ["b", "todos? por quê?"],
+        ["a", "pesquisa. quero saber o que eu preciso superar"],
+        ["b", "e qual é o melhor?"],
+        ["a", "um que diz “nunca mudem ela”"],
+        ["b", "esse é seu. tem a sua foto"],
+        ["a", "...a pesquisa acabou"],
+      ] },
+      en: { lines: [
+        ["a", "I read every comment on {o}'s video"],
+        ["b", "every one? why?"],
+        ["a", "research. I need to know what I have to beat"],
+        ["b", "so which one's the best?"],
+        ["a", "one that says “never change her”"],
+        ["b", "that's yours. it has your picture on it"],
+        ["a", "...research is over"],
+      ] },
+    },
+  },
+
+  /* ---------------- The recording is finished and nobody outside has heard it ---------------- */
+  {
+    id: "song-ready-door", trigger: "songReady", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a música ficou pronta"],
+          ["b", "CADÊ"],
+          ["a", "a Han Seol só deixa ouvir com todo mundo junto"],
+          ["c", "eu já ouvi. pela porta"],
+          ["b", "e aí???"],
+          ["c", "a porta canta muito bem"],
+          ["b", "todo mundo pra essa porta. AGORA"],
+        ],
+        replies: [
+          { label: "Abram. Ouçam juntas", after: [["a", "acabou e ninguém falou nada por um minuto"], ["b", "aí a {c} disse “de novo”"]] },
+          { label: "Primeiro, o jantar", after: [["b", "a gente tá jantando. na porta"], ["c", "ela canta e a gente mastiga"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the song is finished"],
+          ["b", "WHERE IS IT"],
+          ["a", "Han Seol says we all have to listen together"],
+          ["c", "I already heard it. through the door"],
+          ["b", "and???"],
+          ["c", "that door has a great voice"],
+          ["b", "everybody to that door. NOW"],
+        ],
+        replies: [
+          { label: "Go in. Listen together", after: [["a", "it ended and nobody said a word for a whole minute"], ["b", "then {c} said “again”"]] },
+          { label: "Dinner first", after: [["b", "we're having dinner. at the door"], ["c", "it sings, we chew"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-ready-wall", trigger: "songReady", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "não consigo dormir. a música ficou na minha cabeça"],
+        ["b", "na minha também"],
+        ["a", "em que parte você tá?"],
+        ["b", "no segundo refrão"],
+        ["a", "eu tô no primeiro. me espera"],
+        ["b", "tá. vou repetindo"],
+        ["a", "cheguei. juntas?"],
+      ] },
+      en: { lines: [
+        ["a", "can't sleep. the song's stuck in my head"],
+        ["b", "mine too"],
+        ["a", "what part are you on?"],
+        ["b", "second chorus"],
+        ["a", "I'm on the first one. wait for me"],
+        ["b", "okay. I'll keep looping"],
+        ["a", "I'm here. together?"],
+      ] },
+    },
+  },
+  {
+    id: "song-ready-table", trigger: "songReady", repeat: "once",
+    casting: { a: ["perfectionist", "hardworking"], b: ["lazy", "natural"] },
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "A música está pronta. Fiz uma tabela de ensaio para o primeiro palco."],
+          ["b", "deixa eu adivinhar. não tem soneca"],
+          ["a", "Tem."],
+          ["b", "TEM?"],
+          ["a", "Linha 1. Quem dorme bem canta melhor. Eu testei."],
+          ["b", "quem é você e o que fez com a {a}"],
+        ],
+        replies: [
+          { label: "Tabela aprovada", after: [["a", "Obrigada. Já está na geladeira."], ["b", "vou emoldurar a linha 1"]] },
+          { label: "Comecem pela linha 1", after: [["b", "já comecei"], ["a", "Eu também. Boa noite."]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "The song is ready. I made a rehearsal chart for the first stage."],
+          ["b", "let me guess. no nap"],
+          ["a", "There is a nap."],
+          ["b", "THERE IS?"],
+          ["a", "Line 1. People who sleep well sing better. I tested it."],
+          ["b", "who are you and what did you do with {a}"],
+        ],
+        replies: [
+          { label: "Chart approved", after: [["a", "Thank you. It is already on the fridge."], ["b", "I'm framing line 1"]] },
+          { label: "Start with line 1", after: [["b", "way ahead of you"], ["a", "So am I. Good night."]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The song is out: true for any grade, whoever speaks (on stage or in the wings) ---------------- */
+  {
+    id: "song-out-bakery", trigger: "songOut", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "TÁ TOCANDO A GENTE NA PADARIA"],
+          ["b", "a gente a gente?"],
+          ["a", "a gente a gente!! deixei cair a bandeja"],
+          ["c", "e a moça da padaria?"],
+          ["a", "“abaixa isso, que eu não escuto o pedido”"],
+          ["b", "pronto. fama"],
+          ["a", "depois ela aumentou. eu vi"],
+        ],
+        replies: [
+          { label: "Pão pra casa inteira", after: [["a", "ela deu desconto de artista"], ["b", "quanto?"], ["a", "um pão"]] },
+          { label: "Hoje, cantem baixinho", after: [["c", "impossível. mas dá pra tentar deitada"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "THE BAKERY IS PLAYING US"],
+          ["b", "us us?"],
+          ["a", "us us!! I dropped my tray"],
+          ["c", "what did the bakery girl say?"],
+          ["a", "“turn that down, I can't hear the orders”"],
+          ["b", "there it is. fame"],
+          ["a", "then she turned it back up. I saw"],
+        ],
+        replies: [
+          { label: "Bread for the house", after: [["a", "she gave us the artist discount"], ["b", "how much?"], ["a", "one bun"]] },
+          { label: "Sing quietly tonight", after: [["c", "impossible. but we can try it lying down"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-out-stairs", trigger: "songOut", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a nossa música dura exatamente a nossa escada"],
+        ["b", "?"],
+        ["a", "trinta e dois degraus. verso embaixo, última linha lá em cima"],
+        ["c", "então quem cantou o verso sobe na frente"],
+        ["b", "e quem ficou com a última linha abre a porta"],
+        ["a", "e o coro?"],
+        ["c", "o coro é quem vier atrás com as compras"],
+      ] },
+      en: { lines: [
+        ["a", "our song is exactly as long as our stairs"],
+        ["b", "?"],
+        ["a", "thirty-two steps. verse at the bottom, last line at the top"],
+        ["c", "so whoever sang the verse goes first"],
+        ["b", "and whoever got the last line opens the door"],
+        ["a", "what about backup?"],
+        ["c", "backup is whoever's behind us with the groceries"],
+      ] },
+    },
+  },
+  {
+    id: "song-out-ringtone", trigger: "songOut", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "minha mãe pôs a nossa música como toque do celular"],
+          ["b", "que fofa"],
+          ["a", "agora ela não atende. fica ouvindo até o fim"],
+          ["b", "liga de novo"],
+          ["a", "já liguei cinco vezes"],
+          ["b", "eu também. ela tá adorando"],
+        ],
+        replies: [
+          { label: "Me passa o número dela", after: [["a", "agora são três ligando"], ["b", "ela me mandou “parem, tô no refrão”"]] },
+          { label: "Deixem ela descansar", after: [["a", "ela que não quer. mas tá. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my mom made our song her ringtone"],
+          ["b", "that's so cute"],
+          ["a", "now she won't pick up. she listens to the end"],
+          ["b", "call her again"],
+          ["a", "I've called five times"],
+          ["b", "me too. she's loving it"],
+        ],
+        replies: [
+          { label: "Send me her number", after: [["a", "that makes three of us calling"], ["b", "she texted me “stop, I'm at the chorus”"]] },
+          { label: "Let your mom rest", after: [["a", "SHE'S the one who won't. but okay. good night"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The fan club got its name and its color ---------------- */
+  {
+    id: "fandom-window", trigger: "fandomBorn", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "eles têm NOME agora"],
+          ["b", "falei o nome na janela, só pra testar"],
+          ["c", "e?"],
+          ["b", "a calçada inteira olhou pra cima"],
+          ["a", "e o que você fez??"],
+          ["b", "acenei com a escova de dentes"],
+          ["c", "nossa primeira aparição oficial"],
+        ],
+        replies: [
+          { label: "Acenem todas juntas", after: [["a", "acenamos. eles acenderam a NOSSA cor"], ["c", "agora ninguém quer sair da janela"]] },
+          { label: "Deem boa noite a eles", after: [["b", "demos. eles responderam em coro"], ["a", "mais afinados do que a gente"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "they have a NAME now"],
+          ["b", "I said it out the window, just to test it"],
+          ["c", "and?"],
+          ["b", "the whole sidewalk looked up"],
+          ["a", "what did you DO??"],
+          ["b", "I waved with my toothbrush"],
+          ["c", "our first official appearance"],
+        ],
+        replies: [
+          { label: "Go wave, all of you", after: [["a", "we did. they lit up OUR color"], ["c", "now nobody wants to leave the window"]] },
+          { label: "Tell them good night", after: [["b", "we did. they said it back in unison"], ["a", "better harmony than ours"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "fandom-hand", trigger: "fandomBorn", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "escrevi o nome do fã-clube na mão, pra não errar no palco"],
+        ["b", "você não vai errar"],
+        ["a", "ontem eu me apresentei pro espelho como “boa noite”"],
+        ["b", "...deixa eu ver essa mão"],
+        ["a", "lavei sem querer"],
+        ["b", "e agora?"],
+        ["a", "agora eu já decorei"],
+      ] },
+      en: { lines: [
+        ["a", "I wrote the fan club's name on my hand so I won't mess up on stage"],
+        ["b", "you won't mess up"],
+        ["a", "yesterday I introduced myself to the mirror as “good evening”"],
+        ["b", "...let me see that hand"],
+        ["a", "I washed it by accident"],
+        ["b", "so now what?"],
+        ["a", "now I know it by heart"],
+      ] },
+    },
+  },
+  {
+    id: "fandom-color", trigger: "fandomBorn", repeat: "once",
+    casting: { a: ["cheerful", "natural"], b: ["shy", "sensitive"] },
+    text: {
+      "pt-BR": { lines: [
+        ["a", "VOCÊS VIRAM AS LUZES LÁ FORA"],
+        ["b", "vi"],
+        ["a", "TODAS DA MESMA COR"],
+        ["b", "da nossa"],
+        ["b", "eu não sabia que a gente podia ter uma cor"],
+        ["a", "{b}, você tá sorrindo no escuro?"],
+        ["b", "não tá mais escuro"],
+      ] },
+      en: { lines: [
+        ["a", "DID YOU SEE THE LIGHTS OUTSIDE"],
+        ["b", "I saw"],
+        ["a", "ALL THE SAME COLOR"],
+        ["b", "ours"],
+        ["b", "I didn't know we could have a color"],
+        ["a", "{b}, are you smiling in the dark?"],
+        ["b", "it's not dark anymore"],
       ] },
     },
   },

@@ -1,24 +1,42 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { pick } from "./p2-copy.ts";
+
 /**
- * News of the day and lines of the log of package P4 (first draft, the story team rewrites it). Used
- * like p2Text: null when the key belongs to somebody else.
+ * News of the day and lines of the log of package P4. Used like p2Text: null when the key belongs to
+ * somebody else. What happens many times in a game (seven videos, the money of every month) has three
+ * versions; the same line always reads the same. News up to 120 characters, log up to 140.
+ * In PT nothing agrees with the player; {name} is always a trainee.
  */
 type Line = { key: string; vars?: Record<string, string | number>; day?: number };
+type News = Record<"eventVideoOut" | "eventSongReady" | "eventRoyalty" | "logVideoFilmed" | "logVideoOut" | "logSongStart" | "logSongOut" | "logRoyalty" | "logFandom", string[]>;
 
-const PT: Record<string, string> = {
-  eventVideoOut: "O vídeo de {name} está no ar! +{fans} fãs.", eventSongReady: "A música está pronta. Falta o primeiro palco.", eventRoyalty: "A música rendeu {pay} este mês.",
-  logVideoFilmed: "Gravação do vídeo de {name}.", logVideoOut: "Vídeo de {name} no ar (+{fans} fãs).", logSongStart: "Começou a gravação da música (−{cost}).",
-  logSongOut: "Música lançada: nota {grade}, {chart}º na parada.", logRoyalty: "Direitos da música: +{pay}.", logFandom: "Nasceu o fã-clube: {fandom}.",
+const PT: News = {
+  eventVideoOut: ["O vídeo de {name} está no ar! +{fans} fãs.", "{name} disse oi para o mundo, e o mundo respondeu: +{fans} fãs.", "Estreia de {name}! Já tem gente vendo pela terceira vez. +{fans} fãs."],
+  eventSongReady: ["A música ficou pronta! Agora ela só precisa de um palco."],
+  eventRoyalty: ["A música de vocês continua tocando por aí: +{pay}.", "Dia 1º, dia de a música pagar o jantar: +{pay}.", "Chegaram os direitos da música: +{pay}. Alguém não para de ouvir."],
+  logVideoFilmed: ["Três tomadas com {name}. O vídeo foi para a edição.", "Luz, câmera, {name}. Agora é com a edição.", "{name} gravou o vídeo de apresentação."],
+  logVideoOut: ["O vídeo de {name} estreou: +{fans} fãs.", "{name} no ar: +{fans} fãs.", "Mais gente sabe quem é {name}: +{fans} fãs."],
+  logSongStart: ["Luz vermelha acesa: começou a gravação da música (−{cost})."],
+  logSongOut: ["A nossa música saiu: nota {grade} no palco, {chart}º na parada da semana."],
+  logRoyalty: ["Direitos da música: +{pay}.", "A música rendeu +{pay} este mês.", "Mais um mês tocando por aí: +{pay}."],
+  logFandom: ["Quem espera na calçada agora tem nome: {fandom}."],
 };
-const EN: Record<string, string> = {
-  eventVideoOut: "{name}'s video is online! +{fans} fans.", eventSongReady: "The song is ready. All it needs is its first stage.", eventRoyalty: "The song brought in {pay} this month.",
-  logVideoFilmed: "Filmed {name}'s video.", logVideoOut: "{name}'s video is online (+{fans} fans).", logSongStart: "Started recording the song (−{cost}).",
-  logSongOut: "Song released: grade {grade}, No. {chart} on the chart.", logRoyalty: "Song royalties: +{pay}.", logFandom: "The fan club was born: {fandom}.",
+const EN: News = {
+  eventVideoOut: ["{name}'s video is online! +{fans} fans.", "{name} said hi to the world, and the world said hi back: +{fans} fans.", "{name}'s premiere is up! Some people are on their third watch. +{fans} fans."],
+  eventSongReady: ["The song is ready! All it needs now is a stage."],
+  eventRoyalty: ["Your song is still playing out there: +{pay}.", "It's the 1st, and dinner is on the song: +{pay}.", "Song royalties are in: +{pay}. Somebody has it on repeat."],
+  logVideoFilmed: ["Three takes with {name}. Her video is off to editing.", "Lights, camera, {name}. The editors take it from here.", "{name} filmed her introduction video."],
+  logVideoOut: ["{name}'s video premiered: +{fans} fans.", "{name} is online: +{fans} fans.", "More people know who {name} is: +{fans} fans."],
+  logSongStart: ["Red light on: we started recording the song (−{cost})."],
+  logSongOut: ["Our song is out: grade {grade} on stage, No. {chart} on the weekly chart."],
+  logRoyalty: ["Song royalties: +{pay}.", "The song made +{pay} this month.", "Another month on the air: +{pay}."],
+  logFandom: ["The people on the sidewalk have a name now: {fandom}."],
 };
 const MONEY = new Set(["pay", "cost"]);
 
-export function p4Text(locale: Locale, { key, vars = {} }: Line, money: (n: number) => string): string | null {
-  const text = (locale === "pt-BR" ? PT : EN)[key];
-  return text ? text.replace(/\{(\w+)\}/g, (all, k: string) => (vars[k] === undefined ? all : MONEY.has(k) ? money(Number(vars[k])) : String(vars[k]))) : null;
+export function p4Text(locale: Locale, line: Line, money: (n: number) => string): string | null {
+  const all = locale === "pt-BR" ? PT : EN, { key, vars = {} } = line;
+  if (!Object.hasOwn(all, key)) return null;
+  return pick(all[key as keyof News], line).replace(/\{(\w+)\}/g, (hole, k: string) => (vars[k] === undefined ? hole : MONEY.has(k) ? money(Number(vars[k])) : String(vars[k])));
 }

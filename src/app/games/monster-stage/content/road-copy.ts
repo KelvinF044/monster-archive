@@ -4,7 +4,7 @@ import type { Attr } from "../engine";
 import type { SongStyle } from "../stage/contract";
 
 /**
- * Road to the debut (package P4), FIRST DRAFT: nothing in the game reads this file yet.
+ * Road to the debut (package P4): what is said around the videos and the song. Labels: p4-copy.ts.
  *
  * 1. Introduction videos: one idea for each strongest attribute. `idea` is what the player approves,
  *    `says` is what she says on camera, `post` is the text under the video and `comments` are fans.
@@ -12,10 +12,18 @@ import type { SongStyle } from "../stage/contract";
  *    languages, like the other songs), the mood and a chorus of four lines. The fourth line is the
  *    killing part and changes with who sings it: a long note, a move or a spoken line.
  *
+ * 3. What the windows need (getRoadWindows): people on the street at each hype step, the three singers in
+ *    the recording room, the place in the weekly chart, and Han Seol when the hype climbs a step.
+ *
  * Everything is original and fictional. No love songs: these girls sing about practice, home, nerve and
  * each other. The chorus of each language rhymes on its own; it is not a translation of the other.
  * Placeholders: {n} the trainee of the video. In PT the player has no gender.
- * Sizes: ideas up to 110 characters, what she says 90, posts 90, comments 60, moods 80, verses 50.
+ * Sizes: ideas up to 110 characters, what she says 90, posts 90, comments 60, moods 80, verses 50; on the
+ * windows, who speaks 28, passers-by 80, singers 90, chart 80, Han Seol 110.
+ *
+ * What has to be true: comments fit any take and any quality; `weak` comments are for a video on her
+ * weakest attribute (VideoFit "weak"). Nobody on the street says the name of the group, of the fan club or
+ * of the song: at any step they may not exist yet.
  */
 
 export type SongTheme = "night" | "home" | "dare" | "us";
@@ -26,8 +34,13 @@ export const KILLING_STYLES: KillingStyle[] = ["voice", "move", "line"];
 /** The killing part that suits whoever gets it, by her strongest attribute. */
 export const KILLING_OF: Record<Attr, KillingStyle> = { vocal: "voice", charisma: "voice", dance: "move", visual: "move", rap: "line", variety: "line" };
 
+type Two<T> = [T, T];
 type Three<T> = [T, T, T];
-export type IntroVideo = { title: string; idea: string; says: Three<string>; post: string; comments: Three<string> };
+type Four<T> = [T, T, T, T];
+type Five<T> = [T, T, T, T, T];
+type Six<T> = [T, T, T, T, T, T];
+/** `weak`: comments for a video on her weakest attribute (see premiereComments). */
+export type IntroVideo = { title: string; idea: string; says: Three<string>; post: string; comments: Six<string>; weak: Three<string> };
 type Choice = { name: string; hint: string };
 export type RoadCopy = {
   videos: Record<Attr, IntroVideo>;
@@ -42,42 +55,48 @@ const pt: RoadCopy = {
       idea: "Escada dos fundos, sem microfone, uma tomada só. Se alguém abrir a porta no meio, fica.",
       says: ["Oi. Eu sou a {n}.", "Eu testei todos os cantos daqui. O melhor eco é o desta escada.", "Se bater uma porta no meio, ela já faz parte da música."],
       post: "{n}, na escada, de primeira. A porta não foi ensaiada.",
-      comments: ["Voltei quatro vezes só pra ouvir a porta.", "Que voz. E que escada!", "Eu moro num prédio com escada e nunca pensei nisso."],
+      comments: ["Voltei quatro vezes só pra ouvir a porta.", "Que voz. E que escada!", "Eu moro num prédio com escada e nunca pensei nisso.", "Coloquei no fone e olhei pra trás na escada.", "Dó maior, ré menor e PORTA. Obra-prima.", "Minha vizinha perguntou quem cantava. Era o vídeo."],
+      weak: ["Dá pra ouvir o nervoso. E dá pra ouvir ela indo mesmo assim.", "Voz de quem tá só começando. Eu fico pra ver.", "A escada ajudou. A coragem foi toda dela."],
     },
     dance: {
       title: "Ela tinha um texto",
       idea: "Sala de dança, uma lâmpada só, de meia. Ela tenta falar por dez segundos e desiste.",
       says: ["Oi, eu sou a {n}, e eu queria dizer que... é que...", "Posso mostrar?", "Pronto. Era isso que eu queria dizer."],
       post: "{n} tinha um texto decorado. Preferiu dançar.",
-      comments: ["Entendi cada palavra.", "O giro no final respondeu a minha pergunta.", "De MEIA? Eu escorrego parada."],
+      comments: ["Entendi cada palavra.", "O giro no final respondeu a minha pergunta.", "De MEIA? Eu escorrego parada.", "Tentei fazer na cozinha. Devo desculpas ao armário.", "Ela desistiu de falar no segundo nove. Eu contei.", "Dez segundos de fala, mil anos de giro."],
+      weak: ["Não foi perfeito. Já vi onze vezes.", "Foi pro lado errado e ficou melhor.", "Não parou nem um segundo. Virei fã dessa teimosia."],
     },
     rap: {
       title: "Lista de compras",
       idea: "Corredor do mercado, celular na mão. Ela faz um verso com a lista de compras da casa.",
       says: ["Me deram um minuto e uma lista de compras.", "Arroz, alface, sabão, macarrão. Escuta só.", "...Esqueci o ovo. Mas rimou."],
       post: "{n} foi ao mercado. Voltou com um verso e sem ovo.",
-      comments: ["O moço do caixa balançando a cabeça!!", "Agora eu só decoro lista assim.", "Alguém leva um ovo pra ela."],
+      comments: ["O moço do caixa balançando a cabeça!!", "Agora eu só decoro lista assim.", "Alguém leva um ovo pra ela.", "Saí pra comprar arroz e voltei rimando com sabão.", "Quero a lista da semana que vem.", "Rimou alface com... não importa. Rimou."],
+      weak: ["Tropeçou no macarrão e seguiu em frente. Comprei a ideia.", "Perdeu a rima no sabão e achou no corredor seguinte.", "A próxima lista já sai melhor. Eu espero."],
     },
     visual: {
       title: "Já está gravando?",
       idea: "Ela acha que é foto e fica parada, séria, um minuto inteiro. Ninguém avisa que é vídeo.",
       says: ["...", "Por que essa foto tá demorando tanto?", "É VÍDEO? Tá. Oi. Eu sou a {n}."],
       post: "{n} achou que era foto. A gente deixou.",
-      comments: ["O segundo 41 devia ir pra um museu.", "Ela piscou e eu pisquei junto.", "Todo mundo que grava devia fazer isso."],
+      comments: ["O segundo 41 devia ir pra um museu.", "Ela piscou e eu pisquei junto.", "Todo mundo que grava devia fazer isso.", "Um minuto inteiro e eu esqueci de piscar.", "“Por que tá demorando tanto?” Eu em qualquer fila.", "Mandei pra minha irmã sem avisar que era vídeo."],
+      weak: ["Dá pra ver que ela não sabe onde pôr a mão. Nem eu.", "Achou que era foto e ficou ali, firme. Respeito.", "Quando ela entendeu, eu entendi tudo."],
     },
     charisma: {
       title: "Dez segundos sem sorrir",
       idea: "Uma cadeira, uma luz, nenhuma música. O desafio: olhar para a câmera sem sorrir.",
       says: ["Me pediram dez segundos sem sorrir.", "Eu consigo.", "Nove! Nove é quase dez."],
       post: "{n}, nove segundos sem sorrir. O décimo é o melhor.",
-      comments: ["Perdi no três.", "Ela me encarou e eu arrumei a postura.", "O sorriso no final devia vir com aviso."],
+      comments: ["Perdi no três.", "Ela me encarou e eu arrumei a postura.", "O sorriso no final devia vir com aviso.", "Mostrei pro meu pai. Ele perdeu no dois.", "Tentei com o meu gato. O gato ganhou.", "Nove segundos e eu esqueci o que ia fazer."],
+      weak: ["Dá pra ver ela juntando coragem no segundo cinco.", "Quem não consegue ficar séria tem o meu voto.", "Riu no nove. Eu teria rido no zero."],
     },
     variety: {
       title: "Visita guiada",
       idea: "Ela mostra o prédio como se fosse uma mansão. O prédio não ajuda.",
       says: ["Bem-vindos à nossa mansão. Este é o elevador. Vamos de escada.", "Aqui a gente ri, chora e janta. Às vezes ao mesmo tempo.", "E esta é a Dolores, a caixa de som. Não encosta. Ela chia."],
       post: "{n} mostra a casa. A casa não estava pronta.",
-      comments: ["Quero um vídeo só da Dolores.", "Eu alugaria.", "“Vamos de escada” é o meu novo lema."],
+      comments: ["Quero um vídeo só da Dolores.", "Eu alugaria.", "“Vamos de escada” é o meu novo lema.", "Cinco estrelas. Voltaria só pela caixa de som.", "A minha mãe viu e quer mandar uma cortina.", "O elevador tem mais personalidade do que o meu prédio."],
+      weak: ["A piada não saiu. A cara dela saiu melhor.", "Guia em treinamento. Eu faria a visita de novo.", "Esqueceu o texto e mostrou a casa mesmo assim."],
     },
   },
   themes: {
@@ -100,42 +119,48 @@ const en: RoadCopy = {
       idea: "The back stairs, no microphone, one take. If somebody opens a door halfway through, it stays.",
       says: ["Hi. I'm {n}.", "I've tried every corner of this place. The best echo is on these stairs.", "If a door slams in the middle, it's part of the song now."],
       post: "{n}, on the stairs, in one take. The door was not rehearsed.",
-      comments: ["Came back four times just for the door.", "What a voice. What a staircase!", "I live in a building with stairs and never thought of this."],
+      comments: ["Came back four times just for the door.", "What a voice. What a staircase!", "I live in a building with stairs and never thought of this.", "Listened with headphones and looked behind me.", "C major, A minor, DOOR. A masterpiece.", "My neighbor asked who was singing. It was this video."],
+      weak: ["You can hear the nerves. You can hear her go for it too.", "A voice that's just getting started. I'm staying.", "The stairs helped. The nerve was all hers."],
     },
     dance: {
       title: "She had a speech",
       idea: "The dance room, one lamp, socks on. She tries to talk for ten seconds and gives up.",
       says: ["Hi, I'm {n}, and I wanted to say that... it's just...", "Can I show you instead?", "There. That's what I wanted to say."],
       post: "{n} had a speech memorized. She danced it instead.",
-      comments: ["I understood every word.", "That last spin answered my question.", "In SOCKS? I slip standing still."],
+      comments: ["I understood every word.", "That last spin answered my question.", "In SOCKS? I slip standing still.", "Tried it in my kitchen. I owe the cabinet an apology.", "She gave up talking at second nine. I counted.", "Ten seconds of talking, a thousand years of spinning."],
+      weak: ["Not perfect. I've watched it eleven times.", "She went the wrong way and it looked better.", "She never stopped. I'm a fan of that stubbornness."],
     },
     rap: {
       title: "Grocery list",
       idea: "A supermarket aisle, a phone in her hand. She turns the house grocery list into a verse.",
       says: ["They gave me one minute and a grocery list.", "Rice, lettuce, soap, noodles. Listen to this.", "...I forgot the eggs. But it rhymed."],
       post: "{n} went to the store. She came back with a verse and no eggs.",
-      comments: ["The cashier nodding along!!", "This is how I memorize lists now.", "Somebody bring this girl an egg."],
+      comments: ["The cashier nodding along!!", "This is how I memorize lists now.", "Somebody bring this girl an egg.", "Went out for rice, came home rhyming about soap.", "I need next week's list.", "She rhymed lettuce with... who cares. It rhymed."],
+      weak: ["She tripped over the noodles and kept going. I'm sold.", "Lost the rhyme at the soap, found it one aisle over.", "The next list will be even better. I'll wait."],
     },
     visual: {
       title: "Is this recording?",
       idea: "She thinks it's a photo and holds still for a full minute. Nobody tells her it's a video.",
       says: ["...", "Why is this photo taking so long?", "It's a VIDEO? Okay. Hi. I'm {n}."],
       post: "{n} thought it was a photo. We let her.",
-      comments: ["Second 41 belongs in a museum.", "She blinked and I blinked with her.", "Every intro video should be this."],
+      comments: ["Second 41 belongs in a museum.", "She blinked and I blinked with her.", "Every intro video should be this.", "A full minute and I forgot to blink.", "“Why is this taking so long?” Me in any line, ever.", "Sent it to my sister. Didn't tell her it was a video."],
+      weak: ["She has no idea what to do with her hands. Same.", "Thought it was a photo and just stood there. Respect.", "The second she got it, I got it."],
     },
     charisma: {
       title: "Ten serious seconds",
       idea: "One chair, one light, no music. The challenge: look at the camera without smiling.",
       says: ["They asked me for ten seconds without smiling.", "I can do that.", "Nine! Nine is basically ten."],
       post: "{n}, nine seconds without smiling. The tenth is the best one.",
-      comments: ["I lost at three.", "She looked at me and I fixed my posture.", "That smile should come with a warning."],
+      comments: ["I lost at three.", "She looked at me and I fixed my posture.", "That smile should come with a warning.", "Showed my dad. He lost at two.", "Tried it with my cat. The cat won.", "Nine seconds and I forgot what I came here to do."],
+      weak: ["You can see her gather the nerve at second five.", "Anyone who can't keep a straight face has my vote.", "She cracked at nine. I'd have cracked at zero."],
     },
     variety: {
       title: "The grand tour",
       idea: "She shows the building around as if it were a mansion. The building doesn't help.",
       says: ["Welcome to our mansion. This is the elevator. We'll take the stairs.", "This is where we laugh, cry and have dinner. Sometimes all at once.", "And this is Dolores, the speaker. Don't touch her. She hisses."],
       post: "{n} shows you the house. The house wasn't ready.",
-      comments: ["I need a video that's only Dolores.", "I'd rent it.", "“We'll take the stairs” is my new motto."],
+      comments: ["I need a video that's only Dolores.", "I'd rent it.", "“We'll take the stairs” is my new motto.", "Five stars. Would come back just for the speaker.", "My mom saw this and wants to send them a curtain.", "That elevator has more personality than my building."],
+      weak: ["The joke didn't land. Her face did.", "Tour guide in training. I'd take the tour again.", "Forgot her lines and showed us the house anyway."],
     },
   },
   themes: {
@@ -153,6 +178,189 @@ const en: RoadCopy = {
 
 export const getRoadCopy = (locale: Locale): RoadCopy => (locale === "pt-BR" ? pt : en);
 
+/** The six comments of a premiere, in the order they come in. On her weakest attribute, the ones that saw her trying come first. */
+export function premiereComments(locale: Locale, format: Attr, weak = false): string[] {
+  const video = getRoadCopy(locale).videos[format];
+  return weak ? [...video.weak, ...video.comments.slice(0, 3)] : [...video.comments];
+}
+
+/** Who says it, what she or he says: the same shape as the people of the street stage (stage-copy.ts). */
+export type PasserBy = [who: string, line: string];
+export type SongRole = "verse" | "chorus" | "killing";
+export type ChartBand = "top10" | "top50" | "rest";
+/** The roles in the order of SongPlan.voices. */
+export const SONG_ROLES: SongRole[] = ["verse", "chorus", "killing"];
+export const chartBand = (place: number): ChartBand => (place <= 10 ? "top10" : place <= 50 ? "top50" : "rest");
+
+export type RoadWindows = {
+  /** The street in front of the agency, one list for each step of HYPE_STEPS (index 0 to 4). */
+  street: Five<Four<PasserBy>>;
+  /** Recording room: what each singer says, by the killing part of the song. */
+  booth: Record<KillingStyle, Record<SongRole, Two<string>>>;
+  /** Under the place in the weekly chart. */
+  chart: Record<ChartBand, Four<string>>;
+  /** Han Seol when the hype climbs: index 0 is the arrival at step 1, index 3 at step 4. */
+  mentorSteps: Four<Two<string>>;
+};
+
+const ptWindows: RoadWindows = {
+  street: [
+    [
+      ["Moço com pressa", "Ensaio, aí dentro? Eu achava que era um depósito."],
+      ["Senhora do cachorrinho", "Ele sempre para nesta porta. Nunca descobri por quê."],
+      ["Carteiro", "Para este endereço? Só conta. Por enquanto."],
+      ["Menina de uniforme", "Toda tarde sai música dessa janela. Deve ser rádio."],
+    ],
+    [
+      ["Estudante de mochila", "Eu já vi esse rosto. Onde foi que eu vi esse rosto?"],
+      ["Moça da padaria", "Uma delas canta na fila do pão. Baixinho, mas canta."],
+      ["Dono da banca", "Hoje perguntaram por elas. Duas pessoas. Eu contei."],
+      ["Avô com o neto", "Ele me fez ler o cartaz inteiro. Duas vezes."],
+    ],
+    [
+      ["Garota de gorro", "A gente só ia passar. Isso foi às três da tarde."],
+      ["Trio de amigas", "Cada uma já escolheu a sua favorita. O clima está tenso."],
+      ["Entregador", "Abriram a janela bem no refrão. O pedido que espere."],
+      ["Vizinha do segundo andar", "Fui estender roupa e ganhei uma plateia."],
+    ],
+    [
+      ["Primeira da fila", "Cheguei às seis. Da manhã. Trouxe biscoito para todo mundo."],
+      ["Rapaz do cartaz", "Errei uma letra no cartaz. Agora virou estilo."],
+      ["Dona da barraquinha", "Esta calçada nunca vendeu tanto bolinho de peixe."],
+      ["Pai de mochila rosa", "A mochila é da minha filha. A luz na mão é minha."],
+    ],
+    [
+      ["Guarda de trânsito", "Parou a rua inteira. Eu ia reclamar, mas estou no coro."],
+      ["Repórter do bairro", "Perguntei quem chegou primeiro. Vinte mãos levantaram."],
+      ["Carteiro", "Três sacos de cartas. E nenhuma é conta!"],
+      ["Senhora do cachorrinho", "Agora entendi por que ele sempre parava nesta porta."],
+    ],
+  ],
+  booth: {
+    voice: {
+      verse: ["Eu entro baixinho, pra nota dela ter de onde subir.", "Meu verso acaba e eu fico imóvel até a nota chegar. Sem piscar."],
+      chorus: ["No refrão eu abro a porta. Quem passa por ela é a nota.", "Gravei o refrão de olho fechado. No fim, espiei pelo vidro."],
+      killing: ["Segurei a nota até a luz vermelha apagar. A luz cansou primeiro.", "Posso fazer mais uma? Essa foi boa. A próxima vai morar no teto."],
+    },
+    move: {
+      verse: ["Disseram que microfone não vê passo. Dancei o verso mesmo assim.", "Gravei o verso marcando o tempo com o dedo na estante."],
+      chorus: ["O refrão saiu com barulho de tênis no fundo. A gente deixou.", "No refrão eu conto até oito com o ombro. Prometo que não aparece."],
+      killing: ["Cantei a minha parte e fiz o passo. Do outro lado do vidro, fizeram também.", "É um passo só, e eu já esbarrei na estante três vezes. Vale a pena."],
+    },
+    line: {
+      verse: ["Eu arrumo o verso como quem põe a mesa. Aí ela chega e fala.", "Termino o meu pedaço e deixo um silêncio. É pra ela."],
+      chorus: ["Canto o refrão inteiro esperando aquela frase. Todo mundo vai esperar.", "Ela fala, e eu não posso rir no microfone. Já foram três tentativas."],
+      killing: ["Falei a frase de doze jeitos. Escolheram o primeiro.", "“É só falar”, disseram. SÓ falar. Me dá um minuto."],
+    },
+  },
+  chart: {
+    top10: [
+      "Dá para ler o nome de vocês sem rolar a tela.",
+      "A padaria tocou duas vezes seguidas. A segunda foi a pedidos.",
+      "Han Seol imprimiu a lista. E mandou plastificar.",
+      "Aqui em cima venta mais. Segurem o chapéu.",
+    ],
+    top50: [
+      "Metade de cima da lista. Tem gente grande olhando para trás.",
+      "Passou um táxi tocando o refrão. Um táxi qualquer!",
+      "Um degrau por vez, sem elevador. Vocês têm prática.",
+      "Já toca na lavanderia da esquina, entre dois sucessos.",
+    ],
+    rest: [
+      "Ontem a música não existia. Hoje ela tem um número.",
+      "Fica no fim da página, com nome e tudo. Já é na página.",
+      "Alguém que vocês não conhecem ouviu até o fim. E deu play de novo.",
+      "Toda parada tem uma porta dos fundos. Vocês acabaram de entrar.",
+    ],
+  },
+  mentorSteps: [
+    ["Um rapaz leu o nosso cartaz inteiro, até as letras miúdas. É assim que começa.", "Perguntaram por vocês na padaria. Fiquei tão feliz que comprei dois pães a mais."],
+    ["Tem gente parada do outro lado da rua, e ali não é ponto de ônibus.", "Olhei pela janela três vezes hoje. Continuam lá. Alguém devia levar um chá para eles."],
+    ["A fila dobrou a esquina. Fui andando até o fim dela, só para acreditar.", "Trinta e dois degraus até a nossa sala, e deu para ouvir a rua em todos."],
+    ["Já toquei para casa cheia. Nunca tinha visto uma calçada cheia esperando a casa abrir.", "Hoje, pela porta dos fundos. Mas antes acenem da janela, que eles merecem."],
+  ],
+};
+
+const enWindows: RoadWindows = {
+  street: [
+    [
+      ["Man in a hurry", "They rehearse in there? I thought it was storage."],
+      ["Lady with a little dog", "He always stops at this door. I never figured out why."],
+      ["Mail carrier", "This address? Just bills. For now."],
+      ["Girl in a school uniform", "Music comes out of that window every day. Must be a radio."],
+    ],
+    [
+      ["Student with a backpack", "I've seen that face. Where have I seen that face?"],
+      ["Girl from the bakery", "One of them sings in the bread line. Quietly, but she sings."],
+      ["Newsstand owner", "People asked about them today. Two people. I counted."],
+      ["Grandpa and grandson", "He made me read the whole poster. Twice."],
+    ],
+    [
+      ["Girl in a beanie", "We were just passing by. That was at three o'clock."],
+      ["Three best friends", "We each picked a favorite. Things are tense."],
+      ["Delivery rider", "They opened the window right at the chorus. Lunch can wait."],
+      ["Second-floor neighbor", "I went out to hang my laundry and got an audience."],
+    ],
+    [
+      ["First in line", "I got here at six. In the morning. I brought cookies for everyone."],
+      ["Guy with a sign", "I misspelled a word on my sign. It's a style now."],
+      ["Food stall owner", "This sidewalk has never sold so many fish cakes."],
+      ["Dad with a pink backpack", "The backpack is my daughter's. The light stick is mine."],
+    ],
+    [
+      ["Traffic officer", "The whole street's blocked. I'd complain, but I'm singing."],
+      ["Neighborhood reporter", "I asked who got here first. Twenty hands went up."],
+      ["Mail carrier", "Three sacks of letters. And not a single bill!"],
+      ["Lady with a little dog", "Now I get why he always stopped at this door."],
+    ],
+  ],
+  booth: {
+    voice: {
+      verse: ["I come in low, so her note has somewhere to climb from.", "My verse ends and I freeze until her note lands. No blinking."],
+      chorus: ["In the chorus I open the door. Her note is what walks through it.", "I sang the chorus with my eyes closed. At the end, I peeked."],
+      killing: ["I held the note until the red light went off. The light gave up first.", "Can I do one more? That was good. The next one's going to live on the ceiling."],
+    },
+    move: {
+      verse: ["They said a mic can't see dancing. I danced the verse anyway.", "I kept time on the music stand with one finger."],
+      chorus: ["You can hear sneakers squeak in the chorus. We kept it.", "I count to eight with my shoulder in the chorus. I swear it doesn't show."],
+      killing: ["I sang my part and did the move. Behind the glass, they did it too.", "It's just one move, and I've hit the stand three times. Worth it."],
+    },
+    line: {
+      verse: ["I set the verse like a table. Then she walks in and says it.", "I finish my part and leave a silence. That's for her."],
+      chorus: ["I sing the whole chorus waiting for that line. Everybody will.", "She says it, and I can't laugh into the mic. We're on take three."],
+      killing: ["I said it twelve different ways. They picked the first one.", "“Just say it,” they told me. JUST say it. Give me a minute."],
+    },
+  },
+  chart: {
+    top10: [
+      "You can read your name without scrolling.",
+      "The bakery played it twice in a row. The second time was by request.",
+      "Han Seol printed the list. Then she had it laminated.",
+      "It's windy up here. Hold on to your hats.",
+    ],
+    top50: [
+      "Top half of the list. Some big names are looking over their shoulders.",
+      "A taxi drove by playing the chorus. Just some random taxi!",
+      "One step at a time, no elevator. You've had practice.",
+      "It's playing at the corner laundromat, between two big hits.",
+    ],
+    rest: [
+      "Yesterday the song didn't exist. Today it has a number.",
+      "Bottom of the page, name and all. It's still on the page.",
+      "Somebody you've never met listened to the end. And hit play again.",
+      "Every chart has a back door. You just walked in.",
+    ],
+  },
+  mentorSteps: [
+    ["A young man read our whole poster, fine print and all. That's how it starts.", "Somebody asked about you at the bakery. I was so happy I bought two extra buns."],
+    ["There are people standing across the street, and that's not a bus stop.", "I've looked out the window three times today. Still there. Somebody should bring them tea."],
+    ["The line goes around the corner. I walked to the very end of it, just to believe it.", "Thirty-two steps up to our room, and I could hear the street on every one of them."],
+    ["I've played full houses. I'd never seen a full sidewalk waiting for the house to open.", "Back door today. But wave from the window first. They've earned it."],
+  ],
+};
+
+export const getRoadWindows = (locale: Locale): RoadWindows => (locale === "pt-BR" ? ptWindows : enWindows);
+
 type Verses = { mood: string; chorus: Three<string>; killing: Record<KillingStyle, string> };
 type Song = { title: string; text: Record<Locale, Verses> };
 
@@ -164,12 +372,12 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         "pt-BR": {
           mood: "Sala vazia, uma luz acesa e mais uma tentativa.",
           chorus: ["Uma luz e mais um chão,", "outra vez a mesma canção.", "Se a manhã me procurar,"],
-          killing: { voice: "diz que eu ainda vou cantar", move: "diz que eu não parei de girar", line: "fala baixo. Eu vou contar." },
+          killing: { voice: "diz que eu ainda vou cantar", move: "diz que eu não parei de girar", line: "Fala baixo. Eu vou contar." },
         },
         en: {
           mood: "An empty room, one light on, one more try.",
           chorus: ["One more light and one more floor,", "one more time behind the door.", "If the morning asks for me,"],
-          killing: { voice: "say I'm where I'm meant to be", move: "say I'm spinning, let me be", line: "say I'm busy. Count to three." },
+          killing: { voice: "say I'm where I'm meant to be", move: "say I'm spinning, let me be", line: "Tell it: busy. Count to three." },
         },
       },
     },
@@ -179,7 +387,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         "pt-BR": {
           mood: "Uma ligação de madrugada com quem está tomando café.",
           chorus: ["É manhã na minha rua,", "aqui em cima é só a lua.", "Guardo um prato pra você,"],
-          killing: { voice: "canto alto pra você me ver", move: "danço até o dia nascer", line: "já comi, mãe. Pode crer." },
+          killing: { voice: "canto alto até você me ver", move: "danço até o dia nascer", line: "Já jantei, mãe. Pode crer." },
         },
         en: {
           mood: "A late-night call to someone who's having breakfast.",
@@ -194,7 +402,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         "pt-BR": {
           mood: "O corredor escuro antes do palco, e um pé de cada vez.",
           chorus: ["O palco é largo, o passo é curto,", "o medo chega e eu não discuto.", "Acende tudo, deixa eu ir,"],
-          killing: { voice: "vou segurar até o céu ouvir", move: "um passo só e eu vou subir", line: "tô com medo. E tô aqui." },
+          killing: { voice: "vou segurar até o céu ouvir", move: "um passo só e eu vou subir", line: "Tô com medo. E tô aqui." },
         },
         en: {
           mood: "The dark hallway before the stage, one foot at a time.",
@@ -209,7 +417,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         "pt-BR": {
           mood: "Alguém guardou o seu lugar sem você pedir.",
           chorus: ["Guarda um lugar do lado de cá,", "que eu guardo o teu do lado de lá.", "Se faltar letra na canção,"],
-          killing: { voice: "sustenta a nota, eu seguro o chão", move: "vem no meu passo, me dá a mão", line: "olha pra mim: eu sopro o refrão" },
+          killing: { voice: "sustenta a nota, eu seguro o chão", move: "vem no meu passo, me dá a mão", line: "Olha pra mim. Eu sopro o refrão." },
         },
         en: {
           mood: "Somebody saved your seat without being asked.",
@@ -226,7 +434,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         "pt-BR": {
           mood: "Festa de três minutos na cozinha, de meia, sem acordar ninguém.",
           chorus: ["Geladeira aberta, luz de luar,", "colher de pau pra gente cantar.", "Meia no piso, pé no refrão,"],
-          killing: { voice: "cochicha agudo e tira o pé do chão", move: "escorrega, para, congela a mão", line: "o vizinho bateu. Quer a canção." },
+          killing: { voice: "cochicha agudo e tira o pé do chão", move: "escorrega, para, congela a mão", line: "O vizinho bateu. Quer a canção." },
         },
         en: {
           mood: "A three-minute party in the kitchen, socks on, nobody woken up.",
@@ -240,7 +448,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
       text: {
         "pt-BR": {
           mood: "Um cartão-postal que se escreve com o pé.",
-          chorus: ["Poeira da rua no meu pé,", "trouxe pra cá pra ver como é.", "Carimba o chão e deixa voar,"],
+          chorus: ["Poeira da rua no meu pé,", "veio comigo pra ver como é.", "Carimba o chão e deixa voar,"],
           killing: { voice: "a minha voz vai sem avisar", move: "um pé aqui, o outro no ar", line: "“Tô bem. Tô dançando. Vou voltar.”" },
         },
         en: {
@@ -323,7 +531,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         en: {
           mood: "They told her to wait in line. She said thanks and walked in.",
           chorus: ["Small room, loud plan, no permission slip,", "shoelace undone and I still don't trip.", "They said to wait. I waited. I'm done."],
-          killing: { voice: "Hear that high note? Go tell everyone", move: "Knee drop, chin up, now everyone", line: "“Who's next in line?” Hi. I'm the one." },
+          killing: { voice: "hear that high note? go tell everyone", move: "knee drop, chin up, spin like the sun", line: "“Who's next in line?” Hi. I'm the one." },
         },
       },
     },
@@ -338,7 +546,7 @@ const SONGS: Record<SongStyle, Record<SongTheme, Song>> = {
         en: {
           mood: "Nobody remembers whose hoodie it was.",
           chorus: ["Your hoodie, my hoodie, nobody's sure,", "seven toothbrushes behind one door.", "You drop a word and I pick it up,"],
-          killing: { voice: "one high note and it fills the cup", move: "knees down, hands up, hands up, hands up", line: "We split the verse like we split the cup." },
+          killing: { voice: "one high note and it fills the cup", move: "knees down, hands up, hands up, hands up", line: "Half the verse is yours. Now what's up?" },
         },
       },
     },
