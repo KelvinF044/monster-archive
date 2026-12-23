@@ -23,6 +23,7 @@ const pt = {
   days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
   // Visual, part B: news, diary, events and road.
   tv: { nextNews: "Próxima notícia", aloneLine: "Vou guardar no arquivo. Quando a casa encher, a gente assiste junto.", unseen: (n: number) => (n === 1 ? "1 não vista" : `${n} não vistas`), opensTab: "abre em outra aba", waiting: "No ar em breve", stored: (n: number) => (n === 1 ? "1 notícia guardada" : `${n} notícias guardadas`), openNew: (n: number) => (n === 1 ? "Ligar a TV. 1 notícia nova" : `Ligar a TV. ${n} notícias novas`) },
+  book: { hint: "Cada cena do ano, com quem estava lá e o que você respondeu.", scenes: (n: number) => (n === 1 ? "1 cena" : `${n} cenas`), blankPast: "Nada escrito neste mês.", soon: "Esta página ainda espera.", left: "Não mora mais aqui", noChoice: "Não teve pergunta. Só aconteceu.", goTo: (title: string) => `Abrir a página: ${title}` },
 };
 
 const en: typeof pt = {
@@ -43,6 +44,7 @@ const en: typeof pt = {
   event: { harmony: "Harmony", hype: "Hype", today: "Today at the agency", money: "Cash" },
   days: (n) => (n === 1 ? "1 day" : `${n} days`),
   tv: { nextNews: "Next story", aloneLine: "I'll keep it in the archive. When the house fills up, we'll watch it together.", unseen: (n) => (n === 1 ? "1 new" : `${n} new`), opensTab: "opens in a new tab", waiting: "Coming up", stored: (n) => (n === 1 ? "1 story kept" : `${n} stories kept`), openNew: (n) => (n === 1 ? "Turn on the TV. 1 new story" : `Turn on the TV. ${n} new stories`) },
+  book: { hint: "Every scene of the year, with who was there and what you answered.", scenes: (n) => (n === 1 ? "1 scene" : `${n} scenes`), blankPast: "Nothing written this month.", soon: "This page is still waiting.", left: "No longer lives here", noChoice: "No question this time. It just happened.", goTo: (title) => `Open the page: ${title}` },
 };
 
 export type P5ExtraCopy = typeof pt;
