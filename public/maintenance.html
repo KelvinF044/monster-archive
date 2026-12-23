@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07060b">
+<title>MONSTER ARCHIVE</title>
+<!--
+  Shown by public/sw.js when the hosting refuses the whole site (blocked account, paused project, server error).
+  It is saved in the browser on the first visit, so everything it needs is in this file: no script, font or image of the site.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 2rem 1.5rem; text-align: center; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(60rem 40rem at 50% -10%, rgba(147, 51, 234, .38), transparent 70%), radial-gradient(40rem 30rem at 100% 110%, rgba(219, 39, 119, .28), transparent 70%), #07060b }
+  main { max-width: 30rem }
+  img { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 18px 50px rgba(124, 58, 237, .45) }
+  .name { margin-top: 1.5rem; font-size: .75rem; font-weight: 800; letter-spacing: .28em; color: #d8b4fe }
+  h1 { margin-top: .75rem; font-size: clamp(1.9rem, 8vw, 2.75rem); line-height: 1.1; font-weight: 900; text-wrap: balance }
+  p { margin-top: 1rem; line-height: 1.65; color: #d4d4d8; text-wrap: pretty }
+  button { margin-top: 1.75rem; min-height: 48px; padding: 0 1.75rem; border: 0; border-radius: 999px; font: inherit; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(90deg, #7c3aed, #c026d3) }
+  button:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" alt="" onerror="this.remove()">
+  <p class="name">MONSTER ARCHIVE</p>
+  <h1 id="title">We'll be right back</h1>
+  <p id="body">The site is under maintenance for now. Nothing was lost: your account, lists and progress are safe. Please try again in a little while.</p>
+  <button id="retry" type="button">Try again</button>
+</main>
+<script>
+  const texts = {
+    pt: ["pt-BR", "Voltamos já", "O site está em manutenção no momento. Nada foi perdido: sua conta, suas listas e seu progresso estão guardados. Tente de novo daqui a pouco.", "Tentar de novo"],
+    ko: ["ko", "곧 돌아올게요", "지금 사이트를 점검하고 있어요. 계정과 목록, 기록은 모두 안전합니다. 잠시 후 다시 시도해 주세요.", "다시 시도"],
+    ja: ["ja", "まもなく再開します", "ただいまサイトはメンテナンス中です。アカウント、リスト、記録はすべて安全です。しばらくしてからもう一度お試しください。", "もう一度試す"],
+  };
+  // Same rule as the site: the language of the address, then the saved choice, otherwise English.
+  const address = location.pathname.split("/")[1];
+  const saved = (document.cookie.match(/(?:^|; )monster_locale=([^;]+)/) || [])[1] || "";
+  const text = texts[address] || texts[decodeURIComponent(saved).slice(0, 2)];
+  if (text) {
+    document.documentElement.lang = text[0];
+    document.getElementById("title").textContent = text[1];
+    document.getElementById("body").textContent = text[2];
+    document.getElementById("retry").textContent = text[3];
+  }
+  document.getElementById("retry").onclick = () => location.reload();
+</script>
+</body>
+</html>
