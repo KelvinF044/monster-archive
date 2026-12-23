@@ -3,13 +3,11 @@ import type { Locale } from "@/lib/i18n/config";
 import { dateOf, type GameState, type Trainee } from "../../engine";
 import { expressionOf, type Expression } from "../../expressions";
 import { faceOf } from "../../face";
-import { GROUP_CHAT } from "../../phone";
+import { chatView, GROUP_CHAT } from "../../phone";
 import { givenName } from "../../stage/cast";
 import { colourOf } from "../look";
-import { chatView } from "../chat-view";
 
-/** JOIN: these three come from "../../phone" once its chatView, answerChat and readChat are the real ones (change here and in the import above). */
-export { answerChat, chatView, readChat } from "../chat-view";
+export { answerChat, chatView, readChat } from "../../phone";
 
 export type ChatItem = ReturnType<typeof chatView>[number];
 export type ChatBubble = ChatItem["bubbles"][number];
@@ -36,13 +34,13 @@ export const givenOf = (game: GameState, who: { id: string; name: string }) => {
 export function lastLine(game: GameState, locale: Locale, key: string, you: string): string {
   const items = chatView(game, locale, key), b = items[items.length - 1]?.bubbles.at(-1);
   if (!b) return "";
-  return b.from === "me" ? `${you}: ${b.text}` : b.who ? `${givenOf(game, b.who)}: ${b.text}` : b.text;
+  return b.from === "me" ? `${you}: ${b.text}` : key === GROUP_CHAT && b.who ? `${givenOf(game, b.who)}: ${b.text}` : b.text;
 }
 
 /** First new line of a chat: the one a preview shows. */
 export function firstNewLine(game: GameState, locale: Locale, key: string): { n: number; text: string; who?: ChatBubble["who"] } | null {
   const readTo = game.phone?.chats[key]?.readTo ?? 0, item = chatView(game, locale, key).find((i) => i.n > readTo), b = item?.bubbles[0];
-  return item && b ? { n: item.n, text: b.text, who: b.who } : null;
+  return item && b ? { n: item.n, text: b.text, who: key === GROUP_CHAT ? b.who : undefined } : null;
 }
 
 export function dayLabel(day: number, today: number, locale: Locale, words: { today: string; yesterday: string }): string {

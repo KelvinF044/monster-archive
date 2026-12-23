@@ -26,7 +26,7 @@ function thread(day: number, from: number, lines: Line[], unread: number, more: 
 export function phoneOf(g: GameState, few = false): GameState["phone"] {
   const t = g.trainees, d = g.day, of = (i: number) => ({ name: t[i].name, face: faceOf(t[i].look) }), o = (i: number) => ({ o: t[i].name });
   const chats: Record<string, ChatThread> = few
-    ? { [t[0].id]: thread(d, 1, [[12, "arrived-any", 0], [1, "rest-hardworking"]], 1, of(0)), [t[1].id]: thread(d, 3, [[4, "work-any", 1, { client: "Lumi Cosméticos" }]], 0, of(1)) }
+    ? { [t[0].id]: thread(d, 1, [[12, "arrived-any", 0], [1, "rest-hardworking"]], 1, of(0)), [t[1].id]: thread(d, 3, [[4, "work-any", 1, { client: "1" }]], 0, of(1)) }
     : {
       [t[4].id]: thread(d, 40, [[70, "arrived-any", 1], [31, "last-competitive", undefined, o(0)], [2, "month-competitive"]], 0, of(4)),
       [t[6].id]: thread(d, 10, [[44, "arrived-lazy"], [9, "morning-lazy", 0]], 0, of(6)),
@@ -34,13 +34,13 @@ export function phoneOf(g: GameState, few = false): GameState["phone"] {
       [t[2].id]: thread(d, 30, [[18, "street-natural"], [1, "morning-cheerful"], [0, "rest-any"]], 1, of(2)),
       [GROUP_CHAT]: thread(d, 50, [[90, "cafe-open", 1], [0, "cafe-open"]], 1, { cast: [person(t[2]), person(t[6]), person(t[1])] }),
       [t[0].id]: thread(d, 60, [[64, "arrived-any", 0], [30, "month-any"], [0, "rest-hardworking"]], 1, of(0)),
-      gone: thread(d, 5, [[130, "arrived-any", 0], [95, "work-any", 1, { client: "Lumi Cosméticos" }], [88, "month-any"]], 0, { name: "Choi Narae", face: 12, gone: true }),
+      gone: thread(d, 5, [[130, "arrived-any", 0], [95, "work-any", 1, { client: "1" }], [88, "month-any"]], 0, { name: "Choi Narae", face: 12, gone: true }),
     };
   return { chats, nextN: 100, used: [], lastOf: {}, lastDay: d };
 }
 
 const VARS: Partial<Record<MemoryId, Memory["vars"]>> = {
-  firstJob: { client: "Lumi Cosméticos" }, showcase: { grade: "A" }, showcaseTop: { grade: "SS", song: "Batter Up" }, evalTop: { grade: "S" }, firstEval: { grade: "B" },
+  firstJob: { client: "1" }, showcase: { grade: "A" }, showcaseTop: { grade: "SS", song: "Batter Up" }, evalTop: { grade: "S" }, firstEval: { grade: "B" },
   vanta: { choice: "stayed" }, firstStaff: { staff: "tak-eunbyul" }, staffStayed: { staff: "gil-dongpil" }, practiceOpen: { room: "practice" },
 };
 /** How many people each photo asks for. */

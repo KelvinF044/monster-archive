@@ -15,6 +15,7 @@ export type P3ExtraCopy = {
     /** Over the phone on a computer, when no chat is open. */
     waiting: (n: number) => string; calm: string;
   };
+  album: { inPhoto: string; chapters: string; page: (n: number, of: number) => string; nextPage: string; previousPage: string; saving: string; saved: string; failed: string; back: string };
 };
 
 const PT: P3ExtraCopy = {
@@ -29,6 +30,10 @@ const PT: P3ExtraCopy = {
     place: { rest: "Sala de descanso", studio: "Estúdio", dorm: "Dormitório", practice: "Sala de dança", rap: "Sala de rap", vocal: "Sala de canto", office: "Escritório", lobby: "Recepção", cafe: "Café", street: "Em trabalho" },
     waiting: (n) => (n === 1 ? "Uma conversa espera por você." : `${n} conversas esperam por você.`), calm: "Tudo respondido por hoje.",
   },
+  album: {
+    inPhoto: "Na foto", chapters: "Capítulos", page: (n, of) => `Página ${n} de ${of}`, nextPage: "Virar a página", previousPage: "Voltar a página",
+    saving: "Preparando...", saved: "Imagem salva", failed: "Não deu certo. Tente de novo.", back: "Voltar para o álbum",
+  },
 };
 
 const EN: P3ExtraCopy = {
@@ -42,6 +47,10 @@ const EN: P3ExtraCopy = {
     nothing: "That is all for now.", skip: "Tap to read it all", about: "About", left: "Left the agency", nobody: "Quiet around here.",
     place: { rest: "Lounge", studio: "Studio", dorm: "Dorm", practice: "Dance room", rap: "Rap room", vocal: "Vocal room", office: "Office", lobby: "Lobby", cafe: "Café", street: "Out on a job" },
     waiting: (n) => (n === 1 ? "One chat is waiting for you." : `${n} chats are waiting for you.`), calm: "Everything answered for today.",
+  },
+  album: {
+    inPhoto: "In the photo", chapters: "Chapters", page: (n, of) => `Page ${n} of ${of}`, nextPage: "Turn the page", previousPage: "Back a page",
+    saving: "Getting it ready...", saved: "Image saved", failed: "That didn't work. Try again.", back: "Back to the album",
   },
 };
 
