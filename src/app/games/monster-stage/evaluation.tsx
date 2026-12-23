@@ -25,6 +25,7 @@ import { RankTag } from "./proposal";
 import { getR4Copy } from "./r4-copy";
 import EvalStageScreen from "./screens/EvalStageScreen";
 import { useSfx } from "./sfx/useSfx";
+import { EvalSong, JudgesHall } from "./sheets/road/judges-hall";
 
 const TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
 const JUDGE: Record<EvalType, { look: TeacherRole | "mentor"; name: string }> = {
@@ -117,10 +118,10 @@ function Reaction({ trainee: t, grade, first }: { trainee: Trainee; grade: Rank;
   }, []);
   const face = !told ? expressionOf(t) : first ? "excited" : FELT[grade];
   return (
-    <span className="ms-fade relative block aspect-[448/608] w-[min(40vw,14rem)]">
+    <m.span initial={{ x: "85%", opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.6, ease: EASE.out } }} className="relative block aspect-[448/608] h-[min(26dvh,15rem)] lg:h-[min(48dvh,30rem)]">
       <Portrait look={t.look} crop="full" cutout title={t.name} expression={face} className="h-full w-full drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
       {told ? <MoodMarks key={face} look={t.look} expression={face} className="ms-fade" /> : null}
-    </span>
+    </m.span>
   );
 }
 
@@ -161,10 +162,10 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
 
   return (
     <section data-testid="eval-result" className="relative flex min-h-0 flex-1 flex-col">
-      <Backdrop id="studio" />
+      <JudgesHall gold={allShown || current?.place === 1} />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:p-5">
         {/* Ranking board */}
-        <div className="flex min-h-0 flex-col rounded-2xl border border-white/15 bg-black/75 p-3 lg:w-[24rem] lg:shrink-0">
+        <div className="flex min-h-0 flex-col rounded-2xl border-2 border-white/30 bg-[#120a26]/90 p-3 max-lg:max-h-[36%] lg:w-[25rem] lg:shrink-0">
           <h1 className="font-display text-xl text-violet-100">{p.resultTitle(monthName(game, locale))}</h1>
           <ol className="mt-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain">
             {record.entries.map((e) => {
@@ -182,7 +183,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                   </span>
                   {visible ? (
                     <>
-                      <span className="text-xs text-zinc-400">{p.types[e.type]}</span>
+                      <span className={`text-xs text-zinc-300 ${e.traineeId === topId ? "max-sm:hidden" : ""}`}>{p.types[e.type]}</span>
                       <span className="w-7 text-right font-semibold tabular-nums">{e.score}</span>
                       <RankTag rank={e.grade} />
                       <span className={`w-9 text-right text-xs ${move === null ? "text-zinc-500" : move > 0 ? "text-emerald-300" : move < 0 ? "text-orange-300" : "text-zinc-400"}`}>
@@ -204,22 +205,24 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
 
         {/* Stage: one trainee at a time, with the judge's comment */}
         <div className="relative flex min-h-0 flex-1 flex-col items-center justify-end gap-3">
+          {/* On a phone the song has its moment first and at the end; in between, the space belongs to whoever is called. */}
+          <div className={`w-full justify-center lg:mb-auto lg:flex ${shown === 0 || allShown ? "flex" : "hidden"}`}><EvalSong record={record} game={game} locale={locale} /></div>
           {current && ct && (current.grade === "S" || current.grade === "SS") && !skipped ? <Confetti key={`c-${current.traineeId}`} light delay={0.8} /> : null}
           {current && ct ? (
             <>
-              <div className="hidden items-end gap-2 lg:flex">
+              <div className={`-mb-5 items-end gap-2 lg:-mb-8 lg:flex ${record.stage && shown === 0 ? "hidden" : "flex"}`}>
                 <Reaction key={ct.id} trainee={ct} grade={current.grade} first={current.place === 1} />
               </div>
               <m.button key={current.traineeId} type="button" data-testid="eval-reveal-next" onClick={() => setShown(shown + 1)}
                 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: DUR.panel, ease: EASE.out } }}
-                className="w-full max-w-[40rem] rounded-2xl border border-white/15 bg-black/85 p-4 text-left hover:border-violet-400/60">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">
+                className="relative w-full max-w-[40rem] rounded-2xl border-2 border-white/40 bg-[#120a26]/93 p-4 text-left hover:border-[#ff9fcb]">
+                <p className="flex items-center gap-2 text-sm font-bold text-[#ff9fcb]">
                   {p.place(current.place)} · {ct.name} · {p.types[current.type]} <span className="ml-auto font-display text-3xl normal-case tracking-normal text-amber-200"><CountUp value={current.score} instant={skipped} duration={0.8} delay={0.15} /></span>
                   <m.span initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1, transition: { ...SPRING.pop, delay: 1 } }} className="inline-flex origin-center"><RankTag rank={current.grade} /></m.span>
                 </p>
                 <div className="mt-2 flex items-start gap-3">
-                  <Portrait look={JUDGE[current.type].look} className="h-11 w-11 shrink-0 rounded-full bg-violet-500/20" title={JUDGE[current.type].name} />
-                  <p className="text-sm leading-relaxed text-zinc-100"><b className="text-violet-200">{JUDGE[current.type].name}:</b> {p.comments[bandOf(current.score)][current.line % p.comments.high.length].replaceAll("{n}", ct.name)}</p>
+                  <Portrait look={JUDGE[current.type].look} className="h-16 w-16 shrink-0 rounded-full border-[3px] border-white bg-violet-500/40 lg:h-20 lg:w-20" title={JUDGE[current.type].name} />
+                  <p className="text-sm leading-relaxed text-zinc-100 lg:text-base"><b className="text-violet-200">{JUDGE[current.type].name}:</b> {p.comments[bandOf(current.score)][current.line % p.comments.high.length].replaceAll("{n}", ct.name)}</p>
                 </div>
                 <m.p initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 1.1, duration: DUR.panel } }} className="mt-2 text-right text-xs italic text-[#ffb3d6]">
                   {fx.judgeSignature[current.type][bandOf(current.score)]} — {JUDGE[current.type].name}
@@ -232,7 +235,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 <p className="mt-2 text-right text-xs text-zinc-400">{shown + 1}/{entries.length} ▸</p>
               </m.button>
               <button type="button" data-testid="eval-skip" onClick={() => { setSkipped(true); setShown(entries.length); }}
-                className="flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-5 py-2 text-sm text-zinc-100 hover:bg-white/10">
+                className="flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/75 px-5 text-sm text-zinc-100 hover:bg-white/10">
                 <IconSkip size={16} duo={false} />{ui.skipEval}
               </button>
             </>
@@ -244,7 +247,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                   className="relative flex flex-col items-center">
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-6 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(251,191,36,0.4),transparent)]" />
                   <Portrait look={top.look} crop="full" cutout title={top.name} expression="excited"
-                    className="relative aspect-[336/456] h-auto w-[min(34vw,9.5rem)] !object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_78%,transparent)]" />
+                    className={`relative aspect-[336/456] ${record.stage ? "h-[17dvh]" : "h-[min(24dvh,12rem)]"} w-auto lg:h-[min(44dvh,26rem)] !object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_78%,transparent)]`} />
                   <span className="relative -mt-4 flex flex-col items-center gap-1">
                     <MonthSeal title={monthTitle} size="md" />
                     <span className="font-display text-lg text-amber-100 drop-shadow">{top.name}</span>
@@ -252,7 +255,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 </m.div>
               ) : null}
               <m.div data-testid="eval-verdict" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { duration: DUR.panel * 1.5, ease: EASE.out } }}
-                className="flex w-full max-w-[40rem] items-center gap-3 rounded-2xl border border-amber-300/30 bg-black/85 p-4">
+                className="flex w-full max-w-[40rem] items-center gap-3 rounded-2xl border-2 border-amber-300/60 bg-[#120a26]/93 p-4">
                 <Portrait look="mentor" className="h-14 w-14 shrink-0 rounded-full bg-violet-500/20" title="Han Seol" />
                 <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-widest text-[#ff7ab8]">{ui.verdict} · Han Seol</p>
@@ -260,7 +263,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 </div>
                 <span className="ml-auto"><RankTag rank={record.grade} /></span>
               </m.div>
-              <button type="button" data-testid="eval-back" onClick={onDone} className="rounded-full bg-violet-600 px-8 py-3 font-semibold hover:bg-violet-500">{p.back}</button>
+              <button type="button" data-testid="eval-back" onClick={onDone} className="min-h-14 rounded-full bg-[#e01b74] px-9 text-lg font-extrabold text-white shadow-[0_0.5rem_1.6rem_rgba(255,46,136,0.5)] hover:bg-[#f0338a]">{p.back}</button>
             </>
           )}
         </div>

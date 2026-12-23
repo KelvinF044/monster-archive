@@ -196,3 +196,25 @@ Laboratório: `/games/monster-stage/lab/pacote-2` (só em desenvolvimento). Ende
 - **Fotos** (`memories/`): `scenes.ts` descreve as 26 como dados (lugar, objetos, pessoas, luz, filme) e `draw.ts` pinta em canvas. Largura sempre 1000. Confete recebe as pessoas e nunca cai em cima de um rosto.
 - **Álbum** (`sheets/Album.tsx`): papel pontilhado `#f9eddb`, fita adesiva, letra à mão (`memories/hand.ts`). Computador: livro de duas páginas que vira. Celular: uma página por capítulo.
 - **Audição do dia** (`daily/`): palco com três luzes. Verde, amarelo e cinza sempre com ícone e palavra. A imagem de compartilhar nunca mostra quem é a resposta.
+
+## 13. Pacote 4: a estrada para o debut
+
+Laboratório: `/games/monster-stage/lab/pacote-4` (só em desenvolvimento). Endereço direto para fotos: `?v=<vista>&lang=pt|en`. As vistas
+estão em `VIEWS` (`pacote-lab.tsx`): `house-0..4`, `road-0..4`, `film-her`, `premiere-<atributo>`, `studio-*`, `name-*`, `result`, `eval-stage`, `album`, `covers`, `clips`, `sticks` e outras.
+
+- **A estrada é uma rua à noite.** Cada parte do debut é uma fachada (`sheets/road/facades.tsx`) que muda com o jogo: letreiro aceso, telas com os vídeos, loja de discos,
+  banca do fã-clube, salão da banca, arena no fim. A van anda até o degrau atual da expectativa. Computador: rua inteira. Celular: caminho que desce.
+- **A rua da agência** (`agency/street.tsx` + `fans.tsx`): ninguém, 1, 5, 13 ou 24 pessoas conforme o degrau. Bastão e cartaz na cor do fã-clube (`FAN_TONES`); antes dele, três cores claras.
+  O público é sempre silhueta: rosto só das trainees.
+- **Filmagem** (`Film.tsx`): seis cenários em `sheets/road/IdeaSet.tsx`, um por ideia, com fundo do jogo, luz própria e objetos por código. O momento certo tem três sinais ao mesmo tempo:
+  colchetes de foco que fecham, a marca que chega ao alvo e o botão verde. Nunca só a cor. Com movimento reduzido os colchetes ficam parados e trocam de estado.
+- **Vídeo** (`Clip.tsx`): três planos de 2,4 s (`BEAT_MS`) no mesmo cenário, com as expressões das três tomadas. `VideoCover` é a capa parada: usar sempre ela para mostrar um vídeo.
+- **Pessoa no cenário** (`road/person.tsx`): o pai precisa ser `[container-type:size]`. Posição e tamanho são do rosto, não da imagem; o corpo desce até a borda de baixo.
+- **Capa** (`stage/SingleCover.tsx`): 3 gêneros × 4 temas. O gênero decide a composição e o tema a paleta e os objetos. `COVER_LOOK` e `COVER_SPOTS` também servem a imagem de compartilhar
+  (`road/single-card.ts`): mudou um, olhar o outro. Título longo diminui, nunca sai do quadro.
+- **Noite de lançamento** (`SongResultScreen.tsx`): a capa cai, a nota carimba, a linha da parada sobe, os números contam.
+- **Avaliação** (`road/judges-hall.tsx`): salão com fachos de luz. Música apresentada na noite vira um cartão com palco pequeno. No celular o cartão aparece no começo e no fim, para dar lugar a quem é chamada.
+- **Bastões no Palco**: `StageScene sticks={fanTones(game)}` troca só as luzes do público, não as do palco.
+- **Álbum**: 31 fotos e três capítulos. As cinco novas usam objetos do fim de `memories/props.ts`. Mãos desenhadas pegam o tom de pele da ilustração (`SKIN` em `scenes.ts`): rosto novo, cor nova na lista.
+- **Classes** novas do `game.css` começam em "Package P4: the road to the debut". Antes de criar uma, procurar o nome: `ms-ready`, `ms-neon` e `ms-vinyl` já existiam.
+- **Textos** vêm de `content/p4-copy.ts` e `content/road-copy.ts`; os poucos que faltavam ficam em `sheets/p4-extra-copy.ts`, sempre PT e EN.
