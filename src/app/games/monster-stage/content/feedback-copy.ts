@@ -33,7 +33,7 @@ const pt: FeedbackCopy = {
 
 const en: FeedbackCopy = {
   title: "What did you think?", hint: "One minute already helps a lot. Answer only what you want.",
-  open: "Tell us what I think", openHint: "The game is still being tested, and your opinion shapes it.",
+  open: "Tell us what you think", openHint: "The game is still being tested, and your opinion shapes it.",
   says: "Be honest. I've read worse reviews, from people who didn't even watch.",
   thanks: "Done! Now just paste it in the chat with whoever sent you the game.",
   fun: { ask: "Did you have fun?", options: ["Not for me", "A little", "Nice", "Liked it a lot", "Can't stop playing"] },

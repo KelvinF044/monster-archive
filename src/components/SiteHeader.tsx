@@ -360,7 +360,12 @@ export default function SiteHeader({
     {
       id: "games",
       label: dictionary.navigation.games,
-      href: "/games/daily-archive",
+      href: "/games",
+      children: [
+        { label: "Monster Stage", href: "/games/monster-stage", icon: "mic" },
+        { label: t("Arquivo Diário", "Daily Archive"), href: "/games/daily-archive", icon: "clapper" },
+        { label: t("Audição do dia", "Daily audition"), href: "/games/monster-stage/daily", icon: "star" },
+      ],
     },
     {
       id: "about",
@@ -375,7 +380,7 @@ export default function SiteHeader({
   }
 
   const installPlatform = useInstallPlatform();
-  const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games");
+  const showTabBar = !pathname.startsWith("/admin") && !pathname.startsWith("/games/");
   const showBack = installPlatform === "installed" && !isRootPath(pathname) && !pathname.startsWith("/admin");
 
   return (

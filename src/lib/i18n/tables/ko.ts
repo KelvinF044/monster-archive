@@ -124,6 +124,26 @@ const table: Table = {
   "The Era's name starts with \"{letter}\".": "시대 이름이 \"{letter}\"로 시작해요.",
   "It's from the {era} era.": "{era} 시대의 영상이에요.",
 
+  // app/games/games-view.tsx
+  "In Portuguese and English": "포르투갈어와 영어로 플레이",
+  "Free, no account needed": "무료, 회원가입 필요 없음",
+  "Saves by itself on this device": "이 기기에 자동 저장",
+  "MADE BY FANS": "팬이 만든 게임",
+  "Free and right in your browser, on a computer or a phone.": "컴퓨터나 휴대폰 브라우저에서 바로, 무료로 즐기세요.",
+  "K-pop agency game": "K-pop 기획사 게임",
+  "Open an agency in Seoul, discover trainees and put together a group of seven. Plan their days, take the stage and follow the story month by month.": "서울에 기획사를 열고, 연습생을 찾아 7인조 그룹을 만들어 보세요. 일정을 짜고, 무대에 서고, 달마다 이어지는 이야기를 따라가요.",
+  "Open the agency": "기획사 열기",
+  "The game is being tested. Played for a while? Open the game settings, tap “Tell us what you think” and help make it better.": "게임은 테스트 중이에요. 조금 해 보셨나요? 게임 설정에서 “Tell us what you think”를 눌러 의견을 남겨 주세요.",
+  "A new one every day": "매일 새로운 문제",
+  "One mystery video a day. Each guess reveals clues until you find out which one it is.": "하루에 하나, 수수께끼 영상. 추측할 때마다 힌트가 나와요. 어떤 영상인지 맞혀 보세요.",
+  "Play today's": "오늘의 게임 하기",
+  "Daily audition": "오늘의 오디션",
+  "Six candidates, three spots and five tries. Follow the clues and find today's trio, the same for everyone.": "지원자 6명, 자리 3개, 기회는 5번. 힌트를 따라 오늘의 3인조를 찾아보세요. 문제는 모두에게 같아요.",
+  "The characters of Monster Stage are fictional. The members of BABYMONSTER are not playable characters.": "Monster Stage의 등장인물은 허구예요. BABYMONSTER 멤버는 플레이할 수 있는 캐릭터가 아니에요.",
+
+  // app/games/page.tsx
+  "Free fan-made games: run your own agency in Monster Stage, guess the Daily Archive video and find the Daily audition trio.": "팬이 만든 무료 게임: Monster Stage에서 나만의 기획사를 운영하고, Daily Archive의 영상을 맞히고, 오늘의 오디션에서 3인조를 찾아보세요.",
+
   // app/members/[slug]/page.tsx
   "{name} — BABYMONSTER member profile": "{name} — BABYMONSTER 멤버 프로필",
 

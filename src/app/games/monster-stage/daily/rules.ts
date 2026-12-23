@@ -19,7 +19,7 @@ export type DailySpot = (typeof DAILY_SPOTS)[number];
 export const DAILY_TRIES = 5;
 export const DAILY_CANDIDATES = 6;
 /** Audition number 1. */
-export const DAILY_START = "2026-12-22";
+export const DAILY_START = "2026-12-23";
 
 export type DailyCandidate = { name: string; face: number; age: number; origin: Origin; trait: Trait };
 

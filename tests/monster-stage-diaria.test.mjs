@@ -107,9 +107,9 @@ test("the date is all it needs: the same day is always the same, before the firs
   assert.deepEqual(dailyPuzzle("2027-05-09"), dailyPuzzle("2027-05-09"));
   assert.notDeepEqual(dailyPuzzle("2027-05-09").candidates, dailyPuzzle("2027-05-10").candidates);
   assert.equal(dailyNumber(DAILY_START), 1);
-  assert.equal(dailyNumber("2027-12-22"), 366);
+  assert.equal(dailyNumber("2027-12-23"), 366);
   const early = dailyPuzzle("2026-12-01");
-  assert.equal(early.number, -20);
+  assert.equal(early.number, -21);
   assert.deepEqual(possible(early, early.clues, []), [early.answer]);
 });
 

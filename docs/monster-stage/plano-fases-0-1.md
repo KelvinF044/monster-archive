@@ -21,3 +21,7 @@ Nada vai para o site oficial sem o ok dele.
 - Dois níveis (tranquilo e normal) mudam só a quantidade de notas. Não existe "perder": a música sempre vai até o fim.
 - Atributos ajudam: quem é forte no estilo tem janela de acerto maior; quem está exausta tem janela menor.
 - Palco de rua: a partir do dia 14, a cada 14 dias, de 1 a 3 trainees, música curta, gasta energia, rende poucos fãs. Serve para o jogador conhecer o Palco antes do showcase (dia 80).
+
+## Publicação
+
+Beta aberto em 2026-12-23, aprovado pelo Kelvin: página `/games` (Monster Stage, Arquivo Diário e Audição do dia), submenu em Jogos, rodapé e mapa do site. As páginas do jogo podem aparecer na busca; os desenhos soltos, não. `DAILY_START` é a data da publicação. O lab continua fechado em produção.
