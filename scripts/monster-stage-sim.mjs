@@ -42,9 +42,11 @@
  *     node scripts/monster-stage-sim.mjs --games 200 --seed 1 --baseline /tmp/before.json    (here)
  *   Package P4 (road to the debut, from day 103): `film` is how often the player looks at the road, how the takes go
  *   ("auto" = the team films) and how often the idea of the video is her strongest one; `song` is the budget and how
- *   many months of bills must be left; `evalSong` how often three of them sing before the monthly judges. The balanced player and
- *   the spender also want the studio earlier once the road opens. P4 has its own dice here too. --no-p4 plays without any of it (and
- *   without the hype of big jobs): it must give the numbers of the commit before the package, for any --days:
+ *   many months of bills must be left; `evalSong` how often three of them sing before the monthly judges. From the
+ *   day the road opens the studio goes up the list of works (`studioAfter`); whoever saves (not the spender) hires no
+ *   new staff until the song is made, and the balanced player keeps one teacher in paid classes for it (all of them
+ *   from HURRY_DAY on). P4 has its own dice here too. --no-p4 plays without any of it (and without the hype of big
+ *   jobs): it must give the numbers of the commit before the package, for any --days:
  *     node scripts/monster-stage-sim.mjs --days 420 --games 200            and the same with --no-p4
  *   --phone also prints how many messages and photos a game brings.
  */
@@ -161,7 +163,7 @@ const STYLES = {
     planPullsForJobs: true,
     plan: "evaluation", works: { keep: 70 * M, order: () => ["cafe", "practice-dance", "studio", "practice-vocal", "practice-rap", "dorm"] },
     staff: { max: 3, veterans: true, keep: 70 * M }, poach: ["raise"],
-    film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.4 }, evalSong: 0.8, studioAfter: ["cafe"],
+    film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.2 }, evalSong: 0.8, studioAfter: ["cafe"],
   },
 };
 
@@ -203,7 +205,7 @@ function renovate(style, g, memo) {
 const billsAhead = (g, months) => monthlyCost(g) * months * (0.8 + 0.6 * (dateOf(g.day).getUTCDate() / 30));
 
 function manageTeam(style, g, memo) {
-  if (P4 && memo.studio && !roadOf(g).song) return g; // Saving for the song: no new salaries.
+  if (P4 && memo.studio && style.song.bills > 0.5 && !roadOf(g).song) return g; // Saving for the song: no new salaries (a spender does not save).
   if (g.day % 5 || staffOf(g).length >= style.staff.max || g.money < style.staff.keep) return g;
   const free = STAFF_ROLES.filter((r) => !staffIn(g, r));
   const role = free[Math.floor(Math.random() * free.length)];

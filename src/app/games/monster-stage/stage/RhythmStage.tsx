@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -586,7 +586,9 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         <div aria-hidden="true" data-testid="stage-lyrics" className={`pointer-events-none absolute inset-x-0 top-[max(4.25rem,8.5%)] h-16 ${inSong ? "" : "hidden"}`}>
           {lyrics.map((line, i) => (
             <p key={line.start} ref={(el) => { verses.current[i] = el; }} data-testid="stage-lyric" data-on="false" data-killing={line.killing}
-              className="absolute inset-x-3 top-0 mx-auto w-fit max-w-[46rem] text-balance rounded-2xl bg-black/45 px-4 py-1.5 text-center font-display text-xl leading-snug text-white/55 opacity-0 transition-opacity duration-200 data-[on=true]:opacity-100 data-[killing=true]:text-2xl sm:text-2xl sm:data-[killing=true]:text-3xl">
+              // On a phone a long line gets smaller letters: two rows would cover the notes that are coming.
+              style={{ "--fit": `max(1rem, calc((100vw - 3.75rem) / ${(line.words.map((w) => w.text).join(" ").length * 0.42).toFixed(2)}))` } as CSSProperties}
+              className="absolute inset-x-3 top-0 mx-auto w-fit max-w-[46rem] text-balance rounded-2xl bg-black/45 px-4 py-1.5 text-center font-display text-[length:min(1.25rem,var(--fit))] leading-snug text-white/55 opacity-0 transition-opacity duration-200 data-[on=true]:opacity-100 data-[killing=true]:text-[length:min(1.5rem,var(--fit))] sm:text-2xl sm:data-[killing=true]:text-3xl">
               {line.words.map((w, k) => <span key={k} data-sung="false" className={`transition-colors duration-100 data-[sung=true]:[text-shadow:0_0_14px_rgba(255,120,190,0.8)] ${line.killing ? "data-[sung=true]:text-amber-200" : "data-[sung=true]:text-white"}`}>{w.text}{k < line.words.length - 1 ? " " : ""}</span>)}
             </p>
           ))}

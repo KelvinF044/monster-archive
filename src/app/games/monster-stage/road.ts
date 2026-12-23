@@ -105,8 +105,15 @@ export const roadOf = (s: GameState): RoadState => s.road ?? NO_ROAD;
 const open = (s: GameState): RoadState => (s.road ??= { ...NO_ROAD, newsDay: s.day, videos: [], premieres: [], dice: s.seed });
 
 /* ------------------------------------------------------------------ */
-/* Numbers (tuned with scripts/monster-stage-sim.mjs)                */
+/* Numbers                                                             */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Tuned with scripts/monster-stage-sim.mjs --days 420 (200 games per style, seeds 1 and 3), P4 on against --no-p4.
+ * Balanced: 7 videos by the middle of March, the song out in 9 of 10 games (median day 277), hype around 90 at the end
+ * of the year, below zero in 1.5 to 3.5% of the games (7 to 9.5% without P4, because saving for the song also pays the
+ * bills) and the same money at the end. Cautious: song in 95%, never broke. Spender: 71% broke (65 to 71% without).
+ */
 
 /** 12 Jan 2023: the day the first introduction of BABYMONSTER went online. Ours can start then. */
 export const ROAD_DAY = 103;
