@@ -40,14 +40,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Monster Stage test version: hidden link only, never indexed (page and its images).
+      // The loose drawings of Monster Stage stay out of image search. The pages of the game are public.
       {
-        source: "/games/monster-stage/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-      {
-        source: "/games/monster-stage",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+        source: "/games/monster-stage/:folder(bg|cutouts|expressions|faces|guests|rooms|staff)/:file*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       // The app's service worker must always be re-checked so updates reach installed phones.
       {

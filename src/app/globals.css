@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A computer with a low window (a laptop of 768 px, minus the browser and the taskbar). It wins over lg:. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 50rem));
+
 :root {
   /* The public site is dark-only: keep the night background whatever the
      device's light/dark preference is. */

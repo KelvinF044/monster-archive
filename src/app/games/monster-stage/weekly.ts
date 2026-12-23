@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import type { GameState } from "./engine";
+import { fanGain } from "./facilities.ts";
 
 /* ------------------------------------------------------------------ */
 /* Weekly goals: one goal per week, rotating, with a report on Monday. */
@@ -68,7 +69,7 @@ export function settleWeek(state: GameState): GameState {
   }
   const goal = goalOfWeek(week.index);
   const done = isGoalDone(goal, week);
-  const reward = done ? WEEKLY_REWARD[goal] : { fans: 0, fame: 0 };
+  const reward = done ? { ...WEEKLY_REWARD[goal], fans: fanGain(state, WEEKLY_REWARD[goal].fans) } : { fans: 0, fame: 0 };
   const report: WeekReport = {
     index: week.index,
     goal,

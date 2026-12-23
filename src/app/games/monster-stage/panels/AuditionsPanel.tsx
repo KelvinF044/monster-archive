@@ -3,6 +3,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { IconLock } from "../icons";
 import { ECONOMY, ROSTER_MAX, auditionLocked, openAudition, rosterRoom, type AuditionKind, type GameState } from "../engine";
 import { getR4Copy } from "../r4-copy";
+import { getP5StageCopy } from "../stage/p5-stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
 
@@ -10,7 +11,7 @@ import PanelFade from "../ui/PanelFade";
 export default function AuditionsPanel({ game, setGame, copy, money }: { game: GameState; setGame: (g: GameState) => void; copy: Copy; money: MoneyFn }) {
   const kinds: AuditionKind[] = ["local", "national", "global"];
   const { locale } = useLanguage();
-  const r4 = getR4Copy(locale);
+  const r4 = getR4Copy(locale), locks = getP5StageCopy(locale).locks;
   const full = rosterRoom(game) === 0;
   return (
     <PanelFade>
@@ -26,6 +27,7 @@ export default function AuditionsPanel({ game, setGame, copy, money }: { game: G
               <p className="font-display text-xl text-zinc-100">{copy.auditionKinds[kind]}</p>
               <p className="mt-1 text-xs text-zinc-400">{copy.auditionDesc[kind]}</p>
               {kind === "national" && lock === "phase" ? <p data-testid="national-locked" className="mt-1 text-xs font-semibold text-amber-200">{r4.nationalLocked}</p> : null}
+              {kind === "global" ? <p data-testid="global-note" className="mt-1 text-xs font-semibold text-amber-200">{lock === "phase" ? locks.global : locks.globalOpen}</p> : null}
               <button type="button" data-testid={`audition-open-${kind}`} disabled={Boolean(lock)} onClick={() => setGame(openAudition(game, kind))}
                 className="mt-3 w-full rounded-full bg-violet-600 py-2 text-sm font-semibold enabled:hover:bg-violet-500 disabled:bg-white/10 disabled:text-zinc-400">
                 {lock === "phase" ? <span className="inline-flex items-center justify-center gap-1.5"><IconLock size={16} duo={false} />{copy.lockedPhase}</span>

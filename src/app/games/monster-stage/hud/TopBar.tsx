@@ -42,7 +42,7 @@ export default function TopBar({ game, copy, locale, setLocale, onReset, onOpenS
 
   return (
     <header data-testid="topbar" className="relative z-10 flex h-12 shrink-0 items-center gap-1.5 border-b border-white/10 bg-black/40 px-2 text-xs sm:px-3">
-      <Link href="/games/daily-archive" data-testid="topbar-back" aria-label={copy.backToSite} className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full border border-white/15 px-1.5 text-zinc-300 sm:px-2 hover:bg-white/10">
+      <Link href="/games" data-testid="topbar-back" aria-label={copy.backToSite} className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full border border-white/15 px-1.5 text-zinc-300 sm:px-2 hover:bg-white/10">
         <span>←<span className="hidden xl:inline"> {copy.backToSite}</span></span>
       </Link>
       <span className={`items-center gap-2 ${inHub ? "hidden lg:flex" : "flex"}`}>

@@ -10,7 +10,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 export default function SiteFooter() {
   const pathname = useSitePath();
   const { t } = useLanguage();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/games")) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/games/")) return null;
   const links = [
     { href: "/start-here", label: t("Comece aqui", "Start here") },
     { href: "/watch", label: t("Vídeos", "Videos") },
@@ -18,6 +18,7 @@ export default function SiteFooter() {
     { href: "/discography", label: t("Discografia", "Discography") },
     { href: "/schedule", label: t("Agenda", "Schedule") },
     { href: "/news", label: t("Notícias", "News") },
+    { href: "/games", label: t("Jogos", "Games") },
     { href: "/app", label: t("Instalar o app", "Install the app") },
     { href: "/#about", label: t("Sobre", "About") },
   ];

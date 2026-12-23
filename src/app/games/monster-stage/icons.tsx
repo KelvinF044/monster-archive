@@ -461,6 +461,87 @@ export const IconCalendar = makeIcon("IconCalendar", (duo) => (
 ));
 
 /* ------------------------------------------------------------------ */
+/* Routine and building (package P2)                                   */
+/* ------------------------------------------------------------------ */
+
+/** Works: a hammer. */
+export const IconHammer = makeIcon("IconHammer", (duo) => (
+  <>
+    {duo ? <path d="M9.5 3.6h6.8l3.2 3.6v2.6h-10Z" {...TONE} /> : null}
+    <path d="M9.5 9.8V3.6h6.8l3.2 3.6v2.6ZM9.5 5.2H6.2L4.5 6.7l1.7 1.5h3.3" />
+    <path d="M12.7 9.8h3.4v9a1.7 1.7 0 0 1-3.4 0Z" />
+  </>
+));
+
+/** A pair that clicks: one heart. */
+export const IconHeart = makeIcon("IconHeart", (duo) => (
+  <>
+    {duo ? <path d="M12 20S4 15.4 4 9.9A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 8 1.9C20 15.4 12 20 12 20Z" {...TONE} /> : null}
+    <path d="M12 20S4 15.4 4 9.9A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 8 1.9C20 15.4 12 20 12 20Z" />
+  </>
+));
+
+/** A pair that clashes: a comic-book scribble, never a fight. */
+export const IconScribble = makeIcon("IconScribble", () => <path d="M4 14.5c2.5-7 5.5-9.5 7-7.5s-3.5 9-1.2 9.8S15.5 7 17.8 8s-1.5 7.5.4 8.2S20.6 14 21 12.6" />);
+
+/** Producer: three faders. */
+export const IconFaders = makeIcon("IconFaders", (duo) => (
+  <>
+    {duo ? <rect x="3.5" y="4" width="17" height="16" rx="2.5" {...TONE} /> : null}
+    <path d="M7 4.5v15M12 4.5v15M17 4.5v15" />
+    <path d="M5 14.5h4M10 8.5h4M15 12.5h4" strokeWidth="3.2" />
+  </>
+));
+
+/** Stylist: a hanger with a star. */
+export const IconHanger = makeIcon("IconHanger", (duo) => (
+  <>
+    {duo ? <path d="M12 10 3.5 16.7c-.9.8-.4 2.3.9 2.3h15.2c1.3 0 1.8-1.5.9-2.3Z" {...TONE} /> : null}
+    <path d="M12 10V8.7c0-1 2-1.3 2-3a2.1 2.1 0 0 0-4.2 0" />
+    <path d="M12 10 3.5 16.7c-.9.8-.4 2.3.9 2.3h15.2c1.3 0 1.8-1.5.9-2.3Z" />
+  </>
+));
+
+/** Social media: a phone with a heart. */
+export const IconPhone = makeIcon("IconPhone", (duo) => (
+  <>
+    {duo ? <rect x="6" y="2.75" width="12" height="18.5" rx="2.6" {...TONE} /> : null}
+    <rect x="6" y="2.75" width="12" height="18.5" rx="2.6" />
+    <path d="M12 14.2s-3-1.7-3-3.7a1.55 1.55 0 0 1 3-.7 1.55 1.55 0 0 1 3 .7c0 2-3 3.7-3 3.7Z" {...SOLID} />
+    <path d="M10.8 18.3h2.4" />
+  </>
+));
+
+/** Choreographer: a whistle. */
+export const IconWhistle = makeIcon("IconWhistle", (duo) => (
+  <>
+    {duo ? <circle cx="9" cy="14" r="5.5" {...TONE} /> : null}
+    <path d="M9 8.5h11.5v4.2l-6.1 1.5A5.5 5.5 0 1 1 9 8.5Z" />
+    <circle cx="9" cy="14" r="1.7" />
+    <path d="M12.5 5.5V3.2M16 5.5l1.2-2M9 5.5 8 3.7" />
+  </>
+));
+
+/** Class: a small blackboard. */
+export const IconBoard = makeIcon("IconBoard", (duo) => (
+  <>
+    {duo ? <rect x="3.5" y="4" width="17" height="11.5" rx="1.8" {...TONE} /> : null}
+    <rect x="3.5" y="4" width="17" height="11.5" rx="1.8" />
+    <path d="M9 15.5 7.5 20M15 15.5l1.5 4.5M7.5 8.3h5M7.5 11.3h8.5" />
+  </>
+));
+
+/** A place to stand in a room. */
+export const IconSpot = makeIcon("IconSpot", (duo) => (
+  <>
+    {duo ? <path d="M7.5 13.5h9l1 7h-11Z" {...TONE} /> : null}
+    <circle cx="12" cy="6.5" r="3" />
+    <path d="M6.8 18.5v-2.3a5.2 5.2 0 0 1 10.4 0v2.3" />
+    <path d="M4 21h16" />
+  </>
+));
+
+/* ------------------------------------------------------------------ */
 /* Lookup tables (same keys as the game's emoji maps)                  */
 /* ------------------------------------------------------------------ */
 
@@ -523,4 +604,13 @@ export const ALL_ICONS: { id: string; Icon: IconComponent }[] = [
   { id: "cap", Icon: IconCap },
   { id: "skip", Icon: IconSkip },
   { id: "calendar", Icon: IconCalendar },
+  { id: "hammer", Icon: IconHammer },
+  { id: "heart", Icon: IconHeart },
+  { id: "scribble", Icon: IconScribble },
+  { id: "faders", Icon: IconFaders },
+  { id: "hanger", Icon: IconHanger },
+  { id: "phone", Icon: IconPhone },
+  { id: "whistle", Icon: IconWhistle },
+  { id: "board", Icon: IconBoard },
+  { id: "spot", Icon: IconSpot },
 ];

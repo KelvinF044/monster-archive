@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { EXTRA_EN, EXTRA_PT } from "./events-extra";
-import type { EventId } from "./phase0";
+import type { Phase0EventId } from "./phase0";
 
 /**
  * Event texts: the situation, the two choices (with their real gains and costs) and a short
@@ -21,7 +21,7 @@ type EventText = {
   rb: (n: string, o: string) => Beat[];
 };
 
-const pt: Record<EventId, EventText> = {
+const pt: Record<Phase0EventId, EventText> = {
   homesick: {
     title: "Saudade de casa",
     body: (n) => `${n} passou a noite olhando fotos da família. Ela tenta disfarçar, mas os olhos estão inchados.`,
@@ -197,7 +197,7 @@ const pt: Record<EventId, EventText> = {
   },
 };
 
-const en: Record<EventId, EventText> = {
+const en: Record<Phase0EventId, EventText> = {
   homesick: {
     title: "Homesick",
     body: (n) => `${n} spent the night looking at family photos. She tries to hide it, but her eyes are puffy.`,
@@ -378,7 +378,7 @@ export function getEventCopy(locale: Locale) {
 }
 
 /** Every follow-up version for one choice: the original plus the extra ones, names filled in. */
-export function getFollowUps(locale: Locale, id: EventId, choice: 0 | 1, n: string, o: string): Beat[][] {
+export function getFollowUps(locale: Locale, id: Phase0EventId, choice: 0 | 1, n: string, o: string): Beat[][] {
   const base = getEventCopy(locale)[id];
   const first = (choice === 0 ? base.ra : base.rb)(n, o);
   const extra = (locale === "pt-BR" ? EXTRA_PT : EXTRA_EN)[id]?.[choice] ?? [];

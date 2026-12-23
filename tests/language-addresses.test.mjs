@@ -29,7 +29,7 @@ test("a link opens in the visitor's language", () => {
 
 test("account, admin, games, files and other sites have one address only", () => {
   for (const href of [
-    "/account", "/login?next=/members", "/library", "/u/fan", "/admin/news", "/api/feed", "/games/daily-archive", "/offline",
+    "/games", "/account", "/login?next=/members", "/library", "/u/fan", "/admin/news", "/api/feed", "/games/daily-archive", "/offline",
     "/watch/mv/sheesh/og", "/schedule/calendar.ics", "/schedule/show/ics", "/og.jpg", "https://youtube.com/members", "//example.com/members", "#top",
   ]) assert.equal(localPath(href, "ko"), href);
   assert.equal(hasLanguageAddress("//example.com"), false);

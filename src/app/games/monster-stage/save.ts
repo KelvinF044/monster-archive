@@ -11,7 +11,24 @@
  * newer game are refused instead of being half-read.
  */
 
-import { ATTRS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { STAFF_CANDIDATES } from "./content/facilities-copy.ts";
+import { GROUP_CHATS } from "./content/group-chats.ts";
+import { PHONE_MESSAGES } from "./content/messages.ts";
+import { KILLING_STYLES, SONG_THEMES } from "./content/road-copy.ts";
+import { ATTRS, DEBUT_SIZE, FACE_COUNT, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { EXPRESSIONS } from "./expressions.ts";
+import { WORKS } from "./facilities.ts";
+import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
+import { BM_NEWS } from "./content/bm-news.ts";
+import { PHASE1_SCENES, getPhase1Scenes } from "./content/phase1-scenes.ts";
+import { POSITIONS, finalGoals } from "./final.ts";
+import { sceneEffects, type SceneNow } from "./plot.ts";
+import { SONG_ATTRS } from "./phase0.ts";
+import { EVAL_ATTRS, EVAL_TRIO } from "./phase1.ts";
+import { CHAT_KEEP, GROUP_CHAT } from "./phone.ts";
+import { FANDOM_NAME_MAX, FAN_COLORS, GROUP_NAME_MAX, SONG_BUDGETS, SONG_PRIZE, songStep, tidyName } from "./road.ts";
+import { TAKES, TAKE_POINTS } from "./road/filming.ts";
+import { MOMENT_VERSIONS } from "./routine.ts";
 
 export const SAVE_FORMAT = "monster-stage-save";
 const CODE_PREFIX = "MS1-";
@@ -47,14 +64,336 @@ function validPerson(p: unknown) {
   return ATTRS.every((a) => isNum((p.attrs as Raw)[a]));
 }
 
+function validShowcase(r: unknown) {
+  if (!isObj(r) || !Array.isArray(r.lineup) || !isNum(r.score)) return null;
+  const { performance, ...rest } = r;
+  return { ...rest, ...(isObj(performance) && isNum(performance.accuracy) ? { performance } : {}) };
+}
+
+/* Package P2. Every field is optional: one that lost its shape is dropped, and the game goes on as if it
+   had never been used. Nothing is added to a save that does not have them. */
+
+const PACKAGE_TWO = ["routine", "harmony", "lastSessionDay", "lastMomentDay", "building", "staff", "staffGone", "poachCalls", "moment", "poach"];
+
+const TAUGHT: readonly unknown[] = ["vocal", "dance", "rap"];
+/** Training blocks and activities share this shape. */
+const validTraining = (b: Raw) => (b.kind === "class" ? TAUGHT.includes(b.attr) : (ATTRS as readonly unknown[]).includes(b.attr));
+const validWeek = (w: unknown) => Array.isArray(w) && w.length === 7
+  && w.every((b) => isObj(b) && (b.kind === "rest" || b.kind === "job" || ((b.kind === "train" || b.kind === "group" || b.kind === "class") && validTraining(b))));
+const keep = (o: unknown, ok: (v: unknown) => boolean) => (isObj(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v))) : {});
+const isStaffId = (v: unknown): v is keyof typeof STAFF_CANDIDATES => isStr(v) && Object.hasOwn(STAFF_CANDIDATES, v);
+const isWork = (v: unknown) => (WORKS as readonly unknown[]).includes(v);
+
+function packageTwo(g: Raw): Raw {
+  const out: Raw = {};
+  if (isObj(g.routine)) {
+    out.routine = { group: validWeek(g.routine.group) ? g.routine.group : null, own: keep(g.routine.own, validWeek), byHand: keep(g.routine.byHand, isNum) };
+  }
+  if (isNum(g.harmony)) out.harmony = Math.max(0, Math.min(100, g.harmony));
+  for (const key of ["lastSessionDay", "lastMomentDay"]) if (isNum(g[key])) out[key] = g[key];
+  if (isObj(g.building)) {
+    const { done, now, opening } = g.building;
+    const ready = Array.isArray(done) ? [...new Set(done.filter(isWork))] : [];
+    const running = isObj(now) && isWork(now.id) && !ready.includes(now.id) && isNum(now.startDay) && isNum(now.endDay) ? now : null;
+    out.building = { done: ready, now: running, ...(opening === undefined ? {} : { opening: ready.includes(opening) ? opening : null }) };
+  }
+  if (Array.isArray(g.staff)) {
+    const roles = new Set<string>();
+    out.staff = g.staff.filter((p) => {
+      const ok = isObj(p) && isStaffId(p.id) && STAFF_CANDIDATES[p.id].role === p.role && (RANKS as readonly unknown[]).includes(p.level)
+        && isNum(p.salary) && p.salary >= 0 && isNum(p.hiredDay) && !roles.has(p.role as string);
+      if (ok) roles.add(p.role as string);
+      return ok;
+    });
+  }
+  if (Array.isArray(g.staffGone)) out.staffGone = g.staffGone.filter(isStaffId);
+  if (Array.isArray(g.poachCalls)) out.poachCalls = g.poachCalls.filter(isNum);
+  if (g.moment !== undefined) {
+    const m = g.moment;
+    out.moment = isObj(m) && isStr(m.n) && isStr(m.o) && (m.kind === "click" || m.kind === "clash") && isNum(m.day)
+      && Number.isInteger(m.version) && (m.version as number) >= 0 && (m.version as number) < MOMENT_VERSIONS ? m : null;
+  }
+  // The clock waits for this answer, so it must be about someone who is really in the team.
+  if (g.poach !== undefined) {
+    const p = g.poach;
+    out.poach = isObj(p) && isNum(p.day) && ((out.staff as Raw[] | undefined) ?? []).some((x) => x.id === p.staffId) ? p : null;
+  }
+  return out;
+}
+
+/* Package P3. Same rule: a broken piece is dropped alone, the rest of the phone and of the album stays. */
+
+const isInt = (v: unknown): v is number => Number.isInteger(v);
+const isFace = (v: unknown): v is number => isInt(v) && v >= 0 && v < FACE_COUNT;
+const only = (o: unknown, keys: string[]) => { const out = keep(o, isStr); return Object.fromEntries(keys.filter((k) => k in out).map((k) => [k, out[k]])); };
+const MESSAGES = new Map(PHONE_MESSAGES.map((m) => [m.id, m])), GROUPS = new Map(GROUP_CHATS.map((c) => [c.id, c]));
+const TRIGGERS = { private: new Set<unknown>(PHONE_MESSAGES.map((m) => m.trigger)), group: new Set<unknown>(GROUP_CHATS.map((c) => c.trigger)) };
+/** Things waiting to become a message: a day never has more than a handful. */
+const QUEUE_MAX = 60;
+const people = (list: unknown) => (Array.isArray(list) ? list.filter((p) => isObj(p) && isStr(p.id) && isStr(p.name)) as Raw[] : []);
+
+function validEntry(e: unknown, group: boolean): Raw | null {
+  if (!isObj(e) || !isInt(e.n) || e.n < 1 || !isNum(e.day) || !isStr(e.id)) return null;
+  const text = group ? GROUPS.get(e.id) : MESSAGES.get(e.id);
+  if (!text) return null;
+  const vars = only(e.vars, ["o", "client", "attr"]);
+  if (vars.attr !== undefined && !(ATTRS as readonly unknown[]).includes(vars.attr)) return null;
+  const cast = people(e.cast).map((p) => ({ id: p.id, name: p.name, ...(isFace(p.face) ? { face: p.face } : {}) }));
+  if (group && cast.length < 2) return null;
+  return {
+    n: e.n, day: e.day, id: e.id, ...(Object.keys(vars).length ? { vars } : {}), ...(group ? { cast: cast.slice(0, 3) } : {}),
+    ...(text.effects && (e.reply === 0 || e.reply === 1) ? { reply: e.reply } : {}),
+  };
+}
+
+function validPhone(p: unknown): Raw | null {
+  if (!isObj(p) || !isObj(p.chats)) return null;
+  const chats: Raw = {};
+  let top = 0;
+  for (const [key, c] of Object.entries(p.chats)) {
+    if (!isObj(c) || !Array.isArray(c.entries)) continue;
+    const entries = c.entries.map((e) => validEntry(e, key === GROUP_CHAT)).filter((e) => e !== null).sort((a, b) => (a.n as number) - (b.n as number)).slice(-CHAT_KEEP);
+    if (!entries.length) continue;
+    const last = entries[entries.length - 1].n as number;
+    top = Math.max(top, last);
+    chats[key] = { name: isStr(c.name) ? c.name : "", face: isFace(c.face) ? c.face : null, entries, readTo: isNum(c.readTo) ? c.readTo : last, ...(c.gone === true ? { gone: true } : {}) };
+  }
+  return {
+    chats,
+    nextN: Math.max(isInt(p.nextN) ? p.nextN : 1, top + 1),
+    used: Array.isArray(p.used) ? [...new Set(p.used.filter((id) => MESSAGES.has(id as string) || GROUPS.has(id as string)))] : [],
+    lastOf: keep(p.lastOf, isStr),
+    lastDay: isNum(p.lastDay) ? p.lastDay : -99,
+    queue: (Array.isArray(p.queue) ? p.queue : []).filter((q) => isObj(q) && isNum(q.day) && TRIGGERS[q.from === undefined ? "group" : "private"].has(q.trigger) && (q.from === undefined || isStr(q.from))).slice(-QUEUE_MAX)
+      .map((q: Raw) => {
+        const about = people(q.about).map((x) => ({ id: x.id, name: x.name })), when = only(q.when, ["room", "choice", "about"]), vars = only(q.vars, ["o", "client", "attr"]);
+        return {
+          day: q.day, trigger: q.trigger, ...(q.from === undefined ? {} : { from: q.from }), ...(about.length ? { about } : {}),
+          ...(Object.keys(when).length ? { when } : {}), ...(Object.keys(vars).length ? { vars } : {}),
+        };
+      }),
+  };
+}
+
+function validMemories(list: unknown[]): Raw[] {
+  const known = new Set<unknown>();
+  return list.flatMap((m) => {
+    if (!isObj(m) || !(MEMORY_IDS as readonly unknown[]).includes(m.id) || known.has(m.id) || !isNum(m.day) || !Array.isArray(m.cast)) return [];
+    known.add(m.id);
+    const vars = keep(m.vars, (v) => isStr(v) || isNum(v));
+    return [{
+      id: m.id, day: m.day, cast: people(m.cast).filter((p) => isFace(p.face)).slice(0, PHOTO_MAX).map((p) => ({ id: p.id, name: p.name, face: p.face })),
+      ...(Object.keys(vars).length ? { vars } : {}), seen: m.seen === true,
+    }];
+  });
+}
+
+function packageThree(g: Raw): Raw {
+  const phone = validPhone(g.phone);
+  return { ...(phone ? { phone } : {}), ...(Array.isArray(g.memories) ? { memories: validMemories(g.memories) } : {}) };
+}
+
+/* Package P4. Same rule again. What was already online or released stays that way even when its numbers were lost:
+   airing it again would pay twice. */
+
+const isOne = (list: readonly unknown[], v: unknown) => list.includes(v);
+const inside = (v: unknown, min: number, max: number, or = min) => (isNum(v) ? Math.max(min, Math.min(max, v)) : or);
+const STYLES = Object.keys(SONG_ATTRS), EVAL_TYPES = [...Object.keys(EVAL_ATTRS), "free"], TOP = SONG_PRIZE.SS;
+const faces = (list: unknown) => people(list).filter((p) => isFace(p.face)).map((p) => ({ id: p.id, name: p.name, face: p.face }));
+
+function validPerformance(p: unknown): Raw | null {
+  if (!isObj(p) || !isNum(p.accuracy)) return null;
+  const count = (v: unknown) => Math.floor(inside(v, 0, 9999));
+  return {
+    mode: p.mode === "play" ? "play" : "auto", level: p.level === "normal" ? "normal" : "easy", accuracy: inside(p.accuracy, 0, 1),
+    maxCombo: count(p.maxCombo), perfect: count(p.perfect), good: count(p.good), miss: count(p.miss),
+  };
+}
+
+function validVideo(v: unknown): Raw | null {
+  if (!isObj(v) || !isOne(ATTRS, v.format) || !isNum(v.filmedDay) || !isNum(v.outDay)) return null;
+  const [who] = faces([v.who]);
+  if (!who) return null;
+  const takes = (Array.isArray(v.takes) ? v.takes : []).filter((t) => isObj(t) && Object.hasOwn(TAKE_POINTS, t.mark as string) && isOne(EXPRESSIONS, t.expression)).slice(0, TAKES)
+    .map((t: Raw) => ({ mark: t.mark, expression: t.expression }));
+  const out = isObj(v.out) ? v.out : {};
+  return {
+    who, format: v.format, fit: isOne(["match", "other", "weak"], v.fit) ? v.fit : "other", takes, cover: Math.floor(inside(v.cover, 0, TAKES - 1)),
+    quality: inside(v.quality, 0, 1, TAKE_POINTS.good), filmedDay: v.filmedDay, outDay: v.outDay,
+    ...(v.out ? { out: { views: inside(out.views, 0, 1e9), fans: inside(out.fans, 0, 1e6), hype: inside(out.hype, 0, 100) } } : {}),
+  };
+}
+
+function validSong(g: unknown): Raw | null {
+  if (!isObj(g) || !isOne(STYLES, g.genre) || !isOne(SONG_THEMES, g.theme) || !isOne(KILLING_STYLES, g.killing) || !isOne(SONG_BUDGETS, g.budget)) return null;
+  const voices = Array.isArray(g.voices) ? g.voices.filter(isStr) : [];
+  if (!isInt(g.seed) || g.seed < 1 || voices.length !== 3 || new Set(voices).size !== 3 || !isNum(g.startDay) || !isNum(g.readyDay)) return null;
+  const o = isObj(g.out) ? g.out : {}, performance = validPerformance(o.performance), score = inside(o.score, 0, 100);
+  return {
+    genre: g.genre, theme: g.theme, killing: g.killing, seed: g.seed, voices, budget: g.budget, cast: faces(g.cast).slice(0, PHOTO_MAX), startDay: g.startDay, readyDay: g.readyDay,
+    ...(isNum(g.bonus) && g.bonus > 0 ? { bonus: inside(g.bonus, 0, SONG_BONUS_MAX) } : {}),
+    ...(g.out ? { out: {
+      day: isNum(o.day) ? o.day : g.readyDay, score, training: inside(o.training, 0, score, score), grade: isOne(RANKS, o.grade) ? o.grade : "D", ...(performance ? { performance } : {}),
+      hype: inside(o.hype, 0, 100), fans: inside(o.fans, 0, 1e6), fame: inside(o.fame, 0, TOP.fame), chart: Math.floor(inside(o.chart, 1, 100, 100)), royalty: inside(o.royalty, 0, TOP.royalty * 1_000_000),
+    } } : {}),
+  };
+}
+
+function validRoad(r: unknown): Raw | null {
+  if (!isObj(r)) return null;
+  const seen = new Set<unknown>();
+  let editing = false;
+  const videos = (Array.isArray(r.videos) ? r.videos : []).map(validVideo).filter((v): v is Raw => {
+    const id = (v?.who as Raw | undefined)?.id;
+    // One video each, and one at a time in the editing room.
+    if (!v || seen.has(id) || (!v.out && editing)) return false;
+    seen.add(id);
+    editing ||= !v.out;
+    return true;
+  });
+  const hype = inside(r.hype, 0, 100), name = isStr(r.groupName) ? tidyName(r.groupName, GROUP_NAME_MAX) : "", song = validSong(r.song);
+  const f = isObj(r.fandom) ? r.fandom : null, fandom = f && isStr(f.name) && isOne(FAN_COLORS, f.color) ? tidyName(f.name, FANDOM_NAME_MAX) : "";
+  const online = new Set(videos.filter((v) => v.out).map((v) => (v.who as Raw).id));
+  return {
+    hype, peak: Math.max(hype, inside(r.peak, 0, 100)), newsDay: isNum(r.newsDay) ? r.newsDay : 0, ...(isObj(r.climb) && isNum(r.climb.day) && isInt(r.climb.step) ? { climb: { step: inside(r.climb.step, 1, 4), day: r.climb.day } } : {}), ...(isInt(r.dice) ? { dice: r.dice } : {}), ...(name ? { groupName: name } : {}),
+    ...(f && fandom ? { fandom: { name: fandom, color: f.color, day: isNum(f.day) ? f.day : 0 } } : {}), videos, ...(song ? { song } : {}),
+    premieres: Array.isArray(r.premieres) ? [...new Set(r.premieres.filter((id) => online.has(id)))] : [],
+  };
+}
+
+/** The monthly evaluations, with the song that came before some of them. */
+function validEvals(list: unknown[]): Raw[] {
+  return list.flatMap((e) => {
+    if (!isObj(e) || !isStr(e.month) || !isNum(e.day) || !Array.isArray(e.entries) || !isNum(e.average) || !isOne(RANKS, e.grade)) return [];
+    const { stage: s, ...rest } = e, performance = isObj(s) ? validPerformance(s.performance) : null, trio = isObj(s) && Array.isArray(s.trio) ? s.trio.filter(isStr) : [];
+    const ok = isObj(s) && performance && trio.length === EVAL_TRIO && isOne(STYLES, s.song) && isNum(s.score) && isOne(RANKS, s.grade);
+    return [{
+      ...rest, fame: isNum(e.fame) ? e.fame : 0, fans: isNum(e.fans) ? e.fans : 0,
+      entries: e.entries.filter((x) => isObj(x) && isStr(x.traineeId) && isOne(EVAL_TYPES, x.type) && isNum(x.score) && isOne(RANKS, x.grade) && isNum(x.place) && isNum(x.line)),
+      ...(ok ? { stage: { trio, song: s.song, ...(s.own === true ? { own: true } : {}), performance, ...(isStr(s.killing) ? { killing: s.killing } : {}), score: s.score, grade: s.grade, hype: inside(s.hype, 0, 100) } } : {}),
+    }];
+  });
+}
+
+function packageFour(g: Raw): Raw {
+  const road = validRoad(g.road);
+  return { ...(road ? { road } : {}), ...(Array.isArray(g.evals) ? { evals: validEvals(g.evals) } : {}) };
+}
+
+/* Package P5. Same rule: a broken scene, piece of news or final evaluation is dropped alone. What was decided stays
+   decided: a debut that lost one of its seven people is not a debut any more, and the panel sits again next month. */
+
+const REASONS = ["team", "evals", "videos", "song", "grade"], SONG_CASES = ["none", "recording", "out"], NEWS = new Set(BM_NEWS.map((n) => n.id));
+/** Points a story can give to the first stage of the song. */
+const SONG_BONUS_MAX = 10;
+const oneFace = (p: unknown) => faces([p])[0];
+
+/** A scene on screen (without a choice yet) or one already in the diary. */
+function validScene(v: unknown): Raw | null {
+  if (!isObj(v) || !isStr(v.id) || !Object.hasOwn(PHASE1_SCENES, v.id) || !isNum(v.day)) return null;
+  const t = oneFace(v.t), o = oneFace(v.o);
+  return {
+    id: v.id, day: v.day, ...(t ? { t } : {}), ...(o ? { o } : {}), ...(isStr(v.teacher) ? { teacher: v.teacher.slice(0, 40) } : {}), ...(isOne(TAUGHT, v.role) ? { role: v.role } : {}),
+    ...(isOne(REASONS, v.reason) ? { reason: v.reason } : v.id === "finalPostponed" ? { reason: "grade" } : {}), ...(isOne(SONG_CASES, v.song) ? { song: v.song } : v.id === "noctyra" ? { song: "none" } : {}),
+  };
+}
+function validDone(v: unknown): Raw | null {
+  const scene = validScene(v);
+  if (!scene || !isObj(v)) return null;
+  // The diary shows the button that was pressed: without it the page would have no end.
+  if (!sceneEffects(scene as SceneNow)) return scene;
+  if (v.choice !== 0 && v.choice !== 1) return null;
+  const versions = getPhase1Scenes("en")[scene.id as SceneNow["id"]].choices?.[v.choice].after.length ?? 1;
+  return { ...scene, choice: v.choice, version: isInt(v.version) && v.version >= 0 && v.version < versions ? v.version : 0 };
+}
+
+function validFinal(v: unknown): Raw | null {
+  if (!isObj(v) || !isNum(v.day) || !Array.isArray(v.entries) || !isNum(v.average) || !isNum(v.solo) || !isOne(RANKS, v.grade) || !isObj(v.song)) return null;
+  const performance = validPerformance(v.song.performance), trio = Array.isArray(v.song.trio) ? v.song.trio.filter(isStr).slice(0, EVAL_TRIO) : [];
+  const entries = v.entries.flatMap((e) => {
+    const who = oneFace(e);
+    return who && isObj(e) && isOne(EVAL_TYPES, e.type) && isNum(e.score) && isOne(RANKS, e.grade) ? [{ ...who, type: e.type, score: inside(e.score, 0, 100), grade: e.grade, line: isInt(e.line) && e.line >= 0 ? e.line : 0 }] : [];
+  }).sort((a, b) => b.score - a.score).map((e, i) => ({ ...e, place: i + 1 }));
+  if (!performance || !trio.length || !entries.length || !isNum(v.song.score) || !isOne(RANKS, v.song.grade)) return null;
+  return {
+    day: v.day, entries, solo: inside(v.solo, 0, 100), average: inside(v.average, 0, 100), grade: v.grade, passed: v.passed === true,
+    ...(isNum(v.harmony) ? { harmony: inside(v.harmony, 0, 20) } : {}),
+    song: { trio, score: inside(v.song.score, 0, 100), grade: v.song.grade, performance, ...(isStr(v.song.killing) ? { killing: v.song.killing } : {}) },
+  };
+}
+
+/** Seven different people of the agency, one position each. */
+function validDebut(v: unknown, here: Set<unknown>): Raw | null {
+  if (!isObj(v) || !isNum(v.day) || !isNum(v.date) || !Array.isArray(v.cast) || !isOne(RANKS, v.grade)) return null;
+  const list = v.cast.flatMap((p) => { const who = oneFace(p); return who && here.has(who.id) && isObj(p) && isOne(POSITIONS, p.position) ? [{ ...who, position: p.position }] : []; });
+  if (list.length !== DEBUT_SIZE || new Set(list.map((p) => p.id)).size !== DEBUT_SIZE || new Set(list.map((p) => p.position)).size !== DEBUT_SIZE) return null;
+  return { day: v.day, date: Math.max(v.day, v.date), fit: inside(v.fit, 0, 100), grade: v.grade, cast: list, against: Array.isArray(v.against) ? POSITIONS.filter((p) => (v.against as unknown[]).includes(p)) : [] };
+}
+
+const validActivity = (a: unknown) => isObj(a) && ["train", "group", "class"].includes(a.kind as string) && validTraining(a);
+
+function packageFive(g: Raw): Raw {
+  const here = new Set((g.trainees as Raw[]).map((t) => t.id)), p = g.plot;
+  if (!isObj(p)) return {};
+  const now = validScene(p.now), debut = validDebut(p.debut, here), known = new Set<unknown>(), lived = new Set<unknown>();
+  const done = (Array.isArray(p.done) ? p.done : []).map(validDone).filter((d): d is Raw => {
+    if (!d || (!PHASE1_SCENES[d.id as SceneNow["id"]].repeats && lived.has(d.id))) return false;
+    lived.add(d.id);
+    return true;
+  });
+  const news = (Array.isArray(p.news) ? p.news : []).filter((n) => isObj(n) && NEWS.has(n.id as string) && isNum(n.day) && !known.has(n.id) && Boolean(known.add(n.id)))
+    .map((n: Raw) => ({ id: n.id, day: n.day, seen: n.seen === true }));
+  const finals = (Array.isArray(p.finals) ? p.finals : []).map(validFinal).filter((f) => f !== null);
+  const next = isObj(p.nextSong) ? { ...(isNum(p.nextSong.discount) ? { discount: inside(p.nextSong.discount, 0, 0.9) } : {}), ...(isNum(p.nextSong.days) ? { days: inside(p.nextSong.days, -30, 60) } : {}) } : {};
+  const back = keep(p.restBack, validActivity), lock = p.teacherLock, off = p.dayOff;
+  const plot = {
+    since: isNum(p.since) ? p.since : g.day, ...(now ? { now } : {}), done, news,
+    ...Object.fromEntries(["heatUntil", "intensiveUntil", "restUntil"].filter((k) => isNum(p[k])).map((k) => [k, p[k]])),
+    ...(Object.keys(back).length ? { restBack: back } : {}),
+    ...(isObj(off) && isNum(off.day) && Array.isArray(off.ids) ? { dayOff: { day: off.day, ids: off.ids.filter(isStr) } } : {}),
+    ...(isObj(lock) && isOne(TAUGHT, lock.role) && isNum(lock.until) ? { teacherLock: { role: lock.role, until: lock.until } } : {}),
+    ...(Object.keys(next).length ? { nextSong: next } : {}), ...(finals.length ? { finals } : {}), ...(debut ? { debut } : {}),
+  };
+  // The seven are the ones of the debut: a list without it means nothing yet.
+  return { plot, ...(debut ? { lineup: POSITIONS.map((x) => (debut.cast as Raw[]).find((q) => q.position === x)!.id) } : {}) };
+}
+
+/** The screens of P5 that lost what they were going to show. */
+function lostStory(game: GameState): boolean {
+  const { plot, step } = game, last = plot?.finals?.[0], full = game.trainees.length >= DEBUT_SIZE;
+  if (step === "scene") return !plot?.now;
+  if (step === "final-setup") return Boolean(plot?.debut) || finalGoals(game).some((x) => !x.done);
+  if (step === "final-result") return !last || Boolean(plot?.debut) || (last.passed && !full);
+  if (step === "final-lineup") return !last?.passed || Boolean(plot?.debut) || !full;
+  return step === "phase1-done" && !plot?.debut;
+}
+
+/** A screen that lost what it was going to show goes back to the agency. */
+function safeStep(game: GameState): GameState {
+  const lost = lostStory(game) ? true : game.step === "song-stage" ? songStep(game) !== "ready" || !game.road?.groupName
+    : game.step === "song-result" ? songStep(game) !== "out" : game.step === "eval-result" ? !game.evals?.length : false;
+  return lost ? { ...game, step: "hub" } : game;
+}
+
 /** Checks the parts the game cannot run without and fills optional lists with safe defaults. */
 function normalize(g: Raw): GameState | null {
   if (!isStr(g.step) || !isNum(g.day) || g.day < 0 || !isNum(g.money) || !Array.isArray(g.trainees)) return null;
   if (!g.trainees.every((t) => validPerson(t) && isObj((t as Raw).activity) && isNum((t as Raw).energy) && isNum((t as Raw).mood))) return null;
   const candidates = Array.isArray(g.candidates) ? g.candidates : [];
   if (!candidates.every(validPerson)) return null;
-  return {
-    ...g,
+  // The Stage: a record that lost its numbers is dropped (the street just opens again), never half-read.
+  const { street, showcase, ...rest } = g;
+  for (const key of [...PACKAGE_TWO, "phone", "memories", "road", "evals", "plot", "lineup"]) delete rest[key];
+  return safeStep({
+    ...rest,
+    ...packageTwo(g),
+    ...packageThree(g),
+    ...packageFour(g),
+    ...packageFive(g),
+    // A training activity without a subject can't be played: she rests until the player (or the plan) says otherwise.
+    trainees: g.trainees.map((t: Raw) => (isObj(t.activity) && ["rest", "job"].includes(t.activity.kind as string) || validTraining(t.activity as Raw) ? t : { ...t, activity: { kind: "rest" } })),
+    ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street: Object.fromEntries(Object.entries(street).filter(([k, v]) => (k === "own" ? isInt(v) && v > 0 : k === "hype" ? isNum(v) : true))) } : {}),
+    ...(showcase === undefined ? {} : { showcase: validShowcase(showcase) }),
     agencyName: isStr(g.agencyName) ? g.agencyName.slice(0, 40) : "",
     managerName: isStr(g.managerName) ? g.managerName.slice(0, 30) : "",
     loan: isNum(g.loan) ? g.loan : 0,
@@ -75,7 +414,7 @@ function normalize(g: Raw): GameState | null {
     nextId: isNum(g.nextId) ? g.nextId : 1000,
     batches: isNum(g.batches) ? g.batches : 0,
     seed: isNum(g.seed) ? g.seed : Math.floor(Math.random() * 2 ** 31),
-  } as GameState;
+  } as GameState);
 }
 
 /** Brings any known save version up to SAVE_VERSION and checks it. */
@@ -91,7 +430,8 @@ export function migrateGame(value: unknown): ImportResult {
     version += 1;
   }
   const game = normalize({ ...g, version: SAVE_VERSION });
-  return game ? { ok: true, game } : { ok: false, error: "invalid" };
+  // A save from before the album gets the photos it can prove, once: from then on it has its own list.
+  return game ? { ok: true, game: backfillMemories(game) } : { ok: false, error: "invalid" };
 }
 
 /* ------------------------------------------------------------------ */

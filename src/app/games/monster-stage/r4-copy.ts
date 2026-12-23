@@ -28,7 +28,7 @@ const pt = {
   ]),
   weekStripTitle: "Próximos 7 dias",
   weekStripToday: "Hoje",
-  weekStrip: { eval: "Avaliação", installment: "Parcela", story: "História", showcase: "Showcase", audition: "Audição" },
+  weekStrip: { eval: "Avaliação", final: "Avaliação final", installment: "Parcela", story: "História", showcase: "Showcase", audition: "Audição" },
   exhaustWarn: (name: string) => `Com este trabalho, ${name} termina exausta.`,
   traineeOfMonthTitle: "Trainee do mês",
   traineeOfMonthBonus: (name: string) => pickByName(name, [
@@ -54,7 +54,7 @@ const en: typeof pt = {
   ]),
   weekStripTitle: "Next 7 days",
   weekStripToday: "Today",
-  weekStrip: { eval: "Evaluation", installment: "Installment", story: "Story", showcase: "Showcase", audition: "Audition" },
+  weekStrip: { eval: "Evaluation", final: "Final evaluation", installment: "Installment", story: "Story", showcase: "Showcase", audition: "Audition" },
   exhaustWarn: (name) => `${name} will finish this job exhausted.`,
   traineeOfMonthTitle: "Trainee of the month",
   traineeOfMonthBonus: (name) => pickByName(name, [

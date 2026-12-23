@@ -124,6 +124,26 @@ const table: Table = {
   "The Era's name starts with \"{letter}\".": "時代の名前は「{letter}」で始まります。",
   "It's from the {era} era.": "{era}の時代の動画です。",
 
+  // app/games/games-view.tsx
+  "In Portuguese and English": "ポルトガル語と英語で遊べます",
+  "Free, no account needed": "無料、登録は不要",
+  "Saves by itself on this device": "この端末に自動で保存",
+  "MADE BY FANS": "ファンが作ったゲーム",
+  "Free and right in your browser, on a computer or a phone.": "パソコンでもスマホでも、ブラウザですぐに無料で遊べます。",
+  "K-pop agency game": "K-POP事務所ゲーム",
+  "Open an agency in Seoul, discover trainees and put together a group of seven. Plan their days, take the stage and follow the story month by month.": "ソウルに事務所を開き、練習生を見つけて7人組グループを作りましょう。毎日の予定を立て、ステージに立ち、月ごとに進む物語を楽しめます。",
+  "Open the agency": "事務所を開く",
+  "The game is being tested. Played for a while? Open the game settings, tap “Tell us what you think” and help make it better.": "ゲームはテスト中です。少し遊んだら、ゲームの設定で「Tell us what you think」を押して感想を聞かせてください。",
+  "A new one every day": "毎日新しい問題",
+  "One mystery video a day. Each guess reveals clues until you find out which one it is.": "1日1本のなぞの動画。答えるたびにヒントが出るので、どの動画か当ててみましょう。",
+  "Play today's": "今日のゲームで遊ぶ",
+  "Daily audition": "今日のオーディション",
+  "Six candidates, three spots and five tries. Follow the clues and find today's trio, the same for everyone.": "候補者は6人、枠は3つ、チャンスは5回。ヒントをたどって今日の3人組を見つけましょう。問題は全員同じです。",
+  "The characters of Monster Stage are fictional. The members of BABYMONSTER are not playable characters.": "Monster Stageの登場人物は架空です。BABYMONSTERのメンバーは操作できるキャラクターではありません。",
+
+  // app/games/page.tsx
+  "Free fan-made games: run your own agency in Monster Stage, guess the Daily Archive video and find the Daily audition trio.": "ファンが作った無料ゲーム。Monster Stageで自分の事務所を運営し、Daily Archiveの動画を当て、今日のオーディションの3人組を見つけましょう。",
+
   // app/members/[slug]/page.tsx
   "{name} — BABYMONSTER member profile": "{name} — BABYMONSTERメンバープロフィール",
 

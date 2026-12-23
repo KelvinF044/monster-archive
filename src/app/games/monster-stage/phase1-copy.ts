@@ -9,7 +9,8 @@ const ptFx = getFxCopy("pt-BR");
 const enFx = getFxCopy("en");
 
 /**
- * Fase 1 texts (PT/EN). The opening news reports what YG really did on 1 Jan 2023 at midnight KST:
+ * Fase 1 texts (PT/EN). `intro` is only for saves stopped at the step "phase1-intro", from before package P5:
+ * the year now opens with the scene newYear (content/phase1-scenes.ts). The opening news reports what YG really did on 1 Jan 2023 at midnight KST:
  * a trailer that revealed the name BABYMONSTER and seven members, with YG planning to introduce the
  * members in sequence (sources: soompi.com/article/1561056wpp, starnewskorea.com/stview.php?no=2023010108011575038,
  * kpop.fandom.com/wiki/BABYMONSTER). Everything else is fictional.
@@ -29,7 +30,7 @@ const pt = {
     { speaker: "mentor", text: "Ah, e junte dinheiro para a audição Nacional. Precisamos de sete para estrear.", bg: "office" },
   ],
   doneTitle: "Fase 0 concluída",
-  doneText: "Começa a Fase 1: Pré-Debut (jan a nov de 2023). Avaliações mensais, ranking interno e a corrida até a escalação de debut.",
+  doneText: "Começa a Fase 1: Pré-Debut (jan a nov de 2023). Uma avaliação por mês, a primeira música e a corrida até as nossas sete.",
   start: "Começar a Fase 1",
   months: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
   setupTitle: (month: string) => `Avaliação mensal · ${month}`,
@@ -52,9 +53,9 @@ const pt = {
   goals: {
     team: (n: number) => `Ter 7 trainees (${n}/7)`,
     evals: (n: number) => `Passar por 6 avaliações mensais (${n}/6)`,
-    studio: "Reformar o Estúdio e gravar a música de pré-debut",
+    studio: "Reformar o Estúdio e lançar a música de pré-debut",
     videos: "Lançar os vídeos de apresentação das 7",
-    final: "Passar na avaliação final e definir a escalação",
+    final: "Passar na avaliação final com B ou mais e escolher as sete",
   },
   soon: "em breve",
   logEval: (grade: string, score: number) => `Avaliação mensal: média ${score} (${grade}).`,
@@ -92,7 +93,7 @@ const en: typeof pt = {
     { speaker: "mentor", text: "Oh, and save up for the National audition. We need seven to debut.", bg: "office" },
   ],
   doneTitle: "Phase 0 complete",
-  doneText: "Phase 1 begins: Pre-Debut (Jan to Nov 2023). Monthly evaluations, an internal ranking and the race to the debut lineup.",
+  doneText: "Phase 1 begins: Pre-Debut (Jan to Nov 2023). An evaluation every month, a first song and the race to our seven.",
   start: "Start Phase 1",
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   setupTitle: (month) => `Monthly evaluation · ${month}`,
@@ -115,9 +116,9 @@ const en: typeof pt = {
   goals: {
     team: (n) => `Have 7 trainees (${n}/7)`,
     evals: (n) => `Go through 6 monthly evaluations (${n}/6)`,
-    studio: "Renovate the Studio and record the pre-debut song",
+    studio: "Renovate the Studio and release the pre-debut song",
     videos: "Release all 7 introduction videos",
-    final: "Pass the final evaluation and set the lineup",
+    final: "Pass the final evaluation with a B or better and choose the seven",
   },
   soon: "coming soon",
   logEval: (grade, score) => `Monthly evaluation: average ${score} (${grade}).`,

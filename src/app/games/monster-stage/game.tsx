@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -13,6 +14,7 @@ import SettingsMenu from "./modals/SettingsMenu";
 import { ConfirmModal } from "./proposal";
 import { loadGame } from "./save";
 import ScreenRouter from "./screens/ScreenRouter";
+import Feedback from "./sheets/Feedback";
 import { SfxProvider, useSfx } from "./sfx/useSfx";
 import MotionRoot from "./ui/MotionRoot";
 
@@ -80,6 +82,9 @@ function GameRoot() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const onOpenSettings = () => setSettingsOpen(true);
 
+  // The opinion card of the testers, from the settings, the agency or the end of a Fase.
+  const [opinionOpen, setOpinionOpen] = useState(false);
+
   const [confirming, setConfirming] = useState(false);
   const reset = () => setConfirming(true);
   const doReset = () => {
@@ -104,11 +109,12 @@ function GameRoot() {
 
       <main className="relative flex min-h-0 flex-1 flex-col">
         {!game ? null : <ScreenRouter key={session} game={game} setGame={setGame} copy={copy} locale={locale} reset={reset}
-          frozen={saveOpen || settingsOpen} openSave={() => setSaveOpen(true)} />}
+          frozen={saveOpen || settingsOpen || opinionOpen} openSave={() => setSaveOpen(true)} openFeedback={() => setOpinionOpen(true)} />}
       </main>
+      <AnimatePresence>{opinionOpen && game ? <Feedback key="feedback" game={game} locale={locale} onClose={() => setOpinionOpen(false)} /> : null}</AnimatePresence>
       {settingsOpen ? (
         <SettingsMenu locale={locale} setLocale={setLocale} hasGame={Boolean(game)} onClose={() => setSettingsOpen(false)}
-          onOpenSave={() => setSaveOpen(true)} onNewGame={reset} />
+          onOpenSave={() => setSaveOpen(true)} onOpenFeedback={() => setOpinionOpen(true)} onNewGame={reset} />
       ) : null}
       {saveOpen && game ? (
         <SaveModal game={game} locale={locale} cancel={copy.cancel} onImport={doImport} onClose={() => setSaveOpen(false)} />

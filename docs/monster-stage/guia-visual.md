@@ -60,8 +60,10 @@ Revelação da audição, resultado da avaliação mensal, showcase. Uma `timeli
 dentro de `gsap.context()` num `useLayoutEffect` (ou `useGSAP` se `@gsap/react` for instalado) e
 desfeita com `ctx.revert()` ao sair. Toque em qualquer lugar = `timeline.progress(1)` (pular).
 
-**CSS (`game.css`)**: loops ambiente do prédio (idle, dança, respiração, pulo), barra do dia,
-faíscas. Continuam em CSS porque são baratos e não dependem de estado.
+**CSS (`game.css`)**: loops ambiente do prédio (pessoas, salas, estação), barra do dia,
+faíscas. Continuam em CSS porque são baratos e não dependem de estado. Detalhes na seção 10.
+
+**Canvas 2D (`stage/scene/`)**: só o Palco. Detalhes na seção 9.
 
 Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 
@@ -78,7 +80,7 @@ Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 
 ## 6. `prefers-reduced-motion`
 
-- CSS: todo loop infinito e "pop" vira `animation: none` (já vale para idle, dança, braços, pulo, respiração, pop, faíscas, anel do tutorial e bolha de ganho).
+- CSS: todo loop infinito e "pop" vira `animation: none` (já vale para tudo dentro de `.ms-agency`, dança do showcase, pop, faíscas, anel do tutorial e bolha de ganho).
 - Motion: `MotionConfig reducedMotion="user"` (tira movimento e escala, mantém opacidade).
 - GSAP: `gsap.matchMedia()` com `REDUCED_MOTION_QUERY`; nesse caso a cena vira troca de opacidade de 150 ms e já mostra o resultado final. Sem tremer, sem zoom, sem confete, sem paralaxe.
 - Números vão direto ao valor final. Nenhuma informação pode existir só no movimento.
@@ -108,3 +110,164 @@ Nunca animar o mesmo elemento com Motion e GSAP ao mesmo tempo.
 Tabelas prontas: `TAB_ICONS`, `ATTR_ICONS`, `ACTIVITY_ICONS`, `RESOURCE_ICONS`.
 Abaixo de 20 px usar `duo={false}`. Ícone sozinho num botão precisa de `title` ou `aria-label`.
 Sem texto dentro dos desenhos (o ₩ da moeda é traço, não letra).
+
+## 9. O Palco (`stage/scene/`)
+
+Laboratório: `/games/monster-stage/lab/palco-visual` (fora de produção). Endereço para fotos:
+`?venue=hall&style=dance&section=chorus&hype=1&cast=7,27,23&bare=1`.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `StageScene.tsx` | Componente React com as props e o `ref` do contrato. Não redesenha nada pelo React |
+| `render.ts` | Laço de animação, câmera, ordem das camadas, luz, partículas, qualidade automática |
+| `set.ts` | O cenário de cada lugar, desenhado uma vez: rua, showcase, arena |
+| `led.ts` | Telão: lua e seda (balada), túnel de estrelas (dança), blocos e retícula (hip-hop); na killing part, close ao vivo |
+| `crowd.ts` | Plateia em silhueta, bastões de luz próprios, celulares, mesas dos investidores |
+| `performers.ts` | Integrantes: recorte, luz de contorno, microfone, brilho na roupa, pose por batida |
+| `notes.ts` | Notas, anéis e explosão do acerto |
+| `palette.ts` · `plan.ts` · `sprites.ts` · `marks.ts` | Cores por estilo · medidas da tela · brilhos prontos · posição do ouvido e da boca em cada retrato |
+
+Ordem das camadas, do fundo para a frente: fundo → telão → treliça e refletores → fachos e fumaça →
+integrantes com reflexo no chão → plateia → confete → sombra do terço de baixo (as notas ficam ali).
+
+**Paletas.** Balada: azul noite, lilás, âmbar da lua. Dança: magenta, violeta, ciano. Hip-hop: vermelho,
+laranja, verde-limão. A cor do bastão de luz acompanha a paleta, nunca uma cor única (não lembrar grupo real).
+
+**Notas.** Cada faixa tem cor **e** desenho, para quem não distingue as cores: esquerda `#b394ff` ◀,
+centro `#ff3d95` ◆, direita `#35d0ff` ▶. A forma diz o tipo: redonda = toque, quadrado arredondado com
+cauda = segurar, estrela com chifres dourada = estrela. Contorno escuro sempre, para ler em qualquer fundo.
+
+**Regras de desempenho.**
+1. Tudo que não muda é desenhado uma vez (`buildSet`, sprites). Nada de `shadowBlur`, `filter` ou objeto novo por quadro.
+2. Densidade de pixels: no máximo 2, e 1,5 em tela pequena. Fachos e fumaça ficam numa tela à parte com cerca de 1/3 do tamanho.
+3. O telão é pintado em um quadro e a luz de uma integrante no outro, em rodízio.
+4. Se os quadros demoram, a qualidade desce sozinha (4 níveis): só muda tamanho de tela e detalhes, nunca refaz o cenário no meio da música.
+
+**Regras de segurança.** Clarão: no máximo um a cada 0,9 s (o limite seguro é 3 por segundo).
+Com `prefers-reduced-motion`: câmera parada, sem clarão, sem tremor, sem confete; só a luz muda, devagar.
+
+**Recortes.** `scripts/monster-stage-cutouts.py` gera os 37 recortes a partir de `faces/`. Retrato novo:
+colocar em `faces/`, rodar com `--only f34 --debug /tmp/x`, conferir, e só então `--write`. Depois somar o rosto em
+`performers.ts` (`FACES`) e o ouvido e a boca em `marks.ts` (`MICS`).
+
+## 10. O prédio vivo (`building.tsx` e `agency/`)
+
+Laboratório: `/games/monster-stage/lab/palco-visual/agency` (mês, hora, subir rank, terminar trabalho, trocar de sala).
+
+- **Luz do dia (`sky.ts`)**: camadas com `data-sky="sun | dusk | night"`, só opacidade. Uma volta acompanha a barra
+  do dia; nas velocidades rápidas uma volta leva mais dias, para nunca girar em menos de 10 s. Pausou o jogo, a luz para onde está.
+- **Salas à noite**: `rooms/*-night.webp`, feitas por `scripts/monster-stage-rooms.py` (a pintura original é
+  iluminada de novo: luz fria geral mais as lâmpadas da sala). Arte nova de sala: descrever as lâmpadas em `ROOM` e rodar com `--write`.
+- **Estação (`season.tsx`)**, pelo mês do jogo: neve de dezembro a fevereiro (luzinhas em dezembro), pétalas em março e
+  abril, folhas novas em maio, vaga-lumes em junho e agosto, chuva em julho, folhas de setembro a novembro. Tudo em SVG feito por código.
+- **Salas (`room-life.tsx`)**: posições em % da própria pintura, então continuam no lugar em qualquer tamanho. O refeitório
+  já tem vapor, o estúdio luzes de mesa e o dormitório luz de teto: aparecem quando a sala abrir.
+- **Pessoas**: classe `ms-live-*` por atividade. `--k` é o ritmo de cada uma (cansada = mais lenta) e `--d` o ponto de
+  partida. Quem dança segue a mesma contagem. Rank novo ou trabalho concluído: dois pulos e um selo, uma vez.
+- **Custo**: animar caixas HTML, nunca partes de um SVG (não saem da linha principal do navegador). Preferir um
+  loop longo a muitos curtos: cada fim de volta acorda o navegador. Fora da tela ou com a aba escondida, `data-asleep` para tudo.
+
+## 11. Janelas do Pacote 2 (`sheets/`)
+
+Laboratório: `/games/monster-stage/lab/pacote-2` (só em desenvolvimento). Endereço direto para fotos:
+`?s=fase0|fase1|obra|tudo&open=planner|group|harmony|works|staff|hub&lang=pt|en`, mais `&opening=<sala>` e `&moment=click|clash`.
+
+- **Cada janela é um lugar, nunca um formulário.** Agenda = porta da geladeira (ímãs, papel, adesivos). Treino em grupo = a
+  própria sala com as pessoas entrando. Harmonia = um fio de som por trainee, que se junta quando a nota sobe. Reformas = antes e
+  depois da sala. Equipe = crachás e fichas de elenco.
+- **`SheetFrame`** cuida de Esc, foco preso e entrada. Janela nova usa ele, `SheetHead` e `CloseButton`.
+- **Cor do bloco da agenda** (`look.ts`, `BLOCK_LOOK`): a mesma na agenda, na faixa de 7 dias e no botão da aba Trainees.
+- **Selo rosa** com duas pessoas = treino em grupo; quadro azul = aula. Vale no prédio e no cartão da trainee.
+- **Retratos da equipe** (`StaffPortrait.tsx`): 8 pinturas em `public/games/monster-stage/staff/<id>.webp` e o recorte sem fundo em
+  `<id>-cut.webp` (prédio e cena da Vanta). Pessoa nova: os dois arquivos e o id em `STAFF_ART`. Sem pintura, aparece o desenho em código.
+- **Convite da Vanta** (`Poach.tsx`, laboratório `&poach=<id>`): duas luzes disputam o escritório, azul fria à esquerda e laranja à
+  direita. A resposta decide qual vence, e a pessoa anda para um dos lados.
+- **As janelas cobrem a barra de cima** (regra `:has(.ms-sheet)` no `game.css`). Quem gasta dinheiro mostra o caixa com `CashChip`.
+- **Café**: `rooms/cafe.webp` é a sala depois da obra e `rooms/cafe-old.webp` o refeitório de antes (`beforeWorks`). A nova foi feita
+  por código em cima da pintura antiga: cores refeitas, luminárias, lousa, plantas e mesa posta.
+- **Textos** vêm de `content/facilities-copy.ts`; os poucos novos ficam em `sheets/sheet-copy.ts`, sempre PT e EN.
+
+## 12. Pacote 3: expressões, celular e álbum
+
+- **Expressões.** `Portrait` aceita `expression`. É uma camada transparente (448x608) por cima do mesmo retrato ou recorte, feita por `scripts/monster-stage-expressions.py` a partir do desenho original. Nada de IA. `expressionOf(trainee)` decide pela energia e pelo humor; uma cena com clima próprio pode forçar outra. Nunca em candidatas, mentora, professores, equipe e rival.
+- **Marcas** (`mood-marks.tsx`): coração, brilho, nuvem, Zzz. Só em tamanho grande.
+- **Celular.** No aparelho pequeno ocupa a janela toda; no computador fica de pé na mesa, à noite, com a pessoa da conversa ao lado. Balão branco dela, balão rosa do jogador. No grupo, cada uma tem a sua cor e o nome escrito.
+- **Avisos** (`hud/PhoneDock.tsx`): um por vez, sem parar o relógio, e esperam qualquer janela fechar.
+- **Fotos** (`memories/`): `scenes.ts` descreve as 26 como dados (lugar, objetos, pessoas, luz, filme) e `draw.ts` pinta em canvas. Largura sempre 1000. Confete recebe as pessoas e nunca cai em cima de um rosto.
+- **Álbum** (`sheets/Album.tsx`): papel pontilhado `#f9eddb`, fita adesiva, letra à mão (`memories/hand.ts`). Computador: livro de duas páginas que vira. Celular: uma página por capítulo.
+- **Audição do dia** (`daily/`): palco com três luzes. Verde, amarelo e cinza sempre com ícone e palavra. A imagem de compartilhar nunca mostra quem é a resposta.
+
+## 13. Pacote 4: a estrada para o debut
+
+Laboratório: `/games/monster-stage/lab/pacote-4` (só em desenvolvimento). Endereço direto para fotos: `?v=<vista>&lang=pt|en`. As vistas
+estão em `VIEWS` (`pacote-lab.tsx`): `house-0..4`, `road-0..4`, `film-her`, `premiere-<atributo>`, `studio-*`, `name-*`, `result`, `eval-stage`, `album`, `covers`, `clips`, `sticks` e outras.
+
+- **A estrada é uma rua à noite.** Cada parte do debut é uma fachada (`sheets/road/facades.tsx`) que muda com o jogo: letreiro aceso, telas com os vídeos, loja de discos,
+  banca do fã-clube, salão da banca, arena no fim. A van anda até o degrau atual da expectativa. Computador: rua inteira. Celular: caminho que desce.
+- **A rua da agência** (`agency/street.tsx` + `fans.tsx`): ninguém, 1, 5, 13 ou 24 pessoas conforme o degrau. Bastão e cartaz na cor do fã-clube (`FAN_TONES`); antes dele, três cores claras.
+  O público é sempre silhueta: rosto só das trainees.
+- **Filmagem** (`Film.tsx`): seis cenários em `sheets/road/IdeaSet.tsx`, um por ideia, com fundo do jogo, luz própria e objetos por código. O momento certo tem três sinais ao mesmo tempo:
+  colchetes de foco que fecham, a marca que chega ao alvo e o botão verde. Nunca só a cor. Com movimento reduzido os colchetes ficam parados e trocam de estado.
+- **Vídeo** (`Clip.tsx`): três planos de 2,4 s (`BEAT_MS`) no mesmo cenário, com as expressões das três tomadas. `VideoCover` é a capa parada: usar sempre ela para mostrar um vídeo.
+- **Pessoa no cenário** (`road/person.tsx`): o pai precisa ser `[container-type:size]`. Posição e tamanho são do rosto, não da imagem; o corpo desce até a borda de baixo.
+- **Capa** (`stage/SingleCover.tsx`): 3 gêneros × 4 temas. O gênero decide a composição e o tema a paleta e os objetos. `COVER_LOOK` e `COVER_SPOTS` também servem a imagem de compartilhar
+  (`road/single-card.ts`): mudou um, olhar o outro. Título longo diminui, nunca sai do quadro.
+- **Noite de lançamento** (`SongResultScreen.tsx`): a capa cai, a nota carimba, a linha da parada sobe, os números contam.
+- **Avaliação** (`road/judges-hall.tsx`): salão com fachos de luz. Música apresentada na noite vira um cartão com palco pequeno. No celular o cartão aparece no começo e no fim, para dar lugar a quem é chamada.
+- **Bastões no Palco**: `StageScene sticks={fanTones(game)}` troca só as luzes do público, não as do palco.
+- **Álbum**: 31 fotos e três capítulos. As cinco novas usam objetos do fim de `memories/props.ts`. Mãos desenhadas pegam o tom de pele da ilustração (`SKIN` em `scenes.ts`): rosto novo, cor nova na lista.
+- **Classes** novas do `game.css` começam em "Package P4: the road to the debut". Antes de criar uma, procurar o nome: `ms-ready`, `ms-neon` e `ms-vinyl` já existiam.
+- **Textos** vêm de `content/p4-copy.ts` e `content/road-copy.ts`; os poucos que faltavam ficam em `sheets/p4-extra-copy.ts`, sempre PT e EN.
+
+## 14. Pacote 5: a história da Fase 1, a final e o cartaz
+
+Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Endereço direto: `?v=<vista>&lang=pt|en`. Vistas: `scene-<id>`, `one-*` (uma trainee), `long-*` (nomes longos),
+`result-*`, `lineup-*`, `done`, `done-long`. O laboratório não tem a barra de cima: conferir também uma tela dentro do jogo.
+
+### 14.1 Cenas (`screens/scene/`)
+
+- **Ordem na tela:** lugar pintado com câmera lenta (`Place`), pessoas (`Company`), público, clima na frente (`Weather`), televisão ou data, caixa da fala. `stage.ts` decide lugar, clima e o que passa na TV em cada fala.
+- **Luzes do lugar** usam as coordenadas da pintura (1344x768) e ficam em `LIFE`. Lugar novo: foco da câmera em `LOOK` e as luzes em `LIFE`.
+- **Pessoa é medida pela cabeça** (`body.tsx`): `FACE_BOX` das trainees e `ART_BOX` dos adultos. `--h` é meio rosto e a origem é o meio do rosto. Pessoa nova: uma linha em `ART_BOX`, nunca ajuste por cena.
+- **Quem fala** cresce, clareia e vem para a frente. Nome citado pelo narrador também ganha luz.
+- **As sete em linha** (`Company line`): uma fila no computador, duas no celular, com névoa escura entre as filas para nenhum recorte mostrar onde acaba. Han Seol fica menor e mais baixa para não cobrir ninguém.
+- **Escolhas:** cada cartão mostra o lugar para onde a resposta leva e o que ela dá ou tira (`gains.tsx`). Verde e vermelho sempre com ícone e sinal. Depois, "O que mudou" mostra humor e energia de cada uma.
+- **Toque:** o primeiro termina a digitação, o segundo passa. Enter e espaço fazem o mesmo.
+
+### 14.2 Avaliação final (`FinalResultScreen.tsx`, `night.tsx`)
+
+- Da última para a primeira: a banca chama, silêncio, as quatro placas viram, a nota carimba, a barra do grupo sobe até a linha do B. Depois a música, o caderno que fecha e a decisão.
+- Modo rápido e botão de pular sempre à vista. O botão de seguir só aparece na decisão.
+
+### 14.3 Escalação (`FinalLineupScreen.tsx`, `seven.ts`)
+
+- `POSITION_LOOK` tem o ícone e a cor de cada posição, os mesmos na escalação, na última tela e no cartaz. `FORMATION` tem os lugares: 2-3-2 no celular, quatro atrás e três na frente no computador.
+- Com uma trainee escolhida, os lugares mostram o encaixe dela; com um lugar escolhido, as trainees mostram o delas. O melhor número fica dourado.
+- Falta alguém: o botão diz quantas posições faltam e não funciona. Completa: abre uma pergunta com as sete antes de confirmar.
+
+### 14.4 Fase 1 concluída e o cartaz (`Phase1DoneScreen.tsx`, `final-card.ts`)
+
+- O cartaz da tela é a própria imagem que se baixa (1080x1350), pintada uma vez no navegador. Mudou o desenho, muda nos dois.
+- A cor do sol, dos raios e da faixa da data vem do fã-clube (`fanTones`). Nome do grupo diminui até caber; nome de pessoa quebra em duas linhas antes de diminuir.
+- A fita de filme escolhe até nove fotos do álbum (`BEST`) e mostra na ordem em que aconteceram.
+
+### 14.5 Regras que valem para tudo
+
+- Repetições param com a aba escondida (`useSleep`, `data-asleep`) e com movimento reduzido. O que cai some, porque ficaria parado no ar.
+- Textos que faltavam ficam em `sheets/p5-extra-copy.ts`, sempre PT e EN.
+
+### 14.6 Notícias, diário e eventos
+
+- **Notícias** (`sheets/News.tsx`): a TV da agência com as duas que reagem no sofá. O desenho de cada notícia não tem palavra, rosto real nem logotipo. A fonte é um link, e a linha "Notícia real, com a data de verdade" fica sempre na tela.
+- **Diário** (`sheets/Diary.tsx`): caderno aberto, uma polaroid pintada por cena, um botão redondo por mês.
+- **Atalhos** (`NewsDock`): TV e caderno presos ao letreiro do prédio. O selo "novo" some quando a notícia é assistida.
+- **Eventos** (`modals/EventModal.tsx`): usam `Company`, corpos e ganhos de `screens/scene`. Lugar, rostos e objetos de cada um são dados em `modals/event/stage.ts` (`DIRECTION`). O painel é papel creme: gaveta de baixo no celular, cartão solto no PC. Objetos sem texto.
+- **Parada final** (`sheets/road/FinalStop.tsx`): um holofote por meta cumprida.
+- **CSS novo:** `.ms-event-stage`, `.ms-news-dock`, `.ms-paused`.
+
+## 15. Pacote 6: janela baixa, guia e cartão
+
+- **Janela baixa (`short:`)**: computador com menos de 50rem de altura (o notebook do Kelvin abre em 1365x633). A variante fica em `src/app/globals.css` e ganha de `lg:`. Toda tela cheia nova se confere em 1440x900, 1365x608 e 390x844. Nada importante fica cortado ou coberto.
+- **Guia** (`sheets/Guide.tsx`): o cenário do assunto enche o fundo e se repete nítido na página. Cada capítulo tem cor e ícone (`LOOK`). A página entra pelo lado de onde se vem.
+- **Cartão de opinião** (`sheets/Feedback.tsx`): as respostas de diversão são rostos das trainees do jogador, com a expressão de cada nota.
+- **Fim da Fase 0** (`PhaseDoneScreen.tsx`): no celular as trainees ficam bem juntas, em duas profundidades.

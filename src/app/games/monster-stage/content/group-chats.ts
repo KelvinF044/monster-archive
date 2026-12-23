@@ -1,0 +1,2242 @@
+import type { Locale } from "@/lib/i18n/config";
+
+import type { Trait } from "../engine";
+import type { ReplyEffect } from "./messages";
+
+/**
+ * Group chat of the trainees (package P3): the player is in it and mostly watches them talk.
+ * Two or three of them speak, in slots a, b and c; the rules put real names in the slots.
+ * The player can answer with one of two short lines, or just read.
+ *
+ * Placeholders: {a} {b} {c} who speaks, {m} the manager, {o} who the story is about (not speaking).
+ * Sizes: 3 to 7 bubbles up to 80 characters, replies up to 24. Same rules of content/messages.ts for PT.
+ * Labels have no placeholders. Slots are named in the order they speak. `casting` counts only the
+ * personalities the player already knows (traitsRevealed).
+ *
+ * What has to be true when each one arrives (the texts take it for granted):
+ *   newcomer, farewell: {o} is who arrived or left, and never speaks. Only these and videoOut use {o}.
+ *   streetGood, streetBad, showcaseDone, evalDone: anybody may speak, on stage or not; no text says who
+ *     performed, the grade or the place. All of them fit the same day or the days right after it.
+ *   showcaseWait: before 20 Dec. ygNews: 30 or 31 Dec 2022 only. christmas and newYear: that same day.
+ *   socialNight: the café is open. evalWait: any of the last days of the month, Fase 1.
+ *   videoOut: {o} filmed it and never speaks (video-views doesn't name her: it is for a house of two).
+ *   songReady: the recording is done and only the house knows it. songOut: within three days of the first
+ *     stage, any grade, any speaker. fandomBorn: the fan club has a name and a color; no text says which.
+ *   finalSoon: the last week before the final evaluation, with or without every goal met. finalPassed: anybody
+ *     speaks, one of the seven or a reserve, so nobody says "I'm in". finalPostponed: no text says why.
+ *   rain: July only (phone.ts), so it can be hot.
+ * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
+ *
+ * Things that come back in many chats, always explained by the chat itself, because the order is not
+ * guaranteed: Dolores, the old speaker; the Intern (Estagiário), the plant in the office; the cake that
+ * disappears from the café, eaten by Han Seol, whose handwriting nobody can read; the chipped mug.
+ */
+
+export type GroupTrigger =
+  | "groupStart" | "newcomer" | "farewell" | "streetGood" | "streetBad" | "showcaseWait" | "showcaseDone" | "evalWait" | "evalDone"
+  | "cafeOpen" | "dormOpen" | "studioOpen" | "socialNight" | "christmas" | "newYear" | "ygNews" | "rain" | "everybodyTired" | "quietWeek"
+  | "videoOut" | "songReady" | "songOut" | "fandomBorn"
+  /** P5: the same nights, in the group chat (nobody from the reserve is left out of it). */
+  | "finalSoon" | "finalPassed" | "finalPostponed";
+
+export type Slot = "a" | "b" | "c";
+export type GroupLine = [Slot, string];
+export type GroupReply = { label: string; after: GroupLine[] };
+
+export type GroupChat = {
+  id: string;
+  trigger: GroupTrigger;
+  repeat: "once" | "repeatable";
+  /** A slot that needs a personality. Slots without one take anybody. */
+  casting?: Partial<Record<Slot, Trait[]>>;
+  /** Effect on everybody in the chat, one per reply. */
+  effects?: [ReplyEffect, ReplyEffect];
+  text: Record<Locale, { lines: GroupLine[]; replies?: [GroupReply, GroupReply] }>;
+};
+
+export const GROUP_CHATS: GroupChat[] = [
+  /* ---------------- The first days ---------------- */
+  {
+    id: "start-name", trigger: "groupStart", repeat: "once",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "oi!! criei um grupo pra gente"],
+          ["b", "Boa noite. Meu nome é {b}. É um prazer conhecer todas vocês."],
+          ["c", "{b}, a gente dorme no mesmo quarto"],
+          ["b", "Eu não sabia como começar."],
+          ["a", "e o nome do grupo?"],
+          ["c", "o que a gente mais vai ouvir aqui dentro?"],
+          ["b", "“De novo, do começo.”"],
+        ],
+        replies: [
+          { label: "Quem me adicionou?", after: [["a", "eu! agora {m} não escapa"], ["c", "pode só ler. a gente finge que não percebe"]] },
+          { label: "Luz apagada às onze", after: [["b", "Entendido. Boa noite."], ["c", "a {b} já apagou. eu tava no meio do corredor"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "hi!! I made us a group"],
+          ["b", "Good evening. My name is {b}. It is a pleasure to meet you all."],
+          ["c", "{b}, we sleep in the same room"],
+          ["b", "I did not know how to start."],
+          ["a", "what do we call it?"],
+          ["c", "what are we going to hear the most in this place?"],
+          ["b", "“From the top.”"],
+        ],
+        replies: [
+          { label: "Who added me?", after: [["a", "me! no escape now, {m}"], ["c", "you can just read. we'll pretend not to notice"]] },
+          { label: "Lights out at eleven", after: [["b", "Understood. Good night."], ["c", "{b} already hit the switch. I was halfway down the hall"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- Somebody new: {o} is in the group and only reads ---------------- */
+  {
+    id: "new-rules", trigger: "newcomer", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "{o}, bem-vinda! três regras da casa:"],
+          ["a", "1. a caixa de som se chama Dolores. se ela chiar, faz carinho"],
+          ["b", "2. a planta do escritório é o Estagiário. ele gosta de bom dia"],
+          ["c", "3. meia vermelha não entra na máquina. NUNCA"],
+          ["b", "ela tá lendo tudo e não responde"],
+          ["a", "{o}, se você tá bem, pisca a luz do quarto"],
+          ["c", "piscou"],
+        ],
+        replies: [
+          { label: "Cuidem bem dela", after: [["b", "já demos pra ela a caneca sem lasca"], ["c", "a ÚNICA sem lasca"]] },
+          { label: "Regra 4: dormir", after: [["a", "essa ninguém tinha contado pra gente"], ["c", "piscou de novo. acho que foi boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "{o}, welcome! three house rules:"],
+          ["a", "1. the speaker is called Dolores. if she hisses, pet her"],
+          ["b", "2. the office plant is the Intern. he likes a good morning"],
+          ["c", "3. red socks never go in the washing machine. EVER"],
+          ["b", "she's reading all this and not saying a word"],
+          ["a", "{o}, if you're okay, blink your bedroom light"],
+          ["c", "it blinked"],
+        ],
+        replies: [
+          { label: "Take good care of her", after: [["b", "we gave her the mug with no chips"], ["c", "the ONLY mug with no chips"]] },
+          { label: "Rule 4: sleep", after: [["a", "nobody ever told us that one"], ["c", "it blinked again. I think that was good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "new-bed", trigger: "newcomer", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a {o} chegou faz uma hora e já arrumou a cama"],
+        ["b", "com lençol esticado, igual hotel. eu vi"],
+        ["a", "deu vergonha. arrumei a minha também"],
+        ["b", "e a minha?"],
+        ["a", "arrumei"],
+        ["b", "eu tava DORMINDO nela"],
+        ["a", "eu sei. você é o volume embaixo da colcha"],
+      ] },
+      en: { lines: [
+        ["a", "{o} got here an hour ago and she's already made her bed"],
+        ["b", "tight corners, like a hotel. I saw"],
+        ["a", "I felt so bad I made mine too"],
+        ["b", "and mine?"],
+        ["a", "yours too"],
+        ["b", "I was SLEEPING in it"],
+        ["a", "I know. you're the lump under the covers"],
+      ] },
+    },
+  },
+
+  /* ---------------- Somebody left: {o} is not in the group any more ---------------- */
+  {
+    id: "bye-beep", trigger: "farewell", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "liguei a Dolores pro treino"],
+          ["a", "ela ficou um minuto apitando, procurando o celular da {o}"],
+          ["b", "a caixa de som tá com saudade"],
+          ["c", "não desconecta"],
+          ["a", "nem pensei nisso"],
+          ["c", "falei com a {o}. ela ainda aquece no mesmo horário que a gente"],
+          ["a", "então a Dolores tem razão"],
+        ],
+        replies: [
+          { label: "Deixa a Dolores apitar", after: [["a", "deixei. depois ela achou o meu e tocou baixinho"]] },
+          { label: "Jantar às sete, eu levo", after: [["b", "a gente põe a mesa"], ["c", "vai ter um copo a mais. força do hábito"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "turned Dolores on for practice"],
+          ["a", "she spent a whole minute beeping, looking for {o}'s phone"],
+          ["b", "the speaker misses her"],
+          ["c", "don't unpair it"],
+          ["a", "wouldn't dream of it"],
+          ["c", "I talked to {o}. she still warms up at the same time we do"],
+          ["a", "then Dolores has a point"],
+        ],
+        replies: [
+          { label: "Let Dolores beep", after: [["a", "I did. then she found mine and played it softly"]] },
+          { label: "Dinner at seven, on me", after: [["b", "we'll set the table"], ["c", "there'll be one cup too many. old habits"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "bye-pudding", trigger: "farewell", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a {o} deixou uma caixa no corredor: “podem brigar por isso”"],
+        ["b", "o que tem dentro?"],
+        ["a", "um secador, três carregadores e o pudim dela"],
+        ["b", "O PUDIM É MEU"],
+        ["a", "tem bilhete: “o pudim é da {a}, ela vai dividir”"],
+        ["b", "..."],
+        ["a", "já peguei duas colheres. vem"],
+      ] },
+      en: { lines: [
+        ["a", "{o} left a box in the hallway: “feel free to fight over this”"],
+        ["b", "what's in it?"],
+        ["a", "a hair dryer, three chargers and her pudding"],
+        ["b", "THE PUDDING IS MINE"],
+        ["a", "there's a note: “the pudding is {a}'s, she'll share”"],
+        ["b", "..."],
+        ["a", "I've got two spoons. come here"],
+      ] },
+    },
+  },
+
+  /* ---------------- Street stage, good day ---------------- */
+  {
+    id: "street-good-bakery", trigger: "streetGood", repeat: "repeatable",
+    effects: [{ energy: 3 }, { mood: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a moça da padaria tava cantarolando a nossa música da rua"],
+          ["b", "que parte??"],
+          ["a", "a parte que a gente sempre erra"],
+          ["c", "ela errou também?"],
+          ["a", "igualzinho"],
+          ["b", "então virou oficial"],
+          ["c", "ninguém conserta mais nada"],
+        ],
+        replies: [
+          { label: "Pão pra todo mundo", after: [["a", "ela mandou um a mais. era pra você"], ["b", "era"]] },
+          { label: "Ensaiem do jeito dela", after: [["b", "o jeito errado certo"], ["c", "vou ter que treinar pra errar igual"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the girl at the bakery was humming the song from the street"],
+          ["b", "which part??"],
+          ["a", "the part we always get wrong"],
+          ["c", "did she get it wrong too?"],
+          ["a", "exactly the same way"],
+          ["b", "then it's official"],
+          ["c", "nobody fixes anything ever again"],
+        ],
+        replies: [
+          { label: "Bread for everyone", after: [["a", "she sent an extra one. it was for you"], ["b", "was"]] },
+          { label: "Sing it her way, then", after: [["b", "so the right wrong way"], ["c", "I'll need practice to mess it up that well"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "street-good-dolores", trigger: "streetGood", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a Dolores não chiou NENHUMA vez hoje"],
+        ["b", "caixa de som do ano"],
+        ["a", "passei um paninho nela"],
+        ["b", "merecido"],
+        ["a", "e creme de mão"],
+        ["b", "você passou CREME DE MÃO na caixa de som?"],
+        ["a", "ela tá tão macia"],
+      ] },
+      en: { lines: [
+        ["a", "Dolores didn't hiss ONCE today"],
+        ["b", "speaker of the year"],
+        ["a", "I wiped her down"],
+        ["b", "she earned it"],
+        ["a", "and put some hand cream on her"],
+        ["b", "you put HAND CREAM on the speaker?"],
+        ["a", "she's so soft now"],
+      ] },
+    },
+  },
+
+  /* ---------------- Street stage, hard day ---------------- */
+  {
+    id: "street-bad-report", trigger: "streetBad", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "Relatório da apresentação de hoje. Item 1: ventou."],
+          ["b", "item 2: a caixa de som chiou"],
+          ["c", "item 3: um moço que parou só tava esperando o ônibus"],
+          ["a", "Item 4: o ônibus passou."],
+          ["b", "e ele?"],
+          ["c", "ficou até o fim"],
+          ["a", "Conclusão: foi um bom dia."],
+        ],
+        replies: [
+          { label: "Assino o relatório", after: [["a", "Obrigada. Já está na geladeira."], ["b", "com o ímã bonito"]] },
+          { label: "Item 5: sopa e cama", after: [["c", "aprovado"], ["a", "Vou incluir em anexo."]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "Report on today's performance. Item 1: it was windy."],
+          ["b", "item 2: the speaker hissed"],
+          ["c", "item 3: one guy only stopped because he was waiting for the bus"],
+          ["a", "Item 4: the bus came."],
+          ["b", "and him?"],
+          ["c", "he stayed until the end"],
+          ["a", "Conclusion: it was a good day."],
+        ],
+        replies: [
+          { label: "I'll sign that report", after: [["a", "Thank you. It is already on the fridge."], ["b", "with the nice magnet"]] },
+          { label: "Item 5: soup and bed", after: [["c", "approved"], ["a", "I will attach it as an appendix."]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "street-bad-hands", trigger: "streetBad", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem ficou triste com hoje levanta a mão"],
+          ["b", "✋"],
+          ["a", "✋"],
+          ["a", "quem quer tentar de novo levanta a mão"],
+          ["b", "✋"],
+          ["a", "✋✋🦶"],
+          ["b", "pé também vale"],
+        ],
+        replies: [
+          { label: "✋ Eu também quero", after: [["b", "três mãos, um pé e {m}"], ["a", "já dá um grupo"]] },
+          { label: "Hoje, só descansar", after: [["b", "abaixando a mão devagar"], ["a", "o pé fica. por garantia"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "raise your hand if today made you sad"],
+          ["b", "✋"],
+          ["a", "✋"],
+          ["a", "raise your hand if you want to try again"],
+          ["b", "✋"],
+          ["a", "✋✋🦶"],
+          ["b", "feet count"],
+        ],
+        replies: [
+          { label: "✋ Me too", after: [["b", "three hands, one foot and {m}"], ["a", "that's basically a group"]] },
+          { label: "Tonight, just rest", after: [["b", "lowering my hand slowly"], ["a", "the foot stays up. just in case"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The December showcase ---------------- */
+  {
+    id: "showcase-wait-cucumber", trigger: "showcaseWait", repeat: "once",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o showcase tá chegando"],
+          ["b", "não fala essa palavra. minha mão sua"],
+          ["c", "a gente troca por outra"],
+          ["a", "qual?"],
+          ["c", "pepino"],
+          ["b", "ok. eu tô pronta pro pepino"],
+          ["a", "o investidor vem até aqui só pra ver o pepino"],
+        ],
+        replies: [
+          { label: "Vai ser um belo pepino", after: [["b", "eu ri. a mão secou"]] },
+          { label: "Pepino pede sono", after: [["c", "boa noite. sonhem verde"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the showcase is coming up"],
+          ["b", "don't say that word. my hands start sweating"],
+          ["c", "we'll swap it for another one"],
+          ["a", "like what?"],
+          ["c", "cucumber"],
+          ["b", "okay. I am ready for the cucumber"],
+          ["a", "an investor is coming all this way to see the cucumber"],
+        ],
+        replies: [
+          { label: "It'll be a fine cucumber", after: [["b", "I laughed. my hands are dry"]] },
+          { label: "Cucumbers need sleep", after: [["c", "good night. dream green"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "showcase-done-awake", trigger: "showcaseDone", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém acordada?"],
+          ["b", "não"],
+          ["c", "não"],
+          ["a", "eu fecho o olho e vejo o palco"],
+          ["c", "eu fecho o olho e escuto a música"],
+          ["b", "eu fecho o olho e escuto vocês duas"],
+        ],
+        replies: [
+          { label: "Eu também não durmo", after: [["c", "então somos quatro"], ["b", "três e meia. eu tava quase"]] },
+          { label: "Luz apagada, estrelas", after: [["b", "OBRIGADA"], ["c", "boa noite, {m}"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "anybody awake?"],
+          ["b", "no"],
+          ["c", "no"],
+          ["a", "I close my eyes and I see the stage"],
+          ["c", "I close my eyes and I hear the music"],
+          ["b", "I close my eyes and I hear you two"],
+        ],
+        replies: [
+          { label: "I can't sleep either", after: [["c", "that makes four of us"], ["b", "three and a half. I was so close"]] },
+          { label: "Lights out, superstars", after: [["b", "THANK YOU"], ["c", "good night, {m}"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- Before the monthly evaluation ---------------- */
+  {
+    id: "eval-wait-plant", trigger: "evalWait", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "apresentei tudo pra planta do escritório"],
+          ["b", "pro Estagiário? e aí?"],
+          ["a", "nenhuma reação"],
+          ["b", "ele é o jurado mais difícil"],
+          ["a", "aí caiu uma folha. bem no refrão"],
+          ["b", "ELE CHOROU"],
+          ["a", "vou anotar como nota S"],
+        ],
+        replies: [
+          { label: "Reguem o Estagiário", after: [["a", "já dei água. ele pediu bis"]] },
+          { label: "O jurado foi dormir", after: [["b", "então a gente também vai"], ["a", "boa noite, Estagiário"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I performed the whole thing for the office plant"],
+          ["b", "for the Intern? and?"],
+          ["a", "no reaction"],
+          ["b", "he's the toughest judge we have"],
+          ["a", "then a leaf fell off. right on the chorus"],
+          ["b", "HE CRIED"],
+          ["a", "I'm counting that as an S"],
+        ],
+        replies: [
+          { label: "Water the Intern", after: [["a", "done. he wants an encore"]] },
+          { label: "The judge went to bed", after: [["b", "then so do we"], ["a", "good night, Intern"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-wait-secret", trigger: "evalWait", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o que vocês vão apresentar na avaliação?"],
+          ["b", "segredo"],
+          ["c", "segredo"],
+          ["a", "{b}, você ensaia dormindo. eu ouço tudo"],
+          ["b", "e tá bom?"],
+          ["a", "melhor do que acordada"],
+          ["c", "eu gravei"],
+        ],
+        replies: [
+          { label: "Eu quero esse áudio", after: [["c", "mandei. no fim ela agradece a plateia"], ["b", "EU O QUÊ"]] },
+          { label: "Deixem ela dormir", after: [["b", "obrigada. eu preciso ensaiar"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "what are you two doing for the evaluation?"],
+          ["b", "secret"],
+          ["c", "secret"],
+          ["a", "{b}, you rehearse in your sleep. I hear everything"],
+          ["b", "is it any good?"],
+          ["a", "better than when you're awake"],
+          ["c", "I recorded it"],
+        ],
+        replies: [
+          { label: "I want that recording", after: [["c", "sent. at the end she thanks the audience"], ["b", "I DO WHAT"]] },
+          { label: "Let her sleep", after: [["b", "thank you. I need to rehearse"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-wait-schedule", trigger: "evalWait", repeat: "repeatable",
+    casting: { a: ["perfectionist", "hardworking"], b: ["lazy"] },
+    effects: [{ energy: 3 }, { mood: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "Montei um cronograma para a avaliação. Todas receberam?"],
+          ["b", "que horas é o lanche"],
+          ["a", "Linha 14."],
+          ["b", "e a soneca"],
+          ["a", "Não existe soneca."],
+          ["b", "linha 15, então"],
+          ["a", "...Quinze minutos. Não conta para ninguém."],
+        ],
+        replies: [
+          { label: "Aprovo a linha 15", after: [["b", "EU AMO ESTA EMPRESA"], ["a", "Quinze. Eu vou cronometrar."]] },
+          { label: "Quero uma cópia", after: [["a", "Está na sua mesa. Plastificada."], ["b", "ela plastificou a minha enquanto eu dormia"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I made a schedule for the evaluation. Did everyone get it?"],
+          ["b", "what time is snack"],
+          ["a", "Line 14."],
+          ["b", "and the nap"],
+          ["a", "There is no nap."],
+          ["b", "line 15 then"],
+          ["a", "...Fifteen minutes. Tell no one."],
+        ],
+        replies: [
+          { label: "Line 15 is approved", after: [["b", "I LOVE THIS COMPANY"], ["a", "Fifteen. I will be timing it."]] },
+          { label: "I want a copy", after: [["a", "It is on your desk. Laminated."], ["b", "she laminated mine while I was asleep"]] },
+        ],
+      },
+    },
+  },
+
+  {
+    id: "eval-wait-panel", trigger: "evalWait", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem da banca dá mais medo?"],
+          ["b", "o Lee Dongmin. ele levanta UMA sobrancelha"],
+          ["c", "a Choi Hana. ela sorri antes de falar a verdade"],
+          ["a", "o Oh Taeyang me chama de “time”. eu sou uma pessoa só"],
+          ["b", "e a Han Seol?"],
+          ["c", "ela oferece sopa"],
+          ["a", "é a pior. com sopa a gente confessa tudo"],
+        ],
+        replies: [
+          { label: "Hoje eu faço a sopa", after: [["a", "É UMA ARMADILHA"], ["c", "eu confesso. qual é o sabor?"]] },
+          { label: "Durmam antes da banca", after: [["b", "uma sobrancelha acabou de subir em algum lugar. eu senti"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who's the scariest judge?"],
+          ["b", "Lee Dongmin. he raises ONE eyebrow"],
+          ["c", "Choi Hana. she smiles right before she tells you the truth"],
+          ["a", "Oh Taeyang calls me “team”. I'm one person"],
+          ["b", "and Han Seol?"],
+          ["c", "she offers you soup"],
+          ["a", "she's the worst. with soup, we confess everything"],
+        ],
+        replies: [
+          { label: "I'm making soup tonight", after: [["a", "IT'S A TRAP"], ["c", "I confess. what kind of soup?"]] },
+          { label: "Sleep before you sing", after: [["b", "somewhere, an eyebrow just went up. I felt it"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-wait-elevator", trigger: "evalWait", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "ensaiei a minha entrada no espelho do elevador"],
+        ["b", "e?"],
+        ["a", "a porta abriu"],
+        ["b", "quem tava lá?"],
+        ["a", "o entregador. ele bateu palma"],
+        ["b", "e você fez o quê?"],
+        ["a", "agradeci e desci no andar errado"],
+      ] },
+      en: { lines: [
+        ["a", "I practiced my big entrance in the elevator mirror"],
+        ["b", "and?"],
+        ["a", "the doors opened"],
+        ["b", "who was there?"],
+        ["a", "the delivery guy. he clapped"],
+        ["b", "what did you do?"],
+        ["a", "I bowed and got off on the wrong floor"],
+      ] },
+    },
+  },
+
+  /* ---------------- After the monthly evaluation: true for any grade and any place ---------------- */
+  {
+    id: "eval-done-translate", trigger: "evalDone", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "traduzi o que a banca fala"],
+          ["b", "lê"],
+          ["a", "“interessante” quer dizer “de novo”"],
+          ["a", "“de novo” quer dizer “gostei”"],
+          ["b", "e silêncio?"],
+          ["a", "silêncio a gente emoldura"],
+        ],
+        replies: [
+          { label: "Interessante", after: [["b", "DE NOVO, {a}"], ["a", "“interessante” quer dizer... ei"]] },
+          { label: "“Boa noite” é o quê?", after: [["a", "“vão dormir”. essa eu nem precisei traduzir"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I translated what the judges say"],
+          ["b", "read it"],
+          ["a", "“interesting” means “again”"],
+          ["a", "“again” means “I liked it”"],
+          ["b", "what about silence?"],
+          ["a", "silence you frame and hang on the wall"],
+        ],
+        replies: [
+          { label: "Interesting", after: [["b", "AGAIN, {a}"], ["a", "“interesting” means... hey"]] },
+          { label: "What's “good night”?", after: [["a", "“go to bed”. I didn't even have to translate that one"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-done-noodles", trigger: "evalDone", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "regra da noite: ninguém fala de nota até o macarrão acabar"],
+          ["b", "acabou"],
+          ["a", "você comeu em quatro minutos??"],
+          ["b", "eu precisava muito falar"],
+          ["c", "então fala"],
+          ["b", "foi bonito ver vocês lá na frente"],
+          ["b", "pronto. tem mais macarrão?"],
+        ],
+        replies: [
+          { label: "Mais macarrão na mesa", after: [["b", "eu diria outra coisa bonita, mas tô de boca cheia"]] },
+          { label: "Amanhã, uma hora a mais", after: [["a", "de treino ou de sono?"], ["c", "de sono. por favor, de sono"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "tonight's rule: no talking about scores until the noodles are gone"],
+          ["b", "they're gone"],
+          ["a", "you finished in four minutes??"],
+          ["b", "I really needed to talk"],
+          ["c", "so talk"],
+          ["b", "you guys looked so good up there"],
+          ["b", "okay that's it. are there more noodles?"],
+        ],
+        replies: [
+          { label: "More noodles, coming up", after: [["b", "I'd say another nice thing but my mouth is full"]] },
+          { label: "One extra hour tomorrow", after: [["a", "of practice or of sleep?"], ["c", "of sleep. please say sleep"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-done-handwriting", trigger: "evalDone", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém entende a letra da Han Seol?"],
+          ["b", "manda foto"],
+          ["a", "é “mais respiração” ou “mais repetição”?"],
+          ["b", "nem ideia. o meu é “mais coragem” ou “mais garagem”"],
+          ["a", "faz os dois"],
+          ["b", "tô ensaiando na garagem"],
+          ["b", "morrendo de coragem"],
+        ],
+        replies: [
+          { label: "Respiração. E coragem", after: [["a", "ufa. eu já tava na décima repetição"], ["b", "então posso sair da garagem?"]] },
+          { label: "Amanhã eu traduzo", after: [["a", "combinado. até lá eu respiro repetido"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "can anyone read Han Seol's handwriting?"],
+          ["b", "send a pic"],
+          ["a", "is that “more breathing” or “more repeating”?"],
+          ["b", "no clue. mine says “more courage” or “more cabbage”"],
+          ["a", "do both to be safe"],
+          ["b", "I'm eating a cabbage"],
+          ["b", "very bravely"],
+        ],
+        replies: [
+          { label: "Breathing. And courage", after: [["a", "phew. I was on my tenth repeat"], ["b", "so I can put the cabbage down?"]] },
+          { label: "I'll translate tomorrow", after: [["a", "deal. until then I'll breathe repeatedly"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eval-done-milk", trigger: "evalDone", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a lista das notas tá na geladeira"],
+          ["b", "eu vi. fui beber leite"],
+          ["c", "eu também. fui beber leite"],
+          ["a", "a gente tem leite?"],
+          ["b", "não"],
+          ["c", "não"],
+          ["a", "vou lá beber leite também"],
+        ],
+        replies: [
+          { label: "Comprei leite", after: [["b", "pronto. acabou a nossa desculpa"]] },
+          { label: "Uma olhada e cama", after: [["c", "uma olhada. respirando fundo"], ["a", "e o leite de verdade, um dia?"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the scores are up on the fridge"],
+          ["b", "I saw. I went to get milk"],
+          ["c", "same. went to get milk"],
+          ["a", "do we have milk?"],
+          ["b", "no"],
+          ["c", "no"],
+          ["a", "I'm going to go get milk too"],
+        ],
+        replies: [
+          { label: "I bought milk", after: [["b", "great. there goes our excuse"]] },
+          { label: "One look, then bed", after: [["c", "one look. deep breath"], ["a", "and real milk, someday?"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- New rooms ---------------- */
+  {
+    id: "cafe-open", trigger: "cafeOpen", repeat: "once",
+    effects: [{ mood: 2 }, { mood: 1, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: [["a", "GENTE"], ["a", "o café abriu"], ["b", "eu já tô aqui dentro"], ["c", "desde que horas??"], ["b", "desde ontem"]],
+        replies: [
+          { label: "Hoje eu pago", after: [["a", "{m}, você acabou de virar lenda"]] },
+          { label: "Deixem bolo pra mim", after: [["b", "sobre isso..."], ["c", "tinha bolo?"]] },
+        ],
+      },
+      en: {
+        lines: [["a", "GUYS"], ["a", "the café is open"], ["b", "I'm already inside"], ["c", "since when??"], ["b", "since yesterday"]],
+        replies: [
+          { label: "First round is on me", after: [["a", "{m}, you just became a legend"]] },
+          { label: "Save me some cake", after: [["b", "about that..."], ["c", "there was cake?"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "dorm-creak", trigger: "dormOpen", repeat: "once",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "tá silêncio demais"],
+          ["b", "as camas novas não rangem"],
+          ["a", "eu dormia com o barulho da sua"],
+          ["b", "quer que eu faça?"],
+          ["a", "..."],
+          ["a", "quero"],
+          ["b", "nhéc. nhéc."],
+        ],
+        replies: [
+          { label: "Paguei pelo silêncio", after: [["b", "é lindo. a gente já se acostuma"], ["a", "um nhéc de agradecimento"]] },
+          { label: "Nhéc. Boa noite", after: [["a", "{m} range muito bem"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "it's too quiet"],
+          ["b", "the new beds don't creak"],
+          ["a", "I used to fall asleep to yours"],
+          ["b", "want me to do it?"],
+          ["a", "..."],
+          ["a", "yes please"],
+          ["b", "creeeak. creeeak."],
+        ],
+        replies: [
+          { label: "I paid for that silence", after: [["b", "it's lovely. we'll get used to it"], ["a", "one creak of gratitude"]] },
+          { label: "Creak. Good night", after: [["a", "{m} creaks beautifully"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "studio-dolores", trigger: "studioOpen", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o estúdio novo já veio com caixa de som"],
+          ["b", "e a Dolores?"],
+          ["c", "a velha? aposenta. ela chia"],
+          ["b", "ela chiou com a gente todo santo dia"],
+          ["a", "e nunca faltou"],
+          ["c", "tá. mas ela fica no cantinho"],
+          ["a", "já levei. é a melhor vista da sala"],
+        ],
+        replies: [
+          { label: "Gravem o chiado dela", after: [["b", "vai abrir o nosso primeiro álbum"], ["c", "ela vai querer crédito"]] },
+          { label: "A Dolores fica", after: [["a", "ela ouviu. chiou de felicidade"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the new studio came with its own speakers"],
+          ["b", "what about Dolores?"],
+          ["c", "our old one? let her retire. she hisses"],
+          ["b", "she hissed with us every single day"],
+          ["a", "and never called in sick"],
+          ["c", "fine. but she stays in the corner"],
+          ["a", "already moved her in. best view in the room"],
+        ],
+        replies: [
+          { label: "Record her hiss", after: [["b", "it's opening our first album"], ["c", "she'll want a credit"]] },
+          { label: "Dolores stays", after: [["a", "she heard you. that was a happy hiss"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- Friday night at the café ---------------- */
+  {
+    id: "night-cake", trigger: "socialNight", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem comeu o último pedaço do bolo do café?"],
+          ["b", "eu não"],
+          ["c", "eu sei quem foi e não vou contar"],
+          ["a", "FALA"],
+          ["c", "a pessoa deixou um bilhete"],
+          ["b", "“estava perfeito” ou “estava parafuso”? que letra é essa"],
+          ["a", "um ladrão educado com letra de médico"],
+        ],
+        replies: [
+          { label: "Não fui eu", after: [["a", "ninguém perguntou, {m}"], ["b", "anotado. com letra bonita"]] },
+          { label: "Amanhã tem outro bolo", after: [["c", "faz dois. um é pro ladrão"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who ate the last slice of the café cake?"],
+          ["b", "not me"],
+          ["c", "I know who it was and I'm not telling"],
+          ["a", "TELL ME"],
+          ["c", "whoever it was left a note"],
+          ["b", "“it was perfect” or “it was parrot”? who writes like this"],
+          ["a", "a polite thief with a doctor's handwriting"],
+        ],
+        replies: [
+          { label: "It wasn't me", after: [["a", "nobody asked, {m}"], ["b", "noted. in nice handwriting"]] },
+          { label: "More cake tomorrow", after: [["c", "make it two. one's for the thief"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-dark", trigger: "socialNight", repeat: "repeatable",
+    effects: [{ energy: 3 }, { mood: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem foi a última a sair do café?"],
+          ["b", "eu. até apaguei a luz"],
+          ["a", "apagou mesmo"],
+          ["a", "EU AINDA TÔ AQUI DENTRO"],
+          ["b", "KKKKKKK NÃO"],
+          ["b", "tô descendo. não come o bolo"],
+          ["a", "tarde demais"],
+        ],
+        replies: [
+          { label: "Alguém solta ela", after: [["b", "soltei. ela não queria sair"]] },
+          { label: "Já que ficou, lava tudo", after: [["a", "lavei no escuro. ficou abstrato"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who was the last one out of the café?"],
+          ["b", "me. I even got the lights"],
+          ["a", "you sure did"],
+          ["a", "I'M STILL IN HERE"],
+          ["b", "HAHAHA NO"],
+          ["b", "coming down. don't eat the cake"],
+          ["a", "too late"],
+        ],
+        replies: [
+          { label: "Somebody let her out", after: [["b", "I did. she didn't want to leave"]] },
+          { label: "Do the dishes, then", after: [["a", "did them in the dark. they're abstract"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-kiwi", trigger: "socialNight", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "KIWI"],
+          ["b", "são duas da manhã"],
+          ["a", "fruta com K. no jogo eu deixei em branco"],
+          ["c", "o jogo acabou faz quatro horas"],
+          ["a", "pra mim não"],
+          ["b", "tá. dez pontos"],
+          ["a", "AGORA eu durmo"],
+        ],
+        replies: [
+          { label: "Kiwi vale dez pontos", after: [["a", "{m} VALIDOU"], ["c", "então o meu caqui com K também vale"]] },
+          { label: "Dormir, com D", after: [["b", "vale dez. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "KIWI"],
+          ["b", "it's two in the morning"],
+          ["a", "fruit with a K. I left it blank in the game"],
+          ["c", "the game ended four hours ago"],
+          ["a", "not for me"],
+          ["b", "fine. ten points"],
+          ["a", "NOW I can sleep"],
+        ],
+        replies: [
+          { label: "Ten points for kiwi", after: [["a", "{m} SAID IT COUNTS"], ["c", "then so does my “korange”"]] },
+          { label: "Sleep. With an S", after: [["b", "ten points. good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-fork", trigger: "socialNight", repeat: "once",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "fui beber água e a luz do café tava acesa"],
+          ["a", "era a Han Seol. com um garfo"],
+          ["b", "É ELA QUE COME O BOLO?"],
+          ["a", "ela me olhou. eu olhei pra ela"],
+          ["a", "ela disse “isto é um sonho, volta pra cama”"],
+          ["b", "e você?"],
+          ["a", "voltei. foi um sonho lindo"],
+        ],
+        replies: [
+          { label: "Que bolo?", after: [["b", "{m} TAMBÉM TÁ NO ESQUEMA"]] },
+          { label: "Deixem uma fatia pra ela", after: [["a", "já deixamos. com plaquinha: “sonho”"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I went to get some water and the café light was on"],
+          ["a", "it was Han Seol. with a fork"],
+          ["b", "SHE'S the one eating the cake?"],
+          ["a", "she looked at me. I looked at her"],
+          ["a", "she said “this is a dream, go back to bed”"],
+          ["b", "and you?"],
+          ["a", "I went. it was a beautiful dream"],
+        ],
+        replies: [
+          { label: "What cake?", after: [["b", "{m} IS IN ON IT"]] },
+          { label: "Save her a slice", after: [["a", "already did. the label says “dream”"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "night-song", trigger: "socialNight", repeat: "once",
+    casting: { a: ["cheerful"], b: ["shy", "sensitive"] },
+    text: {
+      "pt-BR": { lines: [
+        ["a", "A {b} CANTOU NA FRENTE DE TODO MUNDO"],
+        ["b", "era só a gente"],
+        ["a", "E A COZINHEIRA"],
+        ["b", "ela tava de costas"],
+        ["a", "ELA VIROU PRA OUVIR"],
+        ["b", "eu vi"],
+        ["b", "vou dormir. tô sorrindo demais"],
+      ] },
+      en: { lines: [
+        ["a", "{b} SANG IN FRONT OF EVERYBODY"],
+        ["b", "it was only us"],
+        ["a", "AND THE COOK"],
+        ["b", "she had her back to me"],
+        ["a", "SHE TURNED AROUND TO LISTEN"],
+        ["b", "I saw"],
+        ["b", "going to bed. I'm smiling too much"],
+      ] },
+    },
+  },
+
+  /* ---------------- An introduction video went online: {o} filmed it and never speaks ---------------- */
+  {
+    id: "video-cinema", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "sessão de cinema: o vídeo da {o}, na parede da sala, AGORA"],
+          ["b", "eu já vi seis vezes"],
+          ["a", "no celular. na parede ela fica do tamanho da parede"],
+          ["c", "tem uma mancha em forma de pato bem no cenário"],
+          ["a", "o pato também veio assistir"],
+          ["b", "shhh. começou"],
+        ],
+        replies: [
+          { label: "Guardem um lugar", after: [["c", "do lado do pato"]] },
+          { label: "Uma sessão e cama", after: [["a", "só uma, prometo"], ["b", "a sétima"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "movie night: {o}'s video, on the practice room wall, NOW"],
+          ["b", "I've already seen it six times"],
+          ["a", "on your phone. on the wall she's the size of a wall"],
+          ["c", "there's a stain shaped like a duck right in the middle"],
+          ["a", "the duck came to watch too"],
+          ["b", "shhh. it's starting"],
+        ],
+        replies: [
+          { label: "Save me a seat", after: [["c", "next to the duck"]] },
+          { label: "One showing, then bed", after: [["a", "just one, promise"], ["b", "the seventh"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-salt", trigger: "videoOut", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a {o} pediu o sal no jantar em três tomadas"],
+        ["b", "eu vi. a primeira ficou meio travada"],
+        ["a", "na segunda ela olhou pra câmera"],
+        ["b", "que câmera?"],
+        ["a", "a geladeira"],
+        ["b", "e a terceira?"],
+        ["a", "perfeita. passei o sal e a gente aplaudiu"],
+      ] },
+      en: { lines: [
+        ["a", "{o} asked for the salt at dinner in three takes"],
+        ["b", "I saw. the first one was a little stiff"],
+        ["a", "on the second one she looked at the camera"],
+        ["b", "what camera?"],
+        ["a", "the fridge"],
+        ["b", "and the third?"],
+        ["a", "perfect. I passed the salt and we all clapped"],
+      ] },
+    },
+  },
+  {
+    id: "video-views", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quantas dessas visualizações são nossas?"],
+          ["b", "define “nossas”"],
+          ["a", "eu, você e o celular da minha tia"],
+          ["b", "a TV do escritório"],
+          ["a", "a TV conta em dobro. é grande"],
+          ["b", "tá. tirando a gente, sobra muita gente"],
+          ["a", "...sobra MUITA gente"],
+        ],
+        replies: [
+          { label: "Contem as minhas", after: [["a", "quantas?"], ["b", "{m} não quis dizer. são muitas"]] },
+          { label: "Chega de atualizar", after: [["b", "só mais uma"], ["a", "foi a última. agora sim. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "how many of these views are ours?"],
+          ["b", "define “ours”"],
+          ["a", "me, you and my aunt's phone"],
+          ["b", "the office TV"],
+          ["a", "the TV counts double. it's big"],
+          ["b", "okay. take us out and there's still a lot of people"],
+          ["a", "...there's SO MANY people"],
+        ],
+        replies: [
+          { label: "Count mine too", after: [["a", "how many?"], ["b", "{m} won't say. it's a lot"]] },
+          { label: "Stop hitting refresh", after: [["b", "just one more"], ["a", "that was the last one. okay NOW. good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-bakery", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a moça da padaria viu o vídeo da {o}"],
+          ["b", "e aí?"],
+          ["a", "perguntou se a {o} é assim de verdade"],
+          ["c", "o que você falou?"],
+          ["a", "que ao vivo tem mais"],
+          ["b", "resposta perfeita"],
+          ["a", "ela mandou um pão com o nome da {o} escrito em açúcar"],
+        ],
+        replies: [
+          { label: "Entreguem o pão inteiro", after: [["c", "entregamos. quase"], ["b", "faltou uma letra. tava uma delícia"]] },
+          { label: "Dividam e vão dormir", after: [["a", "ela já dividiu. ela É assim de verdade"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the girl at the bakery saw {o}'s video"],
+          ["b", "and?"],
+          ["a", "she asked if {o}'s really like that"],
+          ["c", "what did you say?"],
+          ["a", "that there's more of it in person"],
+          ["b", "perfect answer"],
+          ["a", "she sent a bun with {o}'s name on it in sugar"],
+        ],
+        replies: [
+          { label: "Deliver it in one piece", after: [["c", "delivered. mostly"], ["b", "it's missing a letter. it was delicious"]] },
+          { label: "Share it, then sleep", after: [["a", "she already did. she IS really like that"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-research", trigger: "videoOut", repeat: "repeatable",
+    casting: { a: ["competitive"] },
+    text: {
+      "pt-BR": { lines: [
+        ["a", "li todos os comentários do vídeo da {o}"],
+        ["b", "todos? por quê?"],
+        ["a", "pesquisa. quero saber o que eu preciso superar"],
+        ["b", "e qual é o melhor?"],
+        ["a", "um que diz “nunca mudem ela”"],
+        ["b", "esse é seu. tem a sua foto"],
+        ["a", "...a pesquisa acabou"],
+      ] },
+      en: { lines: [
+        ["a", "I read every comment on {o}'s video"],
+        ["b", "every one? why?"],
+        ["a", "research. I need to know what I have to beat"],
+        ["b", "so which one's the best?"],
+        ["a", "one that says “never change her”"],
+        ["b", "that's yours. it has your picture on it"],
+        ["a", "...research is over"],
+      ] },
+    },
+  },
+
+  /* ---------------- The recording is finished and nobody outside has heard it ---------------- */
+  {
+    id: "song-ready-door", trigger: "songReady", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a música ficou pronta"],
+          ["b", "CADÊ"],
+          ["a", "a Han Seol só deixa ouvir com todo mundo junto"],
+          ["c", "eu já ouvi. pela porta"],
+          ["b", "e aí???"],
+          ["c", "a porta canta muito bem"],
+          ["b", "todo mundo pra essa porta. AGORA"],
+        ],
+        replies: [
+          { label: "Abram. Ouçam juntas", after: [["a", "acabou e ninguém falou nada por um minuto"], ["b", "aí a {c} disse “de novo”"]] },
+          { label: "Primeiro, o jantar", after: [["b", "a gente tá jantando. na porta"], ["c", "ela canta e a gente mastiga"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the song is finished"],
+          ["b", "WHERE IS IT"],
+          ["a", "Han Seol says we all have to listen together"],
+          ["c", "I already heard it. through the door"],
+          ["b", "and???"],
+          ["c", "that door has a great voice"],
+          ["b", "everybody to that door. NOW"],
+        ],
+        replies: [
+          { label: "Go in. Listen together", after: [["a", "it ended and nobody said a word for a whole minute"], ["b", "then {c} said “again”"]] },
+          { label: "Dinner first", after: [["b", "we're having dinner. at the door"], ["c", "it sings, we chew"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-ready-wall", trigger: "songReady", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "não consigo dormir. a música ficou na minha cabeça"],
+        ["b", "na minha também"],
+        ["a", "em que parte você tá?"],
+        ["b", "no segundo refrão"],
+        ["a", "eu tô no primeiro. me espera"],
+        ["b", "tá. vou repetindo"],
+        ["a", "cheguei. juntas?"],
+      ] },
+      en: { lines: [
+        ["a", "can't sleep. the song's stuck in my head"],
+        ["b", "mine too"],
+        ["a", "what part are you on?"],
+        ["b", "second chorus"],
+        ["a", "I'm on the first one. wait for me"],
+        ["b", "okay. I'll keep looping"],
+        ["a", "I'm here. together?"],
+      ] },
+    },
+  },
+  {
+    id: "song-ready-table", trigger: "songReady", repeat: "once",
+    casting: { a: ["perfectionist", "hardworking"], b: ["lazy", "natural"] },
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "A música está pronta. Fiz uma tabela de ensaio para o primeiro palco."],
+          ["b", "deixa eu adivinhar. não tem soneca"],
+          ["a", "Tem."],
+          ["b", "TEM?"],
+          ["a", "Linha 1. Quem dorme bem canta melhor. Eu testei."],
+          ["b", "quem é você e o que fez com a {a}"],
+        ],
+        replies: [
+          { label: "Tabela aprovada", after: [["a", "Obrigada. Já está na geladeira."], ["b", "vou emoldurar a linha 1"]] },
+          { label: "Comecem pela linha 1", after: [["b", "já comecei"], ["a", "Eu também. Boa noite."]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "The song is ready. I made a rehearsal chart for the first stage."],
+          ["b", "let me guess. no nap"],
+          ["a", "There is a nap."],
+          ["b", "THERE IS?"],
+          ["a", "Line 1. People who sleep well sing better. I tested it."],
+          ["b", "who are you and what did you do with {a}"],
+        ],
+        replies: [
+          { label: "Chart approved", after: [["a", "Thank you. It is already on the fridge."], ["b", "I'm framing line 1"]] },
+          { label: "Start with line 1", after: [["b", "way ahead of you"], ["a", "So am I. Good night."]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The song is out: true for any grade, whoever speaks (on stage or in the wings) ---------------- */
+  {
+    id: "song-out-bakery", trigger: "songOut", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "TÁ TOCANDO A GENTE NA PADARIA"],
+          ["b", "a gente a gente?"],
+          ["a", "a gente a gente!! deixei cair a bandeja"],
+          ["c", "e a moça da padaria?"],
+          ["a", "“abaixa isso, que eu não escuto o pedido”"],
+          ["b", "pronto. fama"],
+          ["a", "depois ela aumentou. eu vi"],
+        ],
+        replies: [
+          { label: "Pão pra casa inteira", after: [["a", "ela deu desconto de artista"], ["b", "quanto?"], ["a", "um pão"]] },
+          { label: "Hoje, cantem baixinho", after: [["c", "impossível. mas dá pra tentar deitada"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "THE BAKERY IS PLAYING US"],
+          ["b", "us us?"],
+          ["a", "us us!! I dropped my tray"],
+          ["c", "what did the bakery girl say?"],
+          ["a", "“turn that down, I can't hear the orders”"],
+          ["b", "there it is. fame"],
+          ["a", "then she turned it back up. I saw"],
+        ],
+        replies: [
+          { label: "Bread for the house", after: [["a", "she gave us the artist discount"], ["b", "how much?"], ["a", "one bun"]] },
+          { label: "Sing quietly tonight", after: [["c", "impossible. but we can try it lying down"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-out-stairs", trigger: "songOut", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "a nossa música dura exatamente a nossa escada"],
+        ["b", "?"],
+        ["a", "trinta e dois degraus. verso embaixo, última linha lá em cima"],
+        ["c", "então quem cantou o verso sobe na frente"],
+        ["b", "e quem ficou com a última linha abre a porta"],
+        ["a", "e o coro?"],
+        ["c", "o coro é quem vier atrás com as compras"],
+      ] },
+      en: { lines: [
+        ["a", "our song is exactly as long as our stairs"],
+        ["b", "?"],
+        ["a", "thirty-two steps. verse at the bottom, last line at the top"],
+        ["c", "so whoever sang the verse goes first"],
+        ["b", "and whoever got the last line opens the door"],
+        ["a", "what about backup?"],
+        ["c", "backup is whoever's behind us with the groceries"],
+      ] },
+    },
+  },
+  {
+    id: "song-out-ringtone", trigger: "songOut", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "minha mãe pôs a nossa música como toque do celular"],
+          ["b", "que fofa"],
+          ["a", "agora ela não atende. fica ouvindo até o fim"],
+          ["b", "liga de novo"],
+          ["a", "já liguei cinco vezes"],
+          ["b", "eu também. ela tá adorando"],
+        ],
+        replies: [
+          { label: "Me passa o número dela", after: [["a", "agora são três ligando"], ["b", "ela me mandou “parem, tô no refrão”"]] },
+          { label: "Deixem ela descansar", after: [["a", "ela que não quer. mas tá. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my mom made our song her ringtone"],
+          ["b", "that's so cute"],
+          ["a", "now she won't pick up. she listens to the end"],
+          ["b", "call her again"],
+          ["a", "I've called five times"],
+          ["b", "me too. she's loving it"],
+        ],
+        replies: [
+          { label: "Send me her number", after: [["a", "that makes three of us calling"], ["b", "she texted me “stop, I'm at the chorus”"]] },
+          { label: "Let your mom rest", after: [["a", "SHE'S the one who won't. but okay. good night"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The fan club got its name and its color ---------------- */
+  {
+    id: "fandom-window", trigger: "fandomBorn", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "eles têm NOME agora"],
+          ["b", "falei o nome na janela, só pra testar"],
+          ["c", "e?"],
+          ["b", "a calçada inteira olhou pra cima"],
+          ["a", "e o que você fez??"],
+          ["b", "acenei com a escova de dentes"],
+          ["c", "nossa primeira aparição oficial"],
+        ],
+        replies: [
+          { label: "Acenem todas juntas", after: [["a", "acenamos. eles acenderam a NOSSA cor"], ["c", "agora ninguém quer sair da janela"]] },
+          { label: "Deem boa noite a eles", after: [["b", "demos. eles responderam em coro"], ["a", "mais afinados do que a gente"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "they have a NAME now"],
+          ["b", "I said it out the window, just to test it"],
+          ["c", "and?"],
+          ["b", "the whole sidewalk looked up"],
+          ["a", "what did you DO??"],
+          ["b", "I waved with my toothbrush"],
+          ["c", "our first official appearance"],
+        ],
+        replies: [
+          { label: "Go wave, all of you", after: [["a", "we did. they lit up OUR color"], ["c", "now nobody wants to leave the window"]] },
+          { label: "Tell them good night", after: [["b", "we did. they said it back in unison"], ["a", "better harmony than ours"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "fandom-hand", trigger: "fandomBorn", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "escrevi o nome do fã-clube na mão, pra não errar no palco"],
+        ["b", "você não vai errar"],
+        ["a", "ontem eu me apresentei pro espelho como “boa noite”"],
+        ["b", "...deixa eu ver essa mão"],
+        ["a", "lavei sem querer"],
+        ["b", "e agora?"],
+        ["a", "agora eu já decorei"],
+      ] },
+      en: { lines: [
+        ["a", "I wrote the fan club's name on my hand so I won't mess up on stage"],
+        ["b", "you won't mess up"],
+        ["a", "yesterday I introduced myself to the mirror as “good evening”"],
+        ["b", "...let me see that hand"],
+        ["a", "I washed it by accident"],
+        ["b", "so now what?"],
+        ["a", "now I know it by heart"],
+      ] },
+    },
+  },
+  {
+    id: "fandom-color", trigger: "fandomBorn", repeat: "once",
+    casting: { a: ["cheerful", "natural"], b: ["shy", "sensitive"] },
+    text: {
+      "pt-BR": { lines: [
+        ["a", "VOCÊS VIRAM AS LUZES LÁ FORA"],
+        ["b", "vi"],
+        ["a", "TODAS DA MESMA COR"],
+        ["b", "da nossa"],
+        ["b", "eu não sabia que a gente podia ter uma cor"],
+        ["a", "{b}, você tá sorrindo no escuro?"],
+        ["b", "não tá mais escuro"],
+      ] },
+      en: { lines: [
+        ["a", "DID YOU SEE THE LIGHTS OUTSIDE"],
+        ["b", "I saw"],
+        ["a", "ALL THE SAME COLOR"],
+        ["b", "ours"],
+        ["b", "I didn't know we could have a color"],
+        ["a", "{b}, are you smiling in the dark?"],
+        ["b", "it's not dark anymore"],
+      ] },
+    },
+  },
+
+  /* ---------------- A week before the final evaluation: it may come back a month later ---------------- */
+  {
+    id: "final-soon-scale", trigger: "finalSoon", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "de 0 a 10, quanto de frio na barriga?"],
+          ["b", "2"],
+          ["c", "ela tá de cachecol dentro de casa"],
+          ["b", "3"],
+          ["a", "eu tô 8"],
+          ["c", "eu também"],
+          ["b", "tá. 8. que alívio falar"],
+        ],
+        replies: [
+          { label: "Aqui também é 8", after: [["a", "{m} TAMBÉM?"], ["b", "então é a temperatura da casa"]] },
+          { label: "Chá quente pra todas", after: [["c", "a {b} já tá com a caneca na mão"], ["b", "e o cachecol. o cachecol fica"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "from 0 to 10, how many butterflies?"],
+          ["b", "2"],
+          ["c", "she's wearing a scarf indoors"],
+          ["b", "3"],
+          ["a", "I'm an 8"],
+          ["c", "same"],
+          ["b", "okay. 8. wow, it feels good to say it"],
+        ],
+        replies: [
+          { label: "I'm an 8 too", after: [["a", "{m} TOO?"], ["b", "so that's just the temperature in here"]] },
+          { label: "Hot tea for everyone", after: [["c", "{b} is already holding the mug"], ["b", "and the scarf. the scarf stays"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-soon-list", trigger: "finalSoon", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "fiz uma lista do que pode dar errado naquela noite"],
+          ["b", "por quê???"],
+          ["a", "pra riscar. número 1: esquecer o passo"],
+          ["b", "você faz esse passo na fila do pão. risca"],
+          ["a", "número 2: tropeçar"],
+          ["b", "você tropeça todo dia e continua andando. risca"],
+          ["a", "acabou a lista"],
+        ],
+        replies: [
+          { label: "3: esquecer o jantar", after: [["b", "impossível nesta casa. risca"]] },
+          { label: "Guardem essa lista", after: [["a", "tá na geladeira, toda riscada. dá um sono bom olhar"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I made a list of what could go wrong that night"],
+          ["b", "WHY"],
+          ["a", "to cross it out. number 1: forgetting the move"],
+          ["b", "you do that move in line at the bakery. cross it out"],
+          ["a", "number 2: tripping"],
+          ["b", "you trip every single day and keep walking. cross it out"],
+          ["a", "that's the end of the list"],
+        ],
+        replies: [
+          { label: "3: forgetting dinner", after: [["b", "impossible in this house. cross it out"]] },
+          { label: "Keep that list", after: [["a", "it's on the fridge, all crossed out. looking at it makes me sleepy"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-soon-chairs", trigger: "finalSoon", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "espiei o salão pela janela. contei as cadeiras"],
+        ["b", "quantas?"],
+        ["a", "parei quando começou a embaçar"],
+        ["b", "a janela?"],
+        ["a", "eu"],
+        ["c", "imagina todo mundo de pijama. dizem que ajuda"],
+        ["b", "se a gente não dormir agora, quem vai de pijama sou eu"],
+      ] },
+      en: { lines: [
+        ["a", "I peeked into the hall. I counted the chairs"],
+        ["b", "how many?"],
+        ["a", "I stopped when it got foggy"],
+        ["b", "the window?"],
+        ["a", "me"],
+        ["c", "picture everyone in pajamas. they say it helps"],
+        ["b", "if we don't sleep now, I'M the one going in pajamas"],
+      ] },
+    },
+  },
+
+  /* ---------------- The seven are chosen: anybody may speak, one of them or a reserve ---------------- */
+  {
+    id: "final-passed-fridge", trigger: "finalPassed", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "gente, eu ainda tô tremendo"],
+          ["b", "é a geladeira. você tá encostada nela"],
+          ["a", "ah"],
+          ["c", "eu tô longe da geladeira e também tô tremendo"],
+          ["b", "a gente conseguiu"],
+          ["a", "fala de novo"],
+          ["b", "A GENTE CONSEGUIU"],
+        ],
+        replies: [
+          { label: "A casa toda conseguiu", after: [["c", "printei"], ["a", "a geladeira também sentiu"]] },
+          { label: "Durmam. Vem mais aí", after: [["b", "mais O QUÊ"], ["c", "mais tudo. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "you guys, I'm still shaking"],
+          ["b", "that's the fridge. you're leaning on it"],
+          ["a", "oh"],
+          ["c", "I'm nowhere near the fridge and I'm shaking too"],
+          ["b", "we did it"],
+          ["a", "say it again"],
+          ["b", "WE DID IT"],
+        ],
+        replies: [
+          { label: "The whole house did it", after: [["c", "took a screenshot"], ["a", "the fridge felt that too"]] },
+          { label: "Sleep. There's more", after: [["b", "more WHAT"], ["c", "more everything. good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-passed-marker", trigger: "finalPassed", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "os nomes tão no quadro com caneta permanente"],
+        ["b", "permanente MESMO?"],
+        ["a", "passei o dedo só pra conferir"],
+        ["b", "VOCÊ O QUÊ"],
+        ["a", "não saiu"],
+        ["b", "ufa. e o seu dedo?"],
+        ["a", "também não saiu. agora eu faço parte do quadro"],
+      ] },
+      en: { lines: [
+        ["a", "the names on the board are in permanent marker"],
+        ["b", "like PERMANENT permanent?"],
+        ["a", "I rubbed it with my finger, just to check"],
+        ["b", "YOU WHAT"],
+        ["a", "it didn't come off"],
+        ["b", "phew. and your finger?"],
+        ["a", "didn't come off either. I'm part of the board now"],
+      ] },
+    },
+  },
+  {
+    id: "final-passed-chair", trigger: "finalPassed", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "contagem oficial da mesa do jantar"],
+          ["b", "todo mundo aqui"],
+          ["a", "então por que tem uma cadeira a mais?"],
+          ["c", "a Han Seol trouxe. disse que é pro próximo grupo"],
+          ["b", "..."],
+          ["a", "eu não tô chorando. é a cebola"],
+          ["c", "hoje é macarrão"],
+        ],
+        replies: [
+          { label: "Guardem essa cadeira", after: [["b", "já botei uma almofada nela"], ["a", "é a cebola DO MACARRÃO"]] },
+          { label: "Comam antes que esfrie", after: [["c", "esfriou. ninguém ligou"], ["b", "melhor macarrão frio do ano"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "official dinner table headcount"],
+          ["b", "everyone's here"],
+          ["a", "then why is there an extra chair?"],
+          ["c", "Han Seol brought it. she says it's for the next group"],
+          ["b", "..."],
+          ["a", "I'm not crying. it's the onions"],
+          ["c", "we're having noodles"],
+        ],
+        replies: [
+          { label: "Save that chair", after: [["b", "I already put a cushion on it"], ["a", "there are onions IN THE NOODLES"]] },
+          { label: "Eat before it's cold", after: [["c", "it went cold. nobody cared"], ["b", "best cold noodles of the year"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- One more month: nobody says why (a goal or the score), and nobody is to blame ---------------- */
+  {
+    id: "final-later-persimmon", trigger: "finalPostponed", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a Han Seol disse que fruta verde ninguém colhe"],
+          ["b", "que fruta a gente é?"],
+          ["c", "caqui"],
+          ["a", "caqui demora MUITO"],
+          ["c", "mas quando fica bom..."],
+          ["b", "fica bom demais"],
+          ["a", "tá. somos caquis"],
+        ],
+        replies: [
+          { label: "Os melhores caquis", after: [["c", "ela falou MELHORES"], ["a", "amadureci uns dois dias só de ler isso"]] },
+          { label: "Caqui descansa no pé", after: [["b", "boa noite. vou ficar aqui, pendurada"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "Han Seol says nobody picks green fruit"],
+          ["b", "what fruit are we?"],
+          ["c", "persimmons"],
+          ["a", "persimmons take FOREVER"],
+          ["c", "but when they're ready..."],
+          ["b", "they're SO good"],
+          ["a", "fine. we're persimmons"],
+        ],
+        replies: [
+          { label: "The best persimmons", after: [["c", "did you see that? THE BEST"], ["a", "I got two days riper just reading it"]] },
+          { label: "Persimmons rest too", after: [["b", "good night. I'll just hang here"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-later-hungry", trigger: "finalPostponed", repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "mais um mês"],
+          ["b", "mais um mês"],
+          ["a", "você tá triste ou tá com fome?"],
+          ["b", "não sei. deixa eu comer e a gente descobre"],
+          ["b", "era fome"],
+          ["a", "a minha também"],
+        ],
+        replies: [
+          { label: "Frango pra casa toda", after: [["b", "agora eu tô FELIZ e com fome"], ["a", "eu já tava na porta"]] },
+          { label: "E a outra metade: sono", after: [["a", "testando"], ["b", "ela dormiu. era sono também"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "one more month"],
+          ["b", "one more month"],
+          ["a", "are you sad or are you hungry?"],
+          ["b", "not sure. let me eat and we'll find out"],
+          ["b", "I was hungry"],
+          ["a", "same"],
+        ],
+        replies: [
+          { label: "Chicken for everyone", after: [["b", "now I'm HAPPY and hungry"], ["a", "I'm already at the door"]] },
+          { label: "The other half is sleep", after: [["a", "testing that"], ["b", "she's out. it was sleep too"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "final-later-dishes", trigger: "finalPostponed", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "ideia: avaliação final todo dia, no jantar"],
+        ["b", "como assim?"],
+        ["a", "uma se apresenta e o resto dá nota. quem tirar B não lava louça"],
+        ["c", "e quem tirar C?"],
+        ["a", "lava cantando"],
+        ["b", "nunca ensaiei tanto na minha vida"],
+        ["c", "a louça nunca brilhou tanto"],
+      ] },
+      en: { lines: [
+        ["a", "idea: a final evaluation every night, at dinner"],
+        ["b", "meaning?"],
+        ["a", "one performs, the rest give a grade. a B gets you out of the dishes"],
+        ["c", "and a C?"],
+        ["a", "you wash them. while singing"],
+        ["b", "I've never rehearsed this hard in my life"],
+        ["c", "the dishes have never been this clean"],
+      ] },
+    },
+  },
+
+  /* ---------------- Dates ---------------- */
+  {
+    id: "christmas-intern", trigger: "christmas", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 2, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "feliz natal! faltou uma árvore no escritório"],
+          ["b", "tem o Estagiário"],
+          ["c", "a planta? ele bate no meu joelho"],
+          ["b", "botei pisca-pisca nele"],
+          ["a", "MANDA FOTO"],
+          ["b", "tá lindo. parece que foi promovido"],
+          ["c", "tem um pacote embaixo. tá escrito “{m}”"],
+        ],
+        replies: [
+          { label: "O que tem no pacote?", after: [["c", "uma caneca. a sua tá com uma lasca desde outubro"]] },
+          { label: "Quem regou ele hoje?", after: [["a", "eu. com água com gás. é natal"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "merry christmas! we forgot a tree for the office"],
+          ["b", "we have the Intern"],
+          ["c", "the plant? he comes up to my knee"],
+          ["b", "I put string lights on him"],
+          ["a", "SEND A PHOTO"],
+          ["b", "he's gorgeous. he looks like he got promoted"],
+          ["c", "there's a present under him. it says “{m}”"],
+        ],
+        replies: [
+          { label: "What's in the present?", after: [["c", "a mug. yours has been chipped since October"]] },
+          { label: "Who watered him today?", after: [["a", "me. sparkling water. it's christmas"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "new-year-promises", trigger: "newYear", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "feliz ano novo! cada uma manda uma promessa pra 2023"],
+          ["b", "acordar cedo todo dia"],
+          ["c", "são duas da tarde"],
+          ["b", "a partir de amanhã"],
+          ["c", "a minha é parar de dormir no ônibus"],
+          ["a", "a minha é terminar o ano com todas vocês"],
+          ["b", "ah não. agora a minha ficou feia"],
+        ],
+        replies: [
+          { label: "A minha é igual à dela", after: [["b", "TODO MUNDO MELHOR DO QUE EU"], ["a", "{m}, não faz isso. eu acabei de lavar o rosto"]] },
+          { label: "A minha é dormir mais", after: [["c", "essa é a mais difícil de todas"], ["b", "em dezembro a gente cobra"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "happy new year! everybody send one promise for 2023"],
+          ["b", "wake up early every day"],
+          ["c", "it's two in the afternoon"],
+          ["b", "starting tomorrow"],
+          ["c", "mine is to stop falling asleep on the bus"],
+          ["a", "mine is to end the year with all of you"],
+          ["b", "oh no. now mine looks bad"],
+        ],
+        replies: [
+          { label: "Same as hers", after: [["b", "EVERYONE IS BETTER THAN ME"], ["a", "{m}, don't. I just washed my face"]] },
+          { label: "Mine is to sleep more", after: [["c", "that's the hardest one here"], ["b", "we're checking in December"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "yg-poster", trigger: "ygNews", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "vocês viram o pôster da YG?"],
+          ["b", "vi. dei zoom até virar pixel"],
+          ["c", "sete silhuetas"],
+          ["c", "eu tô com medo e tô animada. pode as duas coisas?"],
+          ["b", "pode. eu tô as duas e com fome"],
+          ["a", "dia 1º, meia-noite, na TV do escritório?"],
+          ["b", "eu levo o macarrão"],
+        ],
+        replies: [
+          { label: "Um dia, as nossas sete", after: [["c", "printei. agora eu tô só animada"]] },
+          { label: "Vejam e depois durmam", after: [["a", "a parte do “vejam” tá garantida"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "did you guys see the YG poster?"],
+          ["b", "yes. zoomed in until it was all pixels"],
+          ["c", "seven silhouettes"],
+          ["c", "I'm scared and excited. can I be both?"],
+          ["b", "you can. I'm both, plus hungry"],
+          ["a", "January 1st, midnight, office TV?"],
+          ["b", "I'll bring the noodles"],
+        ],
+        replies: [
+          { label: "One day, our own seven", after: [["c", "took a screenshot. now I'm just excited"]] },
+          { label: "Watch it, then sleep", after: [["a", "the “watch it” part is guaranteed"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- A rainy day ---------------- */
+  {
+    id: "rain-umbrella", trigger: "rain", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "tá chovendo. quem pegou o meu guarda-chuva?"],
+        ["b", "eu não"],
+        ["b", "o amarelo?"],
+        ["a", "eu não falei a cor"],
+        ["b", "..."],
+        ["b", "tô na padaria. quer pão?"],
+        ["a", "quero"],
+      ] },
+      en: { lines: [
+        ["a", "it's raining. who took my umbrella?"],
+        ["b", "not me"],
+        ["b", "the yellow one?"],
+        ["a", "I didn't say what color"],
+        ["b", "..."],
+        ["b", "I'm at the bakery. want some bread?"],
+        ["a", "yes"],
+      ] },
+    },
+  },
+  {
+    id: "rain-laundry", trigger: "rain", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "eu amo barulho de chuva"],
+          ["b", "eu também"],
+          ["c", "dá uma paz"],
+          ["a", "né"],
+          ["b", "quem tirou a roupa do varal?"],
+          ["c", "..."],
+          ["a", "acabou a paz"],
+        ],
+        replies: [
+          { label: "CORRAM", after: [["c", "SALVAMOS DUAS MEIAS"], ["b", "nenhuma é par"]] },
+          { label: "Amanhã seca", after: [["a", "voltou a paz"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I love the sound of rain"],
+          ["b", "me too"],
+          ["c", "so peaceful"],
+          ["a", "right?"],
+          ["b", "who brought the laundry in?"],
+          ["c", "..."],
+          ["a", "okay the peace is over"],
+        ],
+        replies: [
+          { label: "RUN", after: [["c", "WE SAVED TWO SOCKS"], ["b", "they don't match"]] },
+          { label: "It'll dry tomorrow", after: [["a", "the peace is back"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rain-soup", trigger: "rain", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quando chove, a Dolores pega rádio"],
+          ["b", "a caixa de som?"],
+          ["a", "só pega uma estação. é um senhor ensinando sopa"],
+          ["c", "ele tá na cebola"],
+          ["a", "corre que ele vai pôr o alho"],
+          ["b", "a gente não ia ensaiar?"],
+          ["c", "shhh"],
+        ],
+        replies: [
+          { label: "Deixem ele terminar", after: [["c", "ele disse “sirva com amor”. a gente aplaudiu"]] },
+          { label: "Eu faço essa sopa", after: [["b", "ensaio adiado por motivo de sopa"], ["a", "a gente leva as tigelas"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "when it rains, Dolores picks up a radio station"],
+          ["b", "the speaker does?"],
+          ["a", "just the one. it's an old man explaining soup"],
+          ["c", "he's on the onions"],
+          ["a", "hurry, he's about to add the garlic"],
+          ["b", "weren't we going to rehearse?"],
+          ["c", "shhh"],
+        ],
+        replies: [
+          { label: "Let him finish", after: [["c", "he said “serve with love”. we clapped"]] },
+          { label: "I'll make that soup", after: [["b", "rehearsal postponed due to soup"], ["a", "we'll bring the bowls"]] },
+        ],
+      },
+    },
+  },
+
+  {
+    id: "rain-fan", trigger: "rain", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "chove E faz trinta graus. como?"],
+          ["b", "abri a janela e entrou sopa"],
+          ["c", "quem tá com o ventilador?"],
+          ["b", "ninguém"],
+          ["c", "eu tô ouvindo ele daqui"],
+          ["b", "é o vento"],
+          ["c", "o vento tem três velocidades?"],
+        ],
+        replies: [
+          { label: "Todas no mesmo quarto", after: [["b", "tá. o ventilador agora é da comunidade"], ["c", "velocidade 3. isso é vida"]] },
+          { label: "Eu levo picolé", after: [["c", "DE MELANCIA"], ["b", "troco um picolé pelo ventilador"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "it's raining AND it's boiling. how?"],
+          ["b", "I opened the window and soup came in"],
+          ["c", "who's got the fan?"],
+          ["b", "nobody"],
+          ["c", "I can hear it from here"],
+          ["b", "that's the wind"],
+          ["c", "the wind has three speeds?"],
+        ],
+        replies: [
+          { label: "All in one room, then", after: [["b", "fine. the fan belongs to the people now"], ["c", "speed 3. this is living"]] },
+          { label: "I'll bring popsicles", after: [["c", "WATERMELON"], ["b", "I'll trade the fan for a popsicle"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "rain-popsicle", trigger: "rain", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "guardei um picolé no congelador com o meu nome"],
+        ["b", "vi"],
+        ["a", "viu ou comeu?"],
+        ["b", "como chove, né"],
+        ["a", "{b}."],
+        ["b", "tava escrito só “{a}”. eu achei que era o sabor"],
+      ] },
+      en: { lines: [
+        ["a", "I put a popsicle in the freezer with my name on it"],
+        ["b", "I saw"],
+        ["a", "saw it or ate it?"],
+        ["b", "wow, look at that rain"],
+        ["a", "{b}."],
+        ["b", "it just said “{a}”. I thought that was the flavor"],
+      ] },
+    },
+  },
+
+  /* ---------------- Everybody is exhausted ---------------- */
+  {
+    id: "tired-cheek", trigger: "everybodyTired", repeat: "repeatable",
+    effects: [{ energy: 3 }, { mood: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "gente amanhã a gente podia passar o refrão de trás pra fren"],
+          ["b", "pra fren?"],
+          ["b", "{a}?"],
+          ["a", "ggggggggggggggg"],
+          ["b", "ah. dormiu em cima do celular"],
+          ["b", "boa noite, bochecha"],
+        ],
+        replies: [
+          { label: "Tira o celular dela", after: [["b", "tirei. ela falou “do começo” e virou pro lado"]] },
+          { label: "ggggg pra vocês também", after: [["b", "{m} TAMBÉM?"], ["b", "esta agência inteira é uma bochecha"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "guys tomorrow we should run the chorus backwards and th"],
+          ["b", "and th?"],
+          ["b", "{a}?"],
+          ["a", "ggggggggggggggg"],
+          ["b", "ah. she fell asleep on her phone"],
+          ["b", "good night, cheek"],
+        ],
+        replies: [
+          { label: "Take her phone away", after: [["b", "done. she said “from the top” and rolled over"]] },
+          { label: "ggggg to you too", after: [["b", "{m} TOO?"], ["b", "this whole agency is one big cheek"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "tired-floor", trigger: "everybodyTired", repeat: "repeatable",
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém?"],
+          ["b", "chão"],
+          ["a", "qual"],
+          ["b", "sala de dança"],
+          ["c", "guarda um lugar"],
+          ["a", "é o chão. tem bastante"],
+          ["c", "cheguei. boa noite, chão"],
+        ],
+        replies: [
+          { label: "Levo travesseiros", after: [["b", "deita aqui também. o chão é ótimo"]] },
+          { label: "Cama. Todas. Agora", after: [["c", "tchau, chão"], ["b", "foi bom enquanto durou"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "anyone?"],
+          ["b", "floor"],
+          ["a", "which"],
+          ["b", "dance room"],
+          ["c", "save me a spot"],
+          ["a", "it's the floor. there's plenty"],
+          ["c", "made it. good night, floor"],
+        ],
+        replies: [
+          { label: "I'll bring pillows", after: [["b", "lie down too. it's a great floor"]] },
+          { label: "Beds. All of you. Now", after: [["c", "bye, floor"], ["b", "it was good while it lasted"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "tired-class", trigger: "everybodyTired", repeat: "repeatable",
+    casting: { a: ["lazy"], b: ["hardworking", "perfectionist"] },
+    effects: [{ mood: 3 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "boa noite, alunas. bem-vindas à minha aula de descanso"],
+          ["b", "anotando"],
+          ["a", "passo 1: deita"],
+          ["b", "feito. passo 2?"],
+          ["a", "não tem passo 2"],
+          ["b", "e se eu fizer mais rápido?"],
+          ["a", "reprovada"],
+        ],
+        replies: [
+          { label: "Quero me matricular", after: [["a", "a mensalidade é um pudim"]] },
+          { label: "Aula prática, já", after: [["a", "você ouviu. deita"], ["b", "deitei. tô indo bem?"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "good evening, class. welcome to Resting 101"],
+          ["b", "taking notes"],
+          ["a", "step 1: lie down"],
+          ["b", "done. step 2?"],
+          ["a", "there is no step 2"],
+          ["b", "what if I do it faster?"],
+          ["a", "you fail"],
+        ],
+        replies: [
+          { label: "I'd like to enroll", after: [["a", "tuition is one pudding"]] },
+          { label: "Hands-on lesson, now", after: [["a", "you heard that. lie down"], ["b", "lying down. am I doing well?"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- Nothing happened for days ---------------- */
+  {
+    id: "quiet-leaf", trigger: "quietWeek", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "NOTÍCIA: a planta do escritório tem uma folha nova"],
+          ["b", "o Estagiário cresceu??"],
+          ["c", "é que eu reguei"],
+          ["b", "EU reguei"],
+          ["a", "eu também reguei"],
+          ["c", "gente"],
+          ["c", "ele tá nadando"],
+        ],
+        replies: [
+          { label: "Eu também reguei", after: [["a", "SOCORRO"], ["b", "vou comprar uma boia pra ele"]] },
+          { label: "Ele merece um aumento", after: [["b", "de vaso. a gente fez vaquinha"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "NEWS: the office plant has a new leaf"],
+          ["b", "the Intern is growing??"],
+          ["c", "because I watered him"],
+          ["b", "wait, I watered him"],
+          ["a", "I watered him too"],
+          ["c", "guys"],
+          ["c", "he's swimming"],
+        ],
+        replies: [
+          { label: "I watered him too", after: [["a", "HELP"], ["b", "I'm buying him a life vest"]] },
+          { label: "He deserves a raise", after: [["b", "a bigger pot. we're all chipping in"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "quiet-yesterday", trigger: "quietWeek", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "sim"],
+          ["b", "sim o quê?"],
+          ["a", "você perguntou se alguém queria pizza"],
+          ["b", "isso foi ontem"],
+          ["a", "eu pensei bem"],
+          ["c", "eu também quero"],
+          ["b", "tá. quem liga?"],
+        ],
+        replies: [
+          { label: "Uma de queijo pra mim", after: [["a", "vou pensar e te respondo amanhã"]] },
+          { label: "Eu ligo", after: [["b", "{m} salvou a noite"], ["c", "pede duas. a {a} já tá pensando na segunda"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "yes"],
+          ["b", "yes what?"],
+          ["a", "you asked if anyone wanted pizza"],
+          ["b", "that was yesterday"],
+          ["a", "I gave it some thought"],
+          ["c", "I want some too"],
+          ["b", "fine. who's calling?"],
+        ],
+        replies: [
+          { label: "Make mine cheese", after: [["a", "I'll think about it and get back to you tomorrow"]] },
+          { label: "I'll call", after: [["b", "{m} saves the night"], ["c", "get two. {a} is already thinking about seconds"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "quiet-voice", trigger: "quietWeek", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -2 }, { mood: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "*áudio de 6 minutos*"],
+          ["b", "resume"],
+          ["a", "*áudio de 4 minutos*"],
+          ["b", "RESUME"],
+          ["a", "achei a minha meia"],
+          ["b", "qual das duas?"],
+          ["a", "*áudio de 8 minutos*"],
+        ],
+        replies: [
+          { label: "Ouvi tudo. Que história", after: [["a", "EU SABIA QUE ALGUÉM IA OUVIR"], ["b", "{m} ouviu DEZOITO minutos?"]] },
+          { label: "Parabéns pela meia", after: [["a", "*áudio de 2 minutos agradecendo*"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "*6-minute voice note*"],
+          ["b", "summarize"],
+          ["a", "*4-minute voice note*"],
+          ["b", "SUMMARIZE"],
+          ["a", "I found my sock"],
+          ["b", "the left or the right?"],
+          ["a", "*8-minute voice note*"],
+        ],
+        replies: [
+          { label: "I heard it all. Wow", after: [["a", "I KNEW SOMEONE WOULD LISTEN"], ["b", "{m} listened to EIGHTEEN minutes?"]] },
+          { label: "Congrats on the sock", after: [["a", "*2-minute thank-you voice note*"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "quiet-autograph", trigger: "quietWeek", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "treinei o meu autógrafo a tarde inteira"],
+        ["b", "mostra"],
+        ["a", "*foto*"],
+        ["b", "isso é uma minhoca"],
+        ["a", "é a primeira letra"],
+        ["b", "e as outras?"],
+        ["a", "a minhoca é longa"],
+      ] },
+      en: { lines: [
+        ["a", "I practiced my autograph all afternoon"],
+        ["b", "show me"],
+        ["a", "*photo*"],
+        ["b", "that's a worm"],
+        ["a", "that's the first letter"],
+        ["b", "and the rest?"],
+        ["a", "it's a long worm"],
+      ] },
+    },
+  },
+];
+
+export type GroupChatView = { id: string; lines: GroupLine[]; replies: { label: string; after: GroupLine[]; effect: ReplyEffect }[] };
+
+/** A group chat ready to show: language picked and names filled in (unknown placeholders stay visible). */
+export function getGroupChat(locale: Locale, id: string, vars: Partial<Record<"a" | "b" | "c" | "m" | "o", string>>): GroupChatView | null {
+  const chat = GROUP_CHATS.find((c) => c.id === id);
+  if (!chat) return null;
+  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (all, key: string) => (vars as Record<string, string | undefined>)[key] ?? all);
+  const lines = (list: GroupLine[]) => list.map(([slot, text]): GroupLine => [slot, fill(text)]);
+  const { lines: said, replies } = chat.text[locale];
+  return { id, lines: lines(said), replies: (replies ?? []).map((r, i) => ({ label: r.label, after: lines(r.after), effect: chat.effects?.[i] ?? {} })) };
+}

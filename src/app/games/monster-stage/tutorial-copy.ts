@@ -14,7 +14,15 @@ export const TUT_STEP_IDS = ["welcome", "resources", "pick", "activities", "staf
 export type TutStepId = (typeof TUT_STEP_IDS)[number];
 
 /** One-time hints, saved in GameState.helpSeen so they never repeat. */
-export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goalsTab", "money", "tired", "speedKeys", "evaluation", "loanSoon", "nationalOpen"] as const;
+export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goalsTab", "money", "tired", "speedKeys", "evaluation", "loanSoon", "nationalOpen",
+  // P2, routine and building.
+  "planner", "group", "harmony", "works", "staff", "cafe",
+  // P3, the phone and what is inside it.
+  "phone", "album", "daily",
+  // P4, the road to the debut.
+  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup",
+  // P6.
+  "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -42,6 +50,29 @@ const pt: TutorialCopy = {
     loanSoon: "Daqui a 30 dias o banco começa a cobrar o empréstimo, todo dia 1º. Veja a parcela na aba Agência.",
     // R4: shown once when national auditions open after the YG news (text in r4-copy.ts).
     nationalOpen: getR4Copy("pt-BR").nationalUnlockedMentor,
+    // P2: each one reads well both over the agency and inside its own window.
+    planner: "Monte a semana uma vez e ela se repete sozinha. O que você mudar à mão vale só naquele dia.",
+    group: "Treino em grupo: duas ou mais na mesma sala. Cada uma aprende um pouco menos, mas a harmonia sobe.",
+    harmony: "Harmonia é o quanto elas funcionam juntas. Sobe com treino em grupo e conta nas avaliações e no Palco.",
+    works: "Uma obra por vez, e o valor sai do caixa na hora. Antes, separe o dinheiro das contas do dia 1º.",
+    staff: "Cada pessoa da equipe cuida de uma área e recebe todo mês. Quem fica com a gente sobe de nível.",
+    cafe: "Já dá para reformar o refeitório! O café anima todas, todo dia, e junta o grupo uma vez por semana.",
+    // P3: the same two uses.
+    phone: "Seu celular! As meninas escrevem quando algo acontece. Responda quando puder: ninguém perde nada por esperar.",
+    album: "O que marca a agência vira foto aqui. Os quadros vazios dão uma dica do que ainda vem.",
+    daily: "Um quebra-cabeça por dia, igual para todo mundo. É só diversão: não muda nada na agência.",
+    road: "Este é o caminho até o debut: o público, os vídeos, a música e os nomes. Um passo de cada vez.",
+    film: "Escolha uma ideia. Na filmagem, aperte quando o rosto dela estiver no ponto. São três tomadas, sem pressa.",
+    studio: "Ouça as três bases e fique com a que fizer o seu pé bater. Depois, diga quem canta o quê.",
+    news: "A TV do escritório guarda as notícias do BABYMONSTER, cada uma no seu dia. Assistir com elas anima a casa.",
+    diary: "Escrevo aqui tudo o que a gente vive, com as suas escolhas. Pode reler. Mudar, não pode.",
+    scene: "Quando a história chama, o tempo para. Toda escolha dá uma coisa e tira outra: está escrito no botão.",
+    finalSetup: "É hoje. Escolha o que cada uma mostra sozinha: vá no ponto forte. Depois, a música de vocês, no palco.",
+    finalLineup: "Sete lugares, sete posições. A banca sugere, você decide, e o encaixe vira nota. Contrariar pode.",
+    fandom: "Olhe pela janela: essa gente volta todo dia. Já merece um nome e uma cor.",
+    groupName: "Diga o nome em voz alta antes de escolher. Ele vai na capa, e dá para mudar até o lançamento.",
+    guide: "Anotei num guia tudo o que existe na agência. Ele fica no botão ao lado do meu conselho, em cima dos painéis.",
+    evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
   },
 };
 
@@ -67,6 +98,28 @@ const en: TutorialCopy = {
     evaluation: "Choose what each one performs. The score uses 2 stats, plus today's energy and mood.",
     loanSoon: "In 30 days the bank starts collecting the loan, on every 1st. See the installment in the Agency tab.",
     nationalOpen: getR4Copy("en").nationalUnlockedMentor,
+    planner: "Set the week once and it repeats by itself. Anything you change by hand counts for that day only.",
+    group: "Group practice: two or more in one room. Each one learns a little less, but harmony goes up.",
+    harmony: "Harmony is how well they work together. Group practice raises it, and it counts in evaluations and on the Stage.",
+    works: "One renovation at a time, and the money goes out right away. First, set aside the bills of the 1st.",
+    staff: "Each person on the team looks after one area and gets paid every month. Whoever stays with us levels up.",
+    cafe: "We can renovate the cafeteria now! The café cheers everyone up daily and gathers the group once a week.",
+    // P3: the same two uses.
+    phone: "Your phone! The girls text when something happens. Reply when you can: nobody loses anything by waiting.",
+    album: "The big moments turn into photos here. The empty frames hint at what's still to come.",
+    daily: "One puzzle a day, the same for everyone. It's just for fun: it changes nothing at the agency.",
+    road: "This is the road to the debut: the crowd, the videos, the song and the names. One step at a time.",
+    film: "Pick an idea. While filming, press when her face is just right. You get three takes, so no rush.",
+    studio: "Listen to the three demos and keep the one that gets your foot tapping. Then decide who sings what.",
+    news: "The office TV keeps the BABYMONSTER news, each on its own day. Watching with the girls lifts the mood.",
+    diary: "I write down everything we live through, with your choices. You can reread it. You can't rewrite it.",
+    scene: "When the story calls, time stops. Every choice gives something and takes something: it's on the button.",
+    finalSetup: "It's today. Choose what each one shows on her own: go with her strong point. Then your song, on stage.",
+    finalLineup: "Seven spots, seven positions. The panel suggests, you decide, and the fit gets a grade. You may disagree.",
+    fandom: "Look out the window: those people come back every day. They've earned a name and a color.",
+    groupName: "Say the name out loud before you pick it. It goes on the cover, and you can change it until the release.",
+    guide: "I wrote a guide to everything in the agency. It's the button next to my advice, above the panels.",
+    evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",
   },
 };
 

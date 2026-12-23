@@ -6,8 +6,17 @@
  * design doc and are meant to be tuned during playtests.
  */
 
-import { settleWeek } from "./weekly.ts";
+import { DORM_REST, facilitiesDay, fanGain, hasRoom, staffOf, staffPower } from "./facilities.ts";
+import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
+import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
+import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
+import { jobHype, roadDay } from "./road.ts";
+import { comeBack, offToday, plotTraining, restDay, sendToRest, teacherLockDays } from "./plot.ts";
+import { M } from "./units.ts";
+import { settleWeek } from "./weekly.ts";
+
+export { M };
 
 export const SAVE_KEY = "monster-stage:v1";
 export const SAVE_VERSION = 2;
@@ -39,7 +48,13 @@ export type Look = {
 export type Activity =
   | { kind: "rest" }
   | { kind: "train"; attr: Attr }
+  /** P2: together with everyone who has the same attribute today (routine.ts), or a day with the teacher. */
+  | { kind: "group"; attr: Attr }
+  | { kind: "class"; attr: TeacherRole }
   | { kind: "job"; jobId: string; daysLeft: number };
+
+/** The attribute she works on today, alone, together or with the teacher (null: resting or on a job). */
+export const trainedAttr = (a: Activity): Attr | null => ("attr" in a ? a.attr : null);
 
 export type Trainee = {
   id: string;
@@ -113,14 +128,32 @@ export type Step =
   | "news"
   | "phase-done"
   | "phase1-intro"
+  | "song-stage"
+  | "song-result"
   | "eval-setup"
-  | "eval-result";
+  | "eval-result"
+  /** P5: a dated scene (plot.now), the final evaluation, the lineup and the end of the Fase. */
+  | "scene"
+  | "final-setup"
+  | "final-result"
+  | "final-lineup"
+  | "phase1-done";
 
 export type Objective = "teacher" | "week" | "job";
 
 /** Personality: changes how a trainee trains, rests and works. */
 export const TRAITS = ["hardworking", "lazy", "shy", "competitive", "cheerful", "perfectionist", "natural", "sensitive"] as const;
 export type Trait = (typeof TRAITS)[number];
+
+export type ShowcaseRecord = {
+  lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number;
+  /** Part of the score that came from training; the rest came from the performance. Missing in saves from before the Stage. */
+  training?: number;
+  performance?: import("./stage/contract").StagePerformance;
+  /** Trainee who had the killing part. */
+  killing?: string;
+};
+export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number; /** P4: the seed of the group's own song (road.ts), when they sang it. */ own?: number; /** P6: hype it brought, once the road is open. */ hype?: number };
 
 export type GameState = {
   version: number;
@@ -179,7 +212,32 @@ export type GameState = {
   /** Weekly goal counters for the current week, and the last week's report (see weekly.ts). */
   week?: import("./weekly").WeekStats;
   weekReport?: import("./weekly").WeekReport | null;
-  showcase?: { lineup: string[]; song: "ballad" | "dance" | "hiphop"; score: number; grade: Rank; money: number; fans: number; fame: number } | null;
+  showcase?: ShowcaseRecord | null;
+  /** Street stage (see phase0.ts): the last one played and how many so far. Undefined until the first. */
+  street?: StreetRecord;
+  /** P2 (routine.ts): weekly plan and harmony 0..100. Undefined = no plan yet, HARMONY.start. */
+  routine?: import("./routine").RoutineState;
+  harmony?: number;
+  /** Day of the last group session, and of the last pair moment. */
+  lastSessionDay?: number;
+  lastMomentDay?: number;
+  /** P2 (facilities.ts): renovations, staff, and who left for good (they do not come back as candidates). */
+  building?: import("./facilities").BuildingState;
+  staff?: import("./facilities").StaffMember[];
+  staffGone?: import("./facilities").StaffId[];
+  /** Two trainees clicked or clashed today: a tiny scene over the agency (never stops the clock). */
+  moment?: { n: string; o: string; kind: "click" | "clash"; version: number; day: number } | null;
+  /** Vanta wants someone from the team: the scene waits for the player's answer. */
+  poach?: { staffId: import("./facilities").StaffId; day: number } | null;
+  /** Days on which Vanta called, answered or not. */
+  poachCalls?: number[];
+  /** P3 (phone.ts, memories.ts): chats of the manager's phone and the album. Undefined until the first one. */
+  phone?: import("./phone").PhoneState;
+  memories?: import("./memories").Memory[];
+  /** P4 (road.ts): hype, introduction videos, group name, fan club and the pre-debut song. Undefined until something happens. */
+  road?: import("./road").RoadState;
+  /** P5 (plot.ts, final.ts): story of Fase 1, news, final evaluation and debut. Undefined before Fase 1. */
+  plot?: import("./plot").PlotState;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;
@@ -227,8 +285,6 @@ const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max,
 /* ------------------------------------------------------------------ */
 /* Economy constants (won).                                            */
 /* ------------------------------------------------------------------ */
-
-export const M = 1_000_000;
 
 /**
  * Etapa R2 · decision 1a (harder economy), checked with scripts/monster-stage-sim.mjs:
@@ -459,6 +515,8 @@ export function rollFirstAudition(state: GameState): GameState {
   }
   next.candidates = ranks.map((rank) => ({ ...makeCandidate(next, rank, "kr", taken), cost: 0 }));
   next.auditionKind = "first";
+  // The agency has a name and a door: the first photo.
+  remember(next, "opening", []);
   return next;
 }
 
@@ -471,8 +529,8 @@ export function nationalOpen(state: GameState) {
 }
 
 export function auditionLocked(kind: AuditionKind, state: GameState): "phase" | "cooldown" | "money" | null {
-  // Global auditions open after Fase 1; national ones after the YG news (end of Fase 0).
-  if (kind === "global" && (state.phase ?? 0) < 2) return "phase";
+  // Global auditions open once the seven of the debut are chosen (end of Fase 1); national ones after the YG news (end of Fase 0).
+  if (kind === "global" && !state.plot?.debut && (state.phase ?? 0) < 2) return "phase";
   if (kind === "national" && !nationalOpen(state)) return "phase";
   if (state.auditionCooldown[kind] > state.day) return "cooldown";
   if (state.money < ECONOMY.auditionCost[kind]) return "money";
@@ -521,16 +579,20 @@ export function reserveIds(state: GameState): string[] {
 
 /**
  * End a trainee's contract: she leaves the agency for good (no refund, no fee). Not while she is
- * on a job. Clears every reference to her (tip, event, lineup) and writes the farewell in the log.
+ * on a job, nor once she is one of the seven of the debut. Clears every reference to her (tip, event,
+ * lineup) and writes the farewell in the log.
  */
+export const isDebuting = (state: GameState, traineeId: string) => Boolean(state.plot?.debut?.cast.some((p) => p.id === traineeId));
 export function releaseTrainee(state: GameState, traineeId: string): GameState {
   const trainee = state.trainees.find((t) => t.id === traineeId);
-  if (!trainee || trainee.activity.kind === "job") return state;
+  if (!trainee || trainee.activity.kind === "job" || isDebuting(state, traineeId)) return state;
   const next = clone(state);
   next.trainees = next.trainees.filter((t) => t.id !== traineeId);
   if (next.suggestion?.traineeId === traineeId) next.suggestion = null;
   if (next.event && (next.event.traineeId === traineeId || next.event.otherId === traineeId)) next.event = null;
   if (next.lineup) next.lineup = next.lineup.filter((id) => id !== traineeId);
+  traineeLeft(next, trainee);
+  tellGoodbye(next, trainee);
   next.log.unshift({ day: next.day, key: "logRelease", vars: { name: trainee.name } });
   return next;
 }
@@ -562,6 +624,9 @@ export function hireCandidates(state: GameState, ids: string[]): GameState {
     });
     next.log.unshift({ day: next.day, key: "logHired", vars: { name: c.name } });
   }
+  const arrived = next.trainees.slice(next.trainees.length - chosen.length), first = next.batches === 1;
+  tellArrival(next, arrived, first);
+  rememberArrival(next, arrived, first);
   next.candidates = [];
   next.auditionKind = null;
   return next;
@@ -592,7 +657,8 @@ export function teacherOffers(state: GameState): Teacher[] {
 }
 
 export function hireTeacher(state: GameState, offer: Teacher): GameState {
-  if (state.money < ECONOMY.teacherHire) return state;
+  // P5: the one Vanta took leaves an empty chair for some days (teacherLock in plot.ts).
+  if (state.money < ECONOMY.teacherHire || teacherLockDays(state, offer.role)) return state;
   const next = clone(state);
   next.money -= ECONOMY.teacherHire;
   next.teachers.push({ ...offer, id: `s${(next.nextId += 1)}` });
@@ -689,10 +755,14 @@ export function refreshJobs(state: GameState): GameState {
   return next;
 }
 
+/** Her level in what the job asks for. With `state`, the agency's stylist helps on model jobs. */
+export const jobLevel = (trainee: Trainee, job: JobOffer, state?: GameState) =>
+  (job.need ? trainee.attrs[job.need.attr] : 0) + (state && job.kind === "model" ? staffPower(state, "stylist") : 0);
+
 /** How well a trainee fits a job: multiplies the pay (shown in the proposal popup). */
-export function jobFit(trainee: Trainee, job: JobOffer) {
+export function jobFit(trainee: Trainee, job: JobOffer, state?: GameState) {
   const raw = job.need
-    ? 1 + Math.min(0.5, Math.max(0, trainee.attrs[job.need.attr] - job.need.min) / 60)
+    ? 1 + Math.min(0.5, Math.max(0, jobLevel(trainee, job, state) - job.need.min) / 60)
     : 1 + Math.min(0.5, (trainee.attrs.charisma + trainee.attrs.variety) / 400);
   return Math.round(raw * 10) / 10;
 }
@@ -721,20 +791,20 @@ export function jobWouldExhaust(trainee: Pick<Trainee, "energy">, job: Pick<JobO
   return trainee.energy - JOB_ENERGY_PER_DAY * job.days < EXHAUST_ENERGY;
 }
 
-export function canTakeJob(trainee: Trainee, job: JobOffer) {
+export function canTakeJob(trainee: Trainee, job: JobOffer, state?: GameState) {
   if (trainee.activity.kind === "job") return false;
   if (trainee.energy < 25) return false;
-  return !job.need || trainee.attrs[job.need.attr] >= job.need.min;
+  return !job.need || jobLevel(trainee, job, state) >= job.need.min;
 }
 
 export function assignJob(state: GameState, jobId: string, traineeId: string): GameState {
   const next = clone(state);
   const job = next.jobs.find((j) => j.id === jobId);
   const trainee = next.trainees.find((t) => t.id === traineeId);
-  if (!job || !trainee || !canTakeJob(trainee, job)) return state;
+  if (!job || !trainee || !canTakeJob(trainee, job, state)) return state;
   trainee.activity = { kind: "job", jobId: job.id, daysLeft: job.days };
   next.jobs = next.jobs.filter((j) => j.id !== jobId);
-  next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job)) }];
+  next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job, state)) }];
   if (next.proposal === jobId) next.proposal = null;
   return next;
 }
@@ -761,7 +831,7 @@ export function makeSuggestion(state: GameState): GameState["suggestion"] {
   for (const teacher of state.teachers) {
     const attr = teacher.role as Attr;
     for (const t of state.trainees) {
-      if (!canBeSuggested(state, t) || (t.activity.kind === "train" && t.activity.attr === attr)) continue;
+      if (!canBeSuggested(state, t) || trainedAttr(t.activity) === attr) continue;
       if (t.potential - t.attrs[attr] <= 5) continue;
       // Lower value = more urgent; a little noise so ties rotate.
       const score = t.attrs[attr] + (t.id === state.lastSuggestionTrainee ? 25 : 0) + between(state, 0, 4);
@@ -776,11 +846,11 @@ export function togglePopups(state: GameState): GameState {
   return { ...state, popups: on, ...(on ? {} : { suggestion: null, proposal: null }) };
 }
 
-/** Accept the tip: she starts that training with +50% gains for 3 days. */
+/** Accept the tip: she starts that training with +50% gains for 3 days (a weekly plan follows it, see applyPlan). */
 export function acceptSuggestion(state: GameState): GameState {
   const tip = state.suggestion;
   if (!tip) return state;
-  const next = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr });
+  const moved = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr }), next = moved === state ? clone(state) : moved;
   const trainee = next.trainees.find((t) => t.id === tip.traineeId);
   if (trainee) trainee.focus = { attr: tip.attr, until: next.day + 3 };
   next.suggestion = null;
@@ -791,12 +861,15 @@ export function dismissSuggestion(state: GameState): GameState {
   return { ...state, suggestion: null };
 }
 
+/** Chosen by hand: it lasts until the player changes it, or just today when she has a weekly plan. */
 export function setActivity(state: GameState, traineeId: string, activity: Activity): GameState {
   const next = clone(state);
   const trainee = next.trainees.find((t) => t.id === traineeId);
-  if (!trainee || trainee.activity.kind === "job") return state;
+  // P5: on a day off of the story she does not train, not even by hand.
+  if (!trainee || trainee.activity.kind === "job" || (trainedAttr(activity) && offToday(state, traineeId))) return state;
   trainee.activity = activity;
-  if (activity.kind === "train" && next.weekStartDay === null) next.weekStartDay = next.day;
+  keepToday(next, traineeId);
+  if (trainedAttr(activity) && next.weekStartDay === null) next.weekStartDay = next.day;
   return next;
 }
 
@@ -806,16 +879,22 @@ export function setActivity(state: GameState, traineeId: string, activity: Activ
 
 export type DayEvent = { key: string; vars?: Record<string, string | number> };
 
+/** Day of the game of a date like "2023-11-26". */
+export function dayOf(date: string) {
+  return Math.round((Date.parse(date) - START_DATE) / 86_400_000);
+}
+
 export function dateOf(day: number) {
   return new Date(START_DATE + day * 86_400_000);
 }
 
-/** Rent, allowances and salaries (the bills of the 1st, without the loan). */
+/** Rent, allowances and salaries (the bills of the 1st, without the loan). With a dorm nobody needs the housing allowance. */
 export function billsCost(state: GameState) {
   return (
     ECONOMY.rent +
-    state.trainees.length * ECONOMY.allowance +
-    state.teachers.reduce((sum, t) => sum + t.salary, 0)
+    (hasRoom(state, "dorm") ? 0 : state.trainees.length * ECONOMY.allowance) +
+    state.teachers.reduce((sum, t) => sum + t.salary, 0) +
+    staffOf(state).reduce((sum, p) => sum + p.salary, 0)
   );
 }
 
@@ -864,13 +943,27 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   const events: DayEvent[] = [];
   next.day += 1;
   const today = dateOf(next.day);
+  // P5: a day to breathe (the final evaluation was postponed): whoever would train rests.
+  if ((next.plot?.restUntil ?? -1) >= next.day) sendToRest(next, next.trainees, next.day - 1);
+  // Who trained together is decided before the loop: someone may collapse or come home in the middle of it.
+  const sessions = groupSessions(next);
+  const seated = new Set(sessions.flatMap((x) => x.members.map((t) => t.id)));
+  const harmonyBefore = harmonyOf(next);
+  const noSeat = new Set<string>();
 
   for (const trainee of next.trainees) {
     const act = trainee.activity;
     if (act.kind === "rest") {
-      trainee.energy = clamp(trainee.energy + 25);
+      if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "restAfterTired", traineeId: trainee.id });
+      trainee.energy = clamp(trainee.energy + 25 * (hasRoom(next, "dorm") ? DORM_REST : 1));
       trainee.mood = clamp(trainee.mood + 3);
-    } else if (act.kind === "train") {
+    } else if (act.kind !== "job") {
+      const day = trainingDay(next, act, seated.has(trainee.id));
+      // One notice per room is enough: the whole line outside the door has the same problem.
+      if (act.kind === "group" && !seated.has(trainee.id) && !noSeat.has(ROOM_OF[act.attr])) {
+        noSeat.add(ROOM_OF[act.attr]);
+        events.push({ key: "eventNoSeat", vars: { name: trainee.name, room: ROOM_OF[act.attr] } });
+      }
       if (next.week) next.week.train += 1;
       const teacher = next.teachers.find((t) => t.role === act.attr);
       const tired = trainee.energy < 20;
@@ -881,16 +974,16 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       const focused = trainee.focus && trainee.focus.attr === act.attr && trainee.focus.until >= next.day;
       const tr = traitsOf(trainee);
       const traitGain = (tr.includes("hardworking") ? 1.2 : 1) * (tr.includes("lazy") ? 0.85 : 1) * (tr.includes("perfectionist") ? 1.25 : 1)
-        * (tr.includes("competitive") && next.trainees.filter((o) => o.activity.kind === "train").length >= 3 ? 1.15 : 1)
+        * (tr.includes("competitive") && next.trainees.filter((o) => trainedAttr(o.activity)).length >= 3 ? 1.15 : 1)
         * (tr.includes("shy") && act.attr === "variety" ? 0.7 : 1);
       const evalMood = (trainee.driveUntil ?? -1) >= next.day ? 1.3
         : (trainee.pressureUntil ?? -1) >= next.day && trainee.mood < 40 ? 0.8 : 1;
-      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain * evalMood;
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain * evalMood * day.gain * plotTraining(next);
       if (tired) gain *= 0.4;
       trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
-      trainee.energy = clamp(trainee.energy - 12 * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));
+      trainee.energy = clamp(trainee.energy - 12 * day.energy * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));
       trainee.mood = clamp(trainee.mood - (tired ? 4 : 0.5) * (tr.includes("sensitive") ? 1.6 : 1));
-    } else if (act.kind === "job") {
+    } else {
       trainee.energy = clamp(trainee.energy - JOB_ENERGY_PER_DAY);
       trainee.mood = clamp(trainee.mood + 0.5);
       act.daysLeft -= 1;
@@ -900,24 +993,35 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
           next.money += job.pay;
           next.fame = clamp(next.fame + job.fame, 0, 1000);
           const jt = traitsOf(trainee);
-          next.fans += Math.round(job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
+          next.fans += fanGain(next, job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
+          jobHype(next, jobRank(job));
           next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
           next.objectives.job = true;
           if (next.week) next.week.jobs += 1;
           events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
           next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+          remember(next, "firstJob", [trainee], { client: job.client, kind: job.kind });
+          if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "workTired", traineeId: trainee.id, vars: { client: String(job.client) } });
         }
         trainee.activity = { kind: "rest" };
       }
     }
     if (trainee.energy < 30) trainee.mood = clamp(trainee.mood - 2);
     if (traitsOf(trainee).includes("cheerful")) trainee.mood = clamp(Math.max(40, trainee.mood + 1));
-    if (trainee.energy <= 0 && act.kind === "train") {
+    if (trainee.energy <= 0 && trainedAttr(act)) {
       trainee.activity = { kind: "rest" };
+      // Even with a plan she stays in bed today.
+      keepToday(next, trainee.id);
       if (next.week) next.week.exhausted += 1;
       events.push({ key: "eventExhausted", vars: { name: trainee.name } });
     }
   }
+
+  harmonyDay(next, sessions);
+  pairMoment(next, sessions);
+  events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore));
+  // Only two notices fit on screen: "the song is ready" does not lose its place to a finished job (the bank still comes first).
+  for (const e of roadDay(next)) if (e.key === "eventSongReady") events.unshift(e); else events.push(e);
 
   // Weekly: open classes pay, new job offers.
   if (next.day % 7 === 0) {
@@ -933,7 +1037,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     Object.assign(next, refreshJobs(next));
     // Big companies (rank S/SS) reach out directly: an urgent popup, if someone can take it.
     const urgent = next.jobs.filter((j) => !before.has(j.id) && (j.rank === "S" || j.rank === "SS")
-      && next.trainees.some((t) => canTakeJob(t, j)));
+      && next.trainees.some((t) => canTakeJob(t, j, next)));
     if (urgent.length && !next.proposal && next.popups !== false) {
       next.proposal = urgent[0].id;
       next.lastProposalDay = next.day;
@@ -942,6 +1046,15 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
   }
   if (next.proposal && !next.jobs.some((j) => j.id === next.proposal)) next.proposal = null;
+
+  // The new day: everybody goes to her block, whoever came home from a job yesterday too. It comes
+  // after the new offers (a job block picks from today's board) and before the teacher's tip.
+  if (next.routine) {
+    const { byHand } = routineOf(next);
+    next.routine.byHand = Object.fromEntries(Object.entries(byHand).filter(([, day]) => day >= next.day));
+    applyPlan(next, next.day);
+  }
+  if (next.plot?.restBack) comeBack(next);
 
   // Monthly bills on the 1st, then the loan installment (from month 12).
   if (today.getUTCDate() === 1) {
@@ -983,8 +1096,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
 
   // Once a week a teacher gives a training tip (only with popups on). R4: never on the day of a
   // trainee event, nor while one is open: the tip waits for the next free day.
-  const eventToday = Boolean(next.event) || next.lastEventDay === next.day;
-  if (next.popups !== false && !next.suggestion && !eventToday && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
+  const eventToday = Boolean(next.event) || Boolean(next.poach) || next.lastEventDay === next.day;
+  if (next.popups !== false && !next.suggestion && !eventToday && !restDay(next) && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
     const tip = makeSuggestion(next);
     if (tip) {
       next.suggestion = tip;
@@ -999,6 +1112,9 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     next.step = "news";
   }
 
+  // Package P3: photos and messages only look at the day, they change no number of the game.
+  memoryDay(next);
+  phoneDay(next);
   return { state: next, events };
 }
 

@@ -1,5 +1,6 @@
 import { getSettingsCopy } from "../finance-copy";
-import { IconClose, IconSave, IconSettings, IconSparkle, IconSoundOff, IconSoundOn } from "../icons";
+import { getFeedbackCopy } from "../content/feedback-copy";
+import { IconClipboard, IconClose, IconSave, IconSettings, IconSparkle, IconSoundOff, IconSoundOn } from "../icons";
 import { useSfx } from "../sfx/useSfx";
 import ModalFrame from "../ui/ModalFrame";
 import type { Locale } from "@/lib/i18n/config";
@@ -9,6 +10,8 @@ export type SettingsMenuProps = {
   setLocale: (l: Locale) => void;
   /** Opens the save/load window (the menu closes first). */
   onOpenSave: () => void;
+  /** Opens the opinion card of the testers (the menu closes first). */
+  onOpenFeedback: () => void;
   /** Asks to start a new game (the confirmation popup comes from the game root). */
   onNewGame: () => void;
   onClose: () => void;
@@ -20,8 +23,8 @@ export type SettingsMenuProps = {
  * Settings (Etapa R2, decision 4a, styled in R3): language, sound (on/off + volume), save/load and new game.
  * Same look as the HUD: dark panel, violet active state, 44 px touch targets, drawn icons. The clock stops while it is open.
  */
-export default function SettingsMenu({ locale, setLocale, onOpenSave, onNewGame, onClose, hasGame = true }: SettingsMenuProps) {
-  const t = getSettingsCopy(locale);
+export default function SettingsMenu({ locale, setLocale, onOpenSave, onOpenFeedback, onNewGame, onClose, hasGame = true }: SettingsMenuProps) {
+  const t = getSettingsCopy(locale), f = getFeedbackCopy(locale);
   const sfx = useSfx();
   const soundOn = sfx.ready && !sfx.muted;
   const row = "flex min-h-11 w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 text-left text-sm text-zinc-100 hover:bg-white/10";
@@ -68,6 +71,12 @@ export default function SettingsMenu({ locale, setLocale, onOpenSave, onNewGame,
 
             {hasGame ? (
               <section className="space-y-2 border-t border-white/10 pt-4">
+                <div>
+                  <button type="button" data-testid="settings-feedback" onClick={() => { onOpenFeedback(); close(); }} className={`${row} border-[#ff7ab8]/50 bg-[#ff2e88]/15 hover:bg-[#ff2e88]/25`}>
+                    <span className="text-[#ffb3d4]"><IconClipboard size={20} duo={false} /></span><span className="font-semibold">{f.open}</span>
+                  </button>
+                  <p className="mt-1 px-1 text-xs text-zinc-400">{f.openHint}</p>
+                </div>
                 <div>
                   <button type="button" data-testid="settings-save" onClick={() => { onOpenSave(); close(); }} className={row}>
                     <span className="text-violet-200"><IconSave size={20} duo={false} /></span><span className="font-semibold">{t.save}</span>
