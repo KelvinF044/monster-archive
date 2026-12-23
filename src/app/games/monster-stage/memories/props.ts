@@ -26,7 +26,8 @@ export const bokeh = (seed: number, n: number, h: number, colours: string[], top
 
 /* ---------- In the air ---------- */
 
-export const confetti = (seed: number, n: number, h: number, colours = PARTY) => { const r = dice(seed); return many(n, (i) => { const x = r() * 1000, y = r() * h, a = r() * 180, c = colours[i % colours.length], s = 0.7 + r() * 0.8; return at(x, y, s, a, i % 3 ? `<rect x="-11" y="-6" width="22" height="12" rx="2" fill="${c}" stroke="${INK}" stroke-width="2.4"/>` : `<path d="M-14 0Q-7 -12 0 0T14 0" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`); }); };
+/** `faces`: nothing falls over somebody's eyes or mouth. */
+export const confetti = (seed: number, n: number, h: number, colours = PARTY, faces: { x: number; y: number; half: number }[] = []) => { const r = dice(seed); return many(n, (i) => { const x = r() * 1000, y = r() * h, a = r() * 180, c = colours[i % colours.length], s = 0.7 + r() * 0.8; if (faces.some((f) => Math.hypot(x - f.x, y - f.y) < f.half * 0.95)) return ""; return at(x, y, s, a, i % 3 ? `<rect x="-11" y="-6" width="22" height="12" rx="2" fill="${c}" stroke="${INK}" stroke-width="2.4"/>` : `<path d="M-14 0Q-7 -12 0 0T14 0" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`); }); };
 const HEART = "M0 34C-30 13 -39 -3 -34 -17 -28 -32 -9 -32 0 -14 9 -32 28 -32 34 -17 39 -3 30 13 0 34Z";
 export const heart = (x: number, y: number, s: number, r = 0, c = "#ff5fa2") => at(x, y, s, r, `<path d="${HEART}" fill="${c}" ${L} stroke-width="${6 / Math.max(0.6, s)}"/><path d="M-22 -9Q-21 -20 -12 -20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`);
 export const star = (x: number, y: number, s: number, c = "#ffe27a", r = 0) => at(x, y, 1, r, `<path d="${sparklePath(0, 0, s)}" fill="${c}" ${L} stroke-width="${Math.max(3, s * 0.09)}"/>`);

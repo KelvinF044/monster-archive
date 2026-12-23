@@ -46,7 +46,8 @@ const seol: Who = { kind: "mentor" };
 const heightFor = (n: number, few: number = SQUARE) => (n > 4 ? WIDE : few);
 const hats = (people: Figure[], hat: (x: number, y: number, s: number, r: number, i: number) => string, every = 1) => people.map((f, i) => { const c = crownOf(f); return i % every ? "" : hat(c.x, c.y, c.s, c.rot + (i % 2 ? 9 : -8), i); }).join("");
 
-type Make = (m: Memory, cast: Who[]) => Scene;
+/** `front` may ask where everybody stands. */
+type Make = (m: Memory, cast: Who[]) => Omit<Scene, "front"> & { front?: string | ((people: Figure[]) => string) };
 
 const MAKE: Record<MemoryId, Make> = {
   /* ---------------- Fase 0 ---------------- */
@@ -83,7 +84,7 @@ const MAKE: Record<MemoryId, Make> = {
     const h = cast.length > 4 ? 860 : SQUARE, people = arrange(cast, cycle("excited", "happy", "happy", "excited"), { h, y: h * 0.42, size: 0.97 });
     return {
       h, bg: bg("rooms/rest-night", 0.5, 0.4, 1.05), air: { colour: "#ff7a3a", a: 0.16 }, back: P.bunting(26) + P.balloon(90, 250, 1.1, "#ff5fa2", -8) + P.balloon(190, 190, 0.85, "#5fd4ff", 6) + P.balloon(915, 240, 1.1, "#ffe27a", 8) + P.balloon(820, 180, 0.8, "#b394ff", -5),
-      people, tone: LAMPS, front: hats(people.slice(-1), (x, y, s, r) => P.partyHat(x, y + 14 * s, s * 0.95, r, "#5fd4ff")) + P.cake(500, h - 118, 0.92) + P.confetti(3, 34, h * 0.8),
+      people, tone: LAMPS, front: (p) => hats(people.slice(-1), (x, y, s, r) => P.partyHat(x, y + 14 * s, s * 0.95, r, "#5fd4ff")) + P.cake(500, h - 118, 0.92) + P.confetti(3, 34, h * 0.8, undefined, p),
       light: P.cakeGlow(500, h - 130, 0.95), film: WARM,
     };
   },
@@ -111,12 +112,12 @@ const MAKE: Record<MemoryId, Make> = {
   streetTop: (_, cast) => ({
     h: heightFor(cast.length), bg: bg("rooms/street-night", 0.55, 0.62, 1.2), air: { colour: "#5a0f7a", a: 0.3 }, back: P.beam(120, -30, 430, 420, 980, "#ff5fa2", 0.75) + P.beam(880, -30, 560, 420, 980, "#5fd4ff", 0.7) + P.star(500, 130, 105) + P.star(330, 90, 50, "#ff8fc0") + P.star(680, 96, 50, "#8fe3ff"),
     people: arrange(cast, all("excited"), { h: heightFor(cast.length), y: 470, size: 0.95 }), tone: STAGE,
-    front: P.confetti(12, 44, 720) + P.crowd(3, heightFor(cast.length) - 120, heightFor(cast.length), ["#ff5fa2", "#5fd4ff", "#ffe27a"]), light: P.bokeh(7, 18, 760, ["#ff8fc0", "#8fe3ff"]) + P.glow(500, 420, 520, "#ff9ccb", 0.35), film: CANDY,
+    front: (p) => P.confetti(12, 44, 720, undefined, p) + P.crowd(3, heightFor(cast.length) - 120, heightFor(cast.length), ["#ff5fa2", "#5fd4ff", "#ffe27a"]), light: P.bokeh(7, 18, 760, ["#ff8fc0", "#8fe3ff"]) + P.glow(500, 420, 520, "#ff9ccb", 0.35), film: CANDY,
   }),
   fullHouse: (_, cast) => ({
     h: heightFor(cast.length), bg: bg("rooms/street", 0.5, 0.72, 1.0, 0.3), air: { colour: "#ffb48a", a: 0.2 }, back: P.bunting(20),
     people: arrange(cast, cycle("excited", "happy", "happy", "normal", "excited"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.52 }), tone: { colour: "#ffe0d0", a: 0.6, rim: "rgba(255,214,160,0.95)" },
-    front: P.confetti(21, 18, 330), light: P.glow(120, 80, 520, "#ffd9a0", 0.6) + P.leak(heightFor(cast.length), "#ff7a4a"), film: WARM,
+    front: (p) => P.confetti(21, 18, 330, undefined, p), light: P.glow(120, 80, 520, "#ffd9a0", 0.6) + P.leak(heightFor(cast.length), "#ff7a4a"), film: WARM,
   }),
   christmas: (_, cast) => {
     const h = cast.length > 4 ? 860 : SQUARE, people = arrange(cast, cycle("happy", "excited", "happy", "happy"), { h, x: cast.length > 4 ? 500 : 440, y: h * 0.5, size: 0.95 });
@@ -134,7 +135,7 @@ const MAKE: Record<MemoryId, Make> = {
   showcaseTop: (_, cast) => ({
     h: heightFor(cast.length, TALL), bg: bg("bg/showcase", 0.8, 0.2, 1.3), air: { colour: "#ffb03a", a: 0.16 }, back: P.beam(500, -40, 500, 900, 1150, "#fff0b8", 0.8) + P.beam(60, -30, 330, 340, 1100, "#ff5fa2", 0.7) + P.beam(940, -30, 680, 340, 1100, "#5fd4ff", 0.7),
     people: arrange(cast, all("excited"), { h: heightFor(cast.length, TALL), y: heightFor(cast.length, TALL) * 0.46 }), tone: { colour: "#ffe3c0", a: 0.6, rim: "rgba(255,220,130,1)" },
-    front: P.trophy(cast.length > 1 ? 260 : 210, heightFor(cast.length, TALL) - 170, 1.35, -8) + P.bouquet(790, heightFor(cast.length, TALL) - 240, 1.15, 12) + P.confetti(31, 60, heightFor(cast.length, TALL) * 0.8, ["#ffd45e", "#fff6cf", "#ffb648", "#ff8fc0"]),
+    front: (p) => P.trophy(cast.length > 1 ? 260 : 210, heightFor(cast.length, TALL) - 170, 1.35, -8) + P.bouquet(790, heightFor(cast.length, TALL) - 240, 1.15, 12) + P.confetti(31, 60, heightFor(cast.length, TALL) * 0.8, ["#ffd45e", "#fff6cf", "#ffb648", "#ff8fc0"], p),
     light: P.glow(500, 60, 640, "#ffe9a8", 0.6), film: WARM,
   }),
   newsDay: (_, cast) => ({
@@ -164,7 +165,7 @@ const MAKE: Record<MemoryId, Make> = {
   evalTop: (_, cast) => ({
     h: TALL, bg: bg("bg/hall", 0.32, 0.4, 1.1), air: { colour: "#2a0f5e", a: 0.35 }, back: P.beam(500, -40, 500, 820, 1200, "#fff0b8", 0.85),
     people: arrange(cast, all("excited"), { h: TALL, x: 460, y: 560, rot: -3 }), tone: { colour: "#ffe9cc", a: 0.55, rim: "rgba(255,226,140,1)" },
-    front: P.trophy(790, TALL - 260, 1.75, 9) + P.confetti(41, 46, 900, ["#ffd45e", "#fff6cf", "#ff8fc0", "#b394ff"]) + P.star(150, 180, 62) + P.star(240, 290, 30, "#fff"), light: P.glow(500, 0, 560, "#ffe9a8", 0.6), film: WARM,
+    front: (p) => P.trophy(790, TALL - 260, 1.75, 9) + P.confetti(41, 46, 900, ["#ffd45e", "#fff6cf", "#ff8fc0", "#b394ff"], p) + P.star(150, 180, 62) + P.star(240, 290, 30, "#fff"), light: P.glow(500, 0, 560, "#ffe9a8", 0.6), film: WARM,
   }),
   firstStaff: (m, cast) => ({
     h: SQUARE, bg: bg("rooms/office", 0.42, 0.5, 1.05), people: arrange([staffOf(m), cast[0] ?? seol, ...cast.slice(1, 3)], cycle("normal", "happy", "excited"), { h: SQUARE, y: 480, size: 0.98 }), tone: DAY,
@@ -191,7 +192,7 @@ const MAKE: Record<MemoryId, Make> = {
     const room = ["practice", "vocal", "rap"].includes(String(m.vars?.room)) ? String(m.vars?.room) : "practice", h = heightFor(cast.length);
     return {
       h, bg: bg(`rooms/${room}`, 0.45, 0.4, 1.05), back: P.balloon(110, 230, 1.05, "#ff5fa2", -6) + P.balloon(210, 180, 0.8, "#ffe27a", 8) + P.balloon(890, 230, 1.05, "#5fd4ff", 6) + P.balloon(790, 180, 0.8, "#b394ff", -8),
-      people: arrange(cast, cycle("happy", "excited", "happy", "excited"), { h, y: h * 0.46 }), tone: DAY, front: P.ribbonCut(h - 120, "#ffc83d") + P.confetti(17, 24, h * 0.6), light: P.glow(500, 0, 620, "#fff6d8", 0.55), film: CANDY,
+      people: arrange(cast, cycle("happy", "excited", "happy", "excited"), { h, y: h * 0.46 }), tone: DAY, front: (p) => P.ribbonCut(h - 120, "#ffc83d") + P.confetti(17, 24, h * 0.6, undefined, p), light: P.glow(500, 0, 620, "#fff6d8", 0.55), film: CANDY,
     };
   },
   harmonyHigh: (_, cast) => ({
@@ -202,12 +203,13 @@ const MAKE: Record<MemoryId, Make> = {
   fans3000: (_, cast) => ({
     h: 900, bg: bg("bg/showcase", 0.25, 0.4, 1.15), air: { colour: "#ff5fa2", a: 0.28 }, back: P.foil3000(500, 150, 1.02),
     people: arrange(cast, cycle("excited", "happy", "excited", "excited"), { h: 900, y: 510, size: 0.97 }), tone: STAGE,
-    front: P.heart(70, 330, 1.1, -14) + P.heart(935, 350, 1.2, 14, "#ff8fc0") + P.heart(120, 520, 0.6, 10, "#ffb3d6") + P.heart(890, 540, 0.6, -10) + P.confetti(25, 26, 800) + P.crowd(11, 810, 900, ["#ff5fa2", "#fff", "#ff8fc0"]), light: P.glow(500, 140, 560, "#ffd0f0", 0.5), film: CANDY,
+    front: (p) => P.heart(70, 330, 1.1, -14) + P.heart(935, 350, 1.2, 14, "#ff8fc0") + P.heart(120, 520, 0.6, 10, "#ffb3d6") + P.heart(890, 540, 0.6, -10) + P.confetti(25, 26, 800, undefined, p) + P.crowd(11, 810, 900, ["#ff5fa2", "#fff", "#ff8fc0"]), light: P.glow(500, 140, 560, "#ffd0f0", 0.5), film: CANDY,
   }),
 };
 
 export function sceneOf(m: Memory): Scene {
-  return MAKE[m.id](m, m.cast.slice(0, 7).map((p): Who => ({ kind: "trainee", face: p.face })));
+  const { front, ...scene } = MAKE[m.id](m, m.cast.slice(0, 7).map((p): Who => ({ kind: "trainee", face: p.face })));
+  return { ...scene, front: typeof front === "function" ? front(scene.people) : front };
 }
 
 /** How the empty frame hints at the photo: its shape and how many people it waits for. */

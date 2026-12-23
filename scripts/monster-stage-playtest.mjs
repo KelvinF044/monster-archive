@@ -356,17 +356,29 @@ async function run(vp, browser, report) {
       await sleep(400);
       report.steps.push(`P3: ${name} chat answered, effect in the save`);
     };
+    if (await has("phone-app-chats", "the chats of the phone")) await click("phone-app-chats");
+    await sleep(500);
     await answer(her.id, n, ask, 0, "particular");
     await answer(GROUP_CHAT, n + 1, talk, 1, "grupo");
 
     // The album, opened by its icon on the phone.
+    if (await visible("phone-home")) { await click("phone-home"); await sleep(400); }
     await click("phone-app-album");
     await page.waitForSelector(tid("sheet-album"));
     await sleep(500);
     await closePopups();
     await snap("p3-album");
     if (await has("album-photo", "the photos of the album")) {
-      const photos = await page.locator(live("album-photo")).count(), closed = await page.locator(live("album-locked")).count();
+      // A computer shows two pages at a time, a phone one chapter: count them all, from the first.
+      let photos = 0, closed = 0;
+      const count = async () => { await sleep(900); photos += await page.locator(live("album-photo")).count(); closed += await page.locator(live("album-locked")).count(); };
+      await click("album-chapter-0");
+      await count();
+      if (await visible("album-next")) for (let i = 0; i < 6 && (await page.locator(tid("album-next")).isEnabled()); i += 1) { await click("album-next"); await count(); }
+      else { await click("album-chapter-1"); await count(); }
+      await click(`album-chapter-${MEMORY_IDS.indexOf(game.memories[0].id) < 15 ? 0 : 1}`);
+      await sleep(900);
+      await snap("p3-album-fotos");
       if (photos !== game.memories.length || closed !== MEMORY_IDS.length - photos) throw new Error(`P3: ${photos} photos and ${closed} empty frames, the save has ${game.memories.length} of ${MEMORY_IDS.length}`);
       await page.locator(`${live("album-photo")}[data-memory="${game.memories[0].id}"]`).click();
       await page.waitForSelector(live("memory-view"));
