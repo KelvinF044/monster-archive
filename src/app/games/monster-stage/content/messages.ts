@@ -19,6 +19,9 @@ import type { RoomId } from "./effects";
  * job); with {o}, there is another trainee in the house, and in showcaseGood and showcaseBad with about
  * "self" she was on stage too; about "other" is for who watched. A showcase graded B has no message.
  * lastPlace needs two or more people in the evaluation.
+ * videoOut is written by who filmed, with no idea, take or number in the text; it comes up to seven times
+ * in a game, so every version is repeatable. songOut is written by somebody who sang on the first stage
+ * (the killing part, when she is still here), happens once, and has to be true for any grade.
  *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
@@ -868,6 +871,294 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Oi, {m}! Outro dia eu deixei um pudim na sua mesa.", "Voltei mais tarde e ele tinha sumido.", "Se foi você, de nada. Se não foi, a gente tem um problema."] },
       en: { lines: ["Hi, {m}! The other day I left a pudding on your desk.", "I came back later and it was gone.", "If it was you, you're welcome. If it wasn't, we have a problem."] },
+    },
+  },
+
+  /* ---------------- Her introduction video went online (she writes): true for any idea, any take ---------------- */
+  {
+    id: "video-any", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Meu vídeo tá no ar!", "Eu disse que ia olhar os comentários uma vez só.", "Já sei todos de cor."],
+        replies: [
+          { label: "Qual é o seu favorito?", after: ["O que diz “quem é ela?”.", "Eu fico respondendo em voz alta: sou EU."] },
+          { label: "Agora guarda o celular", after: ["Guardei.", "Na mão. Mas guardei."] },
+        ],
+      },
+      en: {
+        lines: ["My video's online!", "I said I'd check the comments just once.", "I know them all by heart now."],
+        replies: [
+          { label: "Which one's your fave?", after: ["The one that says “who IS she?”", "I keep answering out loud: it's ME."] },
+          { label: "Okay, phone away now", after: ["It's away.", "In my hand. But away."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-grandma", trigger: "videoOut", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Minha avó viu o vídeo e me ligou na hora.", "Quis saber se eu tava comendo direito e por que ninguém me deu um casaco.", "Melhor crítica até agora."] },
+      en: { lines: ["My grandma saw the video and called me right away.", "She asked if I'd had dinner and why nobody gave me a coat.", "Best review so far."] },
+    },
+  },
+  {
+    id: "video-stranger", trigger: "videoOut", repeat: "repeatable",
+    effects: [{ mood: 3 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Uma pessoa que eu não conheço escreveu o meu nome.", "Certinho. Com todas as letras."],
+        replies: [
+          { label: "Vai se acostumando", after: ["Não quero me acostumar, não.", "Quero achar estranho pra sempre."] },
+          { label: "Responde com um oi", after: ["Respondi “oi”.", "Levei vinte minutos. Ficou bom."] },
+        ],
+      },
+      en: {
+        lines: ["Somebody I've never met wrote my name.", "Spelled right. Every letter."],
+        replies: [
+          { label: "Get used to it", after: ["I don't want to get used to it.", "I want it to feel weird forever."] },
+          { label: "Write back. Say hi", after: ["I wrote “hi”.", "It took me twenty minutes. It's a good one."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-curtain", trigger: "videoOut", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["oi", "assisti ao vídeo atrás da cortina", "não adiantou. era eu do mesmo jeito", "acho que gostei dela"],
+        replies: [
+          { label: "Eu também gostei dela", after: ["vou contar pra ela", "contei. ela tá sorrindo"] },
+          { label: "Já pode sair da cortina", after: ["saí", "aqui fora também é bom"] },
+        ],
+      },
+      en: {
+        lines: ["hi", "I watched the video from behind the curtain", "it didn't help. it was still me", "I think I liked her"],
+        replies: [
+          { label: "I liked her too", after: ["I'll let her know", "told her. she's smiling"] },
+          { label: "You can come out now", after: ["I'm out", "it's nice out here too"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-mute", trigger: "videoOut", traits: ["shy", "perfectionist"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Primeiro eu assisti sem som.", "Depois, só o som, sem olhar.", "Amanhã eu junto os dois. Com calma."] },
+      en: { lines: ["First I watched it with no sound.", "Then just the sound, no looking.", "Tomorrow I'll put the two together. Slowly."] },
+    },
+  },
+  {
+    id: "video-list", trigger: "videoOut", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Fiz uma lista do que eu mudaria no meu vídeo. Nove itens.", "A {o} pegou a caneta e riscou oito.", "Sobrou “respirar antes do oi”. Esse eu aceito."] },
+      en: { lines: ["I made a list of what I'd change in my video. Nine items.", "{o} took the pen and crossed out eight.", "“Breathe before saying hi” is still on there. Fair enough."] },
+    },
+  },
+  {
+    id: "video-next", trigger: "videoOut", traits: ["hardworking", "competitive"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Já sei o que fazer melhor no próximo vídeo.", "É só um por pessoa?", "Então eu guardo pra quando a gente tiver um clipe."],
+        replies: [
+          { label: "Guarda. Vai ter clipe", after: ["Anotei a data desta conversa.", "Agora é promessa."] },
+          { label: "Hoje, só comemora", after: ["Comemorar. Certo.", "Quanto tempo leva, em média?"] },
+        ],
+      },
+      en: {
+        lines: ["I already know what I'd do better in my next video.", "It's only one each?", "Then I'm saving it for when we have a music video."],
+        replies: [
+          { label: "Save it. We'll have one", after: ["I wrote down today's date.", "That's a promise now."] },
+          { label: "Tonight, just celebrate", after: ["Celebrate. Right.", "How long does that take, on average?"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-elevator", trigger: "videoOut", traits: ["competitive", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["O moço que veio ver o elevador me reconheceu do vídeo!", "O elevador continua quebrado.", "Mas ele me RECONHECEU."] },
+      en: { lines: ["The guy who came to look at the elevator recognized me from the video!", "The elevator's still broken.", "But he RECOGNIZED me."] },
+    },
+  },
+  {
+    id: "video-sticker", trigger: "videoOut", traits: ["natural", "cheerful"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Eu nem lembrava que tinha feito aquela cara no vídeo!", "A câmera ligou e eu fui indo.", "Já fizeram figurinha. A {o} me mandou catorze."] },
+      en: { lines: ["I didn't even remember making that face in the video!", "The camera came on and I just went with it.", "It's a sticker now. {o} has sent it to me fourteen times."] },
+    },
+  },
+  {
+    id: "video-pajamas", trigger: "videoOut", traits: ["cheerful", "lazy"], repeat: "repeatable",
+    effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Meu vídeo tá no ar e eu tô de pijama.", "Famosa E de pijama.", "Eu não sabia que dava pra ter os dois."],
+        replies: [
+          { label: "Pijama de estrela", after: ["Vou desenhar uma estrelinha nele!", "Duas. Uma pra você."] },
+          { label: "Volta pra cama, famosa", after: ["Melhor cargo que eu já tive."] },
+        ],
+      },
+      en: {
+        lines: ["My video's online and I'm in my pajamas.", "Famous AND in pajamas.", "I didn't know you could have both."],
+        replies: [
+          { label: "Those are star pajamas", after: ["I'm drawing a little star on them!", "Two. One's for you."] },
+          { label: "Back to bed, superstar", after: ["Best job title I've ever had."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "video-shortest", trigger: "videoOut", traits: ["lazy", "sensitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Três tomadas. Foi o trabalho mais curto da minha vida.", "E é o que eu mais fico lembrando.", "Vou deitar e lembrar mais um pouco."] },
+      en: { lines: ["Three takes. Shortest job of my life.", "And it's the one I keep thinking about.", "I'm going to lie down and think about it some more."] },
+    },
+  },
+
+  /* ---------------- The group's own song came out (from somebody who sang it on stage): true for any grade ---------------- */
+  {
+    id: "song-wings", trigger: "songOut", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 5, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: ["A gente cantou uma música NOSSA.", "No último refrão eu olhei pra coxia.", "Você tava cantando também. Eu vi."],
+        replies: [
+          { label: "Eu só mexi a boca", after: ["Então você mexe a boca muito alto."] },
+          { label: "Sei a letra inteira", after: ["Prova.", "...", "Tá, provou. Ensaio amanhã às oito. Você no coro."] },
+        ],
+      },
+      en: {
+        lines: ["We sang a song that's OURS.", "In the last chorus I looked into the wings.", "You were singing too. I saw you."],
+        replies: [
+          { label: "I just moved my lips", after: ["Then you have very loud lips."] },
+          { label: "I know every word", after: ["Prove it.", "...", "Okay, proven. Rehearsal's at eight tomorrow. You're on backup."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-three-blocks", trigger: "songOut", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A nossa música saiu de um carro parado no sinal.", "O sinal abriu e eu fui andando atrás. Três quarteirões.", "Eu canto nela e mesmo assim queria ouvir o final."] },
+      en: { lines: ["Our song came out of a car stopped at a red light.", "The light changed and I walked after it. Three blocks.", "I'm ON it, and I still wanted to hear the end."] },
+    },
+  },
+  {
+    id: "song-tea-stain", trigger: "songOut", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Guardei a folha da letra que a gente rabiscou no estúdio.", "Tem uma mancha de chá bem em cima da minha parte.", "É a minha parte favorita da folha."] },
+      en: { lines: ["I kept the lyric sheet we scribbled all over in the studio.", "There's a tea stain right on top of my part.", "It's my favorite part of the page."] },
+    },
+  },
+  {
+    id: "song-lights-on", trigger: "songOut", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["na gravação eu pedi pra apagarem a luz do estúdio", "no palco não dava pra pedir", "cantei com todas acesas"],
+        replies: [
+          { label: "E todo mundo te viu", after: ["eu também me vi", "não foi ruim"] },
+          { label: "Hoje pode apagar", after: ["apaguei", "boa noite. ainda tô cantando baixinho"] },
+        ],
+      },
+      en: {
+        lines: ["when we recorded, I asked them to turn off the studio lights", "you can't ask for that on stage", "I sang with every single one on"],
+        replies: [
+          { label: "And everybody saw you", after: ["I saw me too", "it wasn't bad"] },
+          { label: "Lights off tonight", after: ["they're off", "good night. I'm still singing, just quietly"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-four-seconds", trigger: "songOut", traits: ["shy", "perfectionist"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Na minha parte eu olhei direto pra plateia.", "Quatro segundos. Eu contei.", "Da próxima vez eu chego a cinco."] },
+      en: { lines: ["During my part I looked straight at the crowd.", "Four seconds. I counted.", "Next time I'm going for five."] },
+    },
+  },
+  {
+    id: "song-smile", trigger: "songOut", traits: ["perfectionist", "hardworking"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Comparei a versão do palco com a do estúdio.", "Tem uma palavra que saiu diferente. Fui ver por quê.", "A gente tava sorrindo no meio dela. Não vou corrigir."] },
+      en: { lines: ["I compared the stage version with the studio one.", "One word came out different. I went back to see why.", "We were smiling in the middle of it. I'm not fixing that."] },
+    },
+  },
+  {
+    id: "song-weekly", trigger: "songOut", traits: ["hardworking", "competitive"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Perguntei pra Han Seol de quanto em quanto tempo sai a parada.", "Uma vez por semana.", "Uma VEZ. Por SEMANA. Como é que as pessoas esperam?"],
+        replies: [
+          { label: "Ensaiando a próxima", after: ["Faz sentido.", "Já tô na sala."] },
+          { label: "Dormindo, por exemplo", after: ["Interessante.", "Sete noites. Dá pra fazer."] },
+        ],
+      },
+      en: {
+        lines: ["I asked Han Seol how often the chart comes out.", "Once a week.", "ONCE. A WEEK. How do people wait that long?"],
+        replies: [
+          { label: "They rehearse the next", after: ["That makes sense.", "I'm already in the practice room."] },
+          { label: "They sleep, mostly", after: ["Interesting.", "Seven nights. I can do that."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-better", trigger: "songOut", traits: ["competitive", "natural"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 3, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: ["Na minha parte eu ia fazer igual ao ensaio.", "Aí a luz bateu e eu fiz melhor.", "Quer dizer, diferente. Você decide."],
+        replies: [
+          { label: "Melhor", after: ["Vou fingir que eu já sabia."] },
+          { label: "Diferente. E eu gostei", after: ["Isso é “melhor” com educação.", "Aceito."] },
+        ],
+      },
+      en: {
+        lines: ["I was going to do my part just like in rehearsal.", "Then the light hit and I did it better.", "I mean, different. You decide."],
+        replies: [
+          { label: "Better", after: ["I'm going to act like I already knew."] },
+          { label: "Different. I liked it", after: ["That's a polite “better”.", "I'll take it."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "song-last-line", trigger: "songOut", traits: ["natural", "cheerful"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Tinha uma moça na plateia cantando a última linha com a gente!", "A música tinha TRÊS MINUTOS de vida!", "Como ela já sabia?"] },
+      en: { lines: ["There was a girl in the crowd singing the last line with us!", "The song was THREE MINUTES old!", "How did she already know it?"] },
+    },
+  },
+  {
+    id: "song-shower", trigger: "songOut", traits: ["cheerful", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Cantei a nossa música no chuveiro e a {o} fez o coro lá do corredor.", "Alguém bateu o ritmo numa panela.", "Este prédio não tem mais silêncio. Que delícia."] },
+      en: { lines: ["I sang our song in the shower and {o} did the backup from the hallway.", "Somebody kept the beat on a pot.", "This building doesn't do quiet anymore. I love it."] },
+    },
+  },
+  {
+    id: "song-floor", trigger: "songOut", traits: ["lazy", "sensitive"], repeat: "once",
+    effects: [{ mood: 1, energy: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Depois do palco eu deitei no chão da sala de ensaio.", "Foi aqui que a gente aprendeu a música. O chão sabe a letra.", "Posso ficar mais um pouquinho?"],
+        replies: [
+          { label: "Fica. Eu apago a luz", after: ["Obrigada.", "O chão também agradece."] },
+          { label: "Levanta, que tem bolo", after: ["Que bolo?", "JÁ LEVANTEI"] },
+        ],
+      },
+      en: {
+        lines: ["After the stage I went and lay down on the practice room floor.", "This is where we learned the song. The floor knows the words.", "Can I stay a little longer?"],
+        replies: [
+          { label: "Stay. I'll get the light", after: ["Thank you.", "The floor says thanks too."] },
+          { label: "Get up, there's cake", after: ["What cake?", "I'M UP"] },
+        ],
+      },
     },
   },
 
