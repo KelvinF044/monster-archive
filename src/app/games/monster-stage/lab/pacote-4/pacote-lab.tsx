@@ -27,7 +27,12 @@ export default function PacoteLab() {
 }
 
 type View = { pt: string; en: string; game?: () => GameState; sheet?: Sheet; screen?: string; paint?: (g: GameState) => ReactNode };
+const ROADS = [
+  roadGame.bind(null, { step: 0, videos: 0, name: null, studio: false }), roadGame.bind(null, { step: 1, videos: 1, editing: true, name: null }), roadGame.bind(null, { step: 2, videos: 3, song: "recording" }),
+  roadGame.bind(null, { step: 3, videos: 5, song: "ready", fandom: "mint" }), roadGame.bind(null, { step: 4, videos: 7, song: "out", fandom: "gold" }),
+];
 const VIEWS: Record<string, View> = {
+  ...Object.fromEntries(ROADS.map((game, i) => [`road-${i}`, { pt: `Estrada: parada ${i + 1}`, en: `Road: stop ${i + 1}`, game, sheet: { id: "road" } as const }])),
   film: { pt: "Filmar: quem", en: "Film: who", game: () => roadGame({ videos: 3 }), sheet: { id: "film" } },
   "film-her": { pt: "Filmar: a ideia e as tomadas", en: "Film: the idea and the takes", game: () => roadGame({ videos: 3 }), sheet: { id: "film", traineeId: "lab-4" } },
   "film-busy": { pt: "Filmar: edição ocupada", en: "Film: editing room busy", game: () => roadGame({ videos: 3, editing: true }), sheet: { id: "film" } },
