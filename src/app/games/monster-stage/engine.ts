@@ -153,7 +153,7 @@ export type ShowcaseRecord = {
   /** Trainee who had the killing part. */
   killing?: string;
 };
-export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number; /** P4: the seed of the group's own song (road.ts), when they sang it. */ own?: number };
+export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number; /** P4: the seed of the group's own song (road.ts), when they sang it. */ own?: number; /** P6: hype it brought, once the road is open. */ hype?: number };
 
 export type GameState = {
   version: number;

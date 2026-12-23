@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { getFeedbackCopy } from "../content/feedback-copy";
 import { useLoanInfo } from "../hooks/useLoanInfo";
 import { ECONOMY, hireTeacher, monthlyCost, takeBankLoan, teacherOffers, toggleClasses, type GameState } from "../engine";
 import { IconCalendar, IconCap } from "../icons";
@@ -14,7 +15,8 @@ import type { Sheet } from "../sheets/Sheets";
 import PanelFade from "../ui/PanelFade";
 
 /** Agency tab: staff (hire teachers, open classes), finances, tutorial replay; save/load and new game on phones. */
-export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave, onOpen }: {
+export default function AgencyPanel({ game, setGame, copy, locale, money, reset, openSave, openFeedback, onOpen }: {
+  openFeedback?: () => void;
   onOpen: (sheet: Sheet) => void;
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; money: MoneyFn; reset: () => void; openSave?: () => void;
 }) {
@@ -70,6 +72,12 @@ export default function AgencyPanel({ game, setGame, copy, locale, money, reset,
           <button type="button" data-testid="tutorial-replay" onClick={() => setGame({ ...game, tutorial: 0 })} title={copy.tut.replayHint}
             className="mt-3 rounded-full border border-white/20 px-4 py-1.5 text-xs hover:bg-white/10"><span className="inline-flex items-center gap-1.5"><IconCap size={14} duo={false} />{copy.tut.replay}</span></button>
         </div>
+        {openFeedback ? (
+          <button type="button" data-testid="agency-feedback" onClick={openFeedback} className="relative w-full overflow-hidden rounded-2xl border-2 border-[#ff8fc4]/70 bg-cover bg-center px-3.5 py-3 text-left hover:border-white" style={{ backgroundImage: "linear-gradient(100deg, rgba(40,10,70,0.94), rgba(120,16,80,0.6)), url(/games/monster-stage/bg/showcase.webp)" }}>
+            <b className="block font-display text-xl font-normal leading-tight text-white">{getFeedbackCopy(locale).open}</b>
+            <span className="mt-0.5 block text-[0.8rem] leading-snug text-zinc-100">{getFeedbackCopy(locale).openHint}</span>
+          </button>
+        ) : null}
         {openSave ? (
           <button type="button" data-testid="agency-save" onClick={openSave} className="w-full rounded-full border border-white/15 py-2 text-xs text-zinc-300 lg:hidden">💾 {getSystemCopy(locale).save.open}</button>
         ) : null}

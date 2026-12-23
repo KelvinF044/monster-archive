@@ -30,10 +30,12 @@
  * piece of news, a Phase 1 event, the night of the final evaluation in the automatic mode (with a reload on the Stage) up to
  * the seven, the last scene, the end of the Fase and the agency again; then the two ways to postpone it (a goal missing
  * and a low average). --p5-stubs accepts screens that are still provisional: what they do not have is skipped and listed.
- * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
+ * Package P6: the guide (a new topic, a closed one, "show me" to a window and to a tab), the opinion card of the testers
+ * (from the settings, copied) and the end of Fase 0.
+ * Screenshots at 1440x900 and 390x844; --only 1365 is a laptop with a low window (1365x633). Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs]]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390|1365] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs] | --p6-only]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -95,11 +97,14 @@ const P4_STUBS = args.includes("--p4-stubs");
 /** Only package P5. */
 const P5_ONLY = args.includes("--p5-only");
 const P5_STUBS = args.includes("--p5-stubs");
+/** Only package P6. */
+const P6_ONLY = args.includes("--p6-only");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
   { name: "390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-].filter((v) => !ONLY || v.name === ONLY);
+  { name: "1365", viewport: { width: 1365, height: 633 }, asked: true },
+].filter((v) => (ONLY ? v.name === ONLY : !v.asked));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tid = (id) => `[data-testid="${id}"]`;
@@ -216,7 +221,7 @@ const later = (s, days) => { for (let i = 0; i < days; i += 1) s = calmDown(adva
 async function run(vp, browser, report) {
   const context = await browser.newContext({
     viewport: vp.viewport, isMobile: vp.isMobile ?? false, hasTouch: vp.hasTouch ?? false,
-    locale: LANG, acceptDownloads: true,
+    locale: LANG, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"],
   });
   // Hide the Next.js dev indicator on every page load.
   await context.addInitScript(() => {
@@ -1098,6 +1103,108 @@ async function run(vp, browser, report) {
     if (skipped.length) report.steps.push(`P5: NOT CHECKED, still provisional: ${[...new Set(skipped)].join(", ")}`);
   };
   const closeSheet = async (id) => { for (let i = 0; i < 6 && (await visible(`sheet-${id}`)); i += 1) { if (await visible("sheet-close")) await click("sheet-close").catch(() => {}); else await page.keyboard.press("Escape"); await sleep(500); } };
+  /* 5h. Package P6: the guide and the opinion card ------------------------- */
+  const packageSix = async () => {
+    const check = (ok, what) => { if (!ok) throw new Error(`P6: ${what}`); };
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const put = async (game) => {
+      await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify(game)]);
+      await page.reload();
+      await page.waitForSelector(tid("monster-stage"));
+    };
+    const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
+    await page.goto(URL);
+    await page.waitForSelector(tid("monster-stage"));
+    const topic = () => page.getAttribute(tid("guide-page"), "data-topic");
+
+    const g = storyAgency({ day: 240 });
+    await put({ ...g, helpSeen: g.helpSeen.filter((h) => h !== "guide") });
+    await page.waitForSelector(tid("hub"));
+    // The hint that says where the guide is, once.
+    await page.waitForSelector(`${tid("help-hint")}[data-hint="guide"]`);
+    await snap("p6-dica-do-guia");
+    await click("help-hint-close");
+    await closePopups();
+    await click("open-guide");
+    await page.waitForSelector(tid("sheet-guide"));
+    await sleep(1300);
+    check((await topic()) === "time" && (await saved()).helpSeen.includes("guide:time"), "the first page was not read");
+    await snap("p6-guia");
+    await noScroll("the guide");
+    await click("guide-chapter-road");
+    await sleep(1300);
+    check((await topic()) === "hype" && (await page.getAttribute(tid("guide-page"), "data-open")) === "true", "the chapter of the road");
+    await snap("p6-guia-expectativa");
+    await click("guide-next");
+    await sleep(700);
+    check((await topic()) === "videos", "the next page");
+    await click("guide-chapter-stories");
+    await sleep(500);
+    await click("guide-topic-album");
+    await sleep(700);
+    await click("guide-go");
+    await page.waitForSelector(tid("sheet-album"));
+    await closeSheet("album");
+    await click("open-guide");
+    await page.waitForSelector(tid("sheet-guide"));
+    await click("guide-chapter-agency");
+    await sleep(500);
+    await click("guide-go");
+    await page.waitForSelector(`${tid("hub-panel")}[data-tab="jobs"]`);
+    check(!(await visible("sheet-guide")) || (await sleep(500), !(await visible("sheet-guide"))), "the guide stayed open over the tab");
+    // The first days: the road is still closed and says when it opens.
+    await put({ ...g, day: 9, phase: undefined, phaseDone: false, plot: undefined, road: undefined, evals: [], building: undefined, staff: undefined });
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    await click("open-guide");
+    await click("guide-chapter-road");
+    await sleep(900);
+    check((await page.getAttribute(tid("guide-page"), "data-open")) === "false" && (await visible("guide-locked")) && !(await visible("guide-go")), "a closed topic looks open");
+    check(!(await saved()).helpSeen.includes("guide:hype"), "a closed topic was marked as read");
+    await snap("p6-guia-fechado");
+    await closeSheet("guide");
+    report.steps.push("P6: guide read, closed topic, show me to a window and to a tab");
+
+    await put(g);
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    const before = JSON.stringify(await saved());
+    await click("topbar-settings");
+    await click("settings-feedback");
+    await page.waitForSelector(tid("sheet-feedback"));
+    await sleep(900);
+    await snap("p6-opiniao-vazia");
+    await noScroll("the opinion card");
+    check(await page.locator(`${tid("feedback-copy")}:visible`).isDisabled(), "an empty opinion can be copied");
+    await click("feedback-fun-4");
+    await click("feedback-level-right");
+    await click("feedback-trouble-odd");
+    await click("feedback-loved-stage");
+    await page.fill(tid("feedback-note"), "Gostei do Palco");
+    await sleep(400);
+    await snap("p6-opiniao");
+    const letter = await page.inputValue(tid("feedback-letter"));
+    check(letter.includes("4/5") && letter.includes("Gostei do Palco") && !letter.includes(g.agencyName) && !letter.includes(g.managerName), `the letter: ${letter}`);
+    await click("feedback-copy");
+    await sleep(500);
+    check((await page.evaluate(() => navigator.clipboard.readText())) === letter, "the copied text is not the letter");
+    await snap("p6-opiniao-copiada");
+    await closeSheet("feedback");
+    check(JSON.stringify(await saved()) === before, "the opinion changed the game");
+    report.steps.push("P6: opinion card copied");
+
+    // The end of Fase 0, with everybody on the hill.
+    await put({ ...g, day: 91, phase: undefined, phaseDone: true, plot: undefined, road: undefined, evals: [], building: undefined, staff: undefined, step: "phase-done" });
+    await page.waitForSelector(tid("phase-done"));
+    await sleep(1500);
+    await snap("p6-fase-0-concluida");
+    await noScroll("the end of Fase 0");
+    await click("phase1-start");
+    await page.waitForSelector(`${tid("hub")}, ${tid("p1-scene")}`);
+    check((await saved()).phase === 1, "Fase 1 did not start");
+    report.steps.push("P6: end of Fase 0");
+  };
+  if (P6_ONLY) { await packageSix(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (P5_ONLY) { await packageFive(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
   /* 1. Opening -------------------------------------------------------- */
@@ -1618,6 +1725,7 @@ async function run(vp, browser, report) {
   await packageThree();
   await packageFour();
   await packageFive();
+  await packageSix();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();

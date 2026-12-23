@@ -30,6 +30,7 @@ import MentorTip from "../panels/MentorTip";
 import TraineePanel from "../panels/TraineePanel";
 import { debutOf, nextFinalDay } from "../final";
 import { finalCountdown } from "../stage/p5-stage-copy";
+import { GUIDE_HINT_DAY } from "../guide";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
@@ -53,8 +54,8 @@ import StreetStageScreen from "./StreetStageScreen";
 const finalNear = (game: GameState, locale: Locale) => (debutOf(game) || nextFinalDay(game) - game.day <= 30 ? finalCountdown(game, locale) : null);
 
 /** The agency: time controls, tabs, management panel, building and the popups on top. */
-export default function HubScreen({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
-  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void; frozen?: boolean; openSave?: () => void;
+export default function HubScreen({ game, setGame, copy, locale, reset, frozen = false, openSave, openFeedback }: {
+  game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void; frozen?: boolean; openSave?: () => void; openFeedback?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("trainees");
   const [speed, setSpeed] = useState(0);
@@ -105,11 +106,13 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     ["goalsTab", tab === "goals"],
     ["speedKeys", speed >= 2],
     ["mentor", mentorWarns],
+    // P6: once the first days are over (and in the saves of before), Han Seol says that everything is written down.
+    ["guide", game.day >= GUIDE_HINT_DAY],
   ];
   // Scenes that wait for the player: a new room opens, Vanta calls someone of the team (P2), a video goes online (P4).
   const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null || roadOf(game).premieres.length > 0;
   // Each window of P2 and P3 explains itself the first time it opens.
-  const sheetHint = sheet && tutStep === null && !waiting && !helpSeen.includes(sheet.id) ? sheet.id : null;
+  const sheetHint = sheet && tutStep === null && !waiting && sheet.id !== "guide" && !helpSeen.includes(sheet.id) ? sheet.id : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const mentorHint: HintId | null = sheetHint ?? contextHint;
@@ -228,13 +231,13 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
-          <MentorTip game={game} copy={copy} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
+          <MentorTip game={game} copy={copy} locale={locale} onGuide={() => setSheet({ id: "guide" })} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
           {/* `relative`: texts only for screen readers are absolute, and without it they made the whole game slide up. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
             {tab === "trainees" ? <TraineePanel game={game} setGame={setGame} copy={copy} selected={selected} onSelect={setSelected} onToast={pushText} onOpen={setSheet} /> : null}
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
-            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} onOpen={setSheet} /> : null}
+            {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} openFeedback={openFeedback} onOpen={setSheet} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
             {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
           </div>
@@ -278,7 +281,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
           onSkip={() => setGame({ ...game, tutorial: "skipped" })} />
       ) : null}
 
-      <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} />
+      <Sheets game={game} setGame={setGame} copy={copy} locale={locale} sheet={sheet} onOpen={setSheet} onTab={setTab} />
       <Toasts toasts={toasts} />
     </div>
   );

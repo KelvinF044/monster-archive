@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { ANY_LIGHT, Fans, Lightstick } from "../../agency/fans";
 import { getP5Copy } from "../../content/p5-copy";
+import { getFeedbackCopy } from "../../content/feedback-copy";
 import { formatDate } from "../../copy";
 import { dateOf, type GameState } from "../../engine";
 import { POSITIONS, debutOf } from "../../final";
@@ -36,7 +37,7 @@ function filmOf(all: Memory[]) {
  * End of Fase 1 (package P5): the debut poster comes down on the stage with the fans under it, then the seven by name,
  * the numbers of the year and a film strip with photos of the album. The poster is the very picture that is saved.
  */
-export default function Phase1DoneScreen({ game, setGame, locale, reset }: { game: GameState; setGame: (g: GameState) => void; locale: Locale; reset: () => void }) {
+export default function Phase1DoneScreen({ game, setGame, locale, reset, openFeedback }: { game: GameState; setGame: (g: GameState) => void; locale: Locale; reset: () => void; openFeedback?: () => void }) {
   const c = getP5Copy(locale), x = getP5ExtraCopy(locale), d = c.done, debut = debutOf(game), road = roadOf(game), { play } = useSfx();
   const [poster, setPoster] = useState<{ blob: Blob; url: string } | "failed" | null>(null), [share, setShare] = useState<"idle" | "busy" | "done" | "failed">("idle"), [tries, setTries] = useState(0);
   const done = useRef(false);
@@ -127,7 +128,10 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
           {/* On phones the bar keeps only the two buttons; the rest closes the page. */}
           <div className="mt-6 rounded-2xl border-[3px] border-[#160c28] bg-[#1b0f33]/92 p-3 text-center lg:hidden">
             <p className="text-sm font-semibold leading-snug text-[#ffd9ea]">{d.keepHint} {d.next}</p>
-            <button type="button" onClick={reset} className="mt-1 min-h-11 px-4 text-sm font-bold underline underline-offset-4">{d.newGame}</button>
+            <div className="mt-1 flex flex-wrap justify-center gap-x-3">
+              {openFeedback ? <button type="button" data-testid="phase1-done-feedback-phone" onClick={openFeedback} className="min-h-11 px-3 text-sm font-bold text-[#ffe27a] underline underline-offset-4">{getFeedbackCopy(locale).open}</button> : null}
+              <button type="button" onClick={reset} className="min-h-11 px-3 text-sm font-bold underline underline-offset-4">{d.newGame}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -137,6 +141,7 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
         <div className="flex gap-2 lg:gap-3">
           <button type="button" data-testid="phase1-done-share" aria-busy={share === "busy"} onClick={() => void send()} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border-[3px] border-[#160c28] bg-[#ffe27a] px-3 text-sm font-extrabold leading-tight text-[#26123d] shadow-[0_3px_0_#160c28] hover:bg-[#fff0b0] lg:min-h-14 lg:flex-none lg:px-7 lg:text-lg"><IconDownload size="1.3em" duo={false} className="shrink-0" />{share === "busy" ? x.done.saving : share === "done" ? x.done.saved : share === "failed" ? x.done.failed : d.share}</button>
           <button type="button" data-testid="phase1-done-keep" onClick={keep} className="min-h-12 flex-[1.25] rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-3 text-sm font-extrabold leading-tight shadow-[0_3px_0_#160c28] hover:bg-[#f02a86] lg:min-h-14 lg:flex-none lg:px-9 lg:text-lg">{d.keep}</button>
+          {openFeedback ? <button type="button" data-testid="phase1-done-feedback" onClick={openFeedback} className="hidden min-h-14 rounded-full border-2 border-white/60 px-5 text-base font-bold hover:bg-white/10 lg:block">{getFeedbackCopy(locale).open}</button> : null}
           <button type="button" data-testid="phase1-done-new" onClick={reset} className="hidden min-h-14 px-3 text-base font-bold text-[#ffd9ea] underline underline-offset-4 hover:text-white lg:block">{d.newGame}</button>
         </div>
       </footer>

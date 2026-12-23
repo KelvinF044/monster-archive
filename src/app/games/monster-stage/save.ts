@@ -392,7 +392,7 @@ function normalize(g: Raw): GameState | null {
     ...packageFive(g),
     // A training activity without a subject can't be played: she rests until the player (or the plan) says otherwise.
     trainees: g.trainees.map((t: Raw) => (isObj(t.activity) && ["rest", "job"].includes(t.activity.kind as string) || validTraining(t.activity as Raw) ? t : { ...t, activity: { kind: "rest" } })),
-    ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street: street.own === undefined || (isInt(street.own) && street.own > 0) ? street : keep(street, (v) => v !== street.own) } : {}),
+    ...(isObj(street) && isNum(street.day) && isNum(street.score) ? { street: Object.fromEntries(Object.entries(street).filter(([k, v]) => (k === "own" ? isInt(v) && v > 0 : k === "hype" ? isNum(v) : true))) } : {}),
     ...(showcase === undefined ? {} : { showcase: validShowcase(showcase) }),
     agencyName: isStr(g.agencyName) ? g.agencyName.slice(0, 40) : "",
     managerName: isStr(g.managerName) ? g.managerName.slice(0, 30) : "",

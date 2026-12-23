@@ -20,7 +20,9 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   // P3, the phone and what is inside it.
   "phone", "album", "daily",
   // P4, the road to the debut.
-  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup"] as const;
+  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup",
+  // P6.
+  "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -69,6 +71,7 @@ const pt: TutorialCopy = {
     finalLineup: "Sete lugares, sete posições. A banca sugere, você decide, e o encaixe vira nota. Contrariar pode.",
     fandom: "Olhe pela janela: essa gente volta todo dia. Já merece um nome e uma cor.",
     groupName: "Diga o nome em voz alta antes de escolher. Ele vai na capa, e dá para mudar até o lançamento.",
+    guide: "Anotei num guia tudo o que existe na agência. Ele fica no botão ao lado do meu conselho, em cima dos painéis.",
     evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
   },
 };
@@ -115,6 +118,7 @@ const en: TutorialCopy = {
     finalLineup: "Seven spots, seven positions. The panel suggests, you decide, and the fit gets a grade. You may disagree.",
     fandom: "Look out the window: those people come back every day. They've earned a name and a color.",
     groupName: "Say the name out loud before you pick it. It goes on the cover, and you can change it until the release.",
+    guide: "I wrote a guide to everything in the agency. It's the button next to my advice, above the panels.",
     evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",
   },
 };

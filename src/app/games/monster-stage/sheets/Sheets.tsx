@@ -8,6 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { GameState } from "../engine";
 import { poachedPerson, type StaffRole, type WorkId } from "../facilities";
 import type { Copy } from "../ui/shared";
+import type { GuideGo, GuideId } from "../guide";
 import type { MemoryId } from "../memories";
 import { roadOf } from "../road";
 import Album from "./Album";
@@ -15,6 +16,7 @@ import Diary from "./Diary";
 import DailySheet from "./DailySheet";
 import Film from "./Film";
 import GroupTraining from "./GroupTraining";
+import Guide from "./Guide";
 import Harmony from "./Harmony";
 import Moment from "./Moment";
 import Naming from "./Naming";
@@ -48,14 +50,18 @@ export type Sheet =
   | { id: "fandom" }
   /** P5: the office TV (BABYMONSTER news) and the diary of the scenes. */
   | { id: "news"; item?: string }
-  | { id: "diary" };
+  | { id: "diary" }
+  /** P6: Han Seol's guide, open on a topic or on the first new one. */
+  | { id: "guide"; topic?: GuideId };
 
 /**
  * Shows the open window, the opening scene of a finished room (game.building.opening), Vanta's call to
  * someone of the team (game.poach) and the small card of a pair moment (game.moment). HubScreen only decides which one is open.
  */
-export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
+export default function Sheets({ game, setGame, copy, locale, sheet, onOpen, onTab }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; sheet: Sheet | null; onOpen: (s: Sheet | null) => void;
+  /** The guide can also lead to a tab of the agency. */
+  onTab?: (tab: Extract<GuideGo, { tab: string }>["tab"]) => void;
 }) {
   const close = useCallback(() => onOpen(null), [onOpen]);
   const base = { game, setGame, copy, locale, onClose: close };
@@ -74,6 +80,7 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
   if (sheet?.id === "groupName" || sheet?.id === "fandom") open = <Naming key={sheet.id} what={sheet.id} {...base} onOpen={onOpen} />;
   if (sheet?.id === "news") open = <News key="news" game={game} setGame={setGame} locale={locale} first={sheet.item} onClose={close} />;
   if (sheet?.id === "diary") open = <Diary key="diary" game={game} locale={locale} onClose={close} />;
+  if (sheet?.id === "guide") open = <Guide key="guide" game={game} setGame={setGame} locale={locale} first={sheet.topic} onClose={close} onGo={(go) => { if ("sheet" in go) onOpen({ id: go.sheet }); else { onOpen(null); onTab?.(go.tab); } }} />;
   const premiere = roadOf(game).premieres[0];
   // Her video just went online: it plays when no other window is open.
   if (!open && premiere) open = <Premiere key={`premiere-${premiere}`} traineeId={premiere} game={game} setGame={setGame} copy={copy} locale={locale} />;

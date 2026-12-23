@@ -25,11 +25,13 @@ import SongStageScreen from "./SongStageScreen";
 import StoryScene from "./StoryScene";
 
 /** Picks the screen for the current step of the game. */
-export default function ScreenRouter({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
+export default function ScreenRouter({ game, setGame, copy, locale, reset, frozen = false, openSave, openFeedback }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; reset: () => void;
   /** True while a window outside the agency (save/load) is open: the clock stops. */
   frozen?: boolean;
   openSave?: () => void;
+  /** The opinion card of the testers (P6). */
+  openFeedback?: () => void;
 }) {
   const vars = { agency: game.agencyName || "…", manager: game.managerName || "…" };
   const known = game.helpSeen ?? [];
@@ -90,14 +92,14 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "final-lineup":
       return <><FinalLineupScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "phase1-done":
-      return <Phase1DoneScreen game={game} setGame={setGame} locale={locale} reset={reset} />;
+      return <Phase1DoneScreen game={game} setGame={setGame} locale={locale} reset={reset} openFeedback={openFeedback} />;
     case "phase-done":
-      return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
+      return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} openFeedback={openFeedback} />;
     default:
       // First time the agency holds 8 trainees: Han Seol explains the 10-trainee limit and the reserves.
       if (game.step === "hub" && game.trainees.length >= 8 && !game.seen.includes("rosterEight")) {
         return <StoryScene key="rosterEight" lines={getScene(locale, "rosterEight", vars)} copy={copy} onDone={() => setGame({ ...game, seen: [...game.seen, "rosterEight"] })} />;
       }
-      return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} frozen={frozen} openSave={openSave} />;
+      return <HubScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} frozen={frozen} openSave={openSave} openFeedback={openFeedback} />;
   }
 }

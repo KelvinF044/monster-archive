@@ -2,9 +2,10 @@ import { useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { getP4Copy } from "../content/p4-copy";
 import { formatWon } from "../copy";
 import type { GameState, StreetRecord } from "../engine";
-import { IconMood, RESOURCE_ICONS } from "../icons";
+import { IconFlame, IconMood, RESOURCE_ICONS } from "../icons";
 import { STREET_ENERGY, STREET_MAX, STREET_MIN_ENERGY, canStreet, runStreetStage, stageSeed, type Song } from "../phase0";
 import { fanTones, seedFor } from "../road";
 import { givenName } from "../stage/cast";
@@ -70,6 +71,7 @@ function StreetResult({ record: r, game, copy, locale, onClose }: { record: Stre
         { Icon: RESOURCE_ICONS.fans, value: `+${r.fans}`, label: copy.fans, tone: "text-pink-300" },
         { Icon: IconMood, value: `+${r.mood}`, label: copy.mood, tone: "text-sky-300" },
         { Icon: RESOURCE_ICONS.money, value: `+${formatWon(r.money, locale)}`, label: copy.money, tone: "text-amber-300" },
+        ...(r.hype ? [{ Icon: IconFlame, value: `+${r.hype.toLocaleString(locale)}`, label: getP4Copy(locale).road.hype, tone: "text-orange-300" }] : []),
       ]}
       quote={<p className="text-sm italic text-zinc-200">“{said}” <span className="not-italic text-zinc-400">· {who}</span></p>}
       actions={<button type="button" data-testid="street-done" onClick={onClose} className="h-12 flex-1 rounded-full bg-violet-600 px-6 font-semibold hover:bg-violet-500">{copy.backToAgency}</button>} />

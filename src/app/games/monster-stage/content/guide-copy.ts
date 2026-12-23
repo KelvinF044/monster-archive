@@ -1,0 +1,228 @@
+import type { Locale } from "@/lib/i18n/config";
+
+import type { GuideChapter, GuideId } from "../guide.ts";
+
+/** Texts of Han Seol's guide (package P6). `{name}` are numbers of the rules: guideVars in guide.ts. Always PT and EN together. */
+export type GuideText = { title: string; /** What Han Seol says, in her own words. */ says: string; points: [string, string, string]; /** Shown while the topic is closed. */ when?: string };
+type GuideCopy = {
+  title: string; hint: string; open: string; tip: string; fresh: string; isNew: string; locked: string; show: string; previous: string; next: string; topics: string;
+  unread: (n: number) => string; unreadShort: (n: number) => string;
+  chapters: Record<GuideChapter, string>;
+  topicsText: Record<GuideId, GuideText>;
+};
+
+const pt: GuideCopy = {
+  title: "Guia da Han Seol",
+  hint: "Tudo o que existe na agência, em poucas linhas. Volte quando quiser.",
+  open: "Guia",
+  tip: "Ficou na dúvida? Eu anotei tudo aqui.",
+  fresh: "Assunto novo",
+  isNew: "novo",
+  locked: "Ainda não abriu",
+  show: "Me mostra",
+  previous: "Assunto anterior",
+  next: "Próximo assunto",
+  topics: "Assuntos",
+  unread: (n) => (n === 1 ? "1 assunto novo" : `${n} assuntos novos`),
+  unreadShort: (n) => (n === 1 ? "1 novo" : `${n} novos`),
+  chapters: { house: "Dia a dia", agency: "Agência", stage: "Palco", road: "Até o debut", stories: "Histórias" },
+  topicsText: {
+    time: {
+      title: "O tempo", says: "Aqui um dia dura segundos. Quando você precisar pensar, pause. Ninguém vai te apressar.",
+      points: ["Use ▶ para andar e pausar. No computador, espaço pausa e 1, 2 e 3 mudam a velocidade.", "Com uma janela aberta, o relógio para sozinho.", "O jogo se salva sozinho neste aparelho. Em ⚙ você leva a partida para outro."],
+    },
+    trainees: {
+      title: "As trainees", says: "Elas não são fichas. Quem dorme bem e está de bom humor canta melhor. Eu já vi isso mil vezes.",
+      points: ["Treinar gasta energia, descansar recupera. Cansada ou triste, ela rende menos.", "São 6 atributos. O melhor deles diz onde ela brilha.", "Depois de {traitDays} dias em casa, você descobre o jeito de cada uma, e ele muda o treino."],
+    },
+    planner: {
+      title: "A semana", says: "Monte uma semana boa e deixe rodar. Sobra tempo para o que importa.", when: "Abre depois da primeira semana.",
+      points: ["Monte a semana do grupo e ela se repete sozinha.", "Dá para fazer uma semana só dela para quem precisa de outra coisa.", "O que você muda à mão vale só naquele dia."],
+    },
+    group: {
+      title: "Treino em grupo", says: "Sozinha você fica boa. Junto, vocês viram um grupo. São coisas diferentes.", when: "Abre depois da primeira semana, com duas trainees.",
+      points: ["Com {groupMin} ou mais na mesma sala, a harmonia sobe. Cada uma aprende um pouco menos.", "A harmonia vale até {harmonyPoints} pontos em toda avaliação e ajuda no Palco.", "Depois de {groupCold} dias sem ensaio juntas, ela começa a cair."],
+    },
+    jobs: {
+      title: "Trabalhos", says: "Trabalho pequeno também paga o aluguel. Só não mande quem mal está de pé.",
+      points: ["As propostas vão de D a SS e mudam a cada {jobDays} dias. As grandes somem rápido.", "Cada dia de trabalho gasta {jobEnergy} de energia. O jogo avisa quando é demais para ela.", "Quanto mais o talento dela combina com o pedido, melhor o pagamento."],
+    },
+    money: {
+      title: "O caixa", says: "Já fechei uma agência por não olhar o dia 1º. Olhe o dia 1º.",
+      points: ["Todo dia 1º saem o aluguel ({rent}), os salários e {allowance} por trainee.", "O banco cobra o empréstimo a partir de outubro de 2023, em {loanMonths} parcelas. Atraso custa {loanFine} de multa e {loanFame} de fama.", "Aulas abertas, trabalhos e, mais tarde, a lojinha do fã-clube trazem dinheiro todo mês."],
+    },
+    auditions: {
+      title: "Audições", says: "Não procure a mais pronta. Procure a que você quer ver daqui a um ano.",
+      points: ["Cada audição traz 5 candidatas. A local custa {local}.", "A nacional custa {national}, traz gente mais forte e abre depois do anúncio de 30 de dezembro.", "Cabem {roster} trainees na casa. O debut é com {debut}: as outras ficam na reserva."],
+    },
+    works: {
+      title: "Reformas", says: "O refeitório primeiro. Ninguém dança de barriga vazia.", when: "Abre no fim de outubro, com o refeitório.",
+      points: ["Uma obra por vez, paga na hora. O refeitório anima todas, todo dia.", "O dormitório descansa mais e tira a ajuda de custo das contas do dia 1º.", "Sala de treino reformada passa de {seats} para {seatsAfter} lugares. O estúdio é onde nasce a música de vocês."],
+    },
+    staff: {
+      title: "A equipe", says: "Contrate quem fica até tarde sem ninguém pedir. Eu te digo quem é.", when: "Abre em janeiro de 2023.",
+      points: ["Coreografia, produção, estilo e redes: cada pessoa ajuda numa coisa e recebe todo mês.", "Quem fica {staffDays} dias com a gente sobe de nível, com o mesmo salário.", "Às vezes a Vanta liga para alguém daqui. Dá para conversar ou cobrir a oferta."],
+    },
+    show: {
+      title: "O Palco", says: "O treino é a base da nota. O que você faz na hora é o brilho por cima.", when: "Abre em 15 de outubro de 2022.",
+      points: ["Toque no ritmo, em três pistas. No teclado, use as teclas que aparecem embaixo delas.", "Escolha entre dois níveis, ou deixe no automático: a nota fica na média.", "Junte trainees fortes no estilo da música. Harmonia e equipe também somam."],
+    },
+    street: {
+      title: "Palco de rua", says: "Eu comecei na rua, com um microfone emprestado. É onde se aprende a olhar para as pessoas.", when: "Abre em 15 de outubro de 2022.",
+      points: ["Abre a cada {streetDays} dias, na aba Trabalhos. Vão até {streetMax} trainees.", "Traz fãs e bom humor, e gasta {streetEnergy} de energia de cada uma.", "Na Fase 1 também conta como novidade do grupo e segura a Expectativa."],
+    },
+    evaluation: {
+      title: "Avaliação mensal", says: "A nota não diz quem você é. Diz o que treinar no mês que vem.", when: "Abre em janeiro de 2023.",
+      points: ["No último dia do mês, cada uma se apresenta para a banca. Escolha o ponto forte dela.", "A nota usa 2 atributos, mais a energia e o humor do dia. Descansem na véspera.", "A primeira colocada fica feliz, e quem fica atrás às vezes volta com mais vontade."],
+    },
+    hype: {
+      title: "Expectativa", says: "O público não esquece por maldade. Esquece porque ninguém contou nada.", when: "Abre em 12 de janeiro de 2023.",
+      points: ["Vídeos, a música, boas avaliações e palcos de rua fazem ela subir.", "Depois de {hypeCold} dias sem novidade do grupo, ela esfria um pouco por dia, até metade do recorde.", "No máximo, tudo o que traz fãs traz {hypeFans} a mais. Olhe a rua: ela enche junto."],
+    },
+    videos: {
+      title: "Vídeos de apresentação", says: "A câmera gosta de quem esquece que ela existe. Deixe rolar.", when: "Abre em 12 de janeiro de 2023.",
+      points: ["Um vídeo por trainee: {videoCost}, {videoEnergy} de energia e {videoDays} dias de edição. Um de cada vez.", "Escolha a ideia que combina com o talento dela.", "Na filmagem, aperte quando o rosto dela estiver no ponto. São {videos} vídeos até a final."],
+    },
+    song: {
+      title: "A música de vocês", says: "Escolha a base que faz o seu pé bater. O pé não mente.", when: "Abre em 12 de janeiro de 2023.",
+      points: ["Precisa do estúdio pronto. Escolha estilo, tema e uma entre {demos} bases.", "Divida as partes entre as vozes certas e decida quanto investir na gravação.", "No dia do lançamento, vocês cantam no Palco. A música rende todo mês e vira a de vocês em todo palco."],
+    },
+    names: {
+      title: "Nomes e fã-clube", says: "Dar nome é prometer que vai continuar existindo.", when: "Abre em 12 de janeiro de 2023.",
+      points: ["O nome do grupo pode mudar até o lançamento da música.", "Com {clubHype} de Expectativa nasce o fã-clube: você escolhe o nome e a cor dos lightsticks.", "Todo dia 1º, a lojinha do fã-clube rende {fanShop} por fã."],
+    },
+    final: {
+      title: "A avaliação final", says: "Eu vou estar na primeira fila. Do resto, elas dão conta.", when: "Abre em 12 de janeiro de 2023.",
+      points: ["Na noite de 26 de novembro de 2023. Antes: {debut} trainees, {evals} avaliações, {videos} vídeos e a música lançada.", "Os solos valem {solo} e a música, {song}. Com média B, você escolhe as sete e as posições.", "Não deu? Tem outra noite no mês seguinte, e a banca exige {barStep} pontos a menos."],
+    },
+    phone: {
+      title: "O celular", says: "Responda com calma. Elas lembram do que você disse, não da hora em que disse.",
+      points: ["As trainees escrevem quando algo acontece com elas.", "Suas respostas mudam o humor e ficam na memória da conversa.", "Ninguém perde nada por esperar. O grupo da casa é só para rir junto."],
+    },
+    diary: {
+      title: "O diário", says: "Escrevo para não esquecer. E para você ver o quanto já andou.", when: "Abre em janeiro de 2023.",
+      points: ["A história da Fase 1 acontece em dias marcados. Quando ela chama, o tempo para.", "Toda escolha dá uma coisa e tira outra. Está escrito no botão.", "Cada cena vivida vira uma página, e dá para reler."],
+    },
+    news: {
+      title: "A TV do escritório", says: "Assistir a outro grupo dar certo também é treino.", when: "Abre em janeiro de 2023.",
+      points: ["As notícias do BABYMONSTER chegam no dia em que saíram de verdade.", "Cada uma tem a fonte, para você ler a história real.", "Assistir junto pela primeira vez anima a casa inteira."],
+    },
+    album: {
+      title: "O álbum", says: "Guarde as fotos ruins também. São as que a gente mais gosta depois.",
+      points: ["Os momentos que marcam a agência viram foto.", "Os quadros vazios dão uma dica do que ainda vem.", "Quem foi embora continua nas fotos."],
+    },
+    daily: {
+      title: "Audição do dia", says: "Um quebra-cabeça com o meu café. Todo dia, um só.",
+      points: ["Cinco candidatas por dia, as mesmas para todo mundo.", "É só diversão: não muda nada na agência.", "No fim dá para mandar o resultado para os amigos."],
+    },
+  },
+};
+
+const en: GuideCopy = {
+  title: "Han Seol's guide",
+  hint: "Everything there is in the agency, in a few lines. Come back anytime.",
+  open: "Guide",
+  tip: "Not sure about something? I wrote it all down.",
+  fresh: "New topic",
+  isNew: "new",
+  locked: "Not open yet",
+  show: "Show me",
+  previous: "Previous topic",
+  next: "Next topic",
+  topics: "Topics",
+  unread: (n) => (n === 1 ? "1 new topic" : `${n} new topics`),
+  unreadShort: (n) => `${n} new`,
+  chapters: { house: "Day to day", agency: "Agency", stage: "Stage", road: "To the debut", stories: "Stories" },
+  topicsText: {
+    time: {
+      title: "Time", says: "A day here lasts seconds. When you need to think, pause. Nobody will rush you.",
+      points: ["Use ▶ to start and pause. On a computer, space pauses and 1, 2 and 3 change the speed.", "While a window is open, the clock stops by itself.", "The game saves itself on this device. In ⚙ you can take it to another one."],
+    },
+    trainees: {
+      title: "The trainees", says: "They aren't numbers. Someone rested and in a good mood sings better. I've seen it a thousand times.",
+      points: ["Training costs energy, rest brings it back. Tired or sad, she improves less.", "There are 6 stats. Her best one tells you where she shines.", "After {traitDays} days with us you learn each one's personality, and it changes her training."],
+    },
+    planner: {
+      title: "The week", says: "Set up one good week and let it run. You'll have time for what matters.", when: "Opens after the first week.",
+      points: ["Set the group's week and it repeats by itself.", "You can give someone a week of her own when she needs something else.", "Anything you change by hand counts for that day only."],
+    },
+    group: {
+      title: "Group practice", says: "Alone you get good. Together you become a group. Those are different things.", when: "Opens after the first week, with two trainees.",
+      points: ["With {groupMin} or more in one room, harmony goes up. Each one learns a little less.", "Harmony is worth up to {harmonyPoints} points in every evaluation and helps on the Stage.", "After {groupCold} days without practicing together, it starts to fall."],
+    },
+    jobs: {
+      title: "Jobs", says: "Small jobs pay the rent too. Just don't send someone who can barely stand.",
+      points: ["Offers go from D to SS and change every {jobDays} days. The big ones go fast.", "Each day of work costs {jobEnergy} energy. The game warns you when it's too much for her.", "The better her talent fits the request, the better the pay."],
+    },
+    money: {
+      title: "The cash", says: "I once closed an agency because I didn't watch the 1st. Watch the 1st.",
+      points: ["On every 1st, the rent ({rent}), the salaries and {allowance} per trainee go out.", "The bank collects the loan from October 2023, in {loanMonths} installments. Being late costs a {loanFine} fine and {loanFame} fame.", "Open classes, jobs and, later, the fan club's little shop bring money every month."],
+    },
+    auditions: {
+      title: "Auditions", says: "Don't look for the most polished one. Look for the one you want to see a year from now.",
+      points: ["Each audition brings 5 candidates. A local one costs {local}.", "A national one costs {national}, brings stronger people and opens after the December 30 announcement.", "The house fits {roster} trainees. The debut has {debut}: the others stay in reserve."],
+    },
+    works: {
+      title: "Renovations", says: "The cafeteria first. Nobody dances on an empty stomach.", when: "Opens in late October, with the cafeteria.",
+      points: ["One renovation at a time, paid right away. The café cheers everyone up, every day.", "The dorm gives better rest and takes the allowances off the bills of the 1st.", "A renovated practice room goes from {seats} to {seatsAfter} spots. The studio is where your song is born."],
+    },
+    staff: {
+      title: "The team", says: "Hire the ones who stay late without being asked. I'll tell you who.", when: "Opens in January 2023.",
+      points: ["Choreography, production, styling and social media: each person helps with one thing and gets paid monthly.", "Whoever stays with us for {staffDays} days levels up, for the same salary.", "Sometimes Vanta calls someone here. You can talk to them or match the offer."],
+    },
+    show: {
+      title: "The Stage", says: "Training is the base of the score. What you do up there is the shine on top.", when: "Opens on October 15, 2022.",
+      points: ["Tap to the beat on three lanes. On a keyboard, use the keys shown under them.", "Pick one of two levels, or leave it on automatic: you get an average result.", "Bring trainees who are strong in the style of the song. Harmony and the team add up too."],
+    },
+    street: {
+      title: "Street stage", says: "I started on the street with a borrowed mic. It's where you learn to look at people.", when: "Opens on October 15, 2022.",
+      points: ["Opens every {streetDays} days, in the Jobs tab. Up to {streetMax} trainees go.", "It brings fans and good mood, and costs each one {streetEnergy} energy.", "In Phase 1 it also counts as news of the group and keeps the Hype warm."],
+    },
+    evaluation: {
+      title: "Monthly evaluation", says: "The score doesn't say who you are. It says what to train next month.", when: "Opens in January 2023.",
+      points: ["On the last day of the month each one performs for the judges. Pick her strong point.", "The score uses 2 stats, plus the energy and mood of the day. Rest the day before.", "First place goes home happy, and those behind sometimes come back hungrier."],
+    },
+    hype: {
+      title: "Hype", says: "People don't forget you out of spite. They forget because nobody told them anything.", when: "Opens on January 12, 2023.",
+      points: ["Videos, the song, good evaluations and street stages make it rise.", "After {hypeCold} days without news of the group, it cools a little each day, down to half its record.", "At the top, everything that brings fans brings {hypeFans} more. Look at the street: it fills up too."],
+    },
+    videos: {
+      title: "Introduction videos", says: "The camera loves whoever forgets it's there. Let it roll.", when: "Opens on January 12, 2023.",
+      points: ["One video per trainee: {videoCost}, {videoEnergy} energy and {videoDays} days of editing. One at a time.", "Pick the idea that fits her talent.", "While filming, press when her face is just right. You need {videos} videos for the final."],
+    },
+    song: {
+      title: "Your song", says: "Pick the demo that gets your foot tapping. Feet don't lie.", when: "Opens on January 12, 2023.",
+      points: ["You need the studio ready. Pick a style, a theme and one of {demos} demos.", "Give each part to the right voice and decide how much to spend on the recording.", "On release day you sing it on the Stage. It pays every month and becomes yours on every stage."],
+    },
+    names: {
+      title: "Names and fan club", says: "Giving something a name is a promise that it will go on.", when: "Opens on January 12, 2023.",
+      points: ["You can change the group's name until the song is released.", "At {clubHype} Hype the fan club is born: you choose its name and the color of the lightsticks.", "On every 1st, the fan club's little shop makes {fanShop} per fan."],
+    },
+    final: {
+      title: "The final evaluation", says: "I'll be in the front row. They can handle the rest.", when: "Opens on January 12, 2023.",
+      points: ["On the night of November 26, 2023. Before it: {debut} trainees, {evals} evaluations, {videos} videos and the song released.", "The solos are worth {solo} and the song {song}. With a B average, you choose the seven and their positions.", "Not this time? There's another night the next month, and the judges ask for {barStep} points less."],
+    },
+    phone: {
+      title: "The phone", says: "Take your time to answer. They remember what you said, not when you said it.",
+      points: ["The trainees text when something happens to them.", "Your answers change their mood and stay in the chat.", "Nobody loses anything by waiting. The house group chat is just for laughs."],
+    },
+    diary: {
+      title: "The diary", says: "I write so I don't forget. And so you can see how far you've come.", when: "Opens in January 2023.",
+      points: ["The story of Phase 1 happens on set days. When it calls, time stops.", "Every choice gives something and takes something. It's written on the button.", "Each scene you live becomes a page, and you can reread it."],
+    },
+    news: {
+      title: "The office TV", says: "Watching another group make it is training too.", when: "Opens in January 2023.",
+      points: ["BABYMONSTER's news arrive on the day they really came out.", "Each one has its source, so you can read the real story.", "Watching together for the first time cheers up the whole house."],
+    },
+    album: {
+      title: "The album", says: "Keep the bad photos too. They're the ones we like best later.",
+      points: ["The moments that mark the agency become photos.", "The empty frames hint at what's still to come.", "Whoever left is still in the photos."],
+    },
+    daily: {
+      title: "Audition of the day", says: "One puzzle with my coffee. Every day, just one.",
+      points: ["Five candidates a day, the same for everyone.", "It's just for fun: it changes nothing at the agency.", "At the end you can send the result to your friends."],
+    },
+  },
+};
+
+export const getGuideCopy = (locale: Locale): GuideCopy => (locale === "pt-BR" ? pt : en);
