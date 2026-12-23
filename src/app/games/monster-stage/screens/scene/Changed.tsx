@@ -14,12 +14,13 @@ import { Bust } from "./body";
 import { GainChip, moved, type Gain } from "./gains";
 
 /** After the follow-up: what the answer left behind, chip by chip, and the mood and energy of each one moving. */
-export default function Changed({ before, after, gains, chosen, locale }: { before: GameState; after: GameState; gains: Gain[]; chosen?: string; locale: Locale }) {
+export default function Changed({ before, after, gains, chosen, hint, locale }: { before: GameState; after: GameState; gains: Gain[]; chosen?: string; /** The words of the button, when no number says it. */ hint?: string; locale: Locale }) {
   const c = getP5Copy(locale), attrs = getCopy(locale).attrs, list = moved(before, after).filter((v) => v.mood[0] !== v.mood[1] || v.energy[0] !== v.energy[1] || v.attr);
   return (
     <m.div initial={{ opacity: 0, y: 50, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1, transition: SPRING.modal }} className="relative mx-auto w-full max-w-[64rem] rounded-[1.4rem] border-[3px] border-[#160c28] bg-[linear-gradient(#fffaf2,#ffe9f2)] px-4 pb-4 pt-8 text-[#26123d] shadow-[0_6px_0_#160c28,0_18px_50px_rgba(5,0,20,0.6)] lg:rounded-[2rem] lg:border-4 lg:px-10 lg:pb-9 lg:pt-14">
       <h2 className="absolute -top-6 left-1/2 w-max -translate-x-1/2 -rotate-1 rounded-xl border-[3px] border-[#160c28] bg-[#ffe27a] px-5 py-1 font-display text-2xl font-normal tracking-wide shadow-[0_4px_0_#160c28] lg:-top-9 lg:px-9 lg:py-2 lg:text-[2.6rem]">{c.scene.changed}</h2>
       {chosen ? <p className="mb-2.5 text-center text-sm font-bold text-[#5b4570] lg:mb-5 lg:text-xl">{c.diary.chose}: <b className="text-[#b3125f]">{chosen}</b></p> : null}
+      {!gains.length && hint ? <p className="mx-auto max-w-[44ch] text-center text-base font-semibold leading-snug lg:text-2xl">{hint}</p> : null}
       <ul className="flex flex-wrap justify-center gap-1.5 lg:gap-3">
         {gains.map((g, i) => <m.li key={g.key} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, transition: { ...SPRING.pop, delay: 0.25 + i * 0.14 } }}><GainChip gain={g} locale={locale} big /></m.li>)}
       </ul>

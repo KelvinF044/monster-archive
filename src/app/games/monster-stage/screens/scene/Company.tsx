@@ -20,16 +20,19 @@ const spread = (n: number, i: number, from: number, to: number) => (n === 1 ? 50
 /** `line`: the seven side by side, everybody the same size (the night they are chosen). */
 export function spotsOf(front: number, back: number, phone: boolean, line = false): { front: Spot[]; back: Spot[] } {
   if (line) {
-    const at = (n: number): Spot[] => Array.from({ length: n }, (_, i) => phone
-      ? (i < Math.ceil(n / 2) ? { x: spread(Math.ceil(n / 2), i, 13, 87), y: 31, s: 0.62 } : { x: spread(Math.floor(n / 2), i - Math.ceil(n / 2), 22, 78), y: 49, s: 0.76 })
-      : { x: spread(n, i, 8, 92), y: 46 + (i % 2 ? 4 : 0), s: 0.8 });
-    return { back: at(back), front: Array.from({ length: front }, (_, i) => ({ x: phone ? (i ? 84 : 20) : i ? 91 : 9, y: phone ? 70 : 62, s: phone ? 0.8 : 1.05 })) };
+    // Two rows on the phone, one on the computer, and Han Seol closer to us, with her back to the light. `front` = she speaks.
+    const at = (n: number): Spot[] => Array.from({ length: n }, (_, i) => {
+      const top = Math.ceil(n / 2);
+      if (!phone) return { x: spread(n, i, 8, 92), y: 44 + (i % 2 ? 6 : 0), s: 0.84 };
+      return i < top ? { x: spread(top, i, 13, 87), y: front ? 28 : 35, s: 0.6 } : { x: spread(n - top, i - top, 19, 81), y: front ? 44 : 55, s: front ? 0.68 : 0.76 };
+    });
+    return { back: at(back), front: Array.from({ length: front }, () => ({ x: 50, y: phone ? 73 : 74, s: phone ? 0.76 : 0.94 })) };
   }
   const f = Math.max(1, front), size = phone ? (f === 1 ? 1.08 : f === 2 ? 0.92 : f === 3 ? 0.74 : 0.62) : f > 4 ? 0.88 : 1;
   const edge = phone ? (f === 2 ? 26 : f === 3 ? 18 : 14) : f === 2 ? 33 : f === 3 ? 24 : f === 4 ? 17 : 12;
   return {
     front: Array.from({ length: front }, (_, i) => ({ x: spread(f, i, edge, 100 - edge), y: (phone ? 58 : 50) + (f > 3 && i % 2 ? (phone ? -13 : -3) : 0), s: size })),
-    back: Array.from({ length: back }, (_, i) => ({ x: spread(back, i, back === 2 ? 24 : back === 3 ? 15 : 9, back === 2 ? 76 : back === 3 ? 85 : 91), y: (phone ? 34 : 33) + (i % 2 ? 2.5 : 0), s: phone ? 0.5 : 0.64 })),
+    back: Array.from({ length: back }, (_, i) => ({ x: phone && f === 1 && back === 3 ? [12, 88, 50][i] : spread(back, i, back === 2 ? 24 : back === 3 ? 15 : 9, back === 2 ? 76 : back === 3 ? 85 : 91), y: (phone ? 34 : 33) + (i % 2 ? 2.5 : 0), s: phone ? (f === 1 ? 0.64 : 0.5) : 0.64 })),
   };
 }
 
@@ -41,8 +44,10 @@ export default function Company({ people, line = false, dark = false, marks = fa
       <AnimatePresence>
         {[...back, ...front].map((p) => {
           const list = p.row === "front" ? front : back, i = list.indexOf(p), b = (p.row === "front" ? pc.front : pc.back)[i], a = (p.row === "front" ? phone.front : phone.back)[i] ?? b;
-          const right = b.x > 50, grow = p.speaks ? 1.12 : 1, k = reachOf(p.body).toFixed(2);
-          const vars = { "--mx": a.x, "--my": a.y, "--ms": (a.s * grow).toFixed(3), "--x": b.x, "--y": b.y, "--s": (b.s * (p.speaks ? 1.08 : 1)).toFixed(3), "--reach": k } as CSSProperties;
+          const right = b.x > 50, grow = p.speaks ? 1.12 : 1, own = reachOf(p.body).toFixed(2);
+          // In line the places are free: the crowd, or the row in front, hides where a picture ends.
+          const free = line && front.length > 0, k = free ? 9 : own, mk = free || (line && i < Math.ceil(back.length / 2)) ? 9 : own;
+          const vars = { "--mx": a.x, "--my": a.y, "--ms": (a.s * grow).toFixed(3), "--x": b.x, "--y": b.y, "--s": (b.s * (p.speaks ? 1.08 : 1)).toFixed(3), "--reach": k, "--mreach": mk } as CSSProperties;
           return (
             <m.span key={p.body.key} data-actor={p.body.key} initial={{ opacity: 0, x: right ? "26vw" : "-26vw" }} animate={{ opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE.out, delay: p.row === "back" ? 0.05 * i : 0 } }} exit={{ opacity: 0, x: right ? "26vw" : "-26vw", transition: { duration: 0.4, ease: EASE.in } }}
               className={`absolute inset-0 block ${!line && p.row === "back" && i > 2 ? "max-sm:hidden" : ""}`} style={{ zIndex: p.speaks ? 5 : p.row === "front" ? 3 : 1 }}>

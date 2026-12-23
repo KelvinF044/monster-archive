@@ -30,7 +30,7 @@ const peopleOf = (lines: SceneText["lines"], roll: Roll): Body[] => {
 };
 
 function Answer({ game, now, choice, label, hint, people, locale, onPick }: { game: GameState; now: SceneNow; choice: 0 | 1; label: string; hint: string; people: Body[]; locale: Locale; onPick: (choice: 0 | 1) => void }) {
-  const { gains } = sceneGains(game, now, choice, undefined, locale), bg = bgOf(now.id, 0, choice);
+  const { gains } = sceneGains(game, now, choice, undefined, locale), bg = bgOf(now, 0, choice);
   const good = gains.filter((g) => g.good), bad = gains.filter((g) => !g.good);
   return (
     <m.button type="button" data-testid={`p1-choice-${choice}`} onClick={() => onPick(choice)}
@@ -58,7 +58,7 @@ export function Chosen({ now, label, hint, choice, locale }: { now: SceneNow; la
   const c = getP5Copy(locale).diary;
   return (
     <div className="ms-rise mx-auto w-full max-w-[40rem] overflow-hidden rounded-[1.4rem] border-[3px] border-[#160c28] bg-[linear-gradient(#fffaf2,#ffeef4)] text-[#26123d] shadow-[0_6px_0_#160c28] lg:border-4">
-      <i aria-hidden="true" className="block h-28 border-b-[3px] border-[#160c28] bg-cover bg-center lg:h-52 lg:border-b-4" style={{ backgroundImage: `url(/games/monster-stage/bg/${bgOf(now.id, 0, choice)}.webp)` }} />
+      <i aria-hidden="true" className="block h-28 border-b-[3px] border-[#160c28] bg-cover bg-center lg:h-52 lg:border-b-4" style={{ backgroundImage: `url(/games/monster-stage/bg/${bgOf(now, 0, choice)}.webp)` }} />
       <div className="px-5 pb-5 pt-3 lg:px-8 lg:pb-7"><p className="text-sm font-extrabold uppercase tracking-wider text-[#b3125f] lg:text-lg">{c.chose}</p><p className="font-display text-3xl font-normal leading-tight lg:text-[2.6rem]">{label}</p><p className="mt-1 text-sm font-semibold text-[#5b4570] lg:text-xl">{hint}</p></div>
     </div>
   );

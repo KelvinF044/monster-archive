@@ -43,14 +43,14 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
   const debut = debutOf(game), seven = now.id.startsWith("finalPassed") ? debut?.cast ?? null : null;
   const roll = rollOf(game, now, text.guest);
   // Nobody stayed in reserve: Han Seol does not talk about them (condition of finalPassed).
-  const opening = text.lines.map((line, i) => ({ line, bg: bgOf(now.id, i) })).filter((_, i) => !(seven && i === 1 && text.lines.length > 4 && !game.trainees.some((t) => !seven.some((p) => p.id === t.id))));
+  const opening = text.lines.map((line, i) => ({ line, bg: bgOf(now, i) })).filter((_, i) => !(seven && i === 1 && text.lines.length > 4 && !game.trainees.some((t) => !seven.some((p) => p.id === t.id))));
   const { choice, version } = picked, inAfter = part === "after" || part === "changed";
   const lines = inAfter && choice !== undefined ? text.choices![choice].after[version] ?? text.choices![choice].after[0] : opening.map((o) => o.line);
   const at = part === "title" ? 0 : Math.min(step, lines.length - 1), line = lines[at];
-  const bg = inAfter && choice !== undefined ? bgOf(now.id, 0, choice) : opening[at].bg;
+  const bg = inAfter && choice !== undefined ? bgOf(now, 0, choice) : opening[at].bg;
   const air = airOf(now.id, bg), final = isFinalNight(now.id), key = `${inAfter ? "after" : "lines"}:${at}`, whole = ready === key;
   const talking = part === "lines" || part === "after";
-  const theme = talking ? onScreen(now.id, line, bg) : null, Set = bg === "phone" ? PhoneSet : TvSet;
+  const theme = talking ? onScreen(now.id, line, bg) : null, Set = bg === "phone" && !seven ? PhoneSet : TvSet;
   const result = replay || part !== "changed" ? null : sceneGains(game, now, choice, PHASE1_SCENES[now.id].outcome, locale);
 
   const people: Standing[] = (() => {
@@ -58,7 +58,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
     if (!seven) return part === "choose" ? list.map((p) => ({ ...p, lit: true, speaks: false })) : list;
     // The night of the seven: all of them in line, Han Seol in front of them.
     const speaker = line[0] === "t" ? now.t?.id : null, mentor = roll.of("mentor")!;
-    const row = seven.map((p, i): Standing => ({ body: roll.trainee(p.id) ?? { key: p.id, name: p.name, face: p.face, tag: "#d81b78" }, row: "back", speaks: p.id === speaker, lit: !theme, expression: (["excited", "happy", "excited", "happy", "sad", "excited", "happy"] as const)[i % 7] }));
+    const row = seven.map((p, i): Standing => ({ body: roll.trainee(p.id) ?? { key: p.id, name: p.name, face: p.face, tag: "#d81b78" }, row: "back", speaks: p.id === speaker, lit: !theme, expression: p.id === speaker ? "excited" : (["excited", "happy", "excited", "happy", "sad", "excited", "happy"] as const)[i % 7] }));
     return line[0] === "mentor" ? [...row, { body: mentor, row: "front", speaks: true, lit: true, expression: "normal" }] : row;
   })();
   const dated = Boolean(seven && debut && part === "lines" && bg === "hall" && lines.slice(0, at + 1).some((l) => l[1].includes(dateText(debut.date, locale))));
@@ -74,7 +74,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
     if (step + 1 < lines.length) return setStep(step + 1);
     if (part === "after" || !text.choices) return settle();
     if (replay) setPicked({ choice: replay.choice, version: replay.version ?? 0 });
-    go("choose");
+    go("choose", lines.length - 1);
   };
   const pick = (k: 0 | 1) => {
     if (part !== "choose" || replay) return;
@@ -84,7 +84,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
   };
   const skip = () => {
     if (replay || part === "after" || !text.choices) return replay ? end() : settle();
-    go("choose");
+    go("choose", lines.length - 1);
   };
 
   const act = useRef({ next, pick });
@@ -114,7 +114,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
       <div className={`absolute inset-x-0 top-0 transition-[bottom] duration-500 ${part === "choose" ? "bottom-[4rem] sm:bottom-[12rem]" : "bottom-[5rem] lg:bottom-[5.5rem]"}`}>
         {part === "title" ? null : <Company people={people} line={Boolean(seven)} dark={air.includes("night") || bg === "stairs"} marks={part === "after" || part === "lines"} />}
       </div>
-      {final && bg === "hall" ? <div aria-hidden="true" className="absolute inset-x-0 bottom-[7.5rem] h-[13%] lg:bottom-[8.5rem] lg:h-[17%]"><Fans step={4} tones={fanTones(game)} size="clamp(2.2rem,7dvh,4.6rem)" dark="#1a0c30" className="absolute inset-0" /></div> : null}
+      {final && bg === "hall" ? <div aria-hidden="true" className={`absolute inset-x-0 ${seven ? "bottom-[12rem]" : "bottom-[9rem]"} z-[4] h-[12%] lg:bottom-[9.5rem] lg:h-[17%]`}><Fans step={4} tones={fanTones(game)} size="clamp(2.2rem,7dvh,4.6rem)" dark="#1a0c30" className="absolute inset-0" /><i className="absolute inset-x-0 top-full block h-[60vh] -translate-y-3 bg-[linear-gradient(#1a0c30,#0c0520)]" /></div> : null}
       {part !== "title" ? <Weather id={bg} air={air} /> : null}
       <i aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(transparent,rgba(12,5,30,0.55)_45%,rgba(10,4,26,0.94)_82%)]" />
 
@@ -173,7 +173,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
 
       {part === "changed" && result ? (
         <div className="absolute inset-0 z-[15] flex flex-col overflow-y-auto bg-[linear-gradient(rgba(12,5,30,0.15),rgba(12,5,30,0.7)_60%)] px-3 pb-5 pt-28 lg:px-8 lg:pb-12 lg:pt-40">
-          <div className="mt-auto"><Changed before={game} after={result.after} gains={result.gains} chosen={choice === undefined ? undefined : text.choices![choice].label} locale={locale} /><Go onClick={next} label={c.scene.next} /></div>
+          <div className="mt-auto"><Changed before={game} after={result.after} gains={result.gains} hint={choice === undefined ? text.outcome : text.choices![choice].hint} chosen={choice === undefined ? undefined : text.choices![choice].label} locale={locale} /><Go onClick={next} label={c.scene.next} /></div>
         </div>
       ) : null}
     </section>

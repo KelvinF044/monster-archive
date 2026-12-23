@@ -584,7 +584,7 @@
 .ms-heat { animation: ms-heat 6.3s linear infinite; }
 
 /* One person: the middle of the face goes to (--x, --y), but never so high that the picture ends in the air. */
-.ms-actor { --h: min(14.5cqh, 25cqw); position: absolute; left: 0; top: 0; transform: translate3d(calc(var(--mx) * 1cqw), max(calc(var(--my) * 1cqh), calc(100cqh - var(--h) * var(--reach) * var(--ms))), 0) scale(var(--ms)); transition: transform 0.55s var(--ms-ease-out); }
+.ms-actor { --h: min(14.5cqh, 25cqw); position: absolute; left: 0; top: 0; transform: translate3d(calc(var(--mx) * 1cqw), max(calc(var(--my) * 1cqh), calc(100cqh - var(--h) * var(--mreach) * var(--ms))), 0) scale(var(--ms)); transition: transform 0.55s var(--ms-ease-out); }
 @media (min-width: 640px) { .ms-actor { --h: min(14.5cqh, 10cqw); transform: translate3d(calc(var(--x) * 1cqw), max(calc(var(--y) * 1cqh), calc(100cqh - var(--h) * var(--reach) * var(--s))), 0) scale(var(--s)); } }
 @keyframes ms-stepup { 0% { transform: none; } 40% { transform: translateY(-3.2%) scale(1.012); } 100% { transform: none; } }
 .ms-stepup { animation: ms-stepup 0.42s var(--ms-ease-out) both; }

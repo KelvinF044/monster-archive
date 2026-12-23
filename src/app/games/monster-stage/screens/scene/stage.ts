@@ -1,5 +1,5 @@
 import type { BackdropId } from "../../backdrops";
-import { PHASE1_SCENES, type Phase1SceneId, type SceneLine } from "../../content/phase1-scenes";
+import { sceneBackdrop, type Phase1SceneId, type SceneLine } from "../../content/phase1-scenes";
 import type { Expression } from "../../expressions";
 import type { SceneNow } from "../../plot";
 import type { Theme } from "../../sheets/news/Broadcast";
@@ -29,13 +29,10 @@ export const isFinalNight = (id: Phase1SceneId) => id.startsWith("finalEvaluatio
 /** What is on the screen of the office while this line is said, if anything. */
 export function onScreen(id: Phase1SceneId, line: SceneLine, bg: BackdropId): Theme | null {
   if (line[0] === "news") return id === "noctyra" ? "noctyra" : id === "newYear" ? "reveal" : id === "finalEvaluation" ? "midnight" : id === "finalPassed" ? "batter" : "calendar";
-  return id === "finalPassed" && bg === "office" ? "batter" : id === "newYear" && bg === "agency" && line[0] === "narrator" ? "dance" : null;
+  return id === "finalPassed" && bg !== "hall" && line[0] === "narrator" ? "batter" : id === "newYear" && bg === "agency" && line[0] === "narrator" ? "dance" : null;
 }
 
-export const bgOf = (id: Phase1SceneId, step: number, choice?: 0 | 1): BackdropId => {
-  const { bg, bgAfter } = PHASE1_SCENES[id];
-  return choice !== undefined ? bgAfter?.[choice] ?? bg[bg.length - 1] : bg[Math.min(step, bg.length - 1)];
-};
+export const bgOf = (now: Pick<SceneNow, "id" | "song">, step: number, choice?: 0 | 1): BackdropId => sceneBackdrop(now.id, step, choice, now.song);
 
 /** Nobody fills an empty house: these are scenes of one or two people. */
 const ALONE: Phase1SceneId[] = ["lineupFear", "videoDiary", "noctyra"];
