@@ -12,6 +12,8 @@ import {
 import { fanGain } from "./facilities.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
+import { finalNight, nextFinalDay, debutOf } from "./final.ts";
+import { dueScene, evalPending, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
@@ -74,7 +76,7 @@ export const gradeOf = (score: number): Rank => [...RANKS].reverse().find((r) =>
 
 const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
 const monthKey = (day: number) => dateOf(day).toISOString().slice(0, 7);
-const isLastDayOfMonth = (day: number) => dateOf(day + 1).getUTCDate() === 1;
+const isLastDayOfMonth = lastDayOfMonth;
 
 /** The performance that suits her best: the type whose two attributes average highest. */
 export function bestType(t: Trainee): EvalType {
@@ -111,21 +113,23 @@ export function startPhase1(state: GameState): GameState {
   next.step = "hub";
   while (next.day < PHASE1_START_DAY) next = advanceDay(next).state;
   next.phase = 1;
-  next.step = "phase1-intro";
-  next.event = null;
-  next.proposal = null;
-  next.suggestion = null;
+  next.seen = [...next.seen, "phase1"];
+  openPlot(next);
+  openScene(next, "newYear");
   return next;
 }
 
-/** Called after every day: opens the monthly evaluation on the last day of each month. */
+/** Called after every day of Fase 1: the news, then what stops the clock today (final evaluation, a dated scene or the monthly evaluation). */
 export function phase1Tick(state: GameState): GameState {
-  if (!isPhase1(state) || state.step !== "hub" || !state.trainees.length) return state;
-  const key = monthKey(state.day);
-  if (isLastDayOfMonth(state.day) && !(state.evals ?? []).some((e) => e.month === key)) {
-    return { ...state, step: "eval-setup", event: null, proposal: null, suggestion: null };
-  }
-  return state;
+  if (!isPhase1(state) || state.step !== "hub") return state;
+  const next = clone(state);
+  newsDay(next);
+  if (finalNight(next)) return next;
+  const scene = dueScene(next);
+  // A trainee event of today is answered first; the evaluation of the month never waits.
+  if (scene && (!next.event || isLastDayOfMonth(next.day))) openScene(next, scene);
+  else if (evalPending(next)) Object.assign(next, { step: "eval-setup", event: null, proposal: null, suggestion: null });
+  return next;
 }
 
 /** Days left until the next evaluation (0 = today). */
@@ -215,7 +219,7 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
 /* R4 · "Next 7 days" strip                                            */
 /* ------------------------------------------------------------------ */
 
-export type DayMarkerKind = "eval" | "installment" | "story" | "showcase" | "audition" | "street";
+export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -234,6 +238,7 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
     const day = state.day + offset;
     const markers: DayMarker[] = [];
     if (isPhase1(state) && isLastDayOfMonth(day) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
+    if (isPhase1(state) && !debutOf(state) && nextFinalDay(state) === day) markers.push({ kind: "final" });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

@@ -12,6 +12,7 @@ import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
 import { jobHype, roadDay } from "./road.ts";
+import { plotTraining } from "./plot.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
 
@@ -130,7 +131,13 @@ export type Step =
   | "song-stage"
   | "song-result"
   | "eval-setup"
-  | "eval-result";
+  | "eval-result"
+  /** P5: a dated scene (plot.now), the final evaluation, the lineup and the end of the Fase. */
+  | "scene"
+  | "final-setup"
+  | "final-result"
+  | "final-lineup"
+  | "phase1-done";
 
 export type Objective = "teacher" | "week" | "job";
 
@@ -229,6 +236,8 @@ export type GameState = {
   memories?: import("./memories").Memory[];
   /** P4 (road.ts): hype, introduction videos, group name, fan club and the pre-debut song. Undefined until something happens. */
   road?: import("./road").RoadState;
+  /** P5 (plot.ts, final.ts): story of Fase 1, news, final evaluation and debut. Undefined before Fase 1. */
+  plot?: import("./plot").PlotState;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;
@@ -866,6 +875,11 @@ export function setActivity(state: GameState, traineeId: string, activity: Activ
 
 export type DayEvent = { key: string; vars?: Record<string, string | number> };
 
+/** Day of the game of a date like "2023-11-26". */
+export function dayOf(date: string) {
+  return Math.round((Date.parse(date) - START_DATE) / 86_400_000);
+}
+
 export function dateOf(day: number) {
   return new Date(START_DATE + day * 86_400_000);
 }
@@ -958,7 +972,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
         * (tr.includes("shy") && act.attr === "variety" ? 0.7 : 1);
       const evalMood = (trainee.driveUntil ?? -1) >= next.day ? 1.3
         : (trainee.pressureUntil ?? -1) >= next.day && trainee.mood < 40 ? 0.8 : 1;
-      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain * evalMood * day.gain;
+      let gain = (0.6 + teacherBonus) * moodFactor * ceiling * between(next, 0.7, 1.3) * (focused ? 1.5 : 1) * traitGain * evalMood * day.gain * plotTraining(next);
       if (tired) gain *= 0.4;
       trainee.attrs[act.attr] = Math.round(clamp(trainee.attrs[act.attr] + gain, 0, 100) * 10) / 10;
       trainee.energy = clamp(trainee.energy - 12 * day.energy * (tr.includes("perfectionist") ? 1.25 : 1) * (tr.includes("lazy") ? 0.8 : 1));

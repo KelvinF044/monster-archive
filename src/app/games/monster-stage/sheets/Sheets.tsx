@@ -11,12 +11,14 @@ import type { Copy } from "../ui/shared";
 import type { MemoryId } from "../memories";
 import { roadOf } from "../road";
 import Album from "./Album";
+import Diary from "./Diary";
 import DailySheet from "./DailySheet";
 import Film from "./Film";
 import GroupTraining from "./GroupTraining";
 import Harmony from "./Harmony";
 import Moment from "./Moment";
 import Naming from "./Naming";
+import News from "./News";
 import Opening from "./Opening";
 import Phone from "./Phone";
 import Planner from "./Planner";
@@ -43,7 +45,10 @@ export type Sheet =
   | { id: "film"; traineeId?: string }
   | { id: "studio" }
   | { id: "groupName" }
-  | { id: "fandom" };
+  | { id: "fandom" }
+  /** P5: the office TV (BABYMONSTER news) and the diary of the scenes. */
+  | { id: "news"; item?: string }
+  | { id: "diary" };
 
 /**
  * Shows the open window, the opening scene of a finished room (game.building.opening), Vanta's call to
@@ -67,6 +72,8 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen }: {
   if (sheet?.id === "film") open = <Film key="film" {...base} first={sheet.traineeId} onOpen={onOpen} />;
   if (sheet?.id === "studio") open = <StudioSession key="studio" {...base} onOpen={onOpen} />;
   if (sheet?.id === "groupName" || sheet?.id === "fandom") open = <Naming key={sheet.id} what={sheet.id} {...base} onOpen={onOpen} />;
+  if (sheet?.id === "news") open = <News key="news" game={game} setGame={setGame} locale={locale} first={sheet.item} onClose={close} />;
+  if (sheet?.id === "diary") open = <Diary key="diary" game={game} locale={locale} onClose={close} />;
   const premiere = roadOf(game).premieres[0];
   // Her video just went online: it plays when no other window is open.
   if (!open && premiere) open = <Premiere key={`premiere-${premiere}`} traineeId={premiere} game={game} setGame={setGame} copy={copy} locale={locale} />;

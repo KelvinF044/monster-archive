@@ -8,12 +8,15 @@ import {
   ATTRS, M, RANKS, clone, int, pick, rankOf, trainedAttr, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
-import { fanGain } from "./facilities.ts";
+import { fanGain, hasRoom } from "./facilities.ts";
 import { remember, rememberStage } from "./memories.ts";
 import { tellBirthday, tellGoodbye, tellRefusal, tellStage } from "./phone.ts";
 import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
+import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
+import { applyEffect } from "./plot.ts";
+import { videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
@@ -49,8 +52,11 @@ export function phase0GoalMet(state: GameState) {
 /* Events                                                              */
 /* ------------------------------------------------------------------ */
 
-export type EventId =
+export type Phase0EventId =
   | "homesick" | "solo" | "cover" | "cold" | "birthday" | "scout" | "lateNight" | "chicken" | "fanLetter" | "vanta";
+/** P5: eight more in Fase 1. Their effects are data (content/phase1-events.ts), applied by plot.ts. */
+export type EventId = Phase0EventId | Phase1EventId;
+export const isPhase1Event = (id: EventId): id is Phase1EventId => Object.hasOwn(PHASE1_EVENTS, id);
 
 /** Each choice: what happens. Text lives in copy.ts (events.<id>). */
 type Effect = (s: GameState, t: Trainee, other?: Trainee) => void;
@@ -65,7 +71,7 @@ const restToday = (s: GameState, t: Trainee) => { if (training(t)) { t.activity 
  * Every choice has an upside and a cost (money, energy, mood, training time or a rival's grudge).
  * The texts that explain them live in events-copy.ts.
  */
-export const EVENT_CHOICES: Record<EventId, [Effect, Effect]> = {
+export const EVENT_CHOICES: Record<Phase0EventId, [Effect, Effect]> = {
   homesick: [
     (s, t) => { add(t, "mood", 25); add(t, "energy", 20); restToday(s, t); },
     (_s, t) => { add(t, "mood", traitsOf(t).includes("hardworking") ? 4 : -4); add(t, "energy", -5); boost(t, training(t) ?? weakest(t), 1); },
@@ -127,7 +133,23 @@ function weakest(t: Trainee): Attr {
   return ATTRS.reduce((a, b) => (t.attrs[b] < t.attrs[a] ? b : a));
 }
 
-const RANDOM_EVENTS: EventId[] = ["homesick", "solo", "cover", "cold", "birthday", "scout", "lateNight", "chicken", "fanLetter"];
+const RANDOM_EVENTS: Phase0EventId[] = ["homesick", "solo", "cover", "cold", "birthday", "scout", "lateNight", "chicken", "fanLetter"];
+
+/** The Fase 1 events that can happen today, each with who may be in it (content/phase1-events.ts says the conditions in words). */
+function phase1Events(s: GameState, free: Trainee[]): { id: Phase1EventId; pairs: Trainee[][] }[] {
+  const pairs = free.flatMap((a) => free.filter((b) => b.id !== a.id).map((b) => [a, b])), alone = free.map((t) => [t]);
+  const who: Record<Phase1EventId, Trainee[][]> = {
+    languageClass: pairs.filter(([a, b]) => a.origin !== b.origin),
+    cafeCook: hasRoom(s, "cafe") ? alone : [],
+    danceClub: alone.filter(([t]) => videoOf(s, t.id)?.out),
+    pinkLaundry: pairs,
+    bathroomLine: s.trainees.length >= 5 && !hasRoom(s, "dorm") ? pairs : [],
+    bakeryCat: alone,
+    impression: s.teachers.some((x) => x.role === "dance") ? alone : [],
+    missingHoodie: pairs,
+  };
+  return (Object.keys(who) as Phase1EventId[]).filter((id) => who[id].length).map((id) => ({ id, pairs: who[id] }));
+}
 
 function rollEvent(s: GameState): GameState["event"] {
   const free = s.trainees.filter((t) => t.activity.kind !== "job");
@@ -137,7 +159,10 @@ function rollEvent(s: GameState): GameState["event"] {
   const birthdayFree = free.filter((t) => s.day - (s.birthdays?.[t.id] ?? -999) >= 365);
   const options = RANDOM_EVENTS.filter((id) =>
     !(id === "solo" && free.length < 2) && !(id === "fanLetter" && s.fans < 20) && !(id === "birthday" && !birthdayFree.length) && last !== `ev:${id}`);
-  const id = pick(s, options);
+  // Fase 1 has its own events next to the old ones. In Fase 0 the list, and the dice, are exactly the same as before.
+  const more = (s.phase ?? 0) >= 1 ? phase1Events(s, free).filter((e) => last !== `ev:${e.id}`) : [];
+  const id = pick<EventId>(s, [...options, ...more.map((e) => e.id)]), fresh = more.find((e) => e.id === id);
+  if (fresh) { const [a, b] = pick(s, fresh.pairs); return { id, traineeId: a.id, ...(b ? { otherId: b.id } : {}), day: s.day }; }
   const t = pick(s, id === "birthday" ? birthdayFree : free);
   if (id === "birthday") s.birthdays = { ...s.birthdays, [t.id]: s.day };
   const other = id === "solo" ? pick(s, free.filter((x) => x.id !== t.id)) : undefined;
@@ -159,7 +184,7 @@ export function markVariant(state: GameState, key: string, variant: number, coun
 }
 
 /** Events that become a photo and a message (package P3). `t` may have just left the agency. */
-function storyMark(s: GameState, id: EventId, choice: 0 | 1, t: Trainee) {
+function storyMark(s: GameState, id: Phase0EventId, choice: 0 | 1, t: Trainee) {
   if (id === "birthday") { remember(s, "birthday", [t]); tellBirthday(s, t, choice === 0 ? "party" : "cake"); }
   if (id === "lateNight") remember(s, "lateNight", [t]);
   if (id !== "vanta") return;
@@ -173,9 +198,11 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
   const next = clone(state);
   const t = next.trainees.find((x) => x.id === ev.traineeId);
   const o = next.trainees.find((x) => x.id === ev.otherId);
-  if (t) {
-    EVENT_CHOICES[ev.id as EventId][choice](next, t, o);
-    storyMark(next, ev.id as EventId, choice, t);
+  const id = ev.id as EventId;
+  if (t && isPhase1Event(id)) applyEffect(next, PHASE1_EVENTS[id].effects[choice], { t: t.id, o: o?.id });
+  else if (t) {
+    EVENT_CHOICES[id as Phase0EventId][choice](next, t, o);
+    storyMark(next, id as Phase0EventId, choice, t);
   }
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];

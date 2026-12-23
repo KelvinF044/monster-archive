@@ -4,9 +4,11 @@ import Image from "next/image";
  * Story backgrounds: original anime-style illustrations generated for this game (no people,
  * logos or real places' branding). Files live in /public/games/monster-stage/bg.
  */
-export type BackdropId = "city" | "office" | "studio" | "bank" | "hall" | "agency" | "phone" | "street" | "showcase";
+export type BackdropId = "city" | "office" | "studio" | "bank" | "hall" | "agency" | "phone" | "street" | "showcase"
+  /** P5: places of the Fase 1 scenes. */
+  | "sunrise" | "river" | "fair" | "radio" | "stairs" | "garage";
 
-export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone", "street", "showcase"];
+export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone", "street", "showcase", "sunrise", "river", "fair", "radio", "stairs", "garage"];
 
 export default function Backdrop({ id }: { id: BackdropId }) {
   return (

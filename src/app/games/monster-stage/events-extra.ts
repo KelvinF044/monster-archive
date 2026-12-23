@@ -1,5 +1,5 @@
 import type { Beat } from "./events-copy";
-import type { EventId } from "./phase0";
+import type { Phase0EventId } from "./phase0";
 
 /**
  * Extra follow-up scenes, so repeated events don't always end with the same lines.
@@ -7,7 +7,7 @@ import type { EventId } from "./phase0";
  * "{n}" is the trainee in the event and "{o}" the second one.
  */
 type V = Beat[];
-type Extra = Partial<Record<EventId, [V[], V[]]>>;
+type Extra = Partial<Record<Phase0EventId, [V[], V[]]>>;
 
 export const EXTRA_PT: Extra = {
   homesick: [

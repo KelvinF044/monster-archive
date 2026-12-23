@@ -63,6 +63,7 @@ import { harmonyOf, plannerOpen, presetWeek, setWeek } from "../src/app/games/mo
 import {
   HYPE, HYPE_STEPS, SONG_PRIZE, VIDEO_GOAL, demoSeeds, fandomReady, finishVideo, filmSeed, nameFandom, nameGroup, ownSong, releaseSong, roadOf, roadOpen,
   seePremiere, songAway, songCost, songStep, startSong, videoBlocked, videoInEdit, videosOut,
+  songMembers,
 } from "../src/app/games/monster-stage/road.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
 import { readFileSync } from "node:fs";
@@ -77,6 +78,9 @@ import {
   PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
 } from "../src/app/games/monster-stage/phase0.ts";
 import { EVAL_GOAL, EVAL_TRIO, TEAM_GOAL_P1, bestType, evalStageOpen, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
+import { finishScene } from "../src/app/games/monster-stage/plot.ts";
+import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 
 /* ------------------------------------------------------------------ */
 /* Options                                                             */
@@ -369,7 +373,7 @@ function playGame(styleName, seed) {
   // Nobody finds the planner on the very day it opens.
   const memo = { hired: 0, planWait: P2 && style.planWait ? Math.floor(Math.random() * style.planWait) : 0 };
   Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0, messages: [] });
-  Object.assign(out, { song: null, songCost: 0, fandomDay: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
+  Object.assign(out, { song: null, songCost: 0, fandomDay: null, finals: [], debut: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
   let p4 = seed ^ 0x3c6ef372;
   const roll = () => { p4 = (p4 + 0x6d2b79f5) >>> 0; let t = Math.imul(p4 ^ (p4 >>> 15), p4 | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let lastWeek = -1;
@@ -402,6 +406,12 @@ function playGame(styleName, seed) {
         g = startPhase1({ ...g, step: "phase-done", phaseDone: true });
         observe();
         continue;
+      // P5: scenes with a choice, the final evaluation and the lineup (the same things the player clicks).
+      case "scene": g = finishScene(g, PHASE1_SCENES[g.plot.now.id].effects ? (roll() < 0.5 ? 0 : 1) : undefined); continue;
+      case "final-setup": g = runFinal(g, { types: {}, trio: songMembers(g).map((t) => t.id), performance: performWith(style, roll) ?? { mode: "auto", level: "normal", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 } }, 3); continue;
+      case "final-result": out.finals.push({ day: g.day, average: g.plot.finals[0].average, passed: g.plot.finals[0].passed }); g = afterFinal(g); continue;
+      case "final-lineup": g = confirmDebut(g, suggestPositions(panelSeven(g).map((id) => g.trainees.find((t) => t.id === id)))); out.debut = g.day; continue;
+      case "phase1-done": g = { ...g, step: "hub" }; continue;
       case "phase1-intro": g = { ...g, step: "hub", seen: [...g.seen, "phase1"] }; continue;
       case "eval-setup": {
         const types = Object.fromEntries(g.trainees.map((t) => [t.id, bestType(t)]));
@@ -566,6 +576,7 @@ function runStyle(styleName) {
     harmonyByDay: Object.fromEntries(Object.keys(games[0].harmonyAt).map((d) => [d, mean(games.map((r) => r.harmonyAt[d] ?? NaN).filter((x) => !Number.isNaN(x)))])),
     moments: mean(games.map((r) => r.moments)), levels: mean(games.map((r) => r.levels)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
+    finals: { first: quantile(games.flatMap((r) => r.finals[0]?.average ?? []), 0.5), p10: quantile(games.flatMap((r) => r.finals[0]?.average ?? []), 0.1), tried: games.filter((r) => r.finals.length).length, firstDay: games.filter((r) => r.finals[0]?.day === 421).length, debut: games.filter((r) => r.debut !== null).length, debutDay: quantile(games.flatMap((r) => r.debut ?? []), 0.5) },
     // Not part of the comparison with --baseline.
     road: {
       cash: Object.fromEntries(Object.keys(games[0].cash).map((d) => [d, quantile(games.map((r) => r.cash[d]), 0.5)])),

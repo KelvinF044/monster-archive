@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import type { Rank } from "./engine";
 import type { EvalType } from "./phase1";
-import type { EventId } from "./phase0";
+import type { Phase0EventId } from "./phase0";
 
 /**
  * Short lines for the animations (audition rank reveal, event outcome stamps, evaluation verdict,
@@ -19,7 +19,7 @@ export type FxCopy = {
   /** Audition: one line shown with the rank letter. Two versions per rank, pick by index % 2. */
   rankReveal: Record<Rank, [string, string]>;
   /** Event outcome stamp per event and choice (0 = first button, 1 = second). */
-  eventStamp: Record<EventId, [string, string]>;
+  eventStamp: Record<Phase0EventId, [string, string]>;
   /** Monthly evaluation: Han Seol's line next to the group average grade. */
   evalVerdict: Record<Rank, string>;
   /** Extra judge comments (4 per band), appended to phase1-copy.ts comments. */

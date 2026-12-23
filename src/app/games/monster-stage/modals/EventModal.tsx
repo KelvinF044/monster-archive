@@ -4,12 +4,12 @@ import { useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "../backdrops";
+import { eventView } from "../content/event-text";
+import type { SceneSpeaker as Who } from "../content/phase1-scenes";
 import type { GameState } from "../engine";
 import type { Expression } from "../expressions";
-import { getEventCopy, getFollowUps, type Who } from "../events-copy";
 import Stamp from "../fx/Stamp";
 import { getFxUiCopy } from "../fx/ui-copy";
-import { getFxCopy } from "../fx-copy";
 import { IconEnergy, IconFame, IconFans, IconMoney, IconMood } from "../icons";
 import { DUR, EASE } from "../motion-tokens";
 import { nextVariant, resolveEvent, type EventId } from "../phase0";
@@ -32,6 +32,14 @@ const FACE: Record<EventId, { now: [Expression, Expression?]; after: [[Expressio
   chicken: { now: ["normal"], after: [["happy"], ["sad"]] },
   fanLetter: { now: ["happy"], after: [["happy"], ["excited"]] },
   vanta: { now: ["sad"], after: [["sad"], ["happy"]] },
+  languageClass: { now: ["happy", "happy"], after: [["happy", "happy"], ["excited", "excited"]] },
+  cafeCook: { now: ["excited"], after: [["excited"], ["happy"]] },
+  danceClub: { now: ["excited"], after: [["excited"], ["normal"]] },
+  pinkLaundry: { now: ["sad", "normal"], after: [["sad", "excited"], ["happy", "happy"]] },
+  bathroomLine: { now: ["tired", "sad"], after: [["normal", "normal"], ["happy", "happy"]] },
+  bakeryCat: { now: ["excited"], after: [["excited"], ["sad"]] },
+  impression: { now: ["excited"], after: [["excited"], ["tired"]] },
+  missingHoodie: { now: ["sad", "normal"], after: [["happy", "happy"], ["happy", "happy"]] },
 };
 
 /** A small story event with two choices, then a short follow-up scene. */
@@ -43,9 +51,9 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
   const t = game.trainees.find((x) => x.id === ev?.traineeId);
   const o = game.trainees.find((x) => x.id === ev?.otherId);
   if (!ev || !t) return null;
-  const text = getEventCopy(locale)[ev.id as EventId];
+  const text = eventView(locale, ev.id as EventId, t.name, o?.name ?? "");
   const isVanta = ev.id === "vanta";
-  const versions = (c: 0 | 1) => getFollowUps(locale, ev.id as EventId, c, t.name, o?.name ?? "");
+  const versions = (c: 0 | 1) => text.choices[c].after;
   const beats = chosen === null ? [] : versions(chosen)[variant] ?? versions(chosen)[0];
   const choose = (c: 0 | 1) => {
     setVariant(nextVariant(game, `${ev.id}:${c}`, versions(c).length));
@@ -63,7 +71,7 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
     ];
     return list.filter((e) => e.delta !== 0);
   })();
-  const stampText = chosen !== null ? getFxCopy(locale).eventStamp[ev.id as EventId][chosen] : "";
+  const stampText = chosen !== null ? text.choices[chosen].stamp : "";
   const ui = getFxUiCopy(locale);
   const EFFECT_ICON = { money: IconMoney, fame: IconFame, fans: IconFans, mood: IconMood, energy: IconEnergy } as const;
   const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
@@ -121,17 +129,17 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
               </button>
             ) : (
               <>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body(t.name, o?.name ?? "")}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <m.button type="button" data-testid="event-choice-a" onClick={() => choose(0)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
                     className="rounded-xl border border-[#ff2e88]/70 bg-gradient-to-br from-[#ff2e88]/25 to-violet-600/30 p-3 text-left hover:from-[#ff2e88]/35 hover:to-violet-600/45">
-                    <span className="block text-sm font-semibold">{text.a(t.name)}</span>
-                    <span className="block text-xs text-zinc-200">{text.ah}</span>
+                    <span className="block text-sm font-semibold">{text.choices[0].label}</span>
+                    <span className="block text-xs text-zinc-200">{text.choices[0].hint}</span>
                   </m.button>
                   <m.button type="button" data-testid="event-choice-b" onClick={() => choose(1)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.25, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
                     className="rounded-xl border border-violet-300/40 bg-white/5 p-3 text-left hover:bg-white/10">
-                    <span className="block text-sm font-semibold">{text.b}</span>
-                    <span className="block text-xs text-zinc-300">{text.bh}</span>
+                    <span className="block text-sm font-semibold">{text.choices[1].label}</span>
+                    <span className="block text-xs text-zinc-300">{text.choices[1].hint}</span>
                   </m.button>
                 </div>
               </>

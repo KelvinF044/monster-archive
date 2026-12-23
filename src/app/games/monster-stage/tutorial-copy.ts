@@ -20,7 +20,7 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   // P3, the phone and what is inside it.
   "phone", "album", "daily",
   // P4, the road to the debut.
-  "road", "film", "studio", "fandom", "groupName", "evalStage"] as const;
+  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup"] as const;
 export type HintId = (typeof HINT_IDS)[number];
 
 type TutorialCopy = { steps: Record<TutStepId, string>; hints: Record<HintId, string> };
@@ -62,6 +62,11 @@ const pt: TutorialCopy = {
     road: "Este é o caminho até o debut: o público, os vídeos, a música e os nomes. Um passo de cada vez.",
     film: "Escolha uma ideia. Na filmagem, aperte quando o rosto dela estiver no ponto. São três tomadas, sem pressa.",
     studio: "Ouça as três bases e fique com a que fizer o seu pé bater. Depois, diga quem canta o quê.",
+    news: "A TV do escritório guarda as notícias do BABYMONSTER, na data em que aconteceram. Assistir com elas anima a casa.",
+    diary: "Tudo o que a gente viveu este ano fica aqui, com as suas escolhas.",
+    scene: "Quando a história chama, o tempo para. Leia o que cada escolha dá e tira antes de decidir.",
+    finalSetup: "É hoje. Escolha o que cada uma mostra sozinha. Depois, a música de vocês, no palco.",
+    finalLineup: "Sete lugares, sete posições. A banca dá a sugestão dela, mas quem decide é você.",
     fandom: "Olhe pela janela: essa gente volta todo dia. Já merece um nome e uma cor.",
     groupName: "Diga o nome em voz alta antes de escolher. Ele vai na capa, e dá para mudar até o lançamento.",
     evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
@@ -103,6 +108,11 @@ const en: TutorialCopy = {
     road: "This is the road to the debut: the crowd, the videos, the song and the names. One step at a time.",
     film: "Pick an idea. While filming, press when her face is just right. You get three takes, so no rush.",
     studio: "Listen to the three demos and keep the one that gets your foot tapping. Then decide who sings what.",
+    news: "The office TV keeps the BABYMONSTER news, on the day they happened. Watching together lifts the mood here.",
+    diary: "Everything we lived this year stays here, with the choices you made.",
+    scene: "When the story calls, time stops. Read what each choice gives and takes before you decide.",
+    finalSetup: "It's today. Choose what each one shows on her own. Then your song, on stage.",
+    finalLineup: "Seven spots, seven positions. The panel has a suggestion, but the call is yours.",
     fandom: "Look out the window: those people come back every day. They've earned a name and a color.",
     groupName: "Say the name out loud before you pick it. It goes on the cover, and you can change it until the release.",
     evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",

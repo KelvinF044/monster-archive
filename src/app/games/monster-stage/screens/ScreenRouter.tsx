@@ -10,7 +10,12 @@ import { FirstTimeHint } from "../tutorial";
 import { getTutorialCopy } from "../tutorial-copy";
 import type { Copy } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
+import FinalLineupScreen from "./final/FinalLineupScreen";
+import FinalResultScreen from "./final/FinalResultScreen";
+import FinalSetupScreen from "./final/FinalSetupScreen";
+import Phase1DoneScreen from "./final/Phase1DoneScreen";
 import HubScreen from "./HubScreen";
+import Phase1Scene from "./Phase1Scene";
 import PhaseDoneScreen from "./PhaseDoneScreen";
 import SetupScreen from "./SetupScreen";
 import ShowcaseResultScreen from "./ShowcaseResultScreen";
@@ -71,6 +76,16 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
       );
     case "eval-result":
       return <EvalResult game={game} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
+    case "scene":
+      return <Phase1Scene key={`${game.plot?.now?.id}-${game.day}`} game={game} setGame={setGame} locale={locale} />;
+    case "final-setup":
+      return <FinalSetupScreen game={game} setGame={setGame} locale={locale} />;
+    case "final-result":
+      return <FinalResultScreen game={game} setGame={setGame} locale={locale} />;
+    case "final-lineup":
+      return <FinalLineupScreen game={game} setGame={setGame} locale={locale} />;
+    case "phase1-done":
+      return <Phase1DoneScreen game={game} setGame={setGame} locale={locale} reset={reset} />;
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} />;
     default:

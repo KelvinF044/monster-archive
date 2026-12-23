@@ -14,6 +14,7 @@ import {
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import { poachedPerson, workBlocked } from "../facilities";
+import NewsDock from "../hud/NewsDock";
 import PhoneDock from "../hud/PhoneDock";
 import RoadDock from "../hud/RoadDock";
 import TabRail from "../hud/TabRail";
@@ -237,6 +238,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         {/* Building, always fully visible (keeps 16:10 and fits the space left) */}
         <div className="relative order-2 h-[34dvh] shrink-0 p-2 lg:order-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-3">
           <RoadDock game={game} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
+          <NewsDock game={game} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
           <PhoneDock game={game} setGame={setGame} locale={locale} quiet={!quiet || contextHint !== null} onOpen={setSheet} />
           <div data-tut="building" data-testid="building" onClickCapture={onBuildingClick} className="relative h-full w-full [container-type:size]">
             <div className="absolute inset-0 flex items-center justify-center">

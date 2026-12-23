@@ -11,6 +11,7 @@ import { getR4ExtraCopy } from "../r4-extra-copy";
 import { getStageCopy } from "../stage/stage-copy";
 
 const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
+  final: { Icon: IconSparkle, cls: "bg-amber-300 text-black" },
   eval: { Icon: IconTrophy, cls: "bg-amber-400/20 text-amber-200" },
   installment: { Icon: IconMoney, cls: "bg-red-500/20 text-red-200" },
   story: { Icon: IconSparkle, cls: "bg-[#ff2e88]/20 text-pink-200" },
