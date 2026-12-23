@@ -1,150 +1,125 @@
 import * as m from "motion/react-m";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
-import Backdrop from "../backdrops";
 import { eventView } from "../content/event-text";
-import type { SceneSpeaker as Who } from "../content/phase1-scenes";
 import type { GameState } from "../engine";
-import type { Expression } from "../expressions";
+import { faceOf } from "../face";
+import { hasRoom } from "../facilities";
 import Stamp from "../fx/Stamp";
-import { getFxUiCopy } from "../fx/ui-copy";
-import { IconEnergy, IconFame, IconFans, IconMoney, IconMood } from "../icons";
-import { DUR, EASE } from "../motion-tokens";
+import { DUR, EASE, SPRING } from "../motion-tokens";
 import { nextVariant, resolveEvent, type EventId } from "../phase0";
-import Portrait from "../portrait";
+import { Bust, mentioned, rollOf, type Body } from "../screens/scene/body";
+import type { Standing } from "../screens/scene/Company";
+import { GainChip, gainsOf, type Gain } from "../screens/scene/gains";
 import ModalFrame from "../ui/ModalFrame";
 import type { Copy } from "../ui/shared";
+import { DIRECTION, effectOf, faceOn, spotOf, usesOther } from "./event/stage";
+import Stage from "./event/Stage";
 
-/**
- * The face each scene asks for: before the choice (t, o), and after it (t, o) for each answer. The story of
- * the moment counts more than her mood of the day.
- */
-const FACE: Record<EventId, { now: [Expression, Expression?]; after: [[Expression, Expression?], [Expression, Expression?]] }> = {
-  homesick: { now: ["sad"], after: [["happy"], ["sad"]] },
-  solo: { now: ["normal", "normal"], after: [["excited", "sad"], ["happy", "happy"]] },
-  cover: { now: ["excited"], after: [["excited"], ["sad"]] },
-  cold: { now: ["tired"], after: [["tired"], ["tired"]] },
-  birthday: { now: ["happy"], after: [["excited"], ["happy"]] },
-  scout: { now: ["excited"], after: [["excited"], ["sad"]] },
-  lateNight: { now: ["tired"], after: [["excited"], ["sad"]] },
-  chicken: { now: ["normal"], after: [["happy"], ["sad"]] },
-  fanLetter: { now: ["happy"], after: [["happy"], ["excited"]] },
-  vanta: { now: ["sad"], after: [["sad"], ["happy"]] },
-  languageClass: { now: ["happy", "happy"], after: [["happy", "happy"], ["excited", "excited"]] },
-  cafeCook: { now: ["excited"], after: [["excited"], ["happy"]] },
-  danceClub: { now: ["excited"], after: [["excited"], ["normal"]] },
-  pinkLaundry: { now: ["sad", "normal"], after: [["sad", "excited"], ["happy", "happy"]] },
-  bathroomLine: { now: ["tired", "sad"], after: [["normal", "normal"], ["happy", "happy"]] },
-  bakeryCat: { now: ["excited"], after: [["excited"], ["sad"]] },
-  impression: { now: ["excited"], after: [["excited"], ["tired"]] },
-  missingHoodie: { now: ["sad", "normal"], after: [["happy", "happy"], ["happy", "happy"]] },
-};
+/** Three in front and the house behind, like the scenes of the story. */
+const FRONT = 3, HOUSE = 4;
 
-/** A small story event with two choices, then a short follow-up scene. */
+/** A small story event with two choices, then a short follow-up scene, played where it happens. */
 export default function EventModal({ game, copy, locale, onChoose }: { game: GameState; copy: Copy; locale: Locale; onChoose: (c: 0 | 1, variant: number, variants: number) => void }) {
   const [chosen, setChosen] = useState<0 | 1 | null>(null);
   const [variant, setVariant] = useState(0);
   const [beat, setBeat] = useState(0);
+  const panel = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (chosen === null) panel.current?.focus({ preventScroll: true }); else button.current?.focus({ preventScroll: true }); }, [chosen]);
   const ev = game.event;
   const t = game.trainees.find((x) => x.id === ev?.traineeId);
-  const o = game.trainees.find((x) => x.id === ev?.otherId);
+  const o = ev && usesOther(ev.id as EventId) ? game.trainees.find((x) => x.id === ev.otherId) : undefined;
   if (!ev || !t) return null;
-  const text = eventView(locale, ev.id as EventId, t.name, o?.name ?? "");
-  const isVanta = ev.id === "vanta";
+  const id = ev.id as EventId, text = eventView(locale, id, t.name, o?.name ?? ""), plan = DIRECTION[id];
   const versions = (c: 0 | 1) => text.choices[c].after;
   const beats = chosen === null ? [] : versions(chosen)[variant] ?? versions(chosen)[0];
+  const line = beats[beat];
   const choose = (c: 0 | 1) => {
     setVariant(nextVariant(game, `${ev.id}:${c}`, versions(c).length));
     setChosen(c);
   };
-  const current = beats[beat];
-  // Effects of the chosen answer, read from the same pure rule the game applies afterwards (nothing is changed here).
-  const effects = (() => {
-    if (chosen === null) return [];
-    const after = resolveEvent(game, chosen, variant, 1);
-    const t2 = after.trainees.find((x) => x.id === ev.traineeId);
-    const list: { key: "money" | "fame" | "fans" | "mood" | "energy"; delta: number }[] = [
-      { key: "money", delta: after.money - game.money }, { key: "fame", delta: after.fame - game.fame }, { key: "fans", delta: after.fans - game.fans },
-      { key: "mood", delta: t2 ? Math.round(t2.mood - t.mood) : 0 }, { key: "energy", delta: t2 ? Math.round(t2.energy - t.energy) : 0 },
-    ];
-    return list.filter((e) => e.delta !== 0);
-  })();
-  const stampText = chosen !== null ? text.choices[chosen].stamp : "";
-  const ui = getFxUiCopy(locale);
-  const EFFECT_ICON = { money: IconMoney, fame: IconFame, fans: IconFans, mood: IconMood, energy: IconEnergy } as const;
-  const speakerLook = (who: Who) => (who === "t" ? t.look : who === "o" ? o?.look : who === "mentor" ? "mentor" : who === "rival" ? "rival" : null);
-  const speakerName = (who: Who) => (who === "t" ? t.name : who === "o" ? o?.name : who === "mentor" ? copy.mentor : who === "rival" ? copy.rival : "");
-  const [faceT, faceO = "normal"] = chosen === null ? FACE[ev.id as EventId].now : FACE[ev.id as EventId].after[chosen];
-  const portraitCls = "aspect-[448/608] w-28 rounded-t-xl sm:w-40 [mask-image:linear-gradient(to_bottom,black_80%,transparent)]";
-
   const next = () => {
     if (beat + 1 < beats.length) setBeat(beat + 1);
     else if (chosen !== null) onChoose(chosen, variant, versions(chosen).length);
   };
 
+  const who = (x: typeof t) => ({ id: x.id, name: x.name, face: faceOf(x.look) });
+  const roll = rollOf(game, { id: "newYear", day: game.day, t: who(t), ...(o ? { o: who(o) } : {}) });
+  const speaker = line ? roll.of(line[0]) : null;
+  const [faceT, faceO = "normal"] = chosen === null ? plan.now : plan.after[chosen];
+  // On stage: the two of the event, whoever was there and whoever came in to talk. The last to arrive stays.
+  const front: Body[] = [roll.of("t"), o ? roll.of("o") : null].filter((b): b is Body => Boolean(b));
+  for (const guest of [plan.there, ...beats.slice(0, beat + 1).map((l) => l[0])]) {
+    const b = guest ? roll.of(guest) : null;
+    if (!b || front.some((f) => f.key === b.key)) continue;
+    if (front.length >= FRONT) front.pop();
+    front.push(b);
+  }
+  const house = plan.crew ? roll.crew.slice(0, HOUSE) : [];
+  const named = [...front, ...house].filter((b) => mentioned(line, b)).map((b) => b.key);
+  const stand = (body: Body, row: Standing["row"]): Standing => {
+    const speaks = body.key === speaker?.key, base = row === "back" ? plan.crew![chosen === null ? 0 : chosen + 1] : body.key === t.id ? faceT : faceO;
+    return { body, row, speaks, lit: speaks || !line || (line[0] === "narrator" && (!named.length || named.includes(body.key))), expression: body.art ? "normal" : faceOn(id, base, line, speaks) };
+  };
+  const people = [...house.map((b) => stand(b, "back")), ...front.map((b) => stand(b, "front"))];
+  const gains = chosen === null ? [] : gainsOf(effectOf(game, resolveEvent(game, chosen, variant, 1), chosen), locale);
+  /** Whose chip it is, when it belongs to one of the two only. */
+  const owner = (g: Gain) => (o && (g.who === "t" || g.who === "o") ? roll.of(g.who) : null);
+
   return (
-    <ModalFrame label={text.title} testId="event-modal" data={{ "event-id": ev.id }} cardClass="w-full max-w-[50rem] max-h-full">
-      <div className="relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
-        <Backdrop id={isVanta ? "street" : "agency"} />
-        <div className="relative z-10 flex min-h-0 flex-1 items-end gap-3 overflow-y-auto p-4 pt-10">
-          <div className="flex shrink-0 items-end">
-            {current ? (
-              speakerLook(current[0]) ? (
-                <m.div key={current[0]} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel, ease: EASE.out } }}>
-                  <Portrait look={speakerLook(current[0])!} crop="full" className={portraitCls} title={speakerName(current[0])} expression={current[0] === "o" ? faceO : faceT} />
+    <ModalFrame label={text.title} testId="event-modal" data={{ "event-id": ev.id }} cardClass="flex h-[min(100%,47rem)] w-full max-w-[34rem] lg:h-[min(88dvh,41rem)] lg:max-w-[70rem]">
+      <div className="relative flex min-h-0 w-full flex-col overflow-clip rounded-3xl border-[3px] border-[#160c28] bg-[#160c28] shadow-[0_0_0_3px_rgba(255,255,255,0.14),0_1.4rem_4rem_rgba(0,0,0,0.6)] lg:flex-row">
+        <div className="relative min-h-[11rem] flex-1 lg:h-full lg:w-[56%] lg:flex-none">
+          <Stage id={id} now={chosen === null ? 0 : chosen === 0 ? 1 : 2} spot={spotOf(id, chosen, !hasRoom(game, "cafe"))} people={people} side={front.length === 2 ? "middle" : front.length > 2 ? "corner" : "right"} />
+          <span className="absolute left-3 top-3 z-20 -rotate-2 rounded-lg border-[3px] border-[#160c28] bg-[#ffe27a] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#160c28] shadow-[0_3px_0_#160c28] lg:left-5 lg:top-5 lg:text-sm">{copy.eventTitle}</span>
+          {chosen !== null ? (
+            <div className="absolute right-3 top-4 z-20 lg:right-5 lg:top-6" data-testid="event-stamp"><Stamp tone={chosen === 0 ? "hot" : "violet"} className="lg:text-3xl">{text.choices[chosen].stamp}</Stamp></div>
+          ) : null}
+        </div>
+        <div ref={panel} tabIndex={-1} className="ms-ev-panel relative z-20 flex max-h-[66%] min-h-[17rem] shrink-0 flex-col overflow-y-auto rounded-t-3xl border-t-[3px] border-[#160c28] bg-[#fffaf2] text-[#160c28] outline-none lg:mr-6 lg:max-h-[calc(100%-3rem)] lg:min-h-[58%] lg:min-w-0 lg:flex-1 lg:self-center lg:rounded-3xl lg:border-[3px] lg:shadow-[0_6px_0_#160c28]">
+          <div className="p-4 pb-2 lg:p-7 lg:pb-3">
+            <h2 className="font-display text-xl leading-tight text-[#b3125a] sm:text-2xl lg:text-3xl">{text.title}</h2>
+            {line ? (
+              <div aria-live="polite" className="mt-2 lg:mt-4">
+                <m.div key={beat} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { duration: DUR.panel, ease: EASE.out } }}>
+                  {speaker ? <p className="mb-1.5 inline-block -rotate-1 rounded-lg border-2 border-[#160c28] px-2.5 py-0.5 text-sm font-extrabold text-white lg:text-base" style={{ background: speaker.tag }}>{speaker.name}</p> : null}
+                  <p className={`text-base leading-relaxed lg:text-2xl lg:leading-normal ${speaker ? "font-semibold" : "italic text-[#4a3a66]"}`}>{line[1]}</p>
                 </m.div>
-              ) : null
-            ) : (
-              <m.div className="flex items-end" initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0, transition: { duration: DUR.panel * 1.4, ease: EASE.out, delay: 0.08 } }}>
-                {isVanta ? <Portrait look="rival" crop="full" className={portraitCls} /> : null}
-                <Portrait look={t.look} crop="full" className={portraitCls} title={t.name} expression={faceT} />
-                {o ? <Portrait look={o.look} crop="full" className={`-ml-6 ${portraitCls}`} title={o.name} expression={faceO} /> : null}
-              </m.div>
-            )}
-          </div>
-          <div className="relative min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/85 p-4">
-            {chosen !== null ? (
-              <div className="absolute -top-5 right-3 z-20 flex flex-col items-end gap-1" data-testid="event-stamp">
-                <Stamp tone={chosen === 0 ? "hot" : "violet"}>{stampText}</Stamp>
-                <div className="flex flex-wrap justify-end gap-1">
-                  {effects.map((e, i) => { const I = EFFECT_ICON[e.key]; return (
-                    <m.span key={e.key} title={ui.effects[e.key]} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.45 + i * 0.08, duration: DUR.panel, ease: EASE.out } }}
-                      className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${e.delta > 0 ? "bg-emerald-500/20 text-emerald-200" : "bg-red-500/20 text-red-200"}`}>
-                      <I size={14} duo={false} />{e.delta > 0 ? "+" : "−"}{e.key === "money" ? Math.abs(e.delta).toLocaleString(locale) : Math.abs(e.delta)}
-                    </m.span>); })}
-                </div>
               </div>
-            ) : null}
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[#ff7ab8]">{copy.eventTitle} · {text.title}</p>
-            {current ? (
-              <button type="button" data-testid="event-next" onClick={next} className="mt-1 block w-full text-left">
-                {current[0] !== "narrator" ? <p className={`text-xs font-bold uppercase tracking-wider ${current[0] === "rival" ? "text-sky-300" : "text-violet-200"}`}>{speakerName(current[0])}</p> : null}
-                <p className={`mt-0.5 text-base leading-relaxed ${current[0] === "narrator" ? "italic text-zinc-300" : "text-zinc-50"}`}>{current[1]}</p>
-                <p className="mt-3 flex items-center justify-between text-xs text-zinc-400">
-                  <span>{beat + 1}/{beats.length}</span>
-                  <span className="rounded-full bg-violet-600 px-3 py-1 font-semibold text-white">{copy.next} ▸</span>
-                </p>
-              </button>
-            ) : (
-              <>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-200">{text.body}</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <m.button type="button" data-testid="event-choice-a" onClick={() => choose(0)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
-                    className="rounded-xl border border-[#ff2e88]/70 bg-gradient-to-br from-[#ff2e88]/25 to-violet-600/30 p-3 text-left hover:from-[#ff2e88]/35 hover:to-violet-600/45">
-                    <span className="block text-sm font-semibold">{text.choices[0].label}</span>
-                    <span className="block text-xs text-zinc-200">{text.choices[0].hint}</span>
-                  </m.button>
-                  <m.button type="button" data-testid="event-choice-b" onClick={() => choose(1)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.25, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
-                    className="rounded-xl border border-violet-300/40 bg-white/5 p-3 text-left hover:bg-white/10">
-                    <span className="block text-sm font-semibold">{text.choices[1].label}</span>
-                    <span className="block text-xs text-zinc-300">{text.choices[1].hint}</span>
-                  </m.button>
-                </div>
-              </>
-            )}
+            ) : <p className="mt-1.5 text-[0.95rem] leading-relaxed lg:mt-3 lg:text-xl lg:leading-relaxed">{text.body}</p>}
           </div>
+          {line ? (
+            <>
+              <ul className="flex flex-wrap items-center gap-1.5 px-4 pb-3 lg:gap-2 lg:px-7 lg:pt-3">
+                {gains.map((g, i) => {
+                  const b = owner(g);
+                  return (
+                    <m.li key={g.key} className="flex items-center" initial={{ opacity: 0, scale: 0.6, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { ...SPRING.pop, delay: 0.45 + i * 0.08 } }}>
+                      {b ? <span className="relative z-10 -mr-2 block" title={b.name}><Bust body={b} className="size-7 rounded-full border-2 border-[#160c28] bg-[#ffd0e6] lg:size-9" half={36} y={52} /><span className="sr-only">{b.name}: </span></span> : null}
+                      <GainChip gain={g} locale={locale} />
+                    </m.li>
+                  );
+                })}
+              </ul>
+              <div className="sticky bottom-0 mt-auto flex items-center gap-3 bg-[linear-gradient(transparent,#fffaf2_30%)] px-4 pb-4 pt-3 lg:px-7 lg:pb-7">
+                <span aria-hidden="true" className="flex gap-1.5">{beats.map((_, i) => <i key={i} className={`block h-2.5 rounded-full border-2 border-[#160c28] transition-transform ${i === beat ? "w-6 bg-[#e01b74]" : i < beat ? "w-2.5 bg-[#160c28]" : "w-2.5 bg-white"}`} />)}</span>
+                <button ref={button} type="button" data-testid="event-next" onClick={next} className="ml-auto min-h-12 rounded-2xl border-[3px] border-[#160c28] bg-[#e01b74] px-6 font-display text-lg text-white shadow-[0_4px_0_#160c28] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#7c3aed] active:translate-y-0.5 lg:min-h-14 lg:text-xl">{copy.next} <span aria-hidden="true">▸</span></button>
+              </div>
+            </>
+          ) : (
+            <div className="mt-auto grid gap-3 px-4 pb-5 pt-1 lg:gap-4 lg:px-7 lg:pb-8">
+              {([0, 1] as const).map((c) => (
+                <m.button key={c} type="button" data-testid={c ? "event-choice-b" : "event-choice-a"} onClick={() => choose(c)} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2 + c * 0.1, duration: DUR.panel, ease: EASE.out } }} whileTap={{ scale: 0.98 }}
+                  className={`group relative overflow-clip rounded-2xl border-[3px] border-[#160c28] py-2.5 pl-6 pr-3 text-left shadow-[0_4px_0_#160c28] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#7c3aed] lg:py-4 lg:pl-8 lg:pr-4 ${c ? "bg-[#efe8ff] hover:bg-[#e2d6ff]" : "bg-[#ffe3f0] hover:bg-[#ffd0e6]"}`}>
+                  <i aria-hidden="true" className={`absolute inset-y-0 left-0 w-3 transition-transform origin-left group-hover:scale-x-150 lg:w-4 ${c ? "bg-[#7c3aed]" : "bg-[#e01b74]"}`} />
+                  <span className="block font-display text-base leading-tight lg:text-xl">{text.choices[c].label}</span>
+                  <span className="mt-1 block text-[0.8rem] font-semibold leading-snug text-[#4a3a66] lg:text-base lg:leading-snug">{text.choices[c].hint}</span>
+                </m.button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </ModalFrame>
