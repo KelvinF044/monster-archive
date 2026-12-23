@@ -544,7 +544,7 @@
 
 /* The button of the road (hud/RoadDock.tsx) gives its place to a message of the phone on a small screen. */
 .ms-road-dock { transition: opacity 0.2s; }
-@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { pointer-events: none; } }
+@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { visibility: hidden; } }
 
 /* The studio (sheets/StudioSession.tsx). */
 @keyframes ms-wavebeat { 0% { transform: scaleY(1.12); } 60%, 100% { transform: scaleY(0.86); } }

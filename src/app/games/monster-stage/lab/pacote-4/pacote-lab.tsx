@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -8,13 +8,16 @@ import { SONG_THEMES, songSheet, type SongTheme } from "../../content/road-copy"
 import { getCopy } from "../../copy";
 import type { GameState } from "../../engine";
 import { useFitRootFont } from "../../hooks/useFitRootFont";
+import { chatList, GROUP_CHAT } from "../../phone";
+import { FAN_TONES } from "../../road";
 import ScreenRouter from "../../screens/ScreenRouter";
 import HubScreen from "../../screens/HubScreen";
 import { SfxProvider } from "../../sfx/useSfx";
 import AgencyDoors from "../../sheets/AgencyDoors";
 import Sheets, { type Sheet } from "../../sheets/Sheets";
-import type { SongStyle } from "../../stage/contract";
+import type { SongStyle, StageSceneHandle } from "../../stage/contract";
 import MemoryPhoto from "../../memories/MemoryPhoto";
+import StageScene from "../../stage/scene/StageScene";
 import SingleCover from "../../stage/SingleCover";
 import { ATTRS } from "../../engine";
 import Clip, { VideoCover } from "../../sheets/road/Clip";
@@ -29,13 +32,15 @@ export default function PacoteLab() {
   return <SfxProvider><MotionRoot><Lab /></MotionRoot></SfxProvider>;
 }
 
-type View = { pt: string; en: string; game?: () => GameState; sheet?: Sheet; screen?: string; paint?: (g: GameState) => ReactNode };
+type View = { pt: string; en: string; game?: () => GameState; sheet?: Sheet; screen?: string; paint?: (g: GameState) => ReactNode; /** Something that arrives a moment later. */ after?: (g: GameState) => void };
 const ROADS = [
   roadGame.bind(null, { step: 0, videos: 0, name: null, studio: false }), roadGame.bind(null, { step: 1, videos: 1, editing: true, name: null }), roadGame.bind(null, { step: 2, videos: 3, song: "recording" }),
   roadGame.bind(null, { step: 3, videos: 5, song: "ready", fandom: "mint" }), roadGame.bind(null, { step: 4, videos: 7, song: "out", fandom: "gold" }),
 ];
 const VIEWS: Record<string, View> = {
   ...Object.fromEntries(ROADS.map((game, i) => [`house-${i}`, { pt: `Agência: rua ${i + 1}`, en: `Agency: street ${i + 1}`, game }])),
+  "house-message": { pt: "Agência: chegou mensagem", en: "Agency: a message arrives", game: ROADS[2], after: (g) => { const chat = chatList(g).find((v) => v.key !== GROUP_CHAT); if (chat) { chat.last.n = g.phone!.nextN; g.phone!.nextN += 1; chat.thread.readTo = chat.last.n - 1; } } },
+  "house-photo": { pt: "Agência: virou memória", en: "Agency: a new memory", game: () => ({ ...ROADS[3](), memories: (albumGame().memories ?? []).map((v) => ({ ...v, seen: v.id !== "fandom" })) }) },
   ...Object.fromEntries(ROADS.map((game, i) => [`road-${i}`, { pt: `Estrada: parada ${i + 1}`, en: `Road: stop ${i + 1}`, game, sheet: { id: "road" } as const }])),
   film: { pt: "Filmar: quem", en: "Film: who", game: () => roadGame({ videos: 3 }), sheet: { id: "film" } },
   "film-her": { pt: "Filmar: a ideia e as tomadas", en: "Film: the idea and the takes", game: () => roadGame({ videos: 3 }), sheet: { id: "film", traineeId: "lab-4" } },
@@ -57,6 +62,7 @@ const VIEWS: Record<string, View> = {
   "album-page": { pt: "Álbum: a página", en: "Album: the page", game: () => albumGame(), sheet: { id: "album" } },
   doors: { pt: "As portas da agência", en: "The agency doors", paint: () => <Doors /> },
   photos: { pt: "As 5 fotos novas", en: "The 5 new photos", paint: () => <Photos /> },
+  sticks: { pt: "Palco: luz do fã-clube", en: "Stage: the fan club's light", paint: (g) => <Sticks game={g} /> },
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
   clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
 };
@@ -107,6 +113,12 @@ function Play({ view, onLeave }: { view: View; onLeave: () => void }) {
   const copy = getCopy(locale);
   const [game, setGame] = useState(() => (view.game ?? roadGame)());
   const [sheet, setSheet] = useState<Sheet | null>(view.sheet ?? null);
+  const { after } = view;
+  useEffect(() => {
+    if (!after) return;
+    const id = window.setTimeout(() => setGame((g) => { const next = structuredClone(g); after(next); return next; }), 1500);
+    return () => window.clearTimeout(id);
+  }, [after]);
   return (
     <>
       <button type="button" data-testid="lab-back" onClick={onLeave} className="h-7 shrink-0 bg-black/60 text-xs text-zinc-400">◂ lab</button>
@@ -130,6 +142,14 @@ function Covers({ game }: { game: GameState }) {
       </div>
     </>
   );
+}
+
+/** The same stage twice: light of the song, light of the fan club. */
+function Sticks({ game }: { game: GameState }) {
+  const performers = game.trainees.slice(0, 3).map((t) => ({ id: t.id, name: t.name, look: t.look, energy: 80, mood: 70 }));
+  const [from] = useState(() => performance.now()), all = useRef<(StageSceneHandle | null)[]>([]);
+  useEffect(() => { const id = window.setInterval(() => all.current.forEach((v) => { v?.setHype(1); v?.setSection("chorus"); }), 400); return () => window.clearInterval(id); }, []);
+  return <div className="grid gap-3 lg:grid-cols-2">{[undefined, FAN_TONES.gold, FAN_TONES.mint, FAN_TONES.coral].map((sticks, i) => <div key={i} className="relative h-[24rem] overflow-hidden rounded-xl"><StageScene venue="showcase" style="dance" beat={0.5} performers={performers} laneOf={[0, 1, 2]} killing={1} time={() => (performance.now() - from) / 1000} paused={false} sticks={sticks} ref={(v) => { all.current[i] = v; }} /></div>)}</div>;
 }
 
 function Doors() {
