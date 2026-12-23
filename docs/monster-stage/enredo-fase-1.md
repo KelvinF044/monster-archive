@@ -1,7 +1,7 @@
 # Monster Stage · Fase 1 · Textos
 
-Ramo local: `palco/enredo`. Mapa dos textos novos da Fase 1: onde cada um mora, o que dispara, fatos checados e o que o Kelvin
-precisa decidir. Tudo existe em português e em inglês. Teste: `node --test tests/monster-stage-content.test.mjs`.
+Mapa dos textos da Fase 1: onde cada um mora, o que dispara, fatos checados e o que ainda está em aberto. Tudo existe em português e em
+inglês. Teste: `node --test tests/monster-stage-content*.test.mjs`. O que mudou no pacote 5 está na seção 9.
 
 ## 1. Onde mora cada texto
 
@@ -10,8 +10,8 @@ Pasta: `src/app/games/monster-stage/`.
 | Arquivo | O que tem | Quantidade | Como usar |
 |---|---|---|---|
 | `stage/stage-copy.ts` | Telas do Palco, tutorial, Han Seol, killing part, palco de rua, músicas | 12 músicas, 24 reações, 18 pedestres | `getStageCopy(locale)`, `songCard(locale, style, seed)` |
-| `content/messages.ts` | Mensagens no celular | 68 (22 com duas respostas) | filtrar `PHONE_MESSAGES`, depois `getMessage(locale, id, vars)` |
-| `content/phase1-scenes.ts` | Cenas com data | 19 | `PHASE1_SCENES` (regra) e `getPhase1Scenes(locale)` (texto) |
+| `content/messages.ts` | Mensagens no celular | 136 (53 com duas respostas) | filtrar `PHONE_MESSAGES`, depois `getMessage(locale, id, vars)` |
+| `content/phase1-scenes.ts` | Cenas com data | 19, a `noctyra` em 3 versões | `PHASE1_SCENES` (regra), `getPhase1Scenes(locale)` e `getNoctyra(locale, caso)` (texto), `sceneBackdrop(...)` (lugar) |
 | `content/phase1-events.ts` | Eventos de convivência | 8, com 5 continuações por escolha | `PHASE1_EVENTS` e `getPhase1Event(locale, id, n, o)` |
 | `content/bm-news.ts` | Notícias reais do BABYMONSTER | 21 | `getBmNews(locale, { n, o })` |
 | `content/facilities-copy.ts` | Agenda, treino em grupo, harmonia, reformas e equipe | 5 níveis, 9 duplas, 4 obras, 8 candidatos | `getFacilitiesCopy(locale)`, `harmonyLevel()`, `chemistryOf()` |
@@ -26,7 +26,7 @@ Variáveis: `{m}` gerente, `{n}` e `{o}` trainees, `{agency}`, `{teacher}`, `{da
 
 | Dia | Cena | Condição |
 |---|---|---|
-| 01/01 | `newYear` | Sempre. Substitui o `intro` de `phase1-copy.ts` |
+| 01/01 | `newYear` | Sempre. O `intro` de `phase1-copy.ts` só serve a save antigo parado em `phase1-intro` |
 | 31/01 | `firstEvaluation` | Antes da primeira avaliação do mês |
 | 15/02 | `investor` ou `investorSmall` | Showcase de dezembro com B ou melhor; senão, a versão menor |
 | 20/03 | `teacherOffer` | Ter um professor. A Vanta quer o de maior nível |
@@ -36,7 +36,7 @@ Variáveis: `{m}` gerente, `{n}` e `{o}` trainees, `{agency}`, `{teacher}`, `{da
 | 24/06 | `summerFair` | Sempre (cena extra) |
 | 20/07 | `airConditioning` | Sempre |
 | 19/08 | `moonveil` | Sempre (cena extra) |
-| 12/09 | `noctyra` | Sempre |
+| 12/09 | `noctyra` | Sempre. A versão depende da música: `none`, `recording` (também pronta, à espera do palco) ou `out` |
 | 14/10 | `lineupFear` | Trainee de menor humor entre as que ficaram do 5º lugar para baixo |
 | 26/11 | `finalEvaluation`, depois `finalPassed` | Metas cumpridas. Só vale nesta noite, por causa da notícia do debut |
 | fim do mês | `finalPostponed` | Falta uma meta ou a média ficou abaixo de B. Volta todo mês, com 5 continuações |
@@ -123,19 +123,26 @@ estavam bloqueados no ambiente.
 
 ## 6. Para a programação
 
+O que valia antes de as cenas entrarem no jogo. As pendências do pacote 5 estão na seção 9.
+
 - Falas novas usam `t`, `o`, `vocal`, `dance`, `rap`, `teacher` e `guest` além dos personagens fixos. A tela de diálogo precisa aceitar.
 - Todos os valores de efeito são propostas. Ao mudar um, mudar também o texto do botão: o teste avisa.
 - Notícia com `inScene` já aparece dentro da cena. Não mostrar de novo.
-- Depois de `teacherOffer` com “Deixar ir”, a banca mensal ainda usa a fala daquele professor. Sugestão: ele volta como jurado convidado.
-- `finalPassed`: pular a segunda fala se ninguém ficou na reserva.
+- Choi Hana, Lee Dongmin e Oh Taeyang são sempre a banca, mesmo que não trabalhem na agência ou tenham ido para a Vanta.
+- `finalPassed`: a segunda fala vale com ou sem reservas. Não é preciso pular nada.
 
 ## 7. Perguntas para o Kelvin
 
-1. As duas cenas extras ficam? Festa de verão (24/06) e a fita da Moonveil (19/08).
-2. Os personagens novos estão aprovados? Pyo Gwangsik, investidor, e Dona Ryu, da associação do bairro.
-3. Os 12 títulos de música e os 8 nomes da equipe estão aprovados?
-4. Na notícia de 12/01, pode ficar “Haram”, com a nota “hoje ela usa o nome artístico Rami”?
-5. Resolvida no pacote 2: a cena da Vanta tentando levar alguém da equipe nova está em `content/staff-poach.ts`.
+**Fechadas**
+
+- As duas cenas extras ficam: festa de verão (24/06) e a fita da Moonveil (19/08). Entraram no pacote 5.
+- Pyo Gwangsik e Dona Ryu ficam. Têm retrato próprio desde o pacote 5.
+- A Vanta tentando levar alguém da equipe nova está em `content/staff-poach.ts` desde o pacote 2.
+
+**Em aberto, sem travar nada**
+
+- Os 12 títulos de música do Palco e os 8 nomes da equipe já estão no jogo desde os pacotes 1 e 2. Se algum não agradar, é só trocar.
+- Na notícia de 12/01 o jogo diz “Haram”, o nome da época, com a nota “hoje ela usa o nome artístico Rami”. Fica assim até segunda ordem.
 
 ## 8. Pacote 4 · Rumo ao debut
 
@@ -173,3 +180,50 @@ e não garante a frase exata, então ela diminui o risco, mas não prova que o n
 - Fora por já existir ou parecer demais com algo real: Sunday Riot, Porchlights, Chorusmates, Tiptoers, Kerblings, Doorlights, Lampmates,
   Kindlings, Sparkadee, Lumaroo, Velvetbell, Matchlights, Everlits, Keylings, Glasskite, Umbrellas, Halo Picnic, Seventh Stair, Lumivee.
 - Os 12 títulos de música do pré-debut também foram buscados, uma vez cada. Nenhum título igual apareceu nos resultados.
+
+## 9. Pacote 5 · A história e a avaliação final
+
+Regras e divisão do trabalho: `pacote-5.md`. Teste: `node --test tests/monster-stage-content-p5.test.mjs`.
+
+**As cenas valem em qualquer save.** O grupo pode ter nome ou não, a música pode estar em qualquer ponto, os quartos podem estar novos e
+pode não haver professor. Então:
+
+- Professor só fala nas noites de avaliação e depois de um adiamento, como banca fixa. Fora disso, quem fala é trainee, Han Seol ou visita.
+  A exceção é `teacherOffer`, com o nome de quem foi contratado. O mesmo vale para os eventos (menos `impression`) e para as notícias.
+- Ninguém diz o nome do grupo, nem que ele não existe. “Nossa música” só aparece em `noctyra`.
+- Nenhuma fala conta quantas trainees há. O texto cita o mês e evita “hoje é dia tal”, porque uma cena pode esperar um ou dois dias.
+- `lineupFear`: o medo é de não ser boa o bastante para ser uma das sete. Assim serve também para uma casa com menos de sete.
+
+**`noctyra`**
+
+| Música | O que a Vanta leva | Cobrir o valor | Ceder |
+|---|---|---|---|
+| `none` | A vaga guardada na mixagem | +3 fama, gravação 5 dias mais curta, −₩15 mi | 20% mais barata, 14 dias a mais |
+| `recording` | O horário da mixagem | +3 fama, data mantida, −₩15 mi | +4 pontos no lançamento, 14 dias de atraso |
+| `out` | A sessão ao vivo | +3 fama, +10 expectativa, −₩15 mi | +5 harmonia, −5 expectativa |
+
+Os números vêm de `NOCTYRA_BY_SONG` e os lugares de `NOCTYRA_BG`. O teste compara cada número com o botão.
+
+**Lugares.** `bg` tem um lugar por fala e `bgAfter` um por escolha. `sceneBackdrop(id, fala, escolha, música)` resolve os dois. `office` é o
+prédio da Vanta: o nosso escritório é `agency`.
+
+**Avaliação final** (`content/p5-copy.ts`)
+
+| O quê | Quantidade | Como usar |
+|---|---|---|
+| Comentário da banca | 6 por faixa, por tipo de apresentação, na voz de quem julga | `finalComment(locale, entrada, nome)`; `FINAL_COMMENTS` = 6 |
+| Han Seol sobre a escalação | 3 por caso | `lineupLine(locale, caso, n)` |
+| Posição contra a sugestão | 1 por posição | `lineup.against[posição]`, com `{n}` |
+| Dicas da última semana | 7, uma por dia | `finalTip(locale, dias)`, só com as quatro metas cumpridas |
+| Meta que falta | 1 por meta | `goals.missing[meta](quantas)` |
+| Cartaz | quem apresenta, título e legenda | `done.poster` |
+
+A faixa do comentário sai da nota em letra (`finalBand`): A ou mais, B, e C para baixo. Assim o texto nunca discorda da letra.
+
+**Celular e álbum**
+
+- `finalSoon` (8 mensagens), `finalPassed` (6), `finalPostponed` (5) e `reserve` (6). Três conversas de grupo para cada um dos três primeiros.
+- `finalPassed` é escrita por uma das sete. `reserve`, por quem não está entre elas. `finalPostponed` não diz o motivo.
+- `reserve` é calorosa: ela continua treinando, tem lugar na mesa e já pensa no próximo grupo. Nada de culpa.
+- Conversa de todo dia: 8 textos que voltam. Os dois de calor usam o gatilho `rain`, que só acontece em julho.
+- As fotos `blossoms`, `fair` e `radio` são do primeiro botão da cena (sair, subir no palco, cantar no rádio). `finalNight` vale com qualquer nota.
