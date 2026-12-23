@@ -11,6 +11,7 @@ import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
+import { debutDay } from "./debut.ts";
 import { jobHype, roadDay } from "./road.ts";
 import { comeBack, offToday, plotTraining, restDay, sendToRest, teacherLockDays } from "./plot.ts";
 import { M } from "./units.ts";
@@ -238,6 +239,8 @@ export type GameState = {
   road?: import("./road").RoadState;
   /** P5 (plot.ts, final.ts): story of Fase 1, news, final evaluation and debut. Undefined before Fase 1. */
   plot?: import("./plot").PlotState;
+  /** Fase 2 (debut.ts): the concept, the debut single and the rehearsals. Undefined until the first choice. */
+  debutRoom?: import("./debut").DebutWork;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;
   nextId: number;
@@ -1022,6 +1025,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore));
   // Only two notices fit on screen: "the song is ready" does not lose its place to a finished job (the bank still comes first).
   for (const e of roadDay(next)) if (e.key === "eventSongReady") events.unshift(e); else events.push(e);
+  events.unshift(...debutDay(next));
 
   // Weekly: open classes pay, new job offers.
   if (next.day % 7 === 0) {

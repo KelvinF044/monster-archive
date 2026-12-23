@@ -20,7 +20,7 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   // P3, the phone and what is inside it.
   "phone", "album", "daily",
   // P4, the road to the debut.
-  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup",
+  "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup", "debut",
   // P6.
   "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
@@ -65,6 +65,7 @@ const pt: TutorialCopy = {
     film: "Escolha uma ideia. Na filmagem, aperte quando o rosto dela estiver no ponto. São três tomadas, sem pressa.",
     studio: "Ouça as três bases e fique com a que fizer o seu pé bater. Depois, diga quem canta o quê.",
     news: "A TV do escritório guarda as notícias do BABYMONSTER, cada uma no seu dia. Assistir com elas anima a casa.",
+    debut: "Esta parede guarda tudo o que o grupo leva para o debut. Comece pelo conceito.",
     diary: "Escrevo aqui tudo o que a gente vive, com as suas escolhas. Pode reler. Mudar, não pode.",
     scene: "Quando a história chama, o tempo para. Toda escolha dá uma coisa e tira outra: está escrito no botão.",
     finalSetup: "É hoje. Escolha o que cada uma mostra sozinha: vá no ponto forte. Depois, a música de vocês, no palco.",
@@ -112,6 +113,7 @@ const en: TutorialCopy = {
     film: "Pick an idea. While filming, press when her face is just right. You get three takes, so no rush.",
     studio: "Listen to the three demos and keep the one that gets your foot tapping. Then decide who sings what.",
     news: "The office TV keeps the BABYMONSTER news, each on its own day. Watching with the girls lifts the mood.",
+    debut: "This wall keeps everything the group takes to its debut. Start with the concept.",
     diary: "I write down everything we live through, with your choices. You can reread it. You can't rewrite it.",
     scene: "When the story calls, time stops. Every choice gives something and takes something: it's on the button.",
     finalSetup: "It's today. Choose what each one shows on her own: go with her strong point. Then your song, on stage.",

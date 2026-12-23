@@ -169,7 +169,7 @@ const pt: StageCopy = {
     comboLabel: "Sequência",
     combo: ["Pegou o ritmo!", "A plateia acordou!", "Tá todo mundo pulando!", "Ninguém pisca!", "Cem sem errar!", "Isso vai virar lenda!"],
     comboLost: "Respira e volta!",
-    section: { intro: "Luzes...", verse: "Segue a voz", pre: "Tá chegando...", chorus: "Refrão!", killing: "Agora é a {n}!", outro: "Pose final!" },
+    section: { intro: "Luzes...", verse: "Segue a voz", rap: "É a vez do rap!", pre: "Tá chegando...", chorus: "Refrão!", bridge: "Tudo mais calmo...", killing: "Agora é a {n}!", outro: "Pose final!" },
     autoBadge: "Automático",
   },
   pause: {
@@ -397,7 +397,7 @@ const en: StageCopy = {
     comboLabel: "Streak",
     combo: ["Found the groove!", "The crowd woke up!", "Everybody's jumping!", "Nobody's blinking!", "A hundred straight!", "Legend in the making!"],
     comboLost: "Breathe, jump back in!",
-    section: { intro: "Lights...", verse: "Follow the voice", pre: "Here it comes...", chorus: "Chorus!", killing: "All eyes on {n}!", outro: "Final pose!" },
+    section: { intro: "Lights...", verse: "Follow the voice", rap: "Rap time!", pre: "Here it comes...", chorus: "Chorus!", bridge: "Softer now...", killing: "All eyes on {n}!", outro: "Final pose!" },
     autoBadge: "Automatic",
   },
   pause: {

@@ -12,6 +12,7 @@ import type { GuideGo, GuideId } from "../guide";
 import type { MemoryId } from "../memories";
 import { roadOf } from "../road";
 import Album from "./Album";
+import DebutRoom, { type DebutPlace } from "./debut/DebutRoom";
 import Diary from "./Diary";
 import DailySheet from "./DailySheet";
 import Film from "./Film";
@@ -51,6 +52,8 @@ export type Sheet =
   /** P5: the office TV (BABYMONSTER news) and the diary of the scenes. */
   | { id: "news"; item?: string }
   | { id: "diary" }
+  /** Fase 2: the room of the debut (concept, single, rehearsal). */
+  | { id: "debut"; at?: DebutPlace }
   /** P6: Han Seol's guide, open on a topic or on the first new one. */
   | { id: "guide"; topic?: GuideId };
 
@@ -80,6 +83,7 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen, onT
   if (sheet?.id === "groupName" || sheet?.id === "fandom") open = <Naming key={sheet.id} what={sheet.id} {...base} onOpen={onOpen} />;
   if (sheet?.id === "news") open = <News key="news" game={game} setGame={setGame} locale={locale} first={sheet.item} onClose={close} />;
   if (sheet?.id === "diary") open = <Diary key="diary" game={game} locale={locale} onClose={close} />;
+  if (sheet?.id === "debut") open = <DebutRoom key="debut" {...base} at={sheet.at} onOpen={onOpen} />;
   if (sheet?.id === "guide") open = <Guide key="guide" game={game} setGame={setGame} locale={locale} first={sheet.topic} onClose={close} onGo={(go) => { if ("sheet" in go) onOpen({ id: go.sheet }); else { onOpen(null); onTab?.(go.tab); } }} />;
   const premiere = roadOf(game).premieres[0];
   // Her video just went online: it plays when no other window is open.

@@ -29,6 +29,8 @@ type Shot = { who: number; z: number; to: number; beats: number; dx: number };
 const SHOTS: Record<SectionId, Shot[]> = {
   intro: [{ who: -1, z: 0, to: 0.12, beats: 16, dx: 0 }],
   verse: [{ who: 1, z: 0.62, to: 0.74, beats: 8, dx: 0.1 }, { who: 0, z: 0.7, to: 0.8, beats: 8, dx: -0.1 }, { who: 2, z: 0.7, to: 0.8, beats: 8, dx: 0.1 }, { who: -1, z: 0.05, to: 0.15, beats: 8, dx: 0 }],
+  rap: [{ who: 1, z: 0.6, to: 0.74, beats: 8, dx: -0.1 }, { who: -1, z: 0.1, to: 0.2, beats: 8, dx: 0 }],
+  bridge: [{ who: 1, z: 0.5, to: 0.8, beats: 16, dx: 0 }],
   pre: [{ who: 1, z: 0.2, to: 0.75, beats: 16, dx: 0 }],
   chorus: [{ who: -1, z: 0, to: 0.1, beats: 8, dx: 0 }, { who: 0, z: 0.55, to: 0.65, beats: 4, dx: -0.05 }, { who: 2, z: 0.55, to: 0.65, beats: 4, dx: 0.05 }, { who: 1, z: 0.8, to: 0.95, beats: 8, dx: 0 }, { who: -1, z: 0.12, to: 0, beats: 8, dx: 0 }],
   killing: [{ who: 9, z: 0.35, to: 1, beats: 7, dx: 0 }],
