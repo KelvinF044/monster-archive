@@ -539,8 +539,13 @@ async function run(vp, browser, report) {
     const check = (ok, what) => { if (!ok) throw new Error(`P4: ${what}`); };
     const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
     const openRoad = async () => {
-      if (!(await visible("sheet-road"))) { await closeSheets(); await click("road-button"); }
-      await page.waitForSelector(tid("sheet-road"));
+      // The windows of the road come back to it by themselves, a moment later: it may open under the click.
+      for (let i = 0; i < 6 && !(await visible("sheet-road")); i += 1) {
+        await closeSheets();
+        await page.locator(`${live("road-button")}:visible`).first().click({ timeout: 2500 }).catch(() => {});
+        await sleep(400);
+      }
+      await page.waitForSelector(live("sheet-road"));
       await sleep(500);
       await closePopups();
     };
@@ -587,8 +592,10 @@ async function run(vp, browser, report) {
         await click("film-auto");
       }
       for (let i = 0, shots = 0; i < 160 && !(await visible("film-cover-1")); i += 1) {
-        if (await visible("film-press")) { await sleep(1700); if (!shots) await snap("p4-video-tomada"); shots += 1; await click("film-press").catch(() => {}); }
-        else if (await visible("film-action")) await click("film-action").catch(() => {});
+        // Only while the camera rolls: after "cut" the button is still there, but off.
+        const press = page.locator(`${live("film-press")}:enabled:visible`).first();
+        if (await press.isVisible().catch(() => false)) { await sleep(1700); if (!shots) await snap("p4-video-tomada"); shots += 1; await press.click({ timeout: 1500 }).catch(() => {}); }
+        else if (await visible("film-action")) await page.locator(live("film-action")).first().click({ timeout: 1500 }).catch(() => {});
         await sleep(200);
       }
       await click("film-cover-1");
