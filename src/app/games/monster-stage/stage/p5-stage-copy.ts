@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { getP5Copy } from "../content/p5-copy";
 import type { GameState } from "../engine";
 import { debutOf, finalStatus } from "../final";
+import { offToday, plotOf, restDaysLeft } from "../plot";
 
 /**
  * Words of package P5 written by the programming team: the setup of the final evaluation, the Goals tab, and the
@@ -99,4 +100,16 @@ export function finalCountdown(game: GameState, locale: Locale): string | null {
   const debut = debutOf(game);
   if (debut) return debut.date > game.day ? getP5StageCopy(locale).goals.debutIn(debut.date - game.day) : null;
   return getP5Copy(locale).goals.night(finalStatus(game).daysLeft);
+}
+
+/** Why her training buttons do nothing today (the story gave a day off), or null: setActivity and trainTogether refuse it. */
+export function trainingBlock(game: GameState, traineeId: string, locale: Locale): string | null {
+  const c = getP5StageCopy(locale).locks, rest = restDaysLeft(game);
+  return rest ? c.rest(rest) : offToday(game, traineeId) ? c.dayOff : null;
+}
+
+/** What NOCTYRA changed in the next recording, one label each, for the studio (its price and days: songCost and songDays). */
+export function nextSongNotes(game: GameState, locale: Locale): string[] {
+  const c = getP5StageCopy(locale).nextSong, next = plotOf(game).nextSong;
+  return [...(next?.discount ? [c.discount(Math.round(next.discount * 100))] : []), ...(next?.days ? [c.days(next.days)] : [])];
 }
