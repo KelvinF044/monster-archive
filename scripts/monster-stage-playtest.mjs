@@ -540,6 +540,8 @@ async function run(vp, browser, report) {
     await click("speed-3").catch(() => {});
     if (await has("memory-pop", "the photo that just arrived")) await snap("p3-foto-nova");
     for (let i = 0; i < 40 && (await saved()).day <= later.day; i += 1) if (!(await handlePopups())) await sleep(250);
+    // A one-time hint may come with the new day, and the message waits behind it.
+    await closePopups();
     if (await has("phone-buzz", "the message that just arrived")) await snap("p3-mensagem-nova");
     await click("speed-0").catch(() => {});
 
@@ -1691,7 +1693,8 @@ async function run(vp, browser, report) {
   /* 8. R3: a late installment (1 Oct 2023 without cash for it) ----------- */
   const beforeLate = fastForwardToDay(await saved(), LOAN_REPAY_DAY - 1);
   // Cash for the bills of the 1st, but not for the installment.
-  const broke = { ...beforeLate, money: billsCost(beforeLate) + Math.floor(loanInstallment(beforeLate, LOAN_REPAY_DAY) / 2) };
+  // Nobody gets paid that day either.
+  const broke = { ...beforeLate, activeJobs: (beforeLate.activeJobs ?? []).map((j) => ({ ...j, pay: 0 })), money: billsCost(beforeLate) + Math.floor(loanInstallment(beforeLate, LOAN_REPAY_DAY) / 2) };
   await click("topbar-settings");
   await click("settings-save");
   await page.waitForSelector(tid("save-modal"));

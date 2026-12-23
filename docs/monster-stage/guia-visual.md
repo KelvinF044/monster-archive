@@ -264,3 +264,10 @@ Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Ende
 - **Eventos** (`modals/EventModal.tsx`): usam `Company`, corpos e ganhos de `screens/scene`. Lugar, rostos e objetos de cada um são dados em `modals/event/stage.ts` (`DIRECTION`). O painel é papel creme: gaveta de baixo no celular, cartão solto no PC. Objetos sem texto.
 - **Parada final** (`sheets/road/FinalStop.tsx`): um holofote por meta cumprida.
 - **CSS novo:** `.ms-event-stage`, `.ms-news-dock`, `.ms-paused`.
+
+## 15. Pacote 6: janela baixa, guia e cartão
+
+- **Janela baixa (`short:`)**: computador com menos de 50rem de altura (o notebook do Kelvin abre em 1365x633). A variante fica em `src/app/globals.css` e ganha de `lg:`. Toda tela cheia nova se confere em 1440x900, 1365x608 e 390x844. Nada importante fica cortado ou coberto.
+- **Guia** (`sheets/Guide.tsx`): o cenário do assunto enche o fundo e se repete nítido na página. Cada capítulo tem cor e ícone (`LOOK`). A página entra pelo lado de onde se vem.
+- **Cartão de opinião** (`sheets/Feedback.tsx`): as respostas de diversão são rostos das trainees do jogador, com a expressão de cada nota.
+- **Fim da Fase 0** (`PhaseDoneScreen.tsx`): no celular as trainees ficam bem juntas, em duas profundidades.

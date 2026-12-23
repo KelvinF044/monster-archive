@@ -10,7 +10,7 @@ Nada vai para o site oficial sem o ok dele.
 | P3 Trainees com vida | Mensagens no celular que lembram das escolhas, expressões, álbum de memórias, Audição do dia (imagem para compartilhar) | 0 e 1 |
 | P4 Caminho do debut | Expectativa, vídeos de apresentação, música de pré-debut feita com as escolhas do jogador e tocada no Palco, avaliação mensal no Palco | 1 |
 | P5 História e final | Cenas com escolha, notícias do BABYMONSTER, eventos novos, avaliação final, escalação e posições | 1 |
-| P6 Fechamento | Balanceamento, tutorial das novidades, testes, proposta de abrir como beta | 0 e 1 |
+| P6 Fechamento | Balanceamento, guia da Han Seol, cartão de opinião, testes, proposta de abrir como beta. Ver `pacote-6.md` | 0 e 1 |
 
 ## P1 · regras do Palco
 
