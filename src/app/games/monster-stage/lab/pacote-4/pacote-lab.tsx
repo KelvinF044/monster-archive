@@ -32,11 +32,18 @@ const ROADS = [
   roadGame.bind(null, { step: 3, videos: 5, song: "ready", fandom: "mint" }), roadGame.bind(null, { step: 4, videos: 7, song: "out", fandom: "gold" }),
 ];
 const VIEWS: Record<string, View> = {
+  ...Object.fromEntries(ROADS.map((game, i) => [`house-${i}`, { pt: `Agência: rua ${i + 1}`, en: `Agency: street ${i + 1}`, game }])),
   ...Object.fromEntries(ROADS.map((game, i) => [`road-${i}`, { pt: `Estrada: parada ${i + 1}`, en: `Road: stop ${i + 1}`, game, sheet: { id: "road" } as const }])),
   film: { pt: "Filmar: quem", en: "Film: who", game: () => roadGame({ videos: 3 }), sheet: { id: "film" } },
   "film-her": { pt: "Filmar: a ideia e as tomadas", en: "Film: the idea and the takes", game: () => roadGame({ videos: 3 }), sheet: { id: "film", traineeId: "lab-4" } },
   "film-busy": { pt: "Filmar: edição ocupada", en: "Film: editing room busy", game: () => roadGame({ videos: 3, editing: true }), sheet: { id: "film" } },
   ...Object.fromEntries(ATTRS.map((a, i) => [`premiere-${a}`, { pt: `Estreia: ${a}`, en: `Premiere: ${a}`, game: () => premiereGame(i) }])),
+  studio: { pt: "Estúdio: fazer a música", en: "Studio: make the song", game: () => roadGame({ videos: 5 }), sheet: { id: "studio" } },
+  "studio-poor": { pt: "Estúdio: sem dinheiro", en: "Studio: no cash", game: () => roadGame({ videos: 5, poor: true }), sheet: { id: "studio" } },
+  "studio-recording": { pt: "Estúdio: gravando", en: "Studio: recording", game: () => roadGame({ song: "recording" }), sheet: { id: "studio" } },
+  "studio-ready": { pt: "Estúdio: pronta", en: "Studio: ready", game: () => roadGame({ song: "ready", genre: "ballad", theme: "home" }), sheet: { id: "studio" } },
+  "studio-noname": { pt: "Estúdio: pronta, sem nome", en: "Studio: ready, no name", game: () => roadGame({ song: "ready", name: null, genre: "hiphop", theme: "dare" }), sheet: { id: "studio" } },
+  "studio-out": { pt: "Estúdio: lançada", en: "Studio: out", game: () => roadGame({ song: "out", genre: "hiphop", theme: "us" }), sheet: { id: "studio" } },
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
   clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
 };

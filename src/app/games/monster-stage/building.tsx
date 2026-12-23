@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
+import Street from "./agency/street";
 import { Abandoned, UnderWorks } from "./agency/works";
 import { getFacilitiesCopy, STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy";
 import { formatWon } from "./copy";
@@ -16,6 +17,7 @@ import { CAFE, hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } 
 import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
+import { roadOpen } from "./road";
 import { groupSessions, ROOM_OF, weekdayOf } from "./routine";
 import { fill } from "./sheets/scene-lines";
 import type { Sheet } from "./sheets/Sheets";
@@ -212,8 +214,8 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
 
       <Roof name={game.agencyName} winter={month === 11 || month < 2} />
 
-      {/* Building body: 3 floors */}
-      <div className="absolute inset-x-[4.5%] bottom-[2%] top-[11.5%] z-10 grid grid-cols-3 grid-rows-3 gap-[0.6%] rounded-lg border-[0.5cqw] border-[#6b5a86] bg-[#4a3b63] p-[0.5%] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
+      {/* Building body: 3 floors. Once the road is open it leaves room for the sidewalk. */}
+      <div className={`absolute inset-x-[4.5%] ${roadOpen(game) ? "bottom-[7.2%]" : "bottom-[2%]"} top-[11.5%] z-10 grid grid-cols-3 grid-rows-3 gap-[0.6%] rounded-lg border-[0.5cqw] border-[#6b5a86] bg-[#4a3b63] p-[0.5%] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]`}>
         <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}>{people(rest)}</Room>
         <Room label={labels.studio} img="studio" month={month} plan={plan("studio", labels.studio)} lit={studio.length > 0}>{people(studio)}</Room>
         <Room label={labels.dorm} img="dorm" month={month} plan={plan("dorm", labels.dorm)} lit={dorm.length > 0}>{people(dorm)}</Room>
@@ -239,6 +241,8 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
         </Room>
         <Room label={cafeOpen ? f.renovations.rooms.cafe.name : labels.cafe} img="cafe" month={month} plan={plan("cafe", labels.cafe)} lit={cafe.length > 0}>{people(cafe)}</Room>
       </div>
+
+      <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}
       <div className="pointer-events-none absolute inset-0 z-[12] overflow-hidden" aria-hidden="true">
