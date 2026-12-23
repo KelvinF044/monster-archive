@@ -186,3 +186,13 @@ Laboratório: `/games/monster-stage/lab/pacote-2` (só em desenvolvimento). Ende
 - **Café**: `rooms/cafe.webp` é a sala depois da obra e `rooms/cafe-old.webp` o refeitório de antes (`beforeWorks`). A nova foi feita
   por código em cima da pintura antiga: cores refeitas, luminárias, lousa, plantas e mesa posta.
 - **Textos** vêm de `content/facilities-copy.ts`; os poucos novos ficam em `sheets/sheet-copy.ts`, sempre PT e EN.
+
+## 12. Pacote 3: expressões, celular e álbum
+
+- **Expressões.** `Portrait` aceita `expression`. É uma camada transparente (448x608) por cima do mesmo retrato ou recorte, feita por `scripts/monster-stage-expressions.py` a partir do desenho original. Nada de IA. `expressionOf(trainee)` decide pela energia e pelo humor; uma cena com clima próprio pode forçar outra. Nunca em candidatas, mentora, professores, equipe e rival.
+- **Marcas** (`mood-marks.tsx`): coração, brilho, nuvem, Zzz. Só em tamanho grande.
+- **Celular.** No aparelho pequeno ocupa a janela toda; no computador fica de pé na mesa, à noite, com a pessoa da conversa ao lado. Balão branco dela, balão rosa do jogador. No grupo, cada uma tem a sua cor e o nome escrito.
+- **Avisos** (`hud/PhoneDock.tsx`): um por vez, sem parar o relógio, e esperam qualquer janela fechar.
+- **Fotos** (`memories/`): `scenes.ts` descreve as 26 como dados (lugar, objetos, pessoas, luz, filme) e `draw.ts` pinta em canvas. Largura sempre 1000. Confete recebe as pessoas e nunca cai em cima de um rosto.
+- **Álbum** (`sheets/Album.tsx`): papel pontilhado `#f9eddb`, fita adesiva, letra à mão (`memories/hand.ts`). Computador: livro de duas páginas que vira. Celular: uma página por capítulo.
+- **Audição do dia** (`daily/`): palco com três luzes. Verde, amarelo e cinza sempre com ícone e palavra. A imagem de compartilhar nunca mostra quem é a resposta.

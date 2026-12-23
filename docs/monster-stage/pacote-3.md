@@ -65,3 +65,12 @@ Jogos salvos de antes ganham as memórias que dá para provar pelo save (obras p
 - **Enredo:** `content/`, `tutorial-copy.ts`.
 - **Orquestrador:** `sheets/Sheets.tsx`, `screens/HubScreen.tsx`, este arquivo.
 - Texto que faltou: Programação põe em `daily/extra-copy.ts` e Visual em `sheets/p3-extra-copy.ts` (sempre PT e EN), e avisa no relatório.
+
+## Decisões da junção (23/12/2026)
+
+- O grupo se chama "De novo, do começo" / "From the top". A primeira conversa conta o motivo.
+- `vars` das memórias guarda dados crus (número do cliente, id da equipe); `memories/caption.ts` transforma em nomes.
+- Escape na foto aberta volta para o álbum; no álbum, fecha a janela.
+- Simulador, 100 partidas x 3 estilos, semente 1: mesma economia do commit 25dff93. Uma partida até o dia 273 traz perto de 105 mensagens e 21 a 22 das 26 fotos.
+- Teste automático: `node scripts/monster-stage-playtest.mjs --p3-only`.
+- `content/road-copy.ts` é rascunho do pacote 4. Antes de usar, pesquisar se os 12 títulos de música já existem.
