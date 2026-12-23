@@ -555,3 +555,63 @@
 @keyframes ms-tube { 0% { opacity: 0.1; } 18% { opacity: 1; } 28% { opacity: 0.25; } 46% { opacity: 1; } 56% { opacity: 0.5; } 70%, 100% { opacity: 1; } }
 .ms-tube { animation: ms-tube 0.5s linear both; }
 @media (prefers-reduced-motion: reduce) { .ms-tube { animation: none; } }
+
+/* ------------------------------------------------------------------------------------------------
+   Package P5: the scenes of Phase 1 (screens/scene/), the final evaluation, the news and the diary.
+   ------------------------------------------------------------------------------------------------ */
+
+/* The camera: the painting always covers the box, and looks from one point of it to another. */
+.ms-camera { --w: calc(max(100cqw, 175cqh) * var(--zoom)); width: var(--w); aspect-ratio: 1344 / 768; background-size: cover; animation: ms-camera 34s ease-in-out infinite alternate; }
+@keyframes ms-camera {
+  from { transform: translate3d(clamp(100cqw - var(--w), 50cqw - var(--from) * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - var(--fy) * var(--w) / 1.75, 0px), 0); }
+  to { transform: translate3d(clamp(100cqw - var(--w), 50cqw - var(--to) * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - (var(--fy) - 0.03) * var(--w) / 1.75, 0px), 0) scale(1.03); }
+}
+@keyframes ms-dawn { to { rotate: 1turn; } }
+.ms-dawn { animation: ms-dawn 160s linear infinite; }
+@keyframes ms-mist { 0%, 100% { transform: translateX(-4%); opacity: 0.55; } 50% { transform: translateX(5%); opacity: 0.95; } }
+.ms-mist { animation: ms-mist 19s ease-in-out infinite; }
+@keyframes ms-descend { to { transform: translate3d(var(--drift), 112cqh, 0); } }
+.ms-descend { animation: ms-descend linear infinite; }
+@keyframes ms-flutter { 0% { rotate: 0deg; scale: 1 1; } 25% { rotate: 90deg; scale: 0.45 1; } 50% { rotate: 190deg; scale: 1 1; } 75% { rotate: 280deg; scale: 0.6 1; } 100% { rotate: 360deg; scale: 1 1; } }
+.ms-flutter { animation: ms-flutter 4s linear infinite; }
+@keyframes ms-rainsheet { to { transform: translate3d(-56px, 400px, 0); } }
+.ms-rainsheet { animation: ms-rainsheet linear infinite; }
+@keyframes ms-ripple { 0% { transform: scale(0.15); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
+.ms-ripple { animation: ms-ripple 1.7s ease-out infinite; }
+@keyframes ms-burstout { 0% { transform: scale(0.1); opacity: 0; } 10% { opacity: 1; } 34% { transform: scale(1); opacity: 0.95; } 62%, 100% { transform: scale(1.12) translateY(5%); opacity: 0; } }
+.ms-burstout { opacity: 0; animation: ms-burstout 5.2s var(--ms-ease-out) infinite; }
+@keyframes ms-heat { 0% { transform: translateY(24%) scaleX(0.8); opacity: 0; } 35%, 65% { opacity: 1; } 100% { transform: translateY(-34%) scaleX(1.3); opacity: 0; } }
+.ms-heat { animation: ms-heat 6.3s linear infinite; }
+
+/* One person: the middle of the face goes to (--x, --y), but never so high that the picture ends in the air. */
+.ms-actor { --h: min(14.5cqh, 25cqw); position: absolute; left: 0; top: 0; transform: translate3d(calc(var(--mx) * 1cqw), max(calc(var(--my) * 1cqh), calc(100cqh - var(--h) * var(--mreach) * var(--ms))), 0) scale(var(--ms)); transition: transform 0.55s var(--ms-ease-out); }
+@media (min-width: 640px) { .ms-actor { --h: min(14.5cqh, 10cqw); transform: translate3d(calc(var(--x) * 1cqw), max(calc(var(--y) * 1cqh), calc(100cqh - var(--h) * var(--reach) * var(--s))), 0) scale(var(--s)); } }
+@keyframes ms-stepup { 0% { transform: none; } 40% { transform: translateY(-3.2%) scale(1.012); } 100% { transform: none; } }
+.ms-stepup { animation: ms-stepup 0.42s var(--ms-ease-out) both; }
+@keyframes ms-nextdot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(22%); } }
+.ms-nextdot { animation: ms-nextdot 1.1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-dawn, .ms-mist, .ms-flutter, .ms-stepup, .ms-nextdot, .ms-p5place * { animation: none !important; }
+  .ms-camera { transform: translate3d(clamp(100cqw - var(--w), 50cqw - (var(--from) + var(--to)) / 2 * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - var(--fy) * var(--w) / 1.75, 0px), 0); }
+  .ms-actor { transition: none; }
+  /* Things that fall would hang in the air: only the light stays. */
+  .ms-descend, .ms-ripple, .ms-heat, .ms-burstout, .ms-rainsheet { opacity: 0 !important; }
+}
+/* A page of the diary: the same place, painted once. */
+.ms-p5place[data-still] *, .ms-p5place[data-asleep] * { animation-play-state: paused !important; }
+
+/* What is on TV (sheets/news/Broadcast.tsx). */
+.ms-beatdot { animation: ms-beatdot 0.9s ease-in-out infinite; }
+@keyframes ms-growup { from { transform: scaleY(0.05); } }
+.ms-growup { transform-box: fill-box; transform-origin: 50% 100%; animation: ms-growup 0.8s var(--ms-ease-back) backwards; }
+@keyframes ms-drawline { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+.ms-drawline { stroke-dasharray: 420; animation: ms-drawline 1.6s var(--ms-ease-out) 0.4s backwards; }
+.ms-clockhand { animation: ms-spin 12s linear infinite; }
+@keyframes ms-turnon { 0% { transform: scale(1, 0.01); opacity: 1; } 35% { transform: scale(1, 0.02); } 100% { transform: none; } }
+.ms-turnon { animation: ms-turnon 0.42s var(--ms-ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .ms-beatdot, .ms-growup, .ms-drawline, .ms-clockhand, .ms-turnon { animation: none; } }
+
+/* The seven lights of the lineup (screens/final/FinalLineupScreen.tsx): one place for the phone and one for the computer. */
+.ms-spot { --w: min(27cqw, 21cqh); width: calc(var(--w) * var(--ms)); height: calc(var(--w) * 1.42 * var(--ms)); left: calc(var(--mx) * 1cqw); top: calc(var(--my) * 1cqh); translate: -50% -50%; }
+@media (min-width: 1024px) { .ms-spot { --w: min(19cqw, 32cqh); width: calc(var(--w) * var(--s)); height: calc(var(--w) * 1.42 * var(--s)); left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqh); } }

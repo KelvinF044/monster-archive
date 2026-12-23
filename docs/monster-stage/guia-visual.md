@@ -218,3 +218,44 @@ estão em `VIEWS` (`pacote-lab.tsx`): `house-0..4`, `road-0..4`, `film-her`, `pr
 - **Álbum**: 31 fotos e três capítulos. As cinco novas usam objetos do fim de `memories/props.ts`. Mãos desenhadas pegam o tom de pele da ilustração (`SKIN` em `scenes.ts`): rosto novo, cor nova na lista.
 - **Classes** novas do `game.css` começam em "Package P4: the road to the debut". Antes de criar uma, procurar o nome: `ms-ready`, `ms-neon` e `ms-vinyl` já existiam.
 - **Textos** vêm de `content/p4-copy.ts` e `content/road-copy.ts`; os poucos que faltavam ficam em `sheets/p4-extra-copy.ts`, sempre PT e EN.
+
+## 14. Pacote 5: a história da Fase 1, a final e o cartaz
+
+Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Endereço direto: `?v=<vista>&lang=pt|en`. Vistas: `scene-<id>`, `one-*` (uma trainee), `long-*` (nomes longos),
+`result-*`, `lineup-*`, `done`, `done-long`. O laboratório não tem a barra de cima: conferir também uma tela dentro do jogo.
+
+### 14.1 Cenas (`screens/scene/`)
+
+- **Ordem na tela:** lugar pintado com câmera lenta (`Place`), pessoas (`Company`), público, clima na frente (`Weather`), televisão ou data, caixa da fala. `stage.ts` decide lugar, clima e o que passa na TV em cada fala.
+- **Luzes do lugar** usam as coordenadas da pintura (1344x768) e ficam em `LIFE`. Lugar novo: foco da câmera em `LOOK` e as luzes em `LIFE`.
+- **Pessoa é medida pela cabeça** (`body.tsx`): `FACE_BOX` das trainees e `ART_BOX` dos adultos. `--h` é meio rosto e a origem é o meio do rosto. Pessoa nova: uma linha em `ART_BOX`, nunca ajuste por cena.
+- **Quem fala** cresce, clareia e vem para a frente. Nome citado pelo narrador também ganha luz.
+- **As sete em linha** (`Company line`): uma fila no computador, duas no celular, com névoa escura entre as filas para nenhum recorte mostrar onde acaba. Han Seol fica menor e mais baixa para não cobrir ninguém.
+- **Escolhas:** cada cartão mostra o lugar para onde a resposta leva e o que ela dá ou tira (`gains.tsx`). Verde e vermelho sempre com ícone e sinal. Depois, "O que mudou" mostra humor e energia de cada uma.
+- **Toque:** o primeiro termina a digitação, o segundo passa. Enter e espaço fazem o mesmo.
+
+### 14.2 Avaliação final (`FinalResultScreen.tsx`, `night.tsx`)
+
+- Da última para a primeira: a banca chama, silêncio, as quatro placas viram, a nota carimba, a barra do grupo sobe até a linha do B. Depois a música, o caderno que fecha e a decisão.
+- Modo rápido e botão de pular sempre à vista. O botão de seguir só aparece na decisão.
+
+### 14.3 Escalação (`FinalLineupScreen.tsx`, `seven.ts`)
+
+- `POSITION_LOOK` tem o ícone e a cor de cada posição, os mesmos na escalação, na última tela e no cartaz. `FORMATION` tem os lugares: 2-3-2 no celular, quatro atrás e três na frente no computador.
+- Com uma trainee escolhida, os lugares mostram o encaixe dela; com um lugar escolhido, as trainees mostram o delas. O melhor número fica dourado.
+- Falta alguém: o botão diz quantas posições faltam e não funciona. Completa: abre uma pergunta com as sete antes de confirmar.
+
+### 14.4 Fase 1 concluída e o cartaz (`Phase1DoneScreen.tsx`, `final-card.ts`)
+
+- O cartaz da tela é a própria imagem que se baixa (1080x1350), pintada uma vez no navegador. Mudou o desenho, muda nos dois.
+- A cor do sol, dos raios e da faixa da data vem do fã-clube (`fanTones`). Nome do grupo diminui até caber; nome de pessoa quebra em duas linhas antes de diminuir.
+- A fita de filme escolhe até nove fotos do álbum (`BEST`) e mostra na ordem em que aconteceram.
+
+### 14.5 Regras que valem para tudo
+
+- Repetições param com a aba escondida (`useSleep`, `data-asleep`) e com movimento reduzido. O que cai some, porque ficaria parado no ar.
+- Textos que faltavam ficam em `sheets/p5-extra-copy.ts`, sempre PT e EN.
+
+### 14.6 Notícias, diário e eventos
+
+(A preencher com as notas da equipe Visual, parte B.)

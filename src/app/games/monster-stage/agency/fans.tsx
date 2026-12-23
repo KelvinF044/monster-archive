@@ -20,7 +20,7 @@ const HAIR: string[] = [
   "M15 50c-6-4 2-9-1-16C10 18 17 8 30 8s20 10 16 26c-3 7 5 12-1 16-4-4-9 2-15-1-6 3-11-3-15 1Z",
 ];
 
-function Body({ kind, dark, rim }: { kind: number; dark: string; rim: string }) {
+export function Body({ kind, dark, rim }: { kind: number; dark: string; rim: string }) {
   return (
     <svg viewBox="0 0 60 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
       <path d="M6 100C6 62 14 46 25 43V35h10v8c11 3 19 19 19 57Z" fill={dark} stroke={rim} strokeWidth="1.700" strokeOpacity="0.75" />
