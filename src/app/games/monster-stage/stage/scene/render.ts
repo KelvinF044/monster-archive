@@ -46,12 +46,13 @@ let settled = 0;
 /** The player asked for the full picture: try it again, whatever happened before. */
 export const tryFull = () => { settled = 0; };
 
-export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time" | "light">, calm: boolean, from?: ShowPoint) {
+export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time" | "light" | "sticks">, calm: boolean, from?: ShowPoint) {
   const x = target.getContext("2d", { alpha: false })!;
   /** Everything painted for this show, and what depends on the size of the screen. */
   const mine: Shelf = new Set(), place: Shelf = new Set();
   const shelved = shelve(mine);
-  const pal: Palette = PALETTES[props.style];
+  // With a fan club of our own, the whole audience brings its colour.
+  const pal: Palette = props.sticks ? { ...PALETTES[props.style], sticks: props.sticks } : PALETTES[props.style];
   const count = Math.max(1, props.performers.length);
   let L!: Layout, set!: StageSet, crowd!: Crowd, led!: Led;
   // Phones with little memory start one level down.

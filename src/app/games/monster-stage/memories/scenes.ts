@@ -2,10 +2,11 @@ import { STAFF_CANDIDATES, type StaffId } from "../content/facilities-copy";
 import type { Expression } from "../expressions";
 import type { Memory, MemoryId } from "../memories";
 import { arrange, crownOf, type Figure, type Who } from "./arrange";
+import { FAN_COLORS, FAN_TONES, type FanColor } from "../road";
 import * as P from "./props";
 
 /**
- * The 26 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
+ * The 31 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
  * memories/draw.ts paints them, on the page and in the saved image. Everything is measured in a picture 1000
  * wide and `h` high.
  */
@@ -36,6 +37,9 @@ const DAY = { colour: "#fff0de", a: 0.55, rim: "rgba(255,244,214,0.9)" };
 const NIGHT = { colour: "#b9b4f0", a: 0.75, rim: "rgba(150,190,255,0.85)" };
 const LAMPS = { colour: "#ffdcc0", a: 0.7, rim: "rgba(255,206,140,0.95)" };
 const STAGE = { colour: "#e4c9ff", a: 0.65, rim: "rgba(255,130,210,0.95)" };
+
+/** Skin of each illustration, taken from the cheek: only for the photo where hands are drawn. */
+const SKIN = "f2c4b6f7ccbdfce3d3fedbd0f7d3c2f8d3c9fbddd0f7e7dafad4caefc9b9fae0d8ecc1aef6baaef0ac96e9b088d5926ddf9e72e9a18efad0caf9e0cff6ccc1f2d4ccf8c6c7fcd6c3f5dfdcf8d5cce99372d38d77e2896ecf958bde967edca5a6fdc9b6".match(/.{6}/g)!.map((c) => `#${c}`);
 
 const all = (e: Expression) => () => e;
 const cycle = (...list: Expression[]) => (i: number) => list[i % list.length];
@@ -205,26 +209,51 @@ const MAKE: Record<MemoryId, Make> = {
     people: arrange(cast, cycle("excited", "happy", "excited", "excited"), { h: 900, y: 510, size: 0.97 }), tone: STAGE,
     front: (p) => P.heart(70, 330, 1.1, -14) + P.heart(935, 350, 1.2, 14, "#ff8fc0") + P.heart(120, 520, 0.6, 10, "#ffb3d6") + P.heart(890, 540, 0.6, -10) + P.confetti(25, 26, 800, undefined, p) + P.crowd(11, 810, 900, ["#ff5fa2", "#fff", "#ff8fc0"]), light: P.glow(500, 140, 560, "#ffd0f0", 0.5), film: CANDY,
   }),
-  // P4: first draft, the Visual team draws it.
+  /* ---------------- The road to the debut ---------------- */
   firstVideo: (_, cast) => ({
-    h: heightFor(cast.length), bg: bg("rooms/practice", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
+    // Alone in the dark with her own video: she hides, and sees everything.
+    h: TALL, bg: bg("rooms/dorm-night", 0.4, 0.45, 1.1, 0.7), air: { colour: "#1a0f66", a: 0.5 }, back: P.lights(60, 60, ["#ff8fc0", "#8fe3ff", "#ffe27a"]) + P.glow(500, 620, 560, "#8fc8ff", 0.6),
+    people: arrange(cast, all("excited"), { h: TALL, y: 560, size: 1.08, rot: -2 }), tone: { colour: "#b4ccff", a: 0.7, rim: "rgba(150,210,255,1)" },
+    front: (p) => { const f = p[0], skin = f?.who.kind === "trainee" ? SKIN[f.who.face] : undefined; return f ? P.peek(f.x - f.half * 0.74, f.y + f.half * 0.66, 1.2, 1, undefined, skin) + P.peek(f.x + f.half * 0.74, f.y + f.half * 0.7, 1.2, -1, undefined, skin) + P.laptop(TALL) + P.bubbles([[150, 300, 1.15, "#ff2e88"], [848, 250, 1.1, "#8a6bff"], [890, 470, 0.82, "#ffb32e"], [112, 520, 0.7, "#5fb8ff"]]) + P.heart(300, 190, 0.8, -14) + P.heart(720, 130, 0.65, 16, "#ff8fc0") : ""; },
+    light: P.glow(500, TALL - 230, 620, "#a9dcff", 0.8, 420) + P.dust(12, 30, 900, "#dfe8ff"), film: COLD,
   }),
-  // P4: first draft, the Visual team draws it.
-  allVideos: (_, cast) => ({
-    h: heightFor(cast.length), bg: bg("rooms/practice", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
-  }),
-  // P4: first draft, the Visual team draws it.
-  recording: (_, cast) => ({
-    h: heightFor(cast.length), bg: bg("rooms/studio", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
-  }),
-  // P4: first draft, the Visual team draws it.
-  songOut: (_, cast) => ({
-    h: heightFor(cast.length), bg: bg("bg/showcase", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
-  }),
-  // P4: first draft, the Visual team draws it.
-  fandom: (_, cast) => ({
-    h: heightFor(cast.length), bg: bg("rooms/street", 0.5, 0.45, 1.05), people: arrange(cast, cycle("excited", "happy"), { h: heightFor(cast.length), y: heightFor(cast.length) * 0.5 }), tone: DAY, film: CANDY,
-  }),
+  allVideos: (_, cast) => {
+    const h = 860, people = arrange(cast, cycle("excited", "happy", "excited", "happy", "excited", "happy", "excited"), { h, y: 400 });
+    return {
+      h, bg: bg("rooms/lobby-night", 0.45, 0.4, 1.1, 0.7), air: { colour: "#3a0f7a", a: 0.45 }, back: P.beam(500, -40, 500, 1100, 900, "#ffe9ff", 0.55) + P.beam(40, -30, 300, 380, 860, "#ff5fa2", 0.65) + P.beam(960, -30, 700, 380, 860, "#5fd4ff", 0.65) + P.bunting(16) + P.clapper(130, 236, 0.9, -10) + P.star(890, 210, 64) + P.star(800, 150, 28, "#fff"),
+      people, tone: STAGE, front: (p) => P.filmStrip(h - 206, 44) + P.confetti(52, 48, h * 0.7, undefined, p),
+      light: P.glow(500, -20, 620, "#ffd0f0", 0.55) + P.bokeh(9, 14, 520, ["#ff8fc0", "#8fe3ff", "#ffe27a"]), film: CANDY,
+    };
+  },
+  recording: (_, cast) => {
+    const h = SQUARE, people = arrange(cast, cycle("normal", "happy", "excited"), { h, x: cast.length === 1 ? 430 : 500, y: 520, size: 0.98 });
+    return {
+      h, bg: bg("rooms/vocal-night", 0.5, 0.4, 1.08, 0.6), air: { colour: "#5a0a2e", a: 0.42 }, back: P.redLight(500, 132, 0.98) + P.wave(330, 78, ["#ff5fa2", "#ffb3d6", "#8fe3ff", "#b394ff"]),
+      people, tone: { colour: "#ffb6bf", a: 0.7, rim: "rgba(255,90,120,1)" },
+      front: hats(people, (x, y, s, r, i) => P.headphones(x, y + 6 * s, s * 0.98, r / 3, ["#ff5fa2", "#5fd4ff", "#ffe27a"][i % 3])) + P.studioMic(cast.length === 1 ? 800 : cast.length === 2 ? 505 : 270, 800, 0.92) + P.papers(13, 5, 260),
+      light: P.glow(500, 120, 520, "#ff4a63", 0.5) + P.glow(60, 860, 420, "#5f8bff", 0.5) + P.twinkles(8, 9, 520, "#ffd9df"), film: [{ colour: "#ff6f8a", mode: "soft-light", a: 0.35 }, { colour: "#2a0730", mode: "screen", a: 0.24 }],
+    };
+  },
+  songOut: (m, cast) => {
+    // The street plays it. The colour of the record is the one of the genre.
+    const h = heightFor(cast.length, SQUARE) === WIDE ? 860 : SQUARE, c = { ballad: "#7fa8ff", dance: "#ff5fa2", hiphop: "#ffb32e" }[String(m.vars?.song)] ?? "#ff5fa2";
+    return {
+      h, bg: bg("rooms/street-night", 0.5, 0.6, 1.08, 0.5), air: { colour: "#2a0f6a", a: 0.3 }, back: P.glow(500, 260, 620, c, 0.6) + P.lights(28, 66) + P.vinyl(500, 160, 1.12, 14, c) + P.notes(17, 5, 260, "#ffe27a") + P.notes(4, 4, 300, "#fff"),
+      people: arrange(cast, cycle("excited", "happy", "excited", "happy"), { h, y: h * 0.53, size: 0.95 }), tone: { colour: "#ffd0ea", a: 0.65, rim: "rgba(255,190,130,1)" },
+      front: (p) => P.speaker(96, h - 96, 0.8, -5, c) + P.speaker(904, h - 96, 0.8, 5, "#8fe3d2", -1) + P.confetti(61, 26, h * 0.7, undefined, p),
+      light: P.glow(120, h - 180, 340, c, 0.5) + P.glow(880, h - 180, 340, "#8fe3d2", 0.45) + P.bokeh(14, 16, h * 0.7, ["#ffd98a", "#ff8fc0", "#8fe3ff"]), film: CANDY,
+    };
+  },
+  fandom: (m, cast) => {
+    // A whole street in one colour (the one of the club, when the memory knows it).
+    const h = 900, [mid, light, pale] = FAN_TONES[(FAN_COLORS as readonly unknown[]).includes(m.vars?.color) ? (m.vars!.color as FanColor) : "rose"];
+    return {
+      h, bg: bg("rooms/street-night", 0.42, 0.55, 1.05, 0.5), air: { colour: "#2a0f6a", a: 0.35 }, back: P.glow(500, 300, 640, mid, 0.55) + P.fanBanner(86, mid, pale) + P.crowd(21, 420, 900, [light, mid, "#fff"], "#2a1244"),
+      people: arrange(cast, cycle("happy", "excited", "happy", "excited", "happy"), { h, y: 480, size: 0.94 }), tone: { colour: "#ecd0ff", a: 0.6, rim: "rgba(255,220,240,1)" },
+      front: (p) => P.crowd(8, h - 66, h, [light, mid, "#fff"]) + P.confetti(71, 30, 640, [mid, light, "#fff", "#ffe27a"], p) + P.heart(66, 372, 0.95, -14, mid) + P.heart(938, 384, 1.05, 14, mid),
+      light: P.glow(500, h - 60, 760, light, 0.6, 320) + P.bokeh(23, 18, 640, [light, mid, "#fff"]), film: CANDY,
+    };
+  },
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -241,5 +270,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   newYear: { h: WIDE, people: 5, tint: "#c0c4f5" }, firstEval: { h: WIDE, people: 5, tint: "#c4e2ec" }, traineeOfMonth: { h: TALL, people: 1, tint: "#ffe6a0" }, evalTop: { h: TALL, people: 1, tint: "#ffe6a0" },
   firstStaff: { h: SQUARE, people: 2, tint: "#ffdcb0" }, staffStayed: { h: SQUARE, people: 2, tint: "#ffd2b0" }, studioOpen: { h: SQUARE, people: 3, tint: "#cfc0ff" }, dormOpen: { h: WIDE, people: 5, tint: "#c8e4f5" },
   practiceOpen: { h: SQUARE, people: 4, tint: "#c0ecdf" }, harmonyHigh: { h: WIDE, people: 7, tint: "#ffc4e4" }, fans3000: { h: 900, people: 5, tint: "#ffc2dc" },
-  firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: WIDE, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: WIDE, people: 7, tint: "#ffc4e4" },
+  firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: 860, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: 900, people: 7, tint: "#ffc4e4" },
 };

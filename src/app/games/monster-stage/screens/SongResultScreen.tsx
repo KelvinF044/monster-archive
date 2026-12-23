@@ -114,7 +114,7 @@ const Flame = () => <svg viewBox="0 0 40 50" className="h-full w-full" strokeLin
 
 /** From "off the chart" to its best place: the line climbs, the number falls to one digit. */
 function Chart({ best, label, kicker, hot }: { best: number; label: string; kicker: string; hot: string }) {
-  const [calm] = useState(prefersReducedMotion), num = useRef<HTMLElement>(null), dot = useRef<SVGGElement>(null), line = useRef<SVGPathElement>(null);
+  const [calm] = useState(prefersReducedMotion), num = useRef<HTMLElement>(null), dot = useRef<HTMLElement>(null), line = useRef<SVGPathElement>(null);
   // 100th place is at the bottom of the board, the first one at the top.
   const top = 14 + ((best - 1) / 99) * 78, path = `M6 100C40 100 52 96 78 ${(100 + top) / 2 + 10}S120 ${(100 + top) / 2 + 6} 150 ${(100 + top) / 2 - 4}S220 ${top + 8} 272 ${top}`;
   useEffect(() => {
@@ -125,7 +125,7 @@ function Chart({ best, label, kicker, hot }: { best: number; label: string; kick
     const put = (t: number) => {
       const at = el.getPointAtLength(full * t);
       el.style.strokeDasharray = `${full * t} ${full}`;
-      dot.current?.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${(t * 360).toFixed(0)})`);
+      if (dot.current) dot.current.style.cssText = `left:${(at.x / 3).toFixed(2)}%;top:${(at.y / 1.08).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${(t * 360).toFixed(0)}deg)`;
       if (num.current) num.current.textContent = String(Math.max(best, Math.round(100 - (100 - best) * t)));
     };
     if (calm) { put(1); return; }
@@ -138,7 +138,7 @@ function Chart({ best, label, kicker, hot }: { best: number; label: string; kick
     <m.div data-testid="song-chart" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 1.1 } }} className="relative overflow-hidden rounded-2xl border-2 border-white/60 bg-[#160a2c]/92 p-3 lg:p-5">
       <div className="flex items-end gap-3"><b className="font-display text-6xl font-normal leading-[0.85] tabular-nums text-white lg:text-8xl"><span className="text-[0.6em]" style={{ color: hot }}>#</span><span ref={num}>100</span></b>
         <span className="min-w-0 flex-1 pb-0.5"><span className="block text-xs font-semibold text-zinc-200 lg:text-base">{kicker}</span><span className="block text-balance text-base font-extrabold leading-tight text-[#ffe27a] lg:text-2xl">{label}</span></span></div>
-      <svg viewBox="0 0 300 108" preserveAspectRatio="none" aria-hidden="true" className="mt-2 block h-16 w-full overflow-visible lg:h-28"><g stroke="#ffffff2e" strokeWidth="1.200">{[14, 42, 70, 100].map((y) => <path key={y} d={`M0 ${y}H300`} />)}</g><path ref={line} d={path} fill="none" stroke={hot} strokeWidth="6" strokeLinecap="round" /><g ref={dot}><path d="M0-14 4-5 14-4 6 3 9 13 0 7-9 13-6 3-14-4-4-5Z" fill="#ffe27a" stroke="#1b0a2c" strokeWidth="2.500" strokeLinejoin="round" /></g></svg>
+      <div aria-hidden="true" className="relative mt-2 h-16 lg:h-28"><svg viewBox="0 0 300 108" preserveAspectRatio="none" className="block h-full w-full overflow-visible"><g stroke="#ffffff2e" strokeWidth="1.200">{[14, 42, 70, 100].map((y) => <path key={y} d={`M0 ${y}H300`} />)}</g><path ref={line} d={path} fill="none" stroke={hot} strokeWidth="6" strokeLinecap="round" /></svg><i ref={dot} className="absolute block w-8 lg:w-12"><svg viewBox="-16 -16 32 32" className="w-full overflow-visible"><path d="M0-14 4-5 14-4 6 3 9 13 0 7-9 13-6 3-14-4-4-5Z" fill="#ffe27a" stroke="#1b0a2c" strokeWidth="2.500" strokeLinejoin="round" /></svg></i></div>
     </m.div>
   );
 }

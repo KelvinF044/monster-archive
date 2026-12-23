@@ -46,7 +46,7 @@ function titleLines(ctx: CanvasRenderingContext2D, text: string, max: number, si
   let best = { lines: [text], size: 0 };
   for (const lines of options) {
     ctx.font = `400 100px ${family}`;
-    const n = Math.min(size, Math.floor((max / Math.max(...lines.map((l) => ctx.measureText(l).width))) * 100), lines.length > 1 ? 58 : 80);
+    const n = Math.min(size, Math.floor((max / Math.max(...lines.map((l) => ctx.measureText(l).width))) * 100), lines.length > 1 ? 46 : 80);
     if (n > best.size + (lines.length > best.lines.length ? 6 : 0)) best = { lines, size: n };
   }
   return best;
@@ -108,7 +108,7 @@ export async function renderSingleCard(input: SingleCardInput): Promise<Blob> {
   ctx.textAlign = "center";
   const { lines, size } = titleLines(ctx, input.title.toUpperCase(), SIDE - 60, 80, display), low = Y + SIDE - 66;
   lines.forEach((l, i) => {
-    const y = low - (lines.length - 1 - i) * size * 0.98;
+    const y = low - (lines.length - 1 - i) * size * 1.04;
     ctx.font = `400 ${size}px ${display}`;
     ctx.fillStyle = p.b; ctx.fillText(l, X + SIDE / 2 + 3, y + 3, SIDE - 50);
     ctx.fillStyle = "#fff"; ctx.fillText(l, X + SIDE / 2, y, SIDE - 50);

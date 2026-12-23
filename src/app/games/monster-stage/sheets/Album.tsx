@@ -21,15 +21,17 @@ import { shortName } from "../phone";
 import { useSfx } from "../sfx/useSfx";
 import { shareOrDownload } from "../share-card";
 import { getP3ExtraCopy } from "./p3-extra-copy";
+import { getP4ExtraCopy } from "./p4-extra-copy";
 import { ChatFace } from "./phone/Face";
 import SheetFrame, { SheetHead } from "./SheetFrame";
 
-/** The first 15 belong to Fase 0. */
-const CHAPTERS: readonly (readonly MemoryId[])[] = [MEMORY_IDS.slice(0, 15), MEMORY_IDS.slice(15)];
-/** An open book shows two pages with up to four photos each: 8 and 7 in the first chapter, 6 and 5 in the second. */
+/** The first 15 belong to Fase 0, the next 11 to Fase 1, the last 5 to the road to the debut (package P4). */
+const CHAPTERS: readonly (readonly MemoryId[])[] = [MEMORY_IDS.slice(0, 15), MEMORY_IDS.slice(15, 26), MEMORY_IDS.slice(26)];
+const TABS = ["bg-[#c22a78]", "bg-[#6b46c9]", "bg-[#0f6f86]"];
+/** An open book shows two pages with up to four photos each: 8 and 7 in the first chapter, 6 and 5 in the second, all 5 at once in the third. */
 const SPREADS = CHAPTERS.flatMap((ids, chapter) => {
   const half = Math.ceil(ids.length / 2);
-  return [ids.slice(0, half), ids.slice(half)].map((list) => ({ chapter, pages: [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))] }));
+  return (ids.length < 7 ? [ids] : [ids.slice(0, half), ids.slice(half)]).map((list) => ({ chapter, pages: [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))] }));
 });
 const spreadOf = (id: MemoryId) => SPREADS.findIndex((s) => s.pages.some((ids) => ids.includes(id)));
 
@@ -70,13 +72,13 @@ export default function Album({ game, setGame, locale, first, onClose }: {
   };
   const shown = open ? find(open) : null;
   const tabs = (
-    <div role="group" aria-label={x.chapters} className="flex gap-1.5 lg:gap-2">
+    <div role="group" aria-label={x.chapters} className="flex gap-1 lg:gap-2">
       {CHAPTERS.map((ids, i) => {
         const on = spread.chapter === i;
         return (
           <button key={i} type="button" data-testid={`album-chapter-${i}`} aria-pressed={on} onClick={() => go(SPREADS.findIndex((s) => s.chapter === i))}
-            className={`${HAND} min-h-11 whitespace-nowrap rounded-t-xl px-3 text-[1.1rem] leading-none transition-transform lg:px-6 lg:text-2xl ${on ? "bg-[#f9eddb] text-[#3a2148]" : `translate-y-1 text-white hover:translate-y-0 ${i ? "bg-[#6b46c9]" : "bg-[#c22a78]"}`}`}>
-            {c.phase[i]} <span className="opacity-70">{ids.filter(find).length}/{ids.length}</span>
+            className={`${HAND} min-h-11 whitespace-nowrap rounded-t-xl px-2 text-[1rem] leading-none transition-transform lg:px-6 lg:text-2xl ${on ? "bg-[#f9eddb] text-[#3a2148]" : `translate-y-1 text-white hover:translate-y-0 ${TABS[i]}`}`}>
+            {c.phase[i] ?? getP4ExtraCopy(locale).album.chapter} <span className="opacity-70">{ids.filter(find).length}/{ids.length}</span>
           </button>
         );
       })}

@@ -13,11 +13,12 @@ import HubScreen from "../../screens/HubScreen";
 import { SfxProvider } from "../../sfx/useSfx";
 import Sheets, { type Sheet } from "../../sheets/Sheets";
 import type { SongStyle } from "../../stage/contract";
+import MemoryPhoto from "../../memories/MemoryPhoto";
 import SingleCover from "../../stage/SingleCover";
 import { ATTRS } from "../../engine";
 import Clip, { VideoCover } from "../../sheets/road/Clip";
 import MotionRoot from "../../ui/MotionRoot";
-import { premiereGame, roadGame, videoFor } from "./sample";
+import { albumGame, evalGame, premiereGame, roadGame, videoFor } from "./sample";
 
 /**
  * Lab of package P4: every window and state, without playing. Address for pictures: ?v=road-2&lang=en
@@ -49,6 +50,11 @@ const VIEWS: Record<string, View> = {
   "name-fandom": { pt: "Fã-clube", en: "Fan club", game: () => roadGame({ step: 3 }), sheet: { id: "fandom" } },
   result: { pt: "Noite de lançamento", en: "Release night", game: () => ({ ...roadGame({ step: 3, song: "out", fandom: "gold" }), step: "song-result" as const }) },
   "result-b": { pt: "Lançamento: nome longo", en: "Release: long name", game: () => ({ ...roadGame({ step: 3, song: "out", genre: "ballad", theme: "us", name: "MIDNIGHT MOCHI W" }), step: "song-result" as const }) },
+  "eval-stage": { pt: "Avaliação com música", en: "Evaluation with a song", game: () => evalGame(true) },
+  "eval-plain": { pt: "Avaliação sem música", en: "Evaluation, judges only", game: () => evalGame(false, "B") },
+  album: { pt: "Álbum: A nossa vez", en: "Album: Our turn", game: () => albumGame(), sheet: { id: "album", memory: "firstVideo" } },
+  "album-page": { pt: "Álbum: a página", en: "Album: the page", game: () => albumGame(), sheet: { id: "album" } },
+  photos: { pt: "As 5 fotos novas", en: "The 5 new photos", paint: () => <Photos /> },
   covers: { pt: "As 12 capas", en: "The 12 covers", paint: (g) => <Covers game={g} /> },
   clips: { pt: "Os 6 vídeos", en: "The 6 videos", paint: (g) => <Clips game={g} /> },
 };
@@ -122,6 +128,12 @@ function Covers({ game }: { game: GameState }) {
       </div>
     </>
   );
+}
+
+function Photos() {
+  const { locale } = useLanguage();
+  const list = [albumGame(), albumGame(3)].flatMap((g) => (g.memories ?? []).slice(-5));
+  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{list.map((v, i) => <MemoryPhoto key={i} memory={v} locale={locale} />)}</div>;
 }
 
 function Clips({ game }: { game: GameState }) {

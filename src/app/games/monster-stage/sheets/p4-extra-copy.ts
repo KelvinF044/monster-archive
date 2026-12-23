@@ -33,7 +33,7 @@ const PT: P4ExtraCopy = {
   result: {
     tonight: "Noite de lançamento", week: "Parada da semana", before: "fora da parada", perMonth: "Todo dia 1º", fans: "Fãs", fame: "Fama", hype: "Expectativa", sharing: "Preparando...", shared: "Imagem pronta", failed: "Não deu certo. Tente de novo.", shareText: (t) => `“${t}”, a música do meu grupo no Monster Stage`, footer: "Versão de teste · história e grupo fictícios", sung: "No palco",
   },
-  album: { chapter: "Rumo ao debut" },
+  album: { chapter: "A nossa vez" },
   evaluation: { stage: "A música da noite", judges: "A banca", leaked: "Trecho vazado" },
 };
 
@@ -54,7 +54,7 @@ const EN: P4ExtraCopy = {
   result: {
     tonight: "Release night", week: "Weekly chart", before: "off the chart", perMonth: "Every 1st", fans: "Fans", fame: "Fame", hype: "Hype", sharing: "Getting it ready...", shared: "Image ready", failed: "That didn't work. Try again.", shareText: (t) => `“${t}”, my group's song in Monster Stage`, footer: "Test version · fictional story and group", sung: "On stage",
   },
-  album: { chapter: "Road to debut" },
+  album: { chapter: "Our turn" },
   evaluation: { stage: "Tonight's song", judges: "The judges", leaked: "Leaked clip" },
 };
 

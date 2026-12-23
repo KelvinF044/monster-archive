@@ -1,6 +1,7 @@
 import { ATTRS, M, type GameState } from "../../engine";
 import { faceOf } from "../../face";
 import { FAN_COLORS, filmSeed, HYPE_STEPS, videoFit, type FanColor, type GroupSong, type IntroVideo, type RoadState, type SongBudget } from "../../road";
+import type { Memory, MemoryId } from "../../memories";
 import type { KillingStyle, SongTheme } from "../../content/road-copy";
 import { autoTakes, planTakes, takesQuality, type Take } from "../../road/filming";
 import type { SongStyle } from "../../stage/contract";
@@ -43,10 +44,31 @@ export function roadGame({ step = 2, videos = 3, editing = false, song = null, n
   };
 }
 
+/** The night of the monthly evaluation; `stage` = three of them sang first. */
+export function evalGame(stage: boolean, grade: "S" | "B" = "S"): GameState {
+  const g = roadGame({ song: "out", fandom: "gold" }), types = ["vocal", "dance", "rap", "free"] as const, list = [...g.trainees].slice(0, 7);
+  const entries = list.map((t, i) => ({ traineeId: t.id, type: types[i % 4], score: 88 - i * 7, grade: (["SS", "S", "A", "A", "B", "C", "D"] as const)[i], place: i + 1, prevPlace: i === 3 ? undefined : ((i * 3) % 7) + 1, line: i }));
+  return {
+    ...g, step: "eval-result",
+    evals: [{
+      month: "2023-05", day: g.day, entries, average: 67, grade, fame: 11, fans: 120, traineeOfMonthId: list[0].id,
+      ...(stage ? { stage: { trio: [list[2].id, list[5].id, list[4].id] as [string, string, string], song: "dance" as const, own: true, performance: { mode: "play" as const, level: "normal" as const, accuracy: 0.91, maxCombo: 54, perfect: 70, good: 18, miss: 4 }, score: 81, grade: "S" as const, hype: 3 } } : {}),
+    }],
+  };
+}
+
 /** The morning after: the video of trainee `i` just went online. */
 export function premiereGame(i: number): GameState {
   const g = roadGame({ videos: 6, step: i % 5, fandom: i % 2 ? FAN_COLORS[i % FAN_COLORS.length] : null });
   return { ...g, road: { ...g.road!, premieres: [g.trainees[i].id] } };
+}
+
+/** The five photos of the road, with everybody or with only `few` of them. */
+export function albumGame(few = 7): GameState {
+  const g = roadGame({ step: 4, videos: 7, song: "out", fandom: "mint" });
+  const cast = (from: number, n: number) => g.trainees.slice(from, from + n).map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) }));
+  const add = (id: MemoryId, day: number, people: Memory["cast"], vars?: Memory["vars"]): Memory => ({ id, day: g.day - day, cast: people, seen: false, ...(vars ? { vars } : {}) });
+  return { ...g, memories: [...(g.memories ?? []), add("firstVideo", 60, cast(few === 7 ? 4 : 1, 1), { format: "vocal" }), add("allVideos", 24, cast(0, few)), add("recording", 18, cast(2, Math.min(3, few))), add("songOut", 9, cast(0, few), { grade: "S", song: few === 7 ? "dance" : "ballad" }), add("fandom", 2, cast(0, few), few === 7 ? undefined : { color: "mint" })] };
 }
 
 export { FAN_COLORS };
