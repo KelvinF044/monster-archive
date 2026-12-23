@@ -898,7 +898,7 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "video-grandma", trigger: "videoOut", repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Minha avó viu o vídeo e me ligou na hora.", "Quis saber se eu tava comendo direito e por que ninguém me deu um casaco.", "Melhor crítica até agora."] },
+      "pt-BR": { lines: ["Minha avó viu o vídeo e me ligou na hora.", "Quis saber se eu já tinha jantado e por que ninguém me deu um casaco.", "Melhor crítica até agora."] },
       en: { lines: ["My grandma saw the video and called me right away.", "She asked if I'd had dinner and why nobody gave me a coat.", "Best review so far."] },
     },
   },

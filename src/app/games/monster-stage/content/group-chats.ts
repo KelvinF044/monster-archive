@@ -1004,7 +1004,7 @@ export const GROUP_CHATS: GroupChat[] = [
         lines: [
           ["a", "a moça da padaria viu o vídeo da {o}"],
           ["b", "e aí?"],
-          ["a", "perguntou se ela é assim de verdade"],
+          ["a", "perguntou se a {o} é assim de verdade"],
           ["c", "o que você falou?"],
           ["a", "que ao vivo tem mais"],
           ["b", "resposta perfeita"],

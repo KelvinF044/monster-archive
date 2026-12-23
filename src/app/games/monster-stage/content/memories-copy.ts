@@ -175,7 +175,7 @@ const PT: Record<MemoryId, MemoryText> = {
   },
   fandom: {
     title: "Eles têm nome",
-    caption: "{n} escreveu o nome num papel e colou na janela, virado pra rua. Lá embaixo, uma luz acendeu. Depois outra.",
+    caption: "{n} escreveu o nome num papel e colou na janela, virado pra rua. Lá embaixo, acendeu uma luz. E outra.",
     hint: "Quem espera na calçada também merece um nome.",
   },
 };
@@ -330,12 +330,12 @@ const EN: Record<MemoryId, MemoryText> = {
   },
   songOut: {
     title: "It's everybody's now",
-    caption: "On the way home, our song was coming out of a window. {n} stood under it and said nothing until the end.",
+    caption: "On the way home, a window was playing our song. {n} stood under it and said nothing until the end.",
     hint: "A song only this building knows.",
   },
   fandom: {
     title: "They have a name",
-    caption: "{n} wrote the name on paper and taped it to the window, facing out. Down there, a light came on. Then another.",
+    caption: "{n} wrote the name on paper and taped it to the window. Down below, a light came on. Then another.",
     hint: "People who wait outside deserve a name too.",
   },
 };

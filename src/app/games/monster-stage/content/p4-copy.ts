@@ -110,7 +110,7 @@ const en: P4Copy = {
   premiere: { title: "Premiere", live: "Online now", views: (n) => `${n} views`, fans: (n) => (n === 1 ? "+1 fan" : `+${n} fans`), hype: (n) => `+${n} hype`, comments: "What people are saying", again: "Watch again", close: "Continue" },
   studio: {
     title: "Our song", steps: { genre: "Style", theme: "Theme", demo: "Demo", voices: "Voices", budget: "Production" }, next: "Next", back: "Back",
-    demo: (n) => `Demo ${n}`, listen: "Listen", stop: "Stop", demoHint: "There's no wrong pick. Go with the one that gets your foot tapping.", voices: ["Verse", "Chorus", "Killing part"], voicesHint: "These three go on stage. Everyone else sings backup.", killing: "What's the killing part like?",
+    demo: (n) => `Demo ${n}`, listen: "Listen", stop: "Stop", demoHint: "There's no wrong pick. Go with the one that gets your foot tapping.", voices: ["Verse", "Chorus", "Killing part"], voicesHint: "These three go on stage. Everyone else sings backup.", killing: "What's the killing part?",
     budget: {
       quick: { name: "Simple", hint: "The cheapest and the fastest. The score is all up to them." },
       full: { name: "Polished", hint: "Takes longer and gives the stage score a push." },
