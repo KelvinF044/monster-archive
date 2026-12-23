@@ -90,7 +90,7 @@ const ART: Record<SongStyle, ((p: Paint) => ReactNode)[]> = {
     // Sugar Voltage: a lightning bolt with a sweet tooth.
     (p) => (
       <>
-        <g fill={p.hot} opacity="0.4">{range(12).map((i) => <path key={i} d="M60 60L54 -30H66Z" transform={`rotate(${i * 30} 60 60)`} />)}</g>
+        <g fill={p.hot} opacity="0.4">{range(6).map((i) => <path key={i} d={`M${-50 + i * 26} 120L${2 + i * 26} 0H${13 + i * 26}L${-39 + i * 26} 120Z`} />)}</g>
         <circle cx="60" cy="60" r="36" fill={p.beams[1]} /><circle cx="60" cy="60" r="36" fill="none" stroke={p.pale} strokeWidth="6" strokeDasharray="14 14.3" />
         <path d="M68 16L38 66H56L50 104L84 50H65Z" fill={p.pale} stroke={p.ink} strokeWidth="3.5" strokeLinejoin="round" />
       </>

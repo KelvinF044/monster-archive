@@ -248,7 +248,7 @@ Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Ende
 ### 14.4 Fase 1 concluída e o cartaz (`Phase1DoneScreen.tsx`, `final-card.ts`)
 
 - O cartaz da tela é a própria imagem que se baixa (1080x1350), pintada uma vez no navegador. Mudou o desenho, muda nos dois.
-- A cor do sol, dos raios e da faixa da data vem do fã-clube (`fanTones`). Nome do grupo diminui até caber; nome de pessoa quebra em duas linhas antes de diminuir.
+- A cor do disco, das faixas inclinadas e da faixa da data vem do fã-clube (`fanTones`). Nome do grupo diminui até caber; nome de pessoa quebra em duas linhas antes de diminuir.
 - A fita de filme escolhe até nove fotos do álbum (`BEST`) e mostra na ordem em que aconteceram.
 
 ### 14.5 Regras que valem para tudo

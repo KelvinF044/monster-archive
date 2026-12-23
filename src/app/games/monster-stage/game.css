@@ -566,8 +566,8 @@
   from { transform: translate3d(clamp(100cqw - var(--w), 50cqw - var(--from) * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - var(--fy) * var(--w) / 1.75, 0px), 0); }
   to { transform: translate3d(clamp(100cqw - var(--w), 50cqw - var(--to) * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - (var(--fy) - 0.03) * var(--w) / 1.75, 0px), 0) scale(1.03); }
 }
-@keyframes ms-dawn { to { rotate: 1turn; } }
-.ms-dawn { animation: ms-dawn 160s linear infinite; }
+@keyframes ms-slant { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+.ms-slant { animation: ms-slant 9s ease-in-out infinite alternate; }
 @keyframes ms-mist { 0%, 100% { transform: translateX(-4%); opacity: 0.55; } 50% { transform: translateX(5%); opacity: 0.95; } }
 .ms-mist { animation: ms-mist 19s ease-in-out infinite; }
 @keyframes ms-descend { to { transform: translate3d(var(--drift), 112cqh, 0); } }
@@ -593,7 +593,7 @@
 .ms-nextdot { animation: ms-nextdot 1.1s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ms-dawn, .ms-mist, .ms-flutter, .ms-stepup, .ms-nextdot, .ms-p5place * { animation: none !important; }
+  .ms-slant, .ms-mist, .ms-flutter, .ms-stepup, .ms-nextdot, .ms-p5place * { animation: none !important; }
   .ms-camera { transform: translate3d(clamp(100cqw - var(--w), 50cqw - (var(--from) + var(--to)) / 2 * var(--w), 0px), clamp(100cqh - var(--w) / 1.75, 50cqh - var(--fy) * var(--w) / 1.75, 0px), 0); }
   .ms-actor { transition: none; }
   /* Things that fall would hang in the air: only the light stays. */

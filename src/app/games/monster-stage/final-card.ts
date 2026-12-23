@@ -74,13 +74,12 @@ export async function renderPoster(input: PosterInput): Promise<Blob> {
   const wash = x.createLinearGradient(0, 0, 0, H);
   wash.addColorStop(0, "rgba(22,8,46,0.9)"); wash.addColorStop(0.3, "rgba(34,12,70,0.62)"); wash.addColorStop(0.7, "rgba(22,8,46,0.7)"); wash.addColorStop(1, "#150828");
   x.fillStyle = wash; x.fillRect(0, 0, W, H);
-  // Rays from behind the seven.
-  x.save(); x.translate(540, 640);
-  for (let i = 0; i < 24; i += 1) {
-    x.rotate(Math.PI / 12);
-    const g = x.createLinearGradient(0, 0, 0, -1050);
-    g.addColorStop(0, `${i % 2 ? strong : middle}88`); g.addColorStop(0.75, `${i % 2 ? strong : middle}00`);
-    x.fillStyle = g; x.beginPath(); x.moveTo(-6, 0); x.lineTo(-78, -1050); x.lineTo(78, -1050); x.lineTo(6, 0); x.fill();
+  // Slanted stripes behind the seven (never rays around a circle: they read as the Rising Sun flag).
+  x.save();
+  for (let i = 0; i < 9; i += 1) {
+    const from = -260 + i * 190, g = x.createLinearGradient(0, 0, 0, 1050);
+    g.addColorStop(0, `${i % 2 ? strong : middle}66`); g.addColorStop(1, `${i % 2 ? strong : middle}00`);
+    x.fillStyle = g; x.beginPath(); x.moveTo(from + 420, 0); x.lineTo(from + 510, 0); x.lineTo(from + 90, 1050); x.lineTo(from, 1050); x.fill();
   }
   x.restore();
   // The big light behind them.

@@ -41,7 +41,6 @@ const Bulbs = ({ at, c = "#ffd27a", r = 26 }: { at: [number, number][]; c?: stri
 const LIFE: Partial<Record<BackdropId, ReactNode>> = {
   sunrise: (
     <>
-      <i className="ms-dawn absolute" style={{ left: "24%", top: "31.5%", width: "92%", aspectRatio: "1", translate: "-50% -50%", background: "repeating-conic-gradient(from 8deg, rgba(255,236,190,0.36) 0deg 5deg, transparent 5deg 19deg)", maskImage: "radial-gradient(closest-side, #000 4%, transparent)" }} />
       <Glow x={323} y={242} r={330} c="rgba(255,214,150,0.9)" /><Glow x={323} y={242} r={90} c="#fffbe8" a={1} />
       <i className="ms-mist absolute inset-x-[-20%] top-[52%] h-[30%] bg-[radial-gradient(50%_60%_at_30%_50%,rgba(255,226,236,0.75),transparent),radial-gradient(40%_50%_at_75%_60%,rgba(236,214,255,0.65),transparent)]" />
     </>
