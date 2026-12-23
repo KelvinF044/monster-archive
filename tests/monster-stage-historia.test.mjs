@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { passDays, storyAgency } from "../scripts/monster-stage-story-save.mjs";
+import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
+import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
 import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { ECONOMY, acceptSuggestion, advanceDay, auditionLocked, clone, dateOf, dayOf, hireTeacher, newGame, releaseTrainee, setActivity, teacherOffers } from "../src/app/games/monster-stage/engine.ts";
 import {
@@ -321,6 +323,20 @@ test("every night below B makes the next one a little easier, until nobody is lo
   assert.equal(finalBar(s), FINAL_BAR - FINAL_BAR_STEP * nights);
   assert.ok(nights > 2 && nights < 13, `passed after ${nights}`);
   assert.ok(finalOutlook(s, {}, trioOf(s)).average > first);
+});
+
+test("the phone talks about the night: a week before, after it, and from the reserve", () => {
+  const ids = (s) => Object.values(s.phone.chats).flatMap((c) => c.entries.map((e) => [...PHONE_MESSAGES, ...GROUP_CHATS].find((m) => m.id === e.id)?.trigger));
+  const fresh = (o) => ({ ...storyAgency(o), phone: undefined });
+  const week = passDays(fresh({ day: FINAL_DAY - 9 }), 6);
+  assert.ok(ids(week).includes("finalSoon"));
+  assert.ok(!ids(passDays(fresh({ day: 300 }), 8)).includes("finalSoon"));
+  const late = passDays(finishScene(tick(fresh({ day: 420, song: null })), 1), 4);
+  assert.ok(ids(late).includes("finalPostponed"));
+  const seven = passDays({ ...finishScene(debuted({ team: 7 })), phone: undefined }, 1);
+  assert.ok(!ids(seven).includes("reserve"));
+  const nine = debuted({ team: 9 }), told = ids(passDays({ ...finishScene(nine), step: "hub" }, 6));
+  assert.ok(told.includes("finalPassed") && told.includes("reserve"));
 });
 
 /* The seven ---------------------------------------------------------------- */
