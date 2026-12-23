@@ -125,7 +125,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const pushToasts = useCallback((events: DayEvent[]) => {
     if (!events.length) return;
     if (events.some((e) => e.key === "eventExhausted")) trigger("tired");
-    const texts = events.map((e) => {
+    // Only two fit at a time: what the bank says never loses its place to a finished job.
+    const first = (e: DayEvent) => (e.key.startsWith("eventLoan") ? 0 : 1);
+    const texts = [...events].sort((a, b) => first(a) - first(b)).map((e) => {
       const text = financeText(locale, e, money) ?? p2Text(locale, e, money);
       if (text) return text;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
