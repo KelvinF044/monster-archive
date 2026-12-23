@@ -3,11 +3,15 @@ import type { Locale } from "@/lib/i18n/config";
 import { p2Text } from "../content/p2-copy";
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
+import { expressionOf } from "../expressions";
 import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
 import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
+import Portrait from "../portrait";
+import { getP3ExtraCopy } from "../sheets/p3-extra-copy";
+import { givenName } from "../stage/cast";
 import { getStageCopy } from "../stage/stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import { IconGoals } from "../icons";
@@ -23,6 +27,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
   const weekGoalDone = isGoalDone(weekGoal, week);
   const weekCurrent = weekGoal === "train" ? week.train : weekGoal === "jobs" ? week.jobs : week.train;
   const report = game.weekReport ?? null;
+  const extra = getP3ExtraCopy(locale);
   const evalCount = (game.evals ?? []).length;
   return (
     <PanelFade className="space-y-3">
@@ -66,6 +71,17 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
             <p className="mt-1 text-zinc-400">{wk.goal[report.goal]}</p>
             <p className="mt-1 text-zinc-400">{wk.stats(report.train, report.jobs, report.exhausted)}</p>
             <p className="mt-1 text-zinc-300">{wk.reward(report.fans, report.fame)}</p>
+            {/* How the week left them: a face says it before the numbers. */}
+            {game.trainees.length ? (
+              <ul data-testid="week-faces" className="mt-2 flex flex-wrap gap-1.5">
+                {game.trainees.map((t) => (
+                  <li key={t.id} title={`${t.name}: ${extra.mood[expressionOf(t)]}`} className="flex w-11 flex-col items-center gap-0.5">
+                    <Portrait look={t.look} title={t.name} expression={expressionOf(t)} className="h-10 w-10 rounded-full border border-white/25 bg-violet-300/25" />
+                    <span className="w-full truncate text-center text-[0.65rem] leading-tight text-zinc-300">{givenName(t)}</span><span className="sr-only">{extra.mood[expressionOf(t)]}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : (
           <p className="mt-3 text-xs text-zinc-400">{wk.none}</p>

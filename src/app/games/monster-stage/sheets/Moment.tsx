@@ -58,9 +58,9 @@ export default function Moment({ game, setGame, locale, quiet }: { game: GameSta
             className={`pointer-events-auto relative w-full max-w-[26rem] overflow-hidden rounded-3xl lg:w-[24rem] border-[3px] border-white p-3 text-left shadow-[0_0.8rem_2rem_rgba(5,0,20,0.6)] ${card.click ? "bg-[#ffe1ee] text-[#5b0b33]" : "bg-[#ffeccb] text-[#4f2b00]"}`}>
             <span className="flex items-center gap-2.5">
               <span className="relative flex shrink-0 items-center">
-                <Portrait look={card.n.look} title={card.n.name} className="h-14 w-14 rounded-full border-[3px] border-white bg-violet-200" />
+                <Portrait look={card.n.look} title={card.n.name} expression={card.click ? "excited" : "sad"} className="h-14 w-14 rounded-full border-[3px] border-white bg-violet-200" />
                 <m.i initial={{ scale: 0 }} animate={{ scale: 1, rotate: card.click ? 0 : -12, transition: { ...SPRING.pop, delay: 0.25 } }} className={`z-10 -mx-2.5 grid h-8 w-8 place-items-center rounded-full border-2 border-white text-white ${card.click ? "bg-[#ff2e88]" : "bg-[#f08a00]"}`}>{card.click ? <IconHeart size={17} duo={false} /> : <IconScribble size={19} />}</m.i>
-                <Portrait look={card.o.look} title={card.o.name} className="h-14 w-14 rounded-full border-[3px] border-white bg-violet-200" />
+                <Portrait look={card.o.look} title={card.o.name} expression={card.click ? "happy" : "sad"} className="h-14 w-14 rounded-full border-[3px] border-white bg-violet-200" />
               </span>
               <b className="font-display font-normal text-xl leading-tight">{card.click ? c.clickBadge : c.clashBadge}</b>
             </span>

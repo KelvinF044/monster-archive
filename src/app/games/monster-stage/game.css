@@ -392,3 +392,55 @@
 /* Portraits cut at the shoulders: no hard line at the sides either. */
 .ms-poach-soft { mask-image: linear-gradient(to bottom, #000 86%, transparent), linear-gradient(to right, transparent, #000 var(--soft, 14%), #000 calc(100% - var(--soft, 14%)), transparent); mask-composite: intersect; }
 @media (prefers-reduced-motion: reduce) { .ms-poach-light, .ms-poach-spot { transition: none; } }
+
+/* ------------------------------------------------------------------------------------------------
+   Package P3. Comic marks beside a face (mood-marks.tsx). Transform and opacity only.
+   ------------------------------------------------------------------------------------------------ */
+[class*="ms-comic-"] { animation: 2.6s ease-in-out calc(var(--d, 0) * -1s) infinite; }
+@keyframes ms-comic-beat { 0%, 60%, 100% { transform: scale(1); } 12% { transform: scale(1.22); } 24% { transform: scale(0.98); } 36% { transform: scale(1.12); } }
+@keyframes ms-comic-glow { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.55) rotate(24deg); opacity: 0.55; } }
+@keyframes ms-comic-drop { 0% { transform: translateY(-30%) scale(0.6); opacity: 0; } 20%, 62% { transform: none; opacity: 1; } 100% { transform: translateY(95%); opacity: 0; } }
+@keyframes ms-comic-puff { 0% { transform: translate(-25%, 45%) scale(0.45); opacity: 0; } 30%, 72% { opacity: 1; } 100% { transform: translate(18%, -40%) scale(1.08); opacity: 0; } }
+@keyframes ms-comic-hang { 0%, 100% { transform: translate(-3%, 0); } 50% { transform: translate(4%, 5%); } }
+@keyframes ms-comic-rain { 0% { transform: translateY(-35%); opacity: 0; } 35%, 60% { opacity: 1; } 100% { transform: translateY(55%); opacity: 0; } }
+.ms-comic-beat { animation-name: ms-comic-beat; }
+.ms-comic-glow { animation-name: ms-comic-glow; }
+.ms-comic-drop { animation-name: ms-comic-drop; }
+.ms-comic-puff { animation-name: ms-comic-puff; }
+.ms-comic-hang { animation-name: ms-comic-hang; animation-duration: 5s; }
+.ms-comic-rain { animation-name: ms-comic-rain; animation-duration: 1.4s; }
+@media (prefers-reduced-motion: reduce) { [class*="ms-comic-"] { animation: none; } }
+
+/* The phone (sheets/Phone.tsx). On a computer: a pearl body on its stand, over the desk at night. */
+.ms-phone-key, .ms-phone-stand, .ms-phone-glare { display: none; }
+@media (min-width: 1024px) {
+  .ms-phone { --h: min(100dvh - 4.4rem, 58rem); height: var(--h); width: calc(var(--h) * 0.485); }
+  .ms-phone-body { padding: 0.72rem; border-radius: 3.3rem; background: linear-gradient(135deg, #fff2fb, #d9b8ff 26%, #ff9fcf 52%, #a98bff 78%, #f4e6ff); box-shadow: inset 0 0 0 0.1rem rgba(255, 255, 255, 0.75), inset 0 0 0 0.34rem #1b1026, 0 0 0 0.12rem #2a1636, 0 2.2rem 3.4rem rgba(4, 0, 16, 0.75), 0 0 7rem rgba(255, 150, 210, 0.35); }
+  .ms-phone-screen { border-radius: 2.6rem; box-shadow: 0 0 0 0.12rem #1b1026; }
+  .ms-phone-key { display: block; position: absolute; left: -0.3rem; width: 0.34rem; border-radius: 0.2rem; background: linear-gradient(#e9d0ff, #8f6fd8); box-shadow: 0 0 0 0.1rem #2a1636; }
+  .ms-phone-glare { display: block; position: absolute; inset: 0.72rem; border-radius: 2.6rem; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, 0.16) 0 14%, transparent 14.2% 19%, rgba(255, 255, 255, 0.07) 19.2% 24%, transparent 24.2%); }
+  .ms-phone-stand { display: block; position: absolute; left: 50%; bottom: -1.9rem; z-index: 3; width: 62%; height: 2.5rem; translate: -50% 0; border-radius: 1rem 1rem 1.6rem 1.6rem / 0.8rem 0.8rem 1.4rem 1.4rem; background: linear-gradient(#ffd3ea, #d883c4 45%, #6d3b9a); box-shadow: inset 0 0.18rem 0 rgba(255, 255, 255, 0.75), 0 0 0 0.12rem #2a1636, 0 1.2rem 1.4rem rgba(4, 0, 16, 0.7); }
+}
+
+.ms-beside { mask-image: linear-gradient(to top, transparent, #000 9%), linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; filter: drop-shadow(0 0 0.9rem rgba(255, 170, 225, 0.4)); }
+.ms-beside-row { -webkit-mask-image: linear-gradient(to top, transparent 1%, #000 26%); mask-image: linear-gradient(to top, transparent 1%, #000 26%); }
+
+/* Chat bubbles: they land from the side of whoever speaks. */
+@keyframes ms-bubble { from { opacity: 0; transform: translateY(0.7rem) scale(0.86); } }
+.ms-bubble { animation: ms-bubble 0.3s var(--ms-ease-back) backwards; }
+.ms-bubble[data-from="them"] { transform-origin: 0 100%; }
+.ms-bubble[data-from="me"] { transform-origin: 100% 100%; }
+@keyframes ms-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-45%); opacity: 1; } }
+.ms-typing { animation: ms-typing 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ms-bubble, .ms-typing { animation: none; } }
+
+/* The phone over the building (hud/PhoneDock.tsx): it shakes when something arrives. */
+@keyframes ms-buzz { 0%, 18%, 36%, 54%, 100% { transform: rotate(0deg); } 4%, 12%, 40%, 48% { transform: rotate(-11deg) translateX(-4%); } 8%, 15%, 44%, 51% { transform: rotate(11deg) translateX(4%); } }
+.ms-buzz { animation: ms-buzz 1.1s linear 2 both; }
+.ms-dock { transition: transform 0.2s var(--ms-ease-out); }
+.ms-dock:hover { transform: translateY(-6%) rotate(-3deg); }
+/* An instant photo: white at first, then the shapes, then the colours. */
+@keyframes ms-develop { 0%, 12% { opacity: 1; } 100% { opacity: 0; } }
+.ms-develop { animation: ms-develop 3.4s ease-in both; }
+.ms-develop-fast { animation: ms-develop 0.7s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ms-buzz { animation: none; } .ms-dock { transition: none; } .ms-develop { animation-duration: 0.3s; } }

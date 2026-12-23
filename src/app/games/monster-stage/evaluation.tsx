@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "./backdrops";
-import { RANKS, dateOf, type GameState, type TeacherRole } from "./engine";
+import { RANKS, dateOf, type GameState, type Rank, type TeacherRole, type Trainee } from "./engine";
 import { bestType, forecastScore, gradeOf, type EvalType } from "./phase1";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Confetti from "./fx/Confetti";
@@ -17,6 +17,8 @@ import { getFxUiCopy } from "./fx/ui-copy";
 import { getFxCopy } from "./fx-copy";
 import { IconEnergy, IconFlame, IconMood, IconSkip, IconTrophy } from "./icons";
 import { DUR, EASE, SPRING } from "./motion-tokens";
+import { expressionOf, type Expression } from "./expressions";
+import MoodMarks from "./mood-marks";
 import Portrait from "./portrait";
 import { RankTag } from "./proposal";
 import { getR4Copy } from "./r4-copy";
@@ -29,6 +31,9 @@ const JUDGE: Record<EvalType, { look: TeacherRole | "mentor"; name: string }> = 
   rap: { look: "rap", name: "Oh Taeyang" },
   free: { look: "mentor", name: "Han Seol" },
 };
+
+/** How a grade feels. The middle of the table keeps a straight face. */
+const FELT: Record<Rank, Expression> = { SS: "excited", S: "excited", A: "happy", B: "happy", C: "normal", D: "sad" };
 
 const monthName = (game: GameState, locale: Locale) => {
   const d = dateOf(game.day);
@@ -52,7 +57,7 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
             const forecast = Math.round(forecastScore(game, t, type));
             return (
               <li key={t.id} data-testid="eval-trainee" data-trainee-id={t.id} className="flex gap-3 rounded-2xl border border-white/15 bg-black/70 p-3">
-                <Portrait look={t.look} className="h-20 w-16 shrink-0 rounded-xl bg-violet-500/20" title={t.name} />
+                <Portrait look={t.look} expression={expressionOf(t)} className="h-20 w-16 shrink-0 rounded-xl bg-violet-500/20" title={t.name} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{t.name}</p>
                   <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-400"><IconEnergy size={14} duo={false} className="text-emerald-400" /> {Math.round(t.energy)} · <IconMood size={14} duo={false} className="text-sky-400" /> {Math.round(t.mood)} · {p.expected}: <span className="font-semibold text-zinc-100">{forecast}</span> <RankTag rank={gradeOf(forecast)} /></p>
@@ -75,6 +80,22 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
         </div>
       </div>
     </section>
+  );
+}
+
+/** She waits with her face of the day and reacts when the stamp lands (1 s, after the number has counted). */
+function Reaction({ trainee: t, grade, first }: { trainee: Trainee; grade: Rank; first: boolean }) {
+  const [told, setTold] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setTold(true), 1000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const face = !told ? expressionOf(t) : first ? "excited" : FELT[grade];
+  return (
+    <span className="ms-fade relative block aspect-[448/608] w-[min(40vw,14rem)]">
+      <Portrait look={t.look} crop="full" cutout title={t.name} expression={face} className="h-full w-full drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
+      {told ? <MoodMarks key={face} look={t.look} expression={face} className="ms-fade" /> : null}
+    </span>
   );
 }
 
@@ -129,7 +150,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 <m.li key={e.traineeId} data-testid="eval-rank-entry" data-place={e.place} layout="position" animate={{ opacity: visible ? 1 : 0.4, scale: 1 }} transition={SPRING.layout}
                   className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${visible ? (e.place === 1 ? "bg-amber-400/15" : "bg-white/5") : "bg-white/5"}`}>
                   <span className="w-8 text-center font-display text-lg text-amber-200">{p.place(e.place)}</span>
-                  {t && visible ? <Portrait look={t.look} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
+                  {t && visible ? <Portrait look={t.look} expression={e.place === 1 ? "excited" : FELT[e.grade]} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
                   <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                     <span className="w-full truncate text-sm">{visible ? t?.name : "???"}</span>
                     {visible && e.traineeId === topId ? <MonthSeal title={monthTitle} testId="eval-trainee-of-month" /> : null}
@@ -162,8 +183,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
           {current && ct ? (
             <>
               <div className="hidden items-end gap-2 lg:flex">
-                <Portrait key={ct.id} look={ct.look} crop="full" cutout title={ct.name}
-                  className="ms-fade aspect-[448/608] w-[min(40vw,14rem)] object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
+                <Reaction key={ct.id} trainee={ct} grade={current.grade} first={current.place === 1} />
               </div>
               <m.button key={current.traineeId} type="button" data-testid="eval-reveal-next" onClick={() => setShown(shown + 1)}
                 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: DUR.panel, ease: EASE.out } }}
@@ -198,7 +218,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                 <m.div data-testid="eval-month-winner" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1, transition: { ...SPRING.pop, delay: skipped ? 0 : 0.2 } }}
                   className="relative flex flex-col items-center">
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-6 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(251,191,36,0.4),transparent)]" />
-                  <Portrait look={top.look} crop="full" cutout title={top.name}
+                  <Portrait look={top.look} crop="full" cutout title={top.name} expression="excited"
                     className="relative aspect-[336/456] h-auto w-[min(34vw,9.5rem)] !object-contain drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_78%,transparent)]" />
                   <span className="relative -mt-4 flex flex-col items-center gap-1">
                     <MonthSeal title={monthTitle} size="md" />

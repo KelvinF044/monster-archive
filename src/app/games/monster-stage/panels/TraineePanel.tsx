@@ -12,6 +12,7 @@ import {
 import { ConfirmModal } from "../proposal";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
+import { expressionOf } from "../expressions";
 import Portrait from "../portrait";
 import { getHudCopy } from "../hud/hud-copy";
 import { ACTIVITY_ICONS, ATTR_ICONS, IconBoard, IconCalendar, IconEnergy, IconHelp, IconMood, IconTrainees, type IconComponent } from "../icons";
@@ -22,6 +23,7 @@ import { fill } from "../sheets/scene-lines";
 import { getSheetCopy } from "../sheets/sheet-copy";
 import type { Sheet } from "../sheets/Sheets";
 import { givenName } from "../stage/cast";
+import MoodScene from "./MoodScene";
 import PanelFade from "../ui/PanelFade";
 import SkillTiles from "../ui/SkillTiles";
 import TraitChips from "../ui/TraitChips";
@@ -85,7 +87,7 @@ export default function TraineePanel({ game, setGame, copy, selected, onSelect, 
           <li key={t.id}>
             <TraineeCard trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
               onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day}
-              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} />
+              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} building={game.building} />
           </li>
         ))}
       </ul>
@@ -105,7 +107,8 @@ function planStatus(game: GameState, t: Trainee): "plan" | "changed" | null {
   return (block.kind === a.kind && trainedAttr(a) === ("attr" in block ? block.attr : null)) || (block.kind === "job" && a.kind === "rest") ? "plan" : "changed";
 }
 
-export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null }: {
+export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null, building }: {
+  building?: GameState["building"];
   /** P2: follows the weekly plan today, or was changed. */
   plan?: "plan" | "changed" | null;
   trainee: Trainee; copy: Copy; open: boolean; onToggle: () => void; onActivity: (a: Activity) => void; day: number;
@@ -138,7 +141,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
     <article ref={ref} data-testid="trainee-card" data-trainee-id={t.id} className={`rounded-2xl border p-2.5 transition-colors duration-200 ${open ? "border-[#ff2e88]/60 bg-[#ff2e88]/[0.07]" : "border-white/10 bg-white/[0.04]"}`}>
       <button type="button" data-testid="trainee-toggle" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 text-left">
         <span className="relative shrink-0">
-          <Portrait look={t.look} className={`h-14 w-14 rounded-xl bg-violet-500/20 ${tired ? "saturate-50" : ""}`} title={t.name} />
+          <Portrait look={t.look} expression={expressionOf(t)} className={`h-14 w-14 rounded-xl bg-violet-500/20 ${tired ? "saturate-50" : ""}`} title={t.name} />
           <span data-testid="trainee-rank" className={`absolute -bottom-1 -left-1 inline-flex min-w-6 justify-center rounded-md px-1 text-[0.7rem] font-black leading-[1.15rem] shadow ring-2 ring-[#120c1f] ${RANK_STYLE[rank]}`}>{rank}</span>
         </span>
         <span className="min-w-0 flex-1">
@@ -196,6 +199,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
           <m.div key="details" data-testid="trainee-details" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto", transition: { duration: DUR.panel, ease: EASE.out } }}
             exit={{ opacity: 0, height: 0, transition: { duration: DUR.exit, ease: EASE.in } }} className="overflow-hidden">
             <div className="mt-3 border-t border-white/10 pt-3">
+              <MoodScene trainee={t} building={building} />
               <TraitChips traits={traitsOf(t)} copy={copy} className="mb-2.5" hiddenIn={traitsRevealed(t, day) ? 0 : t.joinedDay + TRAIT_REVEAL_DAYS - day} />
               <SkillTiles attrs={t.attrs} copy={copy} best={best} worst={worst} />
               <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400">
