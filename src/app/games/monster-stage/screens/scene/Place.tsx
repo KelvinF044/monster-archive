@@ -1,12 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 
+import { useSleep } from "../../agency/sky";
 import type { BackdropId } from "../../backdrops";
 import { sparklePath } from "../../icons";
 
 /**
  * The place where a scene of Fase 1 happens (package P5): the painting under a slow camera, the lights that are
  * already in it woken up by code (in the painting's own coordinates, 1344x768) and the weather in front of the lens.
- * Transform and opacity only; the loops stop with reduced motion (game.css, "Package P5").
+ * Transform and opacity only; the loops stop with reduced motion and in a hidden tab (game.css, "Package P5").
  */
 export type Air = "snow" | "rain" | "petals" | "heat" | "fireworks" | "night" | "cold" | "warm" | "breath" | "shimmer";
 
@@ -187,9 +188,10 @@ const WASH: Partial<Record<Air, string>> = {
 
 /** `still`: a page of the diary, painted once, nothing moves and nothing falls. */
 export default function Place({ id, air = [], still = false, children }: { id: BackdropId; air?: Air[]; still?: boolean; children?: ReactNode }) {
-  const [from, to, zoom, y = 0.5] = LOOK[id];
+  const [from, to, zoom, y = 0.5] = LOOK[id], box = useRef<HTMLDivElement>(null);
+  useSleep(box);
   return (
-    <div aria-hidden="true" data-still={still || undefined} className="ms-p5place absolute inset-0 overflow-hidden bg-[#120c24] [container-type:size]">
+    <div ref={box} aria-hidden="true" data-still={still || undefined} className="ms-p5place absolute inset-0 overflow-hidden bg-[#120c24] [container-type:size]">
       <div className="ms-camera absolute top-0 [container-type:size]" style={{ "--from": from, "--to": to, "--zoom": zoom, "--fy": y, backgroundImage: `url(/games/monster-stage/bg/${id}.webp)` } as CSSProperties}>{LIFE[id]}</div>
       {air.map((a) => (WASH[a] ? <i key={a} className={`absolute inset-0 ${WASH[a]}`} /> : null))}
       {air.includes("fireworks") ? <Fireworks /> : null}
@@ -202,8 +204,10 @@ export default function Place({ id, air = [], still = false, children }: { id: B
 
 /** What passes in front of the people. */
 export function Weather({ id, air = [] }: { id: BackdropId; air?: Air[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useSleep(box);
   return (
-    <div aria-hidden="true" className="ms-p5place pointer-events-none absolute inset-0 overflow-hidden [container-type:size]">
+    <div ref={box} aria-hidden="true" className="ms-p5place pointer-events-none absolute inset-0 overflow-hidden [container-type:size]">
       {id === "fair" || air.includes("rain") ? <Rain /> : null}
       {id === "river" || air.includes("petals") ? <Falling kind="petals" n={id === "river" ? 24 : 14} /> : null}
       {air.includes("snow") || id === "phone" ? <Falling kind="snow" n={id === "phone" ? 12 : 30} /> : null}

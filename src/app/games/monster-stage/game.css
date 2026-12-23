@@ -599,7 +599,7 @@
   .ms-descend, .ms-ripple, .ms-heat, .ms-burstout, .ms-rainsheet { opacity: 0 !important; }
 }
 /* A page of the diary: the same place, painted once. */
-.ms-p5place[data-still] * { animation-play-state: paused !important; }
+.ms-p5place[data-still] *, .ms-p5place[data-asleep] * { animation-play-state: paused !important; }
 
 /* What is on TV (sheets/news/Broadcast.tsx). */
 .ms-beatdot { animation: ms-beatdot 0.9s ease-in-out infinite; }

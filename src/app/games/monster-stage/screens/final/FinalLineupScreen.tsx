@@ -96,7 +96,7 @@ export default function FinalLineupScreen({ game, setGame, locale }: { game: Gam
           {POSITIONS.some((p) => set[p] && idea[p] === set[p]) ? <span className="absolute left-1/2 top-0 z-[1] flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#160c28]/80 py-0.5 pl-1 pr-2 text-[0.68rem] font-bold lg:bottom-1 lg:left-3 lg:top-auto lg:translate-x-0 lg:gap-2 lg:py-1.5 lg:pl-2 lg:pr-4 lg:text-base"><span className="grid h-4 w-4 place-items-center rounded-md bg-[#8ff0ae] text-[#0b3d20] lg:h-6 lg:w-6"><IconCheck size="80%" duo={false} /></span><span className="lg:hidden">{x.mark}</span><span className="max-lg:hidden">{l.panel}</span></span> : null}
           {POSITIONS.map((p, i) => {
             const t = byId(set[p]), at = FORMATION[p];
-            return <Spot key={p} id={p} at={at} index={i} trainee={t} name={x.short[p]} full={c.positions[p].name} what={c.positions[p].what} empty={l.empty} tone={tones[i % 3]} panel={t !== null && idea[p] === t.id ? l.panel : null}
+            return <Spot key={p} id={p} at={at} index={i} trainee={t} name={x.short[p]} full={c.positions[p].name} what={c.positions[p].what} empty={l.empty} open={x.open} tone={tones[i % 3]} panel={t !== null && idea[p] === t.id ? l.panel : null}
               score={trainee ? fitOf(trainee, p) : t ? fitOf(t, p) : null} best={trainee ? bestSpot === p : false} bestLabel={x.best} chosen={spot === p || Boolean(trainee && t?.id === trainee.id)} asked={Boolean(trainee)} complete={full}
               onTap={() => tapSpot(p)} onDrop={(id) => put(id, p)} drag={t ? drag(t.id) : {}} />;
           })}
@@ -189,8 +189,8 @@ function Fit({ label, long, whole, missing }: { label: string; long: string; who
   );
 }
 
-function Spot({ id, at, index, trainee: t, name, full, what, empty, tone, panel, score, best, bestLabel, chosen, asked, complete, onTap, onDrop, drag }: {
-  id: Position; at: (typeof FORMATION)[Position]; index: number; trainee: Trainee | null; name: string; full: string; what: string; empty: string; tone: string; panel: string | null; score: number | null; best: boolean; bestLabel: string; chosen: boolean; asked: boolean; complete: boolean;
+function Spot({ id, at, index, trainee: t, name, full, what, empty, open, tone, panel, score, best, bestLabel, chosen, asked, complete, onTap, onDrop, drag }: {
+  id: Position; at: (typeof FORMATION)[Position]; index: number; trainee: Trainee | null; name: string; full: string; what: string; empty: string; open: string; tone: string; panel: string | null; score: number | null; best: boolean; bestLabel: string; chosen: boolean; asked: boolean; complete: boolean;
   onTap: () => void; onDrop: (id: string) => void; drag: Record<string, unknown>;
 }) {
   const [over, setOver] = useState(false), look = POSITION_LOOK[id], body = t ? bodyOf(t) : null;
@@ -214,7 +214,7 @@ function Spot({ id, at, index, trainee: t, name, full, what, empty, tone, panel,
       {panel ? <span aria-hidden="true" title={panel} className="absolute left-[-3%] top-[3%] z-[2] grid h-6 w-6 -rotate-6 place-items-center rounded-lg border-[3px] border-[#160c28] bg-[#8ff0ae] text-[#0b3d20] lg:h-10 lg:w-10 lg:rounded-xl"><IconCheck size="70%" duo={false} /></span> : null}
       <span aria-hidden="true" className="absolute bottom-0 left-1/2 z-[2] w-max max-w-[124%] -translate-x-1/2 overflow-hidden rounded-lg border-[3px] border-[#160c28] text-center shadow-[0_2px_0_#160c28] lg:rounded-xl">
         <span className="block px-2 text-[0.68rem] font-extrabold leading-[1.45] text-white lg:px-4 lg:text-lg" style={{ background: look.tone }}>{name}</span>
-        <b className={`block truncate px-1.5 text-[0.74rem] leading-[1.45] lg:px-3 lg:text-lg ${t ? "bg-white text-[#26123d]" : "bg-[#2a1a4a] text-white"}`}>{t ? shortName(t.name) : empty}</b>
+        <b className={`block truncate px-1.5 text-[0.74rem] leading-[1.45] lg:px-3 lg:text-lg ${t ? "bg-white text-[#26123d]" : "bg-[#2a1a4a] text-white"}`}>{t ? shortName(t.name) : <><span className="lg:hidden">{open}</span><span className="max-lg:hidden">{empty}</span></>}</b>
       </span>
     </button>
   );
