@@ -8,13 +8,13 @@
  */
 
 import type { KillingStyle, SongTheme } from "./content/road-copy.ts";
-import { ATTRS, RANKS, clone, dateOf, type Attr, type DayEvent, type GameState, type Rank, type Trainee } from "./engine.ts";
+import { ATTRS, RANKS, clone, dateOf, reserveIds, type Attr, type DayEvent, type GameState, type Rank, type Trainee } from "./engine.ts";
 import { faceOf } from "./face.ts";
 import { fanGain, hasRoom, staffPower } from "./facilities.ts";
 import { remember, type MemoryPerson } from "./memories.ts";
 import { noteGroupChat, notePhone } from "./phone.ts";
-import { stageResult, stageSeed } from "./phase0.ts";
-import { takesQuality, type Take } from "./road/filming.ts";
+import { stageResult, stageScore, stageSeed } from "./phase0.ts";
+import { TAKES, takesQuality, type Take } from "./road/filming.ts";
 import { stageBoost } from "./routine.ts";
 import type { SongStyle, StagePerformance } from "./stage/contract.ts";
 // From units.ts, not engine.ts: these constants are read while the files are still loading each other.
@@ -95,16 +95,25 @@ export type RoadState = {
   fandom?: { name: string; color: FanColor; day: number };
   videos: IntroVideo[];
   song?: GroupSong;
+  /** The dice of this package, copied from the seed on the first day: the seed of the game moves every day, the demos and the takes must not. */
+  dice?: number;
   /** Trainee ids whose video just went online and was not seen by the player yet: the premiere waits. */
   premieres: string[];
 };
 export const NO_ROAD: RoadState = { hype: 0, peak: 0, newsDay: 0, videos: [], premieres: [] };
 export const roadOf = (s: GameState): RoadState => s.road ?? NO_ROAD;
-const open = (s: GameState): RoadState => (s.road ??= { ...NO_ROAD, newsDay: s.day, videos: [], premieres: [] });
+const open = (s: GameState): RoadState => (s.road ??= { ...NO_ROAD, newsDay: s.day, videos: [], premieres: [], dice: s.seed });
 
 /* ------------------------------------------------------------------ */
-/* Numbers (first draft, to be tuned with the simulator)               */
+/* Numbers                                                             */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Tuned with scripts/monster-stage-sim.mjs --days 420 (200 games per style, seeds 1 and 3), P4 on against --no-p4.
+ * Balanced: 7 videos by the middle of March, the song out in 9 of 10 games (median day 277), hype around 90 at the end
+ * of the year, below zero in 1.5 to 3.5% of the games (7 to 9.5% without P4, because saving for the song also pays the
+ * bills) and the same money at the end. Cautious: song in 95%, never broke. Spender: 71% broke (65 to 71% without).
+ */
 
 /** 12 Jan 2023: the day the first introduction of BABYMONSTER went online. Ours can start then. */
 export const ROAD_DAY = 103;
@@ -113,8 +122,8 @@ export const HYPE = {
   video: { match: 7, other: 5, weak: 3 } as Record<VideoFit, number>,
   song: { D: 4, C: 8, B: 13, A: 18, S: 24, SS: 30 } as Record<Rank, number>,
   /** A clip of the monthly evaluation gets out when the group stage goes well. */
-  evaluation: { D: 0, C: 0, B: 1, A: 2, S: 3, SS: 4 } as Record<Rank, number>,
-  job: { D: 0, C: 0, B: 0, A: 0, S: 1, SS: 2 } as Record<Rank, number>,
+  evaluation: { D: 0, C: 0, B: 0, A: 1, S: 2, SS: 3 } as Record<Rank, number>,
+  job: { D: 0, C: 0, B: 0, A: 0, S: 0.4, SS: 0.8 } as Record<Rank, number>,
   /** Without news for this many days, people start to look somewhere else. */
   coldAfter: 14,
   cold: 0.25,
@@ -129,8 +138,10 @@ export const FANDOM_STEP = 2;
 export const VIDEO = { cost: 1.5 * M, energy: 15, minEnergy: 30, days: 3, fans: 60, weakGain: 2 } as const;
 /** `points` go under the performance, like the studio (stageBoost). */
 export const SONG: Record<SongBudget, { cost: number; days: number; points: number }> = {
-  quick: { cost: 15 * M, days: 10, points: 0 }, full: { cost: 30 * M, days: 18, points: 3 }, gala: { cost: 50 * M, days: 28, points: 6 },
+  quick: { cost: 15 * M, days: 10, points: 0 }, full: { cost: 25 * M, days: 18, points: 3 }, gala: { cost: 45 * M, days: 28, points: 6 },
 };
+/** The chart compares them with groups that have already debuted: points taken from the performance. */
+export const SONG_BAR = 22;
 /** A full-power producer takes this much off the price. */
 export const PRODUCER_DISCOUNT = 0.2;
 export const SONG_PRIZE: Record<Rank, { fans: number; fame: number; royalty: number; chart: [number, number] }> = {
@@ -147,8 +158,8 @@ export const VIDEO_GOAL = 7;
 /* Dice                                                                */
 /* ------------------------------------------------------------------ */
 
-export function roadDice(s: Pick<GameState, "seed">, salt: string) {
-  let h = Math.imul(s.seed ^ 0x2545f491, 0x85ebca6b);
+export function roadDice(s: Pick<GameState, "seed" | "road">, salt: string) {
+  let h = Math.imul((s.road?.dice ?? s.seed) ^ 0x2545f491, 0x85ebca6b);
   for (let i = 0; i < salt.length; i += 1) h = Math.imul(h ^ salt.charCodeAt(i), 0x01000193);
   return () => {
     let t = (h += 0x6d2b79f5);
@@ -169,12 +180,16 @@ export const hypeStep = (s: GameState) => HYPE_STEPS.reduce<number>((step, from,
 
 /** Adds hype and counts as news, in place. Returns what was really added. */
 export function addHype(s: GameState, n: number) {
+  if (!n) return 0;
   const road = open(s), before = road.hype;
   road.hype = Math.max(0, Math.min(100, Math.round((before + n) * 10) / 10));
   road.peak = Math.max(road.peak, road.hype);
   if (n > 0) road.newsDay = s.day;
   return Math.round((road.hype - before) * 10) / 10;
 }
+
+/** A big job was done (in place): people saw her there. Nothing before the road opens. */
+export const jobHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.job[rank]) : 0);
 
 /** Factor on every fan gained (fanGain in facilities.ts). */
 export const hypeFans = (s: GameState) => 1 + (hypeOf(s) / 100) * HYPE.fans;
@@ -217,7 +232,7 @@ export function finishVideo(state: GameState, traineeId: string, format: Attr, t
   t.energy = Math.max(0, t.energy - VIDEO.energy);
   if (fit === "weak") t.attrs[format] = Math.min(100, Math.round((t.attrs[format] + VIDEO.weakGain) * 10) / 10);
   open(next).videos.push({
-    who: { id: t.id, name: t.name, face: faceOf(t.look) }, format, fit, takes, cover, quality: takesQuality(takes), filmedDay: next.day, outDay: next.day + VIDEO.days,
+    who: { id: t.id, name: t.name, face: faceOf(t.look) }, format, fit, takes: takes.slice(0, TAKES), cover: Math.max(0, Math.min(TAKES - 1, Math.floor(cover) || 0)), quality: takesQuality(takes.slice(0, TAKES)), filmedDay: next.day, outDay: next.day + VIDEO.days,
   });
   next.log.unshift({ day: next.day, key: "logVideoFilmed", vars: { name: t.name } });
   return next;
@@ -226,6 +241,7 @@ export function finishVideo(state: GameState, traineeId: string, format: Attr, t
 /** The premiere window was seen. */
 export function seePremiere(state: GameState, traineeId: string): GameState {
   const road = roadOf(state);
+  if (!road.premieres.includes(traineeId)) return state;
   return { ...state, road: { ...road, premieres: road.premieres.filter((id) => id !== traineeId) } };
 }
 
@@ -233,10 +249,13 @@ export function seePremiere(state: GameState, traineeId: string): GameState {
 /* Names                                                               */
 /* ------------------------------------------------------------------ */
 
-const tidy = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+/** One line, no extra spaces, and never half an emoji at the end. */
+export const tidyName = (text: string, max: number) => text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, max).replace(/[\ud800-\udbff]$/, "").trim();
+/** The name is on the cover: after the release it stays. */
+export const groupNameFixed = (s: GameState) => Boolean(roadOf(s).groupName && roadOf(s).song?.out);
 export function nameGroup(state: GameState, name: string): GameState {
-  const clean = tidy(name, GROUP_NAME_MAX);
-  if (!clean) return state;
+  const clean = tidyName(name, GROUP_NAME_MAX);
+  if (!clean || !roadOpen(state) || groupNameFixed(state)) return state;
   const next = clone(state);
   open(next).groupName = clean;
   return next;
@@ -245,7 +264,7 @@ export function nameGroup(state: GameState, name: string): GameState {
 /** Enough people are waiting for them to have a name of their own. */
 export const fandomReady = (s: GameState) => roadOpen(s) && !roadOf(s).fandom && hypeStep(s) >= FANDOM_STEP;
 export function nameFandom(state: GameState, name: string, color: FanColor): GameState {
-  const clean = tidy(name, FANDOM_NAME_MAX);
+  const clean = tidyName(name, FANDOM_NAME_MAX);
   if (!clean || !fandomReady(state)) return state;
   const next = clone(state);
   open(next).fandom = { name: clean, color, day: next.day };
@@ -280,7 +299,9 @@ export function startSong(state: GameState, plan: SongPlan): GameState {
   const cost = songCost(state, plan.budget), ids = new Set(plan.voices);
   const voices = plan.voices.map((id) => state.trainees.find((t) => t.id === id));
   if (songStep(state) !== "free" || !roadOpen(state) || state.money < cost || ids.size !== 3 || voices.some((t) => !t)) return state;
-  const next = clone(state), rest = next.trainees.filter((t) => !ids.has(t.id));
+  const next = clone(state), reserves = reserveIds(next);
+  // Whoever is going to debut is on the cover before the reserves.
+  const others = next.trainees.filter((t) => !ids.has(t.id)), rest = [...others.filter((t) => !reserves.includes(t.id)), ...others.filter((t) => reserves.includes(t.id))];
   next.money -= cost;
   const cast = [...plan.voices.map((id) => next.trainees.find((t) => t.id === id)!), ...rest].slice(0, 7);
   open(next).song = { ...plan, cast: cast.map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) })), startDay: next.day, readyDay: next.day + SONG[plan.budget].days };
@@ -289,21 +310,27 @@ export function startSong(state: GameState, plan: SongPlan): GameState {
   return next;
 }
 
-/** Who can sing it today: the three voices, or whoever takes the place of one who left (the strongest of the rest). */
+const away = (t: Trainee) => t.activity.kind === "job";
+/**
+ * Who sings it today, in the order verse, chorus, killing part. The part of somebody who left goes to the
+ * strongest of the others (whoever is at home first). The last one of the list has the killing part.
+ */
 export function songMembers(s: GameState): Trainee[] {
   const { song } = roadOf(s);
   if (!song) return [];
-  const here = song.voices.flatMap((id) => s.trainees.filter((t) => t.id === id));
-  return [...here, ...s.trainees.filter((t) => !here.includes(t))].slice(0, 3);
+  const others = s.trainees.filter((t) => !song.voices.includes(t.id)).sort((a, b) => Number(away(a)) - Number(away(b)) || stageScore(b, song.genre) - stageScore(a, song.genre));
+  return song.voices.flatMap((id) => s.trainees.find((t) => t.id === id) ?? others.shift() ?? []);
 }
+/** The first stage waits for the ones who are out on a job. */
+export const songAway = (s: GameState) => songMembers(s).filter(away);
 
 /** The first stage of the song: from now on it is out. */
 export function releaseSong(state: GameState, performance?: StagePerformance): GameState {
   if (songStep(state) !== "ready" || !roadOf(state).groupName) return state;
   const next = clone(state), song = open(next).song!, members = songMembers(next);
-  if (!members.length) return state;
+  if (!members.length || members.some(away)) return state;
   const boost = stageBoost(next, song.genre);
-  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points });
+  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points - SONG_BAR });
   const prize = SONG_PRIZE[grade], [top, bottom] = prize.chart;
   const fans = fanGain(next, prize.fans);
   next.fans += fans;
@@ -317,8 +344,8 @@ export function releaseSong(state: GameState, performance?: StagePerformance): G
   next.step = "song-result";
   next.log.unshift({ day: next.day, key: "logSongOut", vars: { grade, chart: song.out.chart } });
   remember(next, "songOut", members, { grade, song: song.genre });
-  noteGroupChat(next, "songOut");
-  notePhone(next, { trigger: "songOut", traineeId: members[2]?.id ?? members[0].id });
+  noteGroupChat(next, "songOut", members.map((t) => t.id));
+  notePhone(next, { trigger: "songOut", traineeId: members[members.length - 1].id });
   return next;
 }
 
@@ -333,8 +360,8 @@ export const seedFor = (s: GameState, own: boolean) => (own ? ownSong(s)?.seed :
 
 /** What this package does when a new day starts (in place). Returns the news. */
 export function roadDay(s: GameState): DayEvent[] {
-  if (!s.road) return [];
-  const { road } = s, events: DayEvent[] = [];
+  if (!s.road && !roadOpen(s)) return [];
+  const road = open(s), events: DayEvent[] = [];
   for (const v of road.videos) {
     if (v.out || s.day < v.outDay) continue;
     const social = staffPower(s, "social");
@@ -345,10 +372,11 @@ export function roadDay(s: GameState): DayEvent[] {
     road.premieres = [...road.premieres, v.who.id];
     events.push({ key: "eventVideoOut", vars: { name: v.who.name, fans } });
     s.log.unshift({ day: s.day, key: "logVideoOut", vars: { name: v.who.name, fans } });
+    // She may have left while it was in the editing room: the video still goes online, and the photo is hers.
+    remember(s, "firstVideo", [v.who], { format: v.format });
+    if (videosOut(s) >= VIDEO_GOAL) remember(s, "allVideos", s.trainees.filter((t) => videoOf(s, t.id)?.out));
     const her = s.trainees.find((t) => t.id === v.who.id);
     if (!her) continue;
-    if (road.videos.filter((x) => x.out).length === 1) remember(s, "firstVideo", [her], { format: v.format });
-    if (videosOut(s) >= VIDEO_GOAL) remember(s, "allVideos", s.trainees);
     notePhone(s, { trigger: "videoOut", traineeId: her.id });
     noteGroupChat(s, "videoOut", [her.id]);
   }

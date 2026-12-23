@@ -22,10 +22,14 @@
  * day won inside the agency and again on its own page (/daily), with the shared text and image. While the phone and
  * album windows are still stubs, --p3-stubs skips what they do not have yet and says so; without it a missing
  * window is an error.
+ * Package P4: an agency of January 2023 with the studio ready. One video filmed by hand and one left to the team (with
+ * a reload in the middle that may not cost anything), the premiere, the names, the song from the studio to its first
+ * stage (played by the robot, the words on screen checked) and its result, the same song on the street, and a song
+ * before the judges. --p4-stubs plays the windows of the Visual team with the rules when they are still placeholders.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs]]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs]]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -40,7 +44,10 @@ import {
 } from "../src/app/games/monster-stage/engine.ts";
 import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
-import { TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
+import { SONG, VIDEO, demoSeeds, finishVideo, nameFandom, nameGroup, seePremiere, songCost, startSong } from "../src/app/games/monster-stage/road.ts";
+import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
+import { songSheet } from "../src/app/games/monster-stage/content/road-copy.ts";
+import { HINT_IDS, TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
 import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
 import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
@@ -72,6 +79,10 @@ const P2_ONLY = args.includes("--p2-only");
 const P3_ONLY = args.includes("--p3-only");
 /** The phone and album windows are not there yet: skip what is missing and list it. */
 const P3_STUBS = args.includes("--p3-stubs");
+/** Only package P4. */
+const P4_ONLY = args.includes("--p4-only");
+/** The windows of the road are not there yet: the rules play them and the report says so. */
+const P4_STUBS = args.includes("--p4-stubs");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
@@ -165,6 +176,22 @@ function lifeSave() {
   return { game, her, n, ask, talk };
 }
 
+/** An agency of Fase 1 for package P4: seven people at home, rested, the studio ready and money for everything. */
+function roadSave() {
+  let s = rollFirstAudition({ ...newGame(), seed: 77, agencyName: "Agência Lumen", managerName: "Kelvin" });
+  s = hireCandidates(s, s.candidates.slice(0, 3).map((c) => c.id));
+  s = fastForwardToDay({ ...s, step: "hub", tutorial: "done" }, 104);
+  while (s.trainees.length < 7) { const next = rollFirstAudition(s); s = hireCandidates(next, next.candidates.slice(0, Math.min(3, 7 - s.trainees.length)).map((c) => c.id)); }
+  return calmDown({ ...s, money: 500_000_000, popups: false, helpSeen: [...HINT_IDS, "event", "proposal", "tip", "audition"], building: { done: ["studio"], now: null }, routine: undefined, evals: [], road: undefined, street: undefined });
+}
+/** Nobody away, nothing waiting for an answer: the test is about the windows of the road. */
+const calmDown = (s) => ({
+  ...s, step: "hub", event: null, proposal: null, suggestion: null, moment: null, poach: null, jobs: [], activeJobs: [], candidates: [], auditionKind: null, nextEventDay: s.day + 200,
+  trainees: s.trainees.map((t) => ({ ...t, energy: 90, mood: 75, activity: { kind: "rest" } })), memories: (s.memories ?? []).map((m) => ({ ...m, seen: true })),
+});
+/** Days that pass with nothing else happening. */
+const later = (s, days) => { for (let i = 0; i < days; i += 1) s = calmDown(advanceDay(calmDown(s)).state); return s; };
+
 /* ------------------------------------------------------------------ */
 /* Browser helpers                                                     */
 /* ------------------------------------------------------------------ */
@@ -257,6 +284,51 @@ async function run(vp, browser, report) {
     if (await visible("tip-modal")) { await click("tip-accept"); return true; }
     if (await visible("story-scene")) { await playScene(); return true; }
     return false;
+  };
+
+  /* The Stage, played by the robot --------------------------------------- */
+  const stageReady = async () => {
+    await page.waitForSelector(tid("stage-ready"));
+    await sleep(300);
+  };
+  const songAt = (t) => page.waitForFunction((x) => (window.__msStage?.time() ?? -99) >= x, t, { polling: 30, timeout: 90000 });
+  const clockRuns = () => page.evaluate(() => new Promise((done) => {
+    const from = window.__msStage.time();
+    const look = () => (window.__msStage.time() > from + 0.05 ? done() : setTimeout(look, 10));
+    look();
+  }));
+
+  /**
+   * Plays the song from where it is: plans every press from the song clock and sends real input. On
+   * the phone each lane is one finger, so a hold and a tap happen at the same time like with two thumbs.
+   */
+  const cdp = vp.hasTouch ? await context.newCDPSession(page) : null;
+  const playNotes = async () => {
+    await clockRuns(); // the clock stands still while the browser unlocks the sound
+    const { notes, lanes, t, early } = await page.evaluate(() => {
+      const s = window.__msStage;
+      return { notes: s.notes().filter((n) => n.state === "coming"), lanes: s.lanes(), t: s.time(), early: 0.008 };
+    });
+    const zero = performance.now() - t * 1000;
+    const fingers = new Map();
+    const touch = (type) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...fingers.values()] }).catch(() => {});
+    const down = (lane) => {
+      if (!cdp) return page.keyboard.down("asd"[lane]).catch(() => {});
+      fingers.set(lane, { x: lanes[lane].x, y: lanes[lane].y, id: lane });
+      return touch("touchStart");
+    };
+    const up = (lane) => {
+      if (!cdp) return page.keyboard.up("asd"[lane]).catch(() => {});
+      if (!fingers.delete(lane)) return null;
+      return touch(fingers.size ? "touchMove" : "touchEnd");
+    };
+    const timers = [];
+    const plan = (at, fn) => timers.push(setTimeout(fn, zero + (at - early) * 1000 - performance.now()));
+    for (const n of notes) {
+      plan(n.t, () => down(n.lane));
+      plan(n.t + (n.dur ? n.dur + 0.06 : 0.07), () => up(n.lane));
+    }
+    return { count: notes.length, stop: () => { for (const x of timers) clearTimeout(x); fingers.clear(); } };
   };
 
   /* 0. Package P3: phone, album and the audition of the day -------------- */
@@ -444,6 +516,286 @@ async function run(vp, browser, report) {
     if (missing.length) report.steps.push(`P3: NOT CHECKED, windows still missing: ${[...new Set(missing)].join(", ")}`);
   };
   if (P3_ONLY) { await packageThree(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
+
+  /* 0b. Package P4: the road to the debut --------------------------------- */
+  const packageFour = async () => {
+    const stubbed = [];
+    /** True when the window of the Visual team is there. With --p4-stubs a missing one is played by the rules. */
+    const there = async (id) => {
+      if (await page.locator(live(id)).first().waitFor({ state: "visible", timeout: P4_STUBS ? 1500 : 8000 }).then(() => true, () => false)) return true;
+      if (!P4_STUBS) throw new Error(`P4: no ${id}`);
+      stubbed.push(id);
+      return false;
+    };
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const closeSheets = async () => { for (let i = 0; i < 4 && (await visible("sheet-close")); i += 1) { await click("sheet-close"); await sleep(400); } };
+    /** Puts a save in the browser and opens the game on it. */
+    const put = async (game) => {
+      await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify(game)]);
+      await page.reload();
+      await page.waitForSelector(tid("monster-stage"));
+      if (game.step === "hub") { await toHub(); await closePopups(); }
+    };
+    const check = (ok, what) => { if (!ok) throw new Error(`P4: ${what}`); };
+    const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
+    const openRoad = async () => {
+      // The windows of the road come back to it by themselves, a moment later: it may open under the click.
+      for (let i = 0; i < 6 && !(await visible("sheet-road")); i += 1) {
+        await closeSheets();
+        await page.locator(`${live("road-button")}:visible`).first().click({ timeout: 2500 }).catch(() => {});
+        await sleep(400);
+      }
+      await page.waitForSelector(live("sheet-road"));
+      await sleep(500);
+      await closePopups();
+    };
+    const next = async () => { if (await visible("studio-next")) { await click("studio-next"); await sleep(450); } };
+
+    await page.goto(URL);
+    await put(roadSave());
+    const lang = `settings-lang-${LANG === "en" ? "en" : "pt"}`;
+    await click("topbar-settings");
+    await page.waitForSelector(tid(lang));
+    if ((await page.getAttribute(tid(lang), "aria-pressed")) !== "true") { await click(lang); await sleep(1200); }
+    await click("settings-close");
+    await closePopups();
+    await snap("p4-agencia");
+    await openRoad();
+    await snap("p4-caminho");
+    await noScroll("the road");
+
+    // Two videos: one filmed by hand, one left to the team after a reload in the middle.
+    const ids = (await saved()).trainees.map((t) => t.id);
+    const film = async (who, attr, auto) => {
+      const before = await saved();
+      await openRoad();
+      if (!(await there("road-video"))) { await closeSheets(); await put(finishVideo(before, who, attr, autoTakes(planTakes(5)), 1)); return; }
+      const start = async () => {
+        await click("road-video");
+        await there(`film-pick-${who}`);
+        await click(`film-pick-${who}`);
+        await sleep(450);
+        await there(`film-idea-${attr}`);
+        await click(`film-idea-${attr}`);
+        await sleep(450);
+      };
+      await start();
+      await snap(`p4-video-${auto ? "equipe" : "ideia"}`);
+      if (auto) {
+        await click("film-action");
+        await sleep(1200);
+        await page.reload();
+        await toHub();
+        check((await saved()).money === before.money && (await saved()).road.videos.length === before.road.videos.length, "a reload in the middle of the filming cost something");
+        await openRoad();
+        await start();
+        await click("film-auto");
+      }
+      for (let i = 0, shots = 0; i < 160 && !(await visible("film-cover-1")); i += 1) {
+        // Only while the camera rolls: after "cut" the button is still there, but off.
+        const press = page.locator(`${live("film-press")}:enabled:visible`).first();
+        if (await press.isVisible().catch(() => false)) { await sleep(1700); if (!shots) await snap("p4-video-tomada"); shots += 1; await press.click({ timeout: 1500 }).catch(() => {}); }
+        else if (await visible("film-action")) await page.locator(live("film-action")).first().click({ timeout: 1500 }).catch(() => {});
+        await sleep(200);
+      }
+      await click("film-cover-1");
+      await snap(`p4-video-capas${auto ? "-equipe" : ""}`);
+      await click("film-finish");
+      await sleep(500);
+      const after = await saved(), video = after.road.videos.find((v) => v.who.id === who);
+      check(video && video.takes.length === 3 && video.cover === 1 && video.format === attr, "the video is not in the save");
+      check(after.money === before.money - VIDEO.cost && after.trainees.find((t) => t.id === who).energy === 90 - VIDEO.energy, "price of the video");
+      if (auto) check(video.takes.every((t) => t.mark === "good"), "the team films three good takes");
+      await closeSheets();
+    };
+    const premiere = async (who, name) => {
+      await put(later(await saved(), VIDEO.days));
+      if (!(await there("premiere-close"))) await put(seePremiere(await saved(), who));
+      else {
+        await sleep(1500);
+        await snap(`p4-estreia-${name}`);
+        await noScroll("the premiere");
+        await click("premiere-close");
+        await sleep(600);
+      }
+      const s = await saved();
+      check(s.road.videos.find((v) => v.who.id === who).out && !s.road.premieres.length && s.road.hype > 0, "the premiere");
+    };
+    await film(ids[0], "vocal", false);
+    await premiere(ids[0], "1");
+    await film(ids[1], "dance", true);
+    await premiere(ids[1], "2");
+    report.steps.push(`P4: two videos online, hype ${(await saved()).road.hype}`);
+
+    // The names: the group, and the fan club once enough people are waiting.
+    const name = async (door, what, color, rules) => {
+      await openRoad();
+      if (!(await there(door))) { await put(rules(await saved())); return; }
+      await click(door);
+      await page.waitForSelector(live("naming-input"));
+      await sleep(500);
+      await page.fill(live("naming-input"), what);
+      if (color) await click(`naming-color-${color}`);
+      await snap(`p4-nome-${color ? "fa-clube" : "grupo"}`);
+      await click("naming-save");
+      await sleep(500);
+      await closeSheets();
+    };
+    await name("road-group", "Aurora Sete", null, (s) => nameGroup(s, "Aurora Sete"));
+    check((await saved()).road.groupName === "Aurora Sete", "the name of the group");
+    const waiting = await saved();
+    await put({ ...waiting, road: { ...waiting.road, hype: 45, peak: 45 } });
+    await name("road-fandom", "Farol", "mint", (s) => nameFandom(s, "Farol", "mint"));
+    check((await saved()).road.fandom?.name === "Farol" && (await saved()).road.fandom.color === "mint", "the fan club");
+    report.steps.push("P4: group and fan club named");
+
+    // The song, from the studio to the first stage.
+    const plan = { genre: "dance", theme: "dare", killing: "move", voices: [ids[2], ids[3], ids[4]], budget: "quick" }, rich = await saved();
+    await openRoad();
+    if (await there("road-song")) {
+      await click("road-song");
+      await there(`studio-genre-${plan.genre}`);
+      await snap("p4-estudio-estilo");
+      await click(`studio-genre-${plan.genre}`); await next();
+      await click(`studio-theme-${plan.theme}`); await next();
+      await click("studio-listen-1");
+      await sleep(1600);
+      await click("studio-demo-1");
+      await snap("p4-estudio-base"); await next();
+      for (const id of plan.voices) { await click(`studio-voice-${id}`); await sleep(250); }
+      await click(`studio-killing-${plan.killing}`);
+      await snap("p4-estudio-vozes"); await next();
+      await click(`studio-budget-${plan.budget}`);
+      await snap("p4-estudio-producao");
+      check((await saved()).money === rich.money, "the studio charged before the recording");
+      await click("studio-start");
+      await sleep(700);
+      await snap("p4-estudio-gravando");
+      await closeSheets();
+    } else await put(startSong(rich, { ...plan, seed: demoSeeds(rich, plan.genre, plan.theme)[1] }));
+    const recording = await saved(), { song } = recording.road;
+    check(song && song.genre === plan.genre && song.theme === plan.theme && song.killing === plan.killing && song.voices.join() === plan.voices.join(), `the plan of the song: ${JSON.stringify({ ...song, cast: 0 })}`);
+    check(demoSeeds(rich, plan.genre, plan.theme).includes(song.seed) && recording.money === rich.money - songCost(rich, plan.budget), "demo or price of the song");
+    await put(later(recording, SONG[plan.budget].days));
+    await openRoad();
+    if (await there("road-song")) {
+      await click("road-song");
+      await there("song-release");
+      await snap("p4-musica-pronta");
+      await click("song-release");
+    } else await put({ ...(await saved()), step: "song-stage" });
+    await page.waitForSelector(tid("song-stage"));
+    await sleep(1300);
+    await snap("p4-palco-entrada");
+    await noScroll("the first stage");
+    const sheet = songSheet(LANG, plan.genre, plan.theme, plan.killing), before = await saved();
+    check((await page.textContent(tid("song-stage-words"))).includes(sheet.chorus[3]), "the killing line is not on the first stage");
+    check((await page.getAttribute(tid("song-stage-killing"), "data-trainee-id")) === ids[4], "the killing part is not hers");
+    await click("song-stage-later");
+    await toHub();
+    check((await saved()).road.song.out === undefined, "leaving the first stage released the song");
+    await put({ ...(await saved()), step: "song-stage" });
+    await click("song-stage-go");
+    await stageReady();
+    await snap("p4-palco-inicio");
+    await click("stage-mode-auto");
+    await click("stage-start");
+    await songAt(2);
+    await page.reload();
+    await page.waitForSelector(tid("song-stage"));
+    check((await saved()).money === before.money && !(await saved()).road.song.out, "a reload in the middle of the first stage cost something");
+    await click("song-stage-go");
+    await stageReady();
+    await click("stage-mode-play");
+    await click("stage-level-easy");
+    await click("stage-start");
+    const played = await playNotes(), on = () => page.locator(`${tid("stage-lyric")}[data-on="true"]`);
+    await songAt(17.5);
+    check((await on().textContent()) === sheet.chorus[0] && (await on().locator('[data-sung="true"]').count()) > 0, "the first line of the chorus is not on screen in time");
+    await snap("p4-palco-refrao");
+    await songAt(25);
+    check((await on().getAttribute("data-killing")) === "true" && (await on().textContent()) === sheet.chorus[3], "the killing line is not on screen");
+    await snap("p4-palco-killing");
+    await page.waitForSelector(tid("song-back"), { timeout: 60000 });
+    await sleep(3000);
+    await snap("p4-musica-resultado");
+    await noScroll("the result of the song");
+    const out = await saved(), first = out.road.song.out;
+    check(out.step === "song-result" && first && first.performance.mode === "play" && first.hype > 0 && first.chart >= 1, "the release is not in the save");
+    check(first.performance.accuracy > 0.7, `the robot hit only ${first.performance.accuracy} at the first stage`);
+    await there("song-share");
+    await click("song-back");
+    await toHub();
+    report.steps.push(`P4: song released (${played.count} notes, accuracy ${first.performance.accuracy}, grade ${first.grade}, No. ${first.chart}, +${first.hype} hype)`);
+
+    // The same song on the street: it is the first choice.
+    await put(later(await saved(), 1));
+    await click("tab-jobs");
+    await closePopups();
+    await click("street-open");
+    await page.waitForSelector(tid("street-setup"));
+    check((await page.getAttribute(tid("street-song-own"), "aria-pressed")) === "true", "our song is not chosen on the street");
+    await click("street-best");
+    await sleep(1000);
+    await snap("p4-rua-escolha");
+    await click("street-song-ballad");
+    check((await page.getAttribute(tid("street-song-own"), "aria-pressed")) === "false" && (await page.getAttribute(tid("street-song-ballad"), "aria-pressed")) === "true", "another song on the street");
+    await click("street-song-own");
+    await click("street-start");
+    await stageReady();
+    await click("stage-mode-auto");
+    await click("stage-start");
+    await songAt(1.5);
+    check((await page.textContent(tid("rhythm-stage"))).includes(sheet.title), "the title of our song is not on the street stage");
+    await snap("p4-rua-palco");
+    await click("stage-skip");
+    await page.waitForSelector(`${tid("street-result")}:not([data-playing])`, { timeout: 20000 });
+    await snap("p4-rua-resultado");
+    check((await saved()).street.own === song.seed && (await page.textContent(tid("street-result"))).includes(sheet.title), "the street does not know it was our song");
+    await click("street-done");
+    await toHub();
+    report.steps.push("P4: our song on the street");
+
+    // The song before the judges, and the evaluation without it.
+    const month = later(await saved(), 1);
+    while (new Date(Date.UTC(2022, 9, 1) + (month.day + 1) * 864e5).getUTCDate() !== 1) Object.assign(month, later(month, 1));
+    const judges = { ...month, step: "eval-setup" };
+    await put(judges);
+    await page.waitForSelector(tid("eval-stage-offer"));
+    await sleep(500);
+    await snap("p4-avaliacao-convite");
+    await click("eval-stage-go");
+    await page.waitForSelector(tid("eval-stage-setup"));
+    await click("eval-stage-song-hiphop");
+    await click("eval-stage-best");
+    await sleep(1000);
+    await snap("p4-avaliacao-escolha");
+    await noScroll("the song before the judges");
+    await click("eval-stage-start");
+    await stageReady();
+    await click("stage-mode-auto");
+    await click("stage-start");
+    await songAt(3);
+    await snap("p4-avaliacao-palco");
+    await click("stage-skip");
+    await page.waitForSelector(`${tid("eval-stage-offer")}[data-done="true"]`);
+    await snap("p4-avaliacao-cantada");
+    check(!(await saved()).evals.length, "the evaluation happened before the scores");
+    await click("eval-begin");
+    await page.waitForSelector(tid("eval-result"));
+    await click("eval-skip");
+    await sleep(1500);
+    await snap("p4-avaliacao-notas");
+    const sung = (await saved()).evals[0].stage;
+    check(sung && sung.trio.length === 3 && sung.song === "hiphop" && sung.performance.mode === "auto", "the song before the judges is not in the save");
+    await put(judges);
+    await click("eval-stage-skip");
+    await page.waitForSelector(tid("eval-result"));
+    check((await saved()).evals[0].stage === undefined, "skipping the song left one in the save");
+    report.steps.push(`P4: song before the judges (grade ${sung.grade}), and an evaluation without it`);
+    if (stubbed.length) report.steps.push(`P4: NOT CHECKED, played by the rules: ${[...new Set(stubbed)].join(", ")}`);
+  };
+  if (P4_ONLY) { await packageFour(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
   /* 1. Opening -------------------------------------------------------- */
   await page.goto(URL);
@@ -681,50 +1033,6 @@ async function run(vp, browser, report) {
   };
   if (P2_ONLY) { await packageTwo(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
-  const stageReady = async () => {
-    await page.waitForSelector(tid("stage-ready"));
-    await sleep(300);
-  };
-  const songAt = (t) => page.waitForFunction((x) => (window.__msStage?.time() ?? -99) >= x, t, { polling: 30, timeout: 90000 });
-  const clockRuns = () => page.evaluate(() => new Promise((done) => {
-    const from = window.__msStage.time();
-    const look = () => (window.__msStage.time() > from + 0.05 ? done() : setTimeout(look, 10));
-    look();
-  }));
-
-  /**
-   * Plays the song from where it is: plans every press from the song clock and sends real input. On
-   * the phone each lane is one finger, so a hold and a tap happen at the same time like with two thumbs.
-   */
-  const cdp = vp.hasTouch ? await context.newCDPSession(page) : null;
-  const playNotes = async () => {
-    await clockRuns(); // the clock stands still while the browser unlocks the sound
-    const { notes, lanes, t, early } = await page.evaluate(() => {
-      const s = window.__msStage;
-      return { notes: s.notes().filter((n) => n.state === "coming"), lanes: s.lanes(), t: s.time(), early: 0.008 };
-    });
-    const zero = performance.now() - t * 1000;
-    const fingers = new Map();
-    const touch = (type) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...fingers.values()] }).catch(() => {});
-    const down = (lane) => {
-      if (!cdp) return page.keyboard.down("asd"[lane]).catch(() => {});
-      fingers.set(lane, { x: lanes[lane].x, y: lanes[lane].y, id: lane });
-      return touch("touchStart");
-    };
-    const up = (lane) => {
-      if (!cdp) return page.keyboard.up("asd"[lane]).catch(() => {});
-      if (!fingers.delete(lane)) return null;
-      return touch(fingers.size ? "touchMove" : "touchEnd");
-    };
-    const timers = [];
-    const plan = (at, fn) => timers.push(setTimeout(fn, zero + (at - early) * 1000 - performance.now()));
-    for (const n of notes) {
-      plan(n.t, () => down(n.lane));
-      plan(n.t + (n.dur ? n.dur + 0.06 : 0.07), () => up(n.lane));
-    }
-    return { count: notes.length, stop: () => { for (const x of timers) clearTimeout(x); fingers.clear(); } };
-  };
-
   // Street stage: day 14, card on top of the jobs, two trainees, played by the robot.
   const atStreet = fastForwardToDay(await saved(), STREET_FIRST_DAY);
   for (const t of atStreet.trainees) { if (t.activity.kind !== "job") t.energy = 80; }
@@ -867,7 +1175,8 @@ async function run(vp, browser, report) {
   await snap("avaliacao-preparo");
   // Try another performance type for the first trainee, then start.
   await page.locator(tid("eval-trainee")).first().locator(tid("eval-type-free")).click();
-  await click("eval-begin");
+  // P4: the song before the judges is optional; packageFour plays it.
+  await click((await visible("eval-stage-skip")) ? "eval-stage-skip" : "eval-begin");
   await page.waitForSelector(tid("eval-result"));
   let reveals = 0;
   while (await visible("eval-reveal-next")) {
@@ -1003,6 +1312,7 @@ async function run(vp, browser, report) {
   report.steps.push(`late installment: fine ₩${lateEntry.vars.fine / 1e6} mi, −${lateEntry.vars.fame} fame (${wired ? "toast and log text shown" : "text not wired in HubScreen/GoalsPanel yet: financeText()"})`);
 
   await packageThree();
+  await packageFour();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();
@@ -1022,7 +1332,7 @@ for (const vp of VIEWPORTS) {
   } catch (e) {
     failed = true;
     await browser.contexts().at(-1)?.pages()[0]?.screenshot({ path: `${OUT}${PREFIX}${vp.name}-failed.png` }).catch(() => {});
-    report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n").filter((l) => /Timeout|locator|intercepts/.test(l)).slice(0, 3).join(" / ")} ${(e.stack ?? "").split("\n").find((l) => l.includes("playtest.mjs:")) ?? ""}`);
+    report.errors.push(`[${vp.name}] FAILED: ${e.message.split("\n").filter((l, i) => !i || /Timeout|locator|intercepts/.test(l)).slice(0, 3).join(" / ")} ${(e.stack ?? "").split("\n").find((l) => l.includes("playtest.mjs:")) ?? ""}`);
   }
   summary.push({ viewport: vp.name, ...report });
 }

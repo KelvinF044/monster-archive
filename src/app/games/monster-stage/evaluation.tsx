@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "./backdrops";
+import { getP4Copy } from "./content/p4-copy";
 import { RANKS, dateOf, type GameState, type Rank, type TeacherRole, type Trainee } from "./engine";
-import { bestType, forecastScore, gradeOf, type EvalType } from "./phase1";
+import { bestType, evalStageOpen, forecastScore, gradeOf, type EvalPlan, type EvalStage, type EvalType } from "./phase1";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Confetti from "./fx/Confetti";
 import CountUp from "./fx/CountUp";
@@ -15,13 +16,14 @@ import MonthSeal from "./fx/MonthSeal";
 import Stamp from "./fx/Stamp";
 import { getFxUiCopy } from "./fx/ui-copy";
 import { getFxCopy } from "./fx-copy";
-import { IconEnergy, IconFlame, IconMood, IconSkip, IconTrophy } from "./icons";
+import { IconEnergy, IconFlame, IconMic, IconMood, IconSkip, IconTrophy } from "./icons";
 import { DUR, EASE, SPRING } from "./motion-tokens";
 import { expressionOf, type Expression } from "./expressions";
 import MoodMarks from "./mood-marks";
 import Portrait from "./portrait";
 import { RankTag } from "./proposal";
 import { getR4Copy } from "./r4-copy";
+import EvalStageScreen from "./screens/EvalStageScreen";
 import { useSfx } from "./sfx/useSfx";
 
 const TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
@@ -40,9 +42,14 @@ const monthName = (game: GameState, locale: Locale) => {
   return `${getPhase1Copy(locale).months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 
-export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: Locale; onStart: (types: Record<string, EvalType>) => void }) {
-  const p = getPhase1Copy(locale);
+export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: Locale; onStart: (plan: EvalPlan) => void }) {
+  const p = getPhase1Copy(locale), song = getP4Copy(locale).evalStage;
   const [types, setTypes] = useState<Record<string, EvalType>>(() => Object.fromEntries(game.trainees.map((t) => [t.id, bestType(t)])));
+  /** P4: the song before the judges. It lives here until the scores: a reload just asks again. */
+  const [singing, setSinging] = useState(false);
+  const [stage, setStage] = useState<EvalStage>();
+  if (singing) return <EvalStageScreen game={game} locale={locale} onBack={() => setSinging(false)} onDone={(done) => { setStage(done); setSinging(false); }} />;
+  const offer = evalStageOpen(game) && !stage;
   return (
     <section data-testid="eval-setup" className="relative flex min-h-0 flex-1 flex-col">
       <Backdrop id="studio" />
@@ -75,9 +82,27 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
             );
           })}
         </ul>
-        <div className="flex shrink-0 justify-end">
-          <button type="button" data-testid="eval-begin" onClick={() => onStart(types)} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
-        </div>
+        {offer || stage ? (
+          <div data-testid="eval-stage-offer" data-done={stage ? "true" : undefined} className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-[#ff7ab8]/40 bg-gradient-to-r from-[#3a0f2c]/95 to-[#1c1038]/95 p-3">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ff2e88] text-white"><IconMic size={22} /></span>
+            <div className="min-w-0 flex-1 basis-52">
+              <p className="font-display text-lg leading-tight text-white">{stage ? song.done : song.title}</p>
+              {stage ? (
+                <span className="mt-1 flex -space-x-2">{stage.trio.map((id) => { const t = game.trainees.find((x) => x.id === id); return t ? <Portrait key={id} look={t.look} title={t.name} expression="happy" className="h-8 w-8 rounded-full border-2 border-[#2a0f30] bg-violet-500/30" /> : null; })}</span>
+              ) : <p className="text-xs text-zinc-200">{song.hint}</p>}
+            </div>
+            {offer ? (
+              <div className="flex w-full gap-2 sm:w-auto">
+                <button type="button" data-testid="eval-stage-skip" onClick={() => onStart({ types })} className="h-11 flex-1 whitespace-nowrap rounded-full border border-white/30 px-5 text-sm font-semibold hover:bg-white/10">{song.skip}</button>
+                <button type="button" data-testid="eval-stage-go" onClick={() => setSinging(true)} className="h-11 flex-1 whitespace-nowrap rounded-full bg-[#ff2e88] px-5 text-sm font-semibold text-white hover:bg-[#ff4d9b]">{song.go}</button>
+              </div>
+            ) : <button type="button" data-testid="eval-begin" onClick={() => onStart({ types, stage })} className="h-11 w-full rounded-full bg-violet-600 px-8 font-semibold hover:bg-violet-500 sm:w-auto">{p.begin} ▸</button>}
+          </div>
+        ) : (
+          <div className="flex shrink-0 justify-end">
+            <button type="button" data-testid="eval-begin" onClick={() => onStart({ types })} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
+          </div>
+        )}
       </div>
     </section>
   );

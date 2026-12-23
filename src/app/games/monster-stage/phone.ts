@@ -270,7 +270,7 @@ function composePrivate(s: GameState, item: Waiting): { key: string; entry: Omit
 }
 
 const SLOTS: Slot[] = ["a", "b", "c"];
-const ON_STAGE: GroupTrigger[] = ["streetGood", "streetBad", "showcaseDone"];
+const ON_STAGE: GroupTrigger[] = ["streetGood", "streetBad", "showcaseDone", "songOut"];
 /** The slots a chat uses: somebody speaks in it, or is named in a line. */
 const slotsOf = (c: GroupChat) => SLOTS.filter((x) => holesOf(c).has(x) || Object.values(c.text).some((t) => [...t.lines, ...(t.replies ?? []).flatMap((r) => r.after)].some(([slot]) => slot === x)));
 

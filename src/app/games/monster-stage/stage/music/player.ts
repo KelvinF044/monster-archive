@@ -30,10 +30,10 @@ async function unlocked(ctx: AudioContext): Promise<boolean> {
   return ctx.state === "running" && ctx.currentTime > from;
 }
 
-export function createStagePlayer(song: SongData, options: { muted: boolean; volume: number }): StagePlayer {
+export function createStagePlayer(song: SongData, options: { muted: boolean; volume: number; /** Beats counted before t = 0. */ countIn?: number }): StagePlayer {
   const full: StageSong = "score" in song ? (song as StageSong) : buildSong(song.style, song.seed);
   const { notes } = full.score;
-  const first = -COUNT_IN_BEATS * full.beat;
+  const countIn = options.countIn ?? COUNT_IN_BEATS, first = -countIn * full.beat;
 
   let muted = options.muted, volume = options.volume, crowd = 0;
   let ctx: AudioContext | null = null, mixer: Mixer | null = null;
@@ -114,11 +114,13 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
         ctx = new AudioContext({ latencyHint: "interactive" });
         if (!(await unlocked(ctx))) throw new Error("no sound");
         if ((state as string) === "stopped") return;
+        // Without a count-in there is no time to calculate instruments while the song runs: all of them first.
+        if (!countIn) while (kit.prepare()) { await wait(0); if ((state as string) === "stopped") return; }
         mixer = createMixer(ctx, full, kit);
         mixer.setVolume(muted ? 0 : volume, 0);
         if (crowd) mixer.setCrowd(crowd);
         origin = ctx.currentTime + 0.1 - first;
-        for (let i = 0; i < COUNT_IN_BEATS; i += 1) mixer.tick(origin - (COUNT_IN_BEATS - i) * full.beat, i === 0);
+        for (let i = 0; i < countIn; i += 1) mixer.tick(origin - (countIn - i) * full.beat, i === 0);
         mixer.automate(origin);
         shown = first; shownAt = now();
         state = "running";

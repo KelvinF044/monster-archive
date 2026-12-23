@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { p2Text } from "../content/p2-copy";
+import { getP4Copy } from "../content/p4-copy";
 import { p4Text } from "../content/p4-news";
 import { formatDate } from "../copy";
 import { dateOf, type GameState } from "../engine";
@@ -9,6 +10,7 @@ import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
 import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { VIDEO_GOAL, songStep, videosOut } from "../road";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
 import Portrait from "../portrait";
 import { getP3ExtraCopy } from "../sheets/p3-extra-copy";
@@ -29,6 +31,7 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
   const weekCurrent = weekGoal === "train" ? week.train : weekGoal === "jobs" ? week.jobs : week.train;
   const report = game.weekReport ?? null;
   const extra = getP3ExtraCopy(locale);
+  const p4 = getP4Copy(locale).road, song = songStep(game), online = Math.min(videosOut(game), VIDEO_GOAL);
   const evalCount = (game.evals ?? []).length;
   return (
     <PanelFade className="space-y-3">
@@ -42,13 +45,13 @@ export default function GoalsPanel({ game, setGame, copy, locale, money }: { gam
             {[
               { done: game.trainees.length >= TEAM_GOAL_P1, text: p1.goals.team(game.trainees.length) },
               { done: evalCount >= EVAL_GOAL, text: p1.goals.evals(Math.min(evalCount, EVAL_GOAL)) },
-              { done: false, text: `${p1.goals.studio} (${p1.soon})` },
-              { done: false, text: `${p1.goals.videos} (${p1.soon})` },
+              { id: "song", done: song === "out", text: p1.goals.studio, state: song === "out" ? null : p4.songSteps[song] },
+              { id: "videos", done: online >= VIDEO_GOAL, text: `${p1.goals.videos} (${online}/${VIDEO_GOAL})` },
               { done: false, text: `${p1.goals.final} (${p1.soon})` },
-            ].map((g) => (
-              <li key={g.text} className="flex items-center gap-2">
+            ].map((g: { id?: string; done: boolean; text: string; state?: string | null }) => (
+              <li key={g.text} data-testid={g.id ? `goal-${g.id}` : undefined} data-done={g.done} className="flex items-center gap-2">
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${g.done ? "bg-emerald-500 text-black" : "border border-white/30"}`}>{g.done ? "✓" : ""}</span>
-                <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}</span>
+                <span className={g.done ? "text-zinc-500 line-through" : ""}>{g.text}{g.state ? <span className="block text-xs text-violet-200/80">{g.state}</span> : null}</span>
               </li>
             ))}
           </ul>

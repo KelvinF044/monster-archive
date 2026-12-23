@@ -16,6 +16,8 @@ import type { SongStyle, StagePerformance, StageSceneHandle, Venue } from "../st
 import { buildSong } from "../stage/music/song";
 import { loadStagePrefs } from "../stage/prefs";
 import StageScene from "../stage/scene/StageScene";
+import type { OwnSongView } from "../stage/own-song";
+import SingleCover from "../stage/SingleCover";
 import SongCover from "../stage/SongCover";
 import StageBreakdown from "../stage/StageBreakdown";
 import { songCard } from "../stage/stage-copy";
@@ -31,7 +33,7 @@ const STAMP = 2.1;
  * After the show, with the show still there: the group on its stage (or sidewalk) in front of the
  * audience, and the sheet with the score beside it (below it on phones).
  */
-export default function StageResult({ testId, venue, style, seed, members, killing, score, grade, training, performance, line, kicker, caption, prizes, quote, actions, locale }: {
+export default function StageResult({ testId, venue, style, seed, members, killing, score, grade, training, performance, line, kicker, caption, prizes, quote, actions, locale, own, sticks }: {
   /** "showcase" or "street". */
   testId: string; venue: Venue; style: SongStyle; seed: number; members: Trainee[]; killing?: string;
   score: number; grade: Rank; training?: number; performance?: StagePerformance;
@@ -40,6 +42,8 @@ export default function StageResult({ testId, venue, style, seed, members, killi
   caption: string;
   prizes: { Icon: IconComponent; value: string; label: string; tone: string }[];
   quote?: ReactNode; actions: ReactNode; locale: Locale;
+  /** P4: they sang the group's own song: its title and its cover. And the colours of the fan club's lightsticks. */
+  own?: OwnSongView | null; sticks?: [string, string, string];
 }) {
   const { play } = useSfx();
   const sound = useRef(play);
@@ -84,7 +88,7 @@ export default function StageResult({ testId, venue, style, seed, members, killi
   return (
     <section ref={root} data-testid={`${testId}-result`} data-grade={grade} data-playing={playing ? "true" : undefined} style={stageVars(style)} className="ms-room relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#07040f]">
       <div className="ms-curtain absolute inset-x-0 top-0 h-[58%] lg:inset-y-0 lg:left-0 lg:right-[29rem] lg:h-auto" data-testid={`${testId}-members`}>
-        <StageScene ref={scene} venue={venue} style={style} beat={beat} performers={performers} laneOf={lanesFor(performers.length, star)} killing={star} time={clock} paused={false} light={light} />
+        <StageScene ref={scene} venue={venue} style={style} beat={beat} performers={performers} laneOf={lanesFor(performers.length, star)} killing={star} time={clock} paused={false} sticks={sticks} light={light} />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(7,4,15,0.35),transparent_18%,transparent_62%,#07040f)] lg:bg-[linear-gradient(to_top,rgba(7,4,15,0.85),transparent_30%),linear-gradient(to_left,#07040f,transparent_16%)]" />
       </div>
       {playing ? (
@@ -98,8 +102,9 @@ export default function StageResult({ testId, venue, style, seed, members, killi
         <div className="flex h-[41%] shrink-0 items-end p-3 lg:h-auto lg:min-w-0 lg:flex-1 lg:p-6">
           {/* Like the caption of a music show: what was sung and by whom. */}
           <div data-fx="caption" className="flex max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-black/65 p-1.5 pr-4">
-            <SongCover style={style} seed={seed} className="h-12 w-12 shrink-0 rounded-xl lg:h-16 lg:w-16" />
-            <span className="min-w-0"><b className="block truncate font-display text-lg leading-tight text-white lg:text-2xl">{songCard(locale, style, seed).title}</b><span className="block truncate text-xs text-zinc-300 lg:text-sm">{caption}</span></span>
+            {own ? <SingleCover genre={own.style} theme={own.theme} title={own.title} group={own.group} faces={own.faces} className="h-12 w-12 shrink-0 rounded-xl lg:h-16 lg:w-16" />
+              : <SongCover style={style} seed={seed} className="h-12 w-12 shrink-0 rounded-xl lg:h-16 lg:w-16" />}
+            <span className="min-w-0"><b className="block truncate font-display text-lg leading-tight text-white lg:text-2xl">{own?.title ?? songCard(locale, style, seed).title}</b><span className="block truncate text-xs text-zinc-300 lg:text-sm">{caption}</span></span>
           </div>
         </div>
         <div data-fx="panel" className="flex min-h-0 flex-1 flex-col rounded-t-3xl border-t border-white/15 bg-[#0d0817]/90 lg:w-[29rem] lg:flex-none lg:rounded-none lg:border-l lg:border-t-0">

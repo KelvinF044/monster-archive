@@ -12,8 +12,9 @@ import {
 import { fanGain } from "./facilities.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
-import { evalBoost } from "./routine.ts";
-import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, streetDay, type Song } from "./phase0.ts";
+import { evalBoost, stageBoost } from "./routine.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, stageResult, streetDay, type Song } from "./phase0.ts";
+import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 
 export const PHASE1_START_DAY = 92; // 1 Jan 2023
@@ -44,6 +45,9 @@ export type EvalEntry = {
  * performance replaces the luck of the day for the three; everybody else is judged as always.
  */
 export type EvalStage = { trio: string[]; song: Song; /** The group's own song (road.ts). */ own?: boolean; performance: StagePerformance; killing?: string };
+
+/** Everybody's type and, when they sang first, the song. A plain list of types is an evaluation without a song. */
+export type EvalPlan = { types: Record<string, EvalType>; stage?: EvalStage };
 
 export type EvalRecord = {
   /** P4: the song of the month, when there was one, and the hype it brought. */
@@ -136,12 +140,35 @@ const PRIZE: Record<Rank, { fame: number; fans: number }> = {
   A: { fame: 7, fans: 60 }, S: { fame: 11, fans: 120 }, SS: { fame: 16, fans: 220 },
 };
 
-export function runEvaluation(state: GameState, types: Record<string, EvalType>, lines: number): GameState {
+/** Luck of the day of whoever just walks in front of the judges. */
+export const EVAL_LUCK = [0.94, 1.06] as const;
+/**
+ * P4: what a song is worth instead of that luck: exactly the same range, from every note missed to every note
+ * perfect, and the automatic mode (accuracy 0.5) in the middle. Training stays the base.
+ */
+export const evalStageFactor = (accuracy: number) => EVAL_LUCK[0] + (EVAL_LUCK[1] - EVAL_LUCK[0]) * clamp(accuracy, 0, 1);
+export const EVAL_TRIO = 3;
+/** The song before the judges: once a month (a month has one evaluation), with three people, once the road is open. */
+export const evalStageOpen = (s: GameState) => s.step === "eval-setup" && roadOpen(s) && s.trainees.length >= EVAL_TRIO;
+
+function validStage(s: GameState, stage: EvalStage | undefined): EvalStage | null {
+  if (!stage || !evalStageOpen(s) || new Set(stage.trio).size !== EVAL_TRIO || !stage.trio.every((id) => s.trainees.some((t) => t.id === id))) return null;
+  const ours = stage.own ? ownSong(s) : null;
+  return { trio: [...stage.trio], song: ours?.style ?? stage.song, ...(ours ? { own: true } : {}), performance: stage.performance, ...(stage.killing ? { killing: stage.killing } : {}) };
+}
+
+export function runEvaluation(state: GameState, plan: Record<string, EvalType> | EvalPlan, lines: number): GameState {
   const next = clone(state);
+  const { types, stage: asked } = (typeof plan.types === "object" ? plan : { types: plan }) as EvalPlan;
+  const stage = validStage(state, asked);
+  // The song has its own score, with who they are before the judges take their energy.
+  const song = stage && stageResult(next.trainees.filter((t) => stage.trio.includes(t.id)), stage.song, stage.performance.accuracy, stageBoost(next, stage.song));
   const prev = (next.evals ?? [])[0];
   const scored = next.trainees.map((t) => {
     const type = types[t.id] ?? bestType(t);
-    const score = Math.round(clamp(expectedScore(t, type) * between(next, 0.94, 1.06) + evalBoost(next, type)));
+    // The dice roll for everybody, song or not: the rest of the game does not change with it.
+    const luck = between(next, ...EVAL_LUCK), factor = stage?.trio.includes(t.id) ? evalStageFactor(stage.performance.accuracy) : luck;
+    const score = Math.round(clamp(expectedScore(t, type) * factor + evalBoost(next, type)));
     return { t, type, score };
   }).sort((a, b) => b.score - a.score);
 
@@ -167,10 +194,12 @@ export function runEvaluation(state: GameState, types: Record<string, EvalType>,
   next.fame = clamp(next.fame + prize.fame, 0, 1000);
   next.fans += prize.fans;
 
+  // Someone filmed the song from the door.
+  const leaked = song ? addHype(next, HYPE.evaluation[song.grade]) : 0;
   const top = scored[0]?.t;
   const record: EvalRecord = {
     month: monthKey(next.day), day: next.day, entries, average, grade, fame: prize.fame, fans: prize.fans,
-    ...(top ? { traineeOfMonthId: top.id } : {}),
+    ...(top ? { traineeOfMonthId: top.id } : {}), ...(stage && song ? { stage: { ...stage, score: song.score, grade: song.grade, hype: leaked } } : {}),
   };
   next.evals = [record, ...(next.evals ?? [])];
   next.step = "eval-result";

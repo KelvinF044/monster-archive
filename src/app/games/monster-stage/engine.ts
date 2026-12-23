@@ -11,7 +11,7 @@ import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
-import { roadDay } from "./road.ts";
+import { jobHype, roadDay } from "./road.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
 
@@ -146,7 +146,7 @@ export type ShowcaseRecord = {
   /** Trainee who had the killing part. */
   killing?: string;
 };
-export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number };
+export type StreetRecord = Omit<ShowcaseRecord, "fame"> & { day: number; times: number; mood: number; /** P4: the seed of the group's own song (road.ts), when they sang it. */ own?: number };
 
 export type GameState = {
   version: number;
@@ -974,6 +974,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
           next.fame = clamp(next.fame + job.fame, 0, 1000);
           const jt = traitsOf(trainee);
           next.fans += fanGain(next, job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
+          jobHype(next, jobRank(job));
           next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
           next.objectives.job = true;
           if (next.week) next.week.jobs += 1;
@@ -998,7 +999,9 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
 
   harmonyDay(next, sessions);
   pairMoment(next, sessions);
-  events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore), ...roadDay(next));
+  events.push(...facilitiesDay(next), ...harmonyNews(next, harmonyBefore));
+  // Only two notices fit on screen: "the song is ready" does not lose its place to a finished job (the bank still comes first).
+  for (const e of roadDay(next)) if (e.key === "eventSongReady") events.unshift(e); else events.push(e);
 
   // Weekly: open classes pay, new job offers.
   if (next.day % 7 === 0) {

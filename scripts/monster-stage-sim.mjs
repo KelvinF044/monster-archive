@@ -40,11 +40,19 @@
  *   save the numbers of an older commit and compare (the run ends with an error when one number differs):
  *     node scripts/monster-stage-sim.mjs --games 200 --seed 1 --json > /tmp/before.json      (in the older commit)
  *     node scripts/monster-stage-sim.mjs --games 200 --seed 1 --baseline /tmp/before.json    (here)
+ *   Package P4 (road to the debut, from day 103): `film` is how often the player looks at the road, how the takes go
+ *   ("auto" = the team films) and how often the idea of the video is her strongest one; `song` is the budget and how
+ *   many months of bills must be left; `evalSong` how often three of them sing before the monthly judges. From the
+ *   day the road opens the studio goes up the list of works (`studioAfter`); whoever saves (not the spender) hires no
+ *   new staff until the song is made, and the balanced player keeps one teacher in paid classes for it (all of them
+ *   from HURRY_DAY on). P4 has its own dice here too. --no-p4 plays without any of it (and without the hype of big
+ *   jobs): it must give the numbers of the commit before the package, for any --days:
+ *     node scripts/monster-stage-sim.mjs --days 420 --games 200            and the same with --no-p4
  *   --phone also prints how many messages and photos a game brings.
  */
 
 import {
-  ATTRS, ECONOMY, JOB_PAY_SCALE, LOAN_REPAY_DAY, NEWS_DAY, acceptSuggestion, advanceDay, assignJob, canTakeJob, closeProposal, dismissAudition,
+  ATTRS, ECONOMY, JOB_PAY_SCALE, LOAN_REPAY_DAY, NEWS_DAY, acceptSuggestion, advanceDay, assignJob, canTakeJob, closeProposal, dateOf, dismissAudition,
   hireCandidates, hireTeacher, jobFit, monthlyCost, newGame, openAudition, auditionLocked, rollFirstAudition, setActivity,
   takeBankLoan, teacherOffers, toggleClasses,
 } from "../src/app/games/monster-stage/engine.ts";
@@ -52,17 +60,23 @@ import {
   STAFF_ROLES, WORKS, WORK, answerPoach, closeOpening, hireStaff, poachBlocked, poachedPerson, staffCandidates, staffIn, staffOf, startWork, workBlocked,
 } from "../src/app/games/monster-stage/facilities.ts";
 import { harmonyOf, plannerOpen, presetWeek, setWeek } from "../src/app/games/monster-stage/routine.ts";
+import {
+  HYPE, HYPE_STEPS, SONG_PRIZE, VIDEO_GOAL, demoSeeds, fandomReady, finishVideo, filmSeed, nameFandom, nameGroup, ownSong, releaseSong, roadOf, roadOpen,
+  seePremiere, songAway, songCost, songStep, startSong, videoBlocked, videoInEdit, videosOut,
+} from "../src/app/games/monster-stage/road.ts";
+import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
 import { readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
+import { SONG_THEMES } from "../src/app/games/monster-stage/content/road-copy.ts";
 import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
 import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
 
 import {
   PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
 } from "../src/app/games/monster-stage/phase0.ts";
-import { EVAL_GOAL, TEAM_GOAL_P1, bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { EVAL_GOAL, EVAL_TRIO, TEAM_GOAL_P1, bestType, evalStageOpen, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 
 /* ------------------------------------------------------------------ */
 /* Options                                                             */
@@ -81,6 +95,8 @@ const STREET = !args.includes("--no-street");
 /** One style alone: --style equilibrado. */
 const ONLY = args.includes("--style") ? args[args.indexOf("--style") + 1] : "";
 const P2 = !args.includes("--no-p2");
+const P4 = !args.includes("--no-p4");
+if (!P4) for (const rank of Object.keys(HYPE.job)) HYPE.job[rank] = 0;
 /** Numbers of another commit (--json), to compare with. */
 const BASELINE = args.includes("--baseline") ? args[args.indexOf("--baseline") + 1] : "";
 const PHONE = args.includes("--phone");
@@ -122,6 +138,7 @@ const STYLES = {
     // Saves first: a renovation only with a full bank, one beginner in the team.
     plan: "balanced", works: { keep: 260 * M, order: () => ["cafe", "practice-vocal", "dorm", "practice-dance", "practice-rap", "studio"] },
     staff: { max: 1, veterans: false, keep: 200 * M }, poach: ["talk"],
+    film: { check: 0.12, keep: 60 * M, takes: "auto", match: 0.6 }, song: { budget: "quick", bills: 2.5 }, evalSong: 0.3, studioAfter: ["cafe", "practice-vocal", "dorm"],
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -134,6 +151,7 @@ const STYLES = {
     // The café is the first goal; in Fase 1 the dorm usually comes next (it takes the allowance off the bills).
     plan: "balanced", planWait: 14, works: { keep: 80 * M, order: () => ["cafe", ...(Math.random() < 0.7 ? ["dorm", "practice-dance"] : ["practice-dance", "dorm"]), "practice-vocal", "practice-rap", "studio"] },
     staff: { max: 2, veterans: false, keep: 80 * M }, poach: ["talk", "raise"], classesWhenBroke: true,
+    film: { check: 0.15, keep: 30 * M, takes: [0.4, 0.4], match: 0.7 }, song: { budget: "full", bills: 0.9 }, evalSong: 0.6, studioAfter: ["cafe", "dorm"],
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -145,6 +163,7 @@ const STYLES = {
     planPullsForJobs: true,
     plan: "evaluation", works: { keep: 70 * M, order: () => ["cafe", "practice-dance", "studio", "practice-vocal", "practice-rap", "dorm"] },
     staff: { max: 3, veterans: true, keep: 70 * M }, poach: ["raise"],
+    film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.2 }, evalSong: 0.8, studioAfter: ["cafe"],
   },
 };
 
@@ -175,11 +194,18 @@ function followPlan(style, g, memo) {
 
 function renovate(style, g, memo) {
   if (g.day % 3) return g; // Nobody opens the building window every day.
-  const next = (memo.order ??= style.works.order()).find((id) => !["done", "running"].includes(workBlocked(g, id)));
-  return next && !workBlocked(g, next) && g.money - WORK[next].cost >= style.works.keep ? startWork(g, next) : g;
+  memo.order ??= style.works.order();
+  // The road needs a studio: it goes to the front of the list, and the player saves for it.
+  if (P4 && style.studioAfter && roadOpen(g) && !memo.studio) { memo.studio = true; memo.order = [...style.studioAfter, "studio", ...memo.order.filter((id) => id !== "studio" && !style.studioAfter.includes(id))]; }
+  const next = memo.order.find((id) => !["done", "running"].includes(workBlocked(g, id)));
+  return next && !workBlocked(g, next) && g.money - WORK[next].cost >= (P4 && memo.studio && (next === "studio" || next === "dorm") ? billsAhead(g, style.song.bills) : style.works.keep) ? startWork(g, next) : g;
 }
 
+/** What the player leaves in the bank before paying for the road: months of bills, and more of it when the 1st is near. */
+const billsAhead = (g, months) => monthlyCost(g) * months * (0.8 + 0.6 * (dateOf(g.day).getUTCDate() / 30));
+
 function manageTeam(style, g, memo) {
+  if (P4 && memo.studio && style.song.bills > 0.5 && !roadOf(g).song) return g; // Saving for the song: no new salaries (a spender does not save).
   if (g.day % 5 || staffOf(g).length >= style.staff.max || g.money < style.staff.keep) return g;
   const free = STAFF_ROLES.filter((r) => !staffIn(g, r));
   const role = free[Math.floor(Math.random() * free.length)];
@@ -189,10 +215,17 @@ function manageTeam(style, g, memo) {
   return hireStaff(g, options[0].id);
 }
 
+const HURRY_DAY = 240; // End of May.
 /** Han Seol's advice when the cash does not cover the next bills: open classes until there is air again. */
-function rescue(g) {
+function rescue(style, g, memo) {
   const bills = monthlyCost(g), short = g.money < bills, fine = g.money > bills * 1.5;
-  for (const t of g.teachers) if ((short && !t.teaching) || (fine && t.teaching)) g = toggleClasses(g, t.id);
+  // P4: with the song as the goal, one of the teachers keeps the paid classes until the next step of the road is paid for
+  // (both of them when the year is running out).
+  const step = P4 && memo.studio && !roadOf(g).song ? (workBlocked(g, "studio") === "running" || songStep(g) === "free" ? songCost(g, style.song.budget) : WORK.studio.cost) + billsAhead(g, style.song.bills) : 0;
+  g.teachers.forEach((t, i) => {
+    const saving = (!i || g.day >= HURRY_DAY) && g.money < step;
+    if (((short || saving) && !t.teaching) || (fine && !saving && t.teaching)) g = toggleClasses(g, t.id);
+  });
   return g;
 }
 
@@ -262,19 +295,48 @@ function hireFromAudition(style, g) {
 }
 
 /** How the player did on stage. Undefined = automatic mode. */
-function perform(style) {
+const perform = (style) => performWith(style, Math.random);
+function performWith(style, roll) {
   if (style.accuracy === "auto" && Number.isNaN(ACCURACY)) return undefined;
   const [lo, hi] = Number.isNaN(ACCURACY) ? style.accuracy : [ACCURACY, ACCURACY];
-  return { mode: "play", level: "normal", accuracy: lo + Math.random() * (hi - lo), maxCombo: 0, perfect: 0, good: 0, miss: 0 };
+  return { mode: "play", level: "normal", accuracy: lo + roll() * (hi - lo), maxCombo: 0, perfect: 0, good: 0, miss: 0 };
 }
 
 function maybeStreet(style, g, out) {
   if (!STREET || !streetOpen(g) || Math.random() >= style.streetCheck) return g;
   const best = bestShowcase(g, (t) => canStreet(t) && t.energy >= style.streetEnergy);
   if (!best.lineup.length) return g;
-  const next = runStreetStage(g, best.lineup.slice(0, STREET_MAX), best.song, perform(style));
+  const next = runStreetStage(g, best.lineup.slice(0, STREET_MAX), best.song, perform(style), ownSong(g)?.style === best.song ? ownSong(g).seed : undefined);
   if (next !== g) { out.street += 1; out.streetFans += next.fans - g.fans; out.streetMoney += next.money - g.money; }
   return next;
+}
+
+/** P4, one day of the road: a video at a time, the names, the song and its first stage. `roll` is a dice of its own. */
+function walkRoad(style, g, roll, out) {
+  if (!P4 || !roadOpen(g)) return g;
+  for (const id of roadOf(g).premieres) g = seePremiere(g, id);
+  if (!roadOf(g).groupName) g = nameGroup(g, "Sim Girls");
+  if (fandomReady(g)) { g = nameFandom(g, "Simbas", "mint"); out.fandomDay = g.day; }
+  if (roll() < style.film.check && !videoInEdit(g) && g.money >= style.film.keep) {
+    const her = g.trainees.find((t) => !videoBlocked(g, t));
+    if (her) {
+      const strongest = ATTRS.reduce((a, b) => (her.attrs[b] > her.attrs[a] ? b : a));
+      const format = roll() < style.film.match ? strongest : ATTRS[Math.floor(roll() * ATTRS.length)];
+      const plans = planTakes(filmSeed(g, her.id)), [perfect, good] = Array.isArray(style.film.takes) ? style.film.takes : [];
+      const takes = perfect === undefined ? autoTakes(plans) : plans.map((p) => { const x = roll(); return { mark: x < perfect ? "perfect" : x < perfect + good ? "good" : "miss", expression: p.moment.expression }; });
+      g = finishVideo(g, her.id, format, takes, 0);
+    }
+  }
+  if (songStep(g) === "free" && g.trainees.length >= 3 && g.money - songCost(g, style.song.budget) >= billsAhead(g, style.song.bills) && roll() < 0.3) {
+    const best = bestShowcase(g, () => true), theme = SONG_THEMES[Math.floor(roll() * 4)];
+    const next = startSong(g, { genre: best.song, theme, killing: "move", seed: demoSeeds(g, best.song, theme)[0], voices: best.lineup, budget: style.song.budget });
+    if (next !== g) { out.songCost = g.money - next.money; g = next; }
+  }
+  if (songStep(g) === "ready" && !songAway(g).length) {
+    const next = releaseSong(g, performWith(style, roll));
+    if (next !== g) { out.song = roadOf(next).song.out; g = { ...next, step: "hub" }; }
+  }
+  return g;
 }
 
 function bestShowcase(g, free = (t) => t.activity.kind !== "job") {
@@ -307,6 +369,9 @@ function playGame(styleName, seed) {
   // Nobody finds the planner on the very day it opens.
   const memo = { hired: 0, planWait: P2 && style.planWait ? Math.floor(Math.random() * style.planWait) : 0 };
   Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0, messages: [] });
+  Object.assign(out, { song: null, songCost: 0, fandomDay: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
+  let p4 = seed ^ 0x3c6ef372;
+  const roll = () => { p4 = (p4 + 0x6d2b79f5) >>> 0; let t = Math.imul(p4 ^ (p4 >>> 15), p4 | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -338,7 +403,14 @@ function playGame(styleName, seed) {
         observe();
         continue;
       case "phase1-intro": g = { ...g, step: "hub", seen: [...g.seen, "phase1"] }; continue;
-      case "eval-setup": g = runEvaluation(g, Object.fromEntries(g.trainees.map((t) => [t.id, bestType(t)])), 5); continue;
+      case "eval-setup": {
+        const types = Object.fromEntries(g.trainees.map((t) => [t.id, bestType(t)]));
+        const best = P4 && evalStageOpen(g) && roll() < style.evalSong ? bestShowcase(g, () => true) : null;
+        const sung = best?.lineup.length === EVAL_TRIO ? performWith(style, roll) ?? { mode: "auto", level: "normal", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 } : null;
+        if (sung) out.evalSongs += 1;
+        g = runEvaluation(g, sung ? { types, stage: { trio: best.lineup, song: best.song, own: ownSong(g)?.style === best.song, performance: sung } } : types, 5);
+        continue;
+      }
       case "eval-result": out.evals.push(g.evals[0]); g = { ...g, step: "hub" }; continue;
       default: break;
     }
@@ -368,10 +440,11 @@ function playGame(styleName, seed) {
     if (g.candidates.length) continue;
     const loanBelow = style.loanBelow(g);
     if (loanBelow !== null && g.money < loanBelow) { g = takeBankLoan(g); out.loans += 1; }
-    if (P2 && style.classesWhenBroke) g = rescue(g);
+    if (P2 && style.classesWhenBroke) g = rescue(style, g, memo);
     if (P2) { g = renovate(style, g, memo); g = manageTeam(style, g, memo); }
     if (P2 && plannerOpen(g)) memo.planFrom ??= g.day + memo.planWait;
     g = g.day >= memo.planFrom ? followPlan(style, g, memo) : planTraining(g);
+    g = walkRoad(style, g, roll, out);
     g = maybeStreet(style, g, out);
     g = takeJobs(style, g);
 
@@ -379,6 +452,7 @@ function playGame(styleName, seed) {
     const day = advanceDay(g);
     for (const e of day.events) {
       if (e.key === "eventLoanPaid") out.loanPaid += e.vars.pay;
+      if (e.key === "eventRoyalty") out.royalties += e.vars.pay;
       if (e.key === "eventLoanLate") out.late += 1;
       if (e.key === "eventBills") out.bills += e.vars.cost;
       if (e.key === "eventHarmonyUp") out.levels += 1;
@@ -392,8 +466,13 @@ function playGame(styleName, seed) {
     }
     // The diary only grows: without it the simulation runs three times faster, and no rule reads it.
     g.log = g.log.slice(0, 5);
+    if (!P4) delete g.road;
+    if (g.day % 60 === 0) out.cash[g.day] = g.money;
+    if (P4 && g.day % 30 === 0) out.hypeAt[g.day] = roadOf(g).hype;
+    if (P4 && out.videosDay === null && videosOut(g) >= VIDEO_GOAL) out.videosDay = g.day;
     observe();
   }
+  out.hype = roadOf(g).hype; out.videos = videosOut(g);
   out.finalMoney = g.money;
   out.finalNegative = g.money < 0;
   out.trainees = g.trainees.length;
@@ -487,6 +566,20 @@ function runStyle(styleName) {
     harmonyByDay: Object.fromEntries(Object.keys(games[0].harmonyAt).map((d) => [d, mean(games.map((r) => r.harmonyAt[d] ?? NaN).filter((x) => !Number.isNaN(x)))])),
     moments: mean(games.map((r) => r.moments)), levels: mean(games.map((r) => r.levels)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
+    // Not part of the comparison with --baseline.
+    road: {
+      cash: Object.fromEntries(Object.keys(games[0].cash).map((d) => [d, quantile(games.map((r) => r.cash[d]), 0.5)])),
+      songScore: { p10: quantile(games.flatMap((r) => r.song?.score ?? []), 0.1), median: quantile(games.flatMap((r) => r.song?.score ?? []), 0.5), p90: quantile(games.flatMap((r) => r.song?.score ?? []), 0.9) },
+      hype: { mean: mean(games.map((r) => r.hype)), p10: quantile(games.map((r) => r.hype), 0.1), median: quantile(games.map((r) => r.hype), 0.5), p90: quantile(games.map((r) => r.hype), 0.9) },
+      hypeByDay: Object.fromEntries(Object.keys(games[0].hypeAt).filter((d) => d >= 90).map((d) => [d, mean(games.map((r) => r.hypeAt[d]))])),
+      steps: HYPE_STEPS.map((from) => pct(games.filter((r) => r.hype >= from).length, GAMES)),
+      videos: mean(games.map((r) => r.videos)), allVideosPct: pct(games.filter((r) => r.videosDay !== null).length, GAMES), allVideosDay: quantile(games.flatMap((r) => r.videosDay ?? []), 0.5),
+      fandomPct: pct(games.filter((r) => r.fandomDay !== null).length, GAMES), fandomDay: quantile(games.flatMap((r) => r.fandomDay ?? []), 0.5),
+      songPct: pct(games.filter((r) => r.song).length, GAMES), songDay: { p10: quantile(games.flatMap((r) => r.song?.day ?? []), 0.1), median: quantile(games.flatMap((r) => r.song?.day ?? []), 0.5), p90: quantile(games.flatMap((r) => r.song?.day ?? []), 0.9) },
+      songGrades: Object.fromEntries(Object.keys(SONG_PRIZE).map((k) => [k, games.filter((r) => r.song?.grade === k).length])),
+      songCost: mean(games.filter((r) => r.song).map((r) => r.songCost)), royalties: mean(games.map((r) => r.royalties)), evalSongs: mean(games.map((r) => r.evalSongs)),
+      bothPct: pct(games.filter((r) => r.videosDay !== null && r.song).length, GAMES),
+    },
     ...(PHONE ? { phone: {
       messages: mean(games.map((r) => r.messages.length)),
       byTrigger: Object.fromEntries([...new Set(TRIGGER_OF.values())].map((t) => [t, mean(games.map((r) => r.messages.filter((x) => x === t).length))])),
@@ -521,6 +614,12 @@ function print(report, seconds) {
       console.log(`  team: ${r.staff.now.toFixed(2)} people at the end, ${r.staff.hired.toFixed(2)} hired | Vanta called ${r.staff.calls.toFixed(2)} times, took ${r.staff.stolen.toFixed(2)}`);
       console.log(`  harmony: mean ${r.harmony.mean.toFixed(1)} | p10 ${r.harmony.p10.toFixed(0)} | p90 ${r.harmony.p90.toFixed(0)} | by day ${Object.entries(r.harmonyByDay).map(([d, v]) => `${d}:${v.toFixed(0)}`).join(" ")} | pair moments ${r.moments.toFixed(1)}, levels up ${r.levels.toFixed(1)}`);
     }
+    console.log(`  median cash by day: ${Object.entries(r.road.cash).map(([d, v]) => `${d}:${won(v)}`).join(" ")}`);
+    if (P4 && r.road.hype.p90) {
+      const x = r.road;
+      console.log(`  road: hype median ${x.hype.median.toFixed(0)}, p10 ${x.hype.p10.toFixed(0)}, p90 ${x.hype.p90.toFixed(0)} | by day ${Object.entries(x.hypeByDay).map(([d, v]) => `${d}:${v.toFixed(0)}`).join(" ")} | reached steps ${x.steps.map((n) => n.toFixed(0)).join("/")}% | fan club ${x.fandomPct.toFixed(0)}% (day ${x.fandomDay})`);
+      console.log(`  videos: ${x.videos.toFixed(1)} online, all ${VIDEO_GOAL} in ${x.allVideosPct.toFixed(0)}% (day ${x.allVideosDay}) | song: out in ${x.songPct.toFixed(0)}% (day p10 ${x.songDay.p10}, median ${x.songDay.median}, p90 ${x.songDay.p90}), grades ${Object.entries(x.songGrades).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(", ")}, score ${x.songScore.p10}/${x.songScore.median}/${x.songScore.p90}, cost ${won(x.songCost)}, royalties ${won(x.royalties)} | both: ${x.bothPct.toFixed(0)}% | songs before the judges ${x.evalSongs.toFixed(1)}`);
+    }
     if (r.phone) {
       console.log(`  phone: ${r.phone.messages.toFixed(0)} messages, ${((7 * r.phone.messages) / END_DAY).toFixed(1)} a week | ${Object.entries(r.phone.byTrigger).filter(([, n]) => n).map(([t, n]) => `${t} ${n.toFixed(1)}`).join(", ")}`);
       console.log(`  album: ${r.phone.photos.toFixed(1)} of ${MEMORY_IDS.length} photos | ${Object.entries(r.phone.byPhoto).map(([id, n]) => `${id} ${n.toFixed(0)}%`).join(", ")}`);
@@ -542,7 +641,7 @@ if (isMainThread) {
   const report = Object.fromEntries(names.map((n, i) => [n, results[i]]));
   if (BASELINE) {
     const before = JSON.parse(readFileSync(BASELINE, "utf8"));
-    const numbers = (x) => JSON.stringify({ games: x.games, endDay: x.endDay, seed: x.seed, report: Object.fromEntries(names.map((n) => [n, { ...x.report[n], phone: undefined }])) });
+    const numbers = (x) => JSON.stringify({ games: x.games, endDay: x.endDay, seed: x.seed, report: Object.fromEntries(names.map((n) => [n, { ...x.report[n], phone: undefined, road: undefined }])) });
     const same = numbers(before) === numbers({ games: GAMES, endDay: END_DAY, seed: SEED, report });
     console.log(`${same ? "SAME economy" : "DIFFERENT economy"}: ${GAMES} games x ${names.length} styles, days 0-${END_DAY}, seed ${SEED} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
     if (!same) process.exitCode = 1;
