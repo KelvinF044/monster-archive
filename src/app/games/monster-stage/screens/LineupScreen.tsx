@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { getP4Copy } from "../content/p4-copy";
 import type { Attr, Trainee } from "../engine";
 import { ACTIVITY_ICONS, IconCheck, IconEnergy, IconMood, IconSparkle } from "../icons";
 import { SPRING } from "../motion-tokens";
@@ -12,6 +13,9 @@ import Portrait from "../portrait";
 import { useSfx } from "../sfx/useSfx";
 import { givenName } from "../stage/cast";
 import type { Venue } from "../stage/contract";
+import type { OwnSongView } from "../stage/own-song";
+import { getP4StageCopy } from "../stage/p4-stage-copy";
+import SingleCover from "../stage/SingleCover";
 import SongCover from "../stage/SongCover";
 import { getStageCopy, songCard } from "../stage/stage-copy";
 import { getStageExtraCopy } from "../stage/stage-ui-copy";
@@ -28,13 +32,16 @@ const average = (members: Trainee[], song: Song) => (members.length ? Math.round
  * Song and line-up, shared by the showcase and the street stage: the place of the show under the lights of
  * the chosen song, and the picked trainees walking to their marks. The first one stands in the center.
  */
-export default function LineupScreen({ prefix, venue, copy, title, hint, seed, trainees, max, song, onSong, picked, onPicked, status, start, onStart, ready, back, onBack, empty, children }: {
-  /** Start of the test ids: "showcase" or "street". */
+export default function LineupScreen({ prefix, venue, copy, title, hint, seed, trainees, max, song, onSong, own, picked, onPicked, status, start, onStart, ready, back, onBack, empty, children }: {
+  /** Start of the test ids: "showcase", "street" or "eval-stage". */
   prefix: string; venue: Venue; copy: Copy; title: string; hint: ReactNode;
   /** Song seed of the day, for the titles and covers. */
   seed: number;
   trainees: Trainee[]; max: number;
-  song: Song; onSong: (s: Song) => void; picked: string[]; onPicked: (ids: string[]) => void;
+  song: Song; onSong: (s: Song) => void;
+  /** P4: the group's own song, once it is out. `on`: it is the chosen one (and `song` is its style). */
+  own?: { view: OwnSongView; on: boolean; onPick: () => void } | null;
+  picked: string[]; onPicked: (ids: string[]) => void;
   status: string; start: string; onStart: () => void; ready: boolean;
   back?: string; onBack?: () => void;
   /** Said when nobody can go. */
@@ -78,9 +85,21 @@ export default function LineupScreen({ prefix, venue, copy, title, hint, seed, t
 
         <div className="flex min-h-0 flex-1 flex-col border-t border-white/10 bg-[#0d0817]/85 lg:w-[29rem] lg:flex-none lg:border-l lg:border-t-0">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 lg:p-4">
+            {own ? (
+              <button type="button" data-testid={`${prefix}-song-own`} aria-pressed={own.on} onClick={own.onPick}
+                className={`ms-rise group relative flex w-full items-center gap-3 overflow-hidden rounded-xl border-2 bg-gradient-to-r from-[#ff2e88]/35 to-violet-600/25 p-1.5 pr-3 text-left transition-colors ${own.on ? "border-white shadow-[0_0_1.6rem_-0.2rem_var(--ms-c1)]" : "border-white/15 hover:border-white/50"}`}>
+                <SingleCover genre={own.view.style} theme={own.view.theme} title={own.view.title} group={own.view.group} faces={own.view.faces} className={`w-16 shrink-0 rounded-lg lg:w-20 ${own.on ? "" : "brightness-75"}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-[#ffb3d6]">{getP4Copy(locale).studio.ours}</span>
+                  <span className="block truncate font-display text-lg leading-tight text-white">{own.view.title}</span>
+                  <span className="block truncate text-xs text-zinc-200">{getP4StageCopy(locale).by(own.view.group)} · {copy.songs[own.view.style]}</span>
+                </span>
+                {own.on ? <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-black"><IconCheck size={15} strokeWidth={3} /></span> : null}
+              </button>
+            ) : null}
             <div className="grid grid-cols-3 gap-2" role="group" aria-label={getStageCopy(locale).start.song}>
               {SONGS.map((sg, i) => {
-                const on = song === sg;
+                const on = song === sg && !own?.on;
                 return (
                   <button key={sg} type="button" data-testid={`${prefix}-song-${sg}`} onClick={() => onSong(sg)} aria-pressed={on} style={{ animationDelay: `${0.08 + i * 0.07}s` }}
                     className={`ms-rise group relative overflow-hidden rounded-xl border-2 text-left transition-colors ${on ? "border-white shadow-[0_0_1.6rem_-0.2rem_var(--ms-c1)]" : "border-transparent hover:border-white/40"}`}>

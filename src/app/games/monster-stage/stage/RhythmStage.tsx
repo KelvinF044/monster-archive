@@ -13,8 +13,10 @@ import { useSfx } from "../sfx/useSfx";
 import ModalFrame from "../ui/ModalFrame";
 import { lanesFor, starLaneOf, type StagePerformer } from "./cast";
 import { buildChart, firstPart } from "./chart";
-import { LANES, type Judgement, type Lane, type SectionId, type StageLevel, type StageMode, type StagePerformance, type StagePlayer, type StageSceneHandle, type SongStyle, type Venue } from "./contract";
+import { LANES, type Judgement, type Lane, type SectionId, type StageLevel, type StageMode, type StagePerformance, type StagePlayer, type StageSceneHandle, type OwnSong, type SongStyle, type Venue } from "./contract";
 import { accuracySoFar, hitWindow, type HitWindow } from "./judge";
+import { lineAt, lyricLines } from "./lyrics";
+import { getP4StageCopy } from "./p4-stage-copy";
 import { laneAt, notePosition, stageLayout, type StageLayout } from "./stage-layout";
 import { createStagePlayer } from "./music/player";
 import { buildSong } from "./music/song";
@@ -56,6 +58,9 @@ type Live = {
   hype: number;
   hypeSent: number;
   section: SectionId | null;
+  /** Line of the lyrics on screen (-1: none) and how many of its words were sung. */
+  line: number;
+  sung: number;
   count: number;
   /** Last song position seen and when it moved: a clock that stops means the sound was taken away. */
   clock: number;
@@ -66,19 +71,30 @@ type Live = {
 };
 
 const newLive = (): Live => ({
-  phase: "ready", player: null, run: null, down: new Map(), press: [0, 0, 0], bursts: [], hype: 0.3, hypeSent: -1, section: null, count: 0,
+  phase: "ready", player: null, run: null, down: new Map(), press: [0, 0, 0], bursts: [], hype: 0.3, hypeSent: -1, section: null, line: -1, sung: 0, count: 0,
   clock: 0, movedAt: 0, endedAt: 0, stopped: false, finished: false,
 });
+
+/** Who has which part of the group's own song. */
+export type SongRole = "verse" | "chorus" | "killing";
+export type SongPart = { id: string; role: SongRole; label: string };
+const ROLE_OF: Partial<Record<SectionId, SongRole>> = { verse: "verse", pre: "verse", chorus: "chorus", killing: "killing" };
 
 /**
  * The playable stage: scene behind, notes on a canvas on top, and the touch areas of the three lanes.
  * It opens on a start window (the browser only unlocks sound with a tap there); `setup` puts more
  * choices in it. One animation loop reads the song clock and everything follows it.
  */
-export default function RhythmStage({ performers, style, seed, venue, killing, level, mode, onDone, onBack, setup }: {
+export default function RhythmStage({ performers, style, seed, venue, killing, level, mode, own, sticks, parts, onDone, onBack, setup }: {
   performers: StagePerformer[]; style: SongStyle; seed: number; venue: Venue;
   /** Index of the performer with the killing part. */
   killing: number; level: StageLevel; mode: StageMode;
+  /** P4: the group's own song: its title, and the words of the chorus on screen as they are sung. */
+  own?: OwnSong;
+  /** P4: colours of the fan club's lightsticks. */
+  sticks?: [string, string, string];
+  /** P4: the part of each one; her name lights up while she sings it. */
+  parts?: SongPart[];
   onDone: (performance: StagePerformance) => void;
   onBack?: () => void;
   setup?: ReactNode;
@@ -99,7 +115,10 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   }, [style, seed, venue]);
   const laneOf = useMemo(() => lanesFor(performers.length, killing), [performers.length, killing]);
   const chart = useMemo(() => buildChart(song, level, starLaneOf(laneOf, killing)), [song, level, laneOf, killing]);
-  const title = songCard(locale, style, seed).title;
+  const title = own?.title ?? songCard(locale, style, seed).title;
+  // From the whole song: on the street the music stops in the middle of a line, and so do the words.
+  const chorus = own?.chorus.join("\n") ?? "";
+  const lyrics = useMemo(() => (chorus ? lyricLines(buildSong(style, seed), chorus.split("\n") as OwnSong["chorus"]).filter((l) => l.start < song.duration - 0.5) : []), [chorus, style, seed, song.duration]);
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -112,10 +131,11 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
   const callout = useRef<HTMLDivElement>(null);
   const words = useRef<(HTMLSpanElement | null)[]>([]);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
+  const verses = useRef<(HTMLParagraphElement | null)[]>([]);
   const live = useRef<Live>(newLive());
   /** Latest values for the loop, so a change of language or sound never restarts it. */
-  const now = useRef({ t, offset, volume, onDone, killingName: "" });
-  useEffect(() => { now.current = { t, offset, volume, onDone, killingName: performers[killing]?.given ?? "" }; });
+  const now = useRef({ t, offset, volume, onDone, killingName: "", lyrics, parts, performers, laneOf, sings: getP4StageCopy(locale).sings });
+  useEffect(() => { now.current = { t, offset, volume, onDone, killingName: performers[killing]?.given ?? "", lyrics, parts, performers, laneOf, sings: getP4StageCopy(locale).sings }; });
 
   const songTime = useCallback(() => {
     const { player } = live.current;
@@ -277,6 +297,29 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
       else if (hit.judgement === "miss" && before >= 15) show(callout.current, copy.comboLost, 1100);
     };
 
+    /** The words of the chorus: the line on screen, and each word brighter once it is sung. */
+    const follow = (time: number) => {
+      const l = live.current, { lyrics: lines } = now.current, line = l.phase === "ending" ? -1 : lineAt(lines, time);
+      if (line !== l.line) {
+        l.line = line;
+        l.sung = 0;
+        verses.current.forEach((el, i) => { if (el) { el.dataset.on = String(i === line); for (const w of el.children) (w as HTMLElement).dataset.sung = "false"; } });
+      }
+      const words = lines[line]?.words ?? [];
+      while (l.sung < words.length && time >= words[l.sung].t) {
+        const word = verses.current[line]?.children[l.sung] as HTMLElement | undefined;
+        if (word) word.dataset.sung = "true";
+        l.sung += 1;
+      }
+    };
+    /** Whose part starts now: her name lights up under her ring, and the callout says it (the killing part has its own words). */
+    const giveMic = (section: SectionId): string | null => {
+      const { parts: all, sings, performers: cast, laneOf: lanes } = now.current, role = ROLE_OF[section];
+      const part = role ? all?.find((p) => p.role === role) ?? all?.[0] : undefined, singer = cast.findIndex((p) => p.id === part?.id);
+      for (const lane of LANES) if (labels.current[lane]) labels.current[lane]!.dataset.sings = String(singer >= 0 && lanes[lane] === singer);
+      return part && singer >= 0 && section !== "killing" ? sings(part.label, cast[singer].given) : null;
+    };
+
     /** The song time of an input: when the finger landed, even if the page was busy for a moment. */
     const at = (e: Event) => songTime() - Math.min(0.25, Math.max(0, (performance.now() - e.timeStamp) / 1000));
 
@@ -421,7 +464,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         if (section && section !== l.section) {
           l.section = section;
           scene.current?.setSection(section);
-          show(callout.current, now.current.t.play.section[section].replace("{n}", now.current.killingName), 1500);
+          show(callout.current, giveMic(section) ?? now.current.t.play.section[section].replace("{n}", now.current.killingName), 1500);
         }
         // In automatic mode the crowd follows the song; when playing it follows the player too.
         const loud = l.section === "chorus" || l.section === "killing" ? 0.2 : 0;
@@ -442,6 +485,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         if (!l.stopped && wall - l.endedAt > POSE_MS) { l.stopped = true; l.player?.stop(); }
         if (wall - l.endedAt > END_MS) finish();
       }
+      if (l.phase !== "ready") follow(time);
       draw(time, wall, dt);
     };
 
@@ -483,13 +527,13 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
     <div ref={root} data-testid="rhythm-stage" data-phase={phase} data-mode={auto ? "auto" : "play"} aria-label={t.screens.play}
       className="fixed inset-0 z-[105] select-none overflow-hidden bg-[#0b0814] text-zinc-100 [-webkit-touch-callout:none]">
       <StageScene ref={scene} venue={venue} style={style} beat={song.beat} performers={performers} laneOf={laneOf} killing={killing} time={songTime}
-        paused={phase === "paused" || phase === "resuming"} light={light} />
+        paused={phase === "paused" || phase === "resuming"} sticks={sticks} light={light} />
       <canvas ref={canvas} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${inSong ? "" : "opacity-0"}`} />
 
       {/* Name and key of each lane, under its ring. */}
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${inSong ? "" : "hidden"}`}>
         {LANES.map((lane) => (
-          <div key={lane} ref={(el) => { labels.current[lane] = el; }} className="absolute left-0 top-0 flex flex-col items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white/90 [text-shadow:0_1px_4px_#000]">
+          <div key={lane} ref={(el) => { labels.current[lane] = el; }} className="absolute left-0 top-0 flex flex-col items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white/90 [text-shadow:0_1px_4px_#000] data-[sings=true]:text-amber-200 data-[sings=true]:[text-shadow:0_0_10px_rgba(253,230,138,0.9),0_1px_4px_#000]">
             {performers.length > 1 || lane === 1 ? <span>{performers[laneOf[lane]]?.given}</span> : null}
             <kbd className="hidden rounded border border-white/30 bg-black/50 px-1.5 font-sans text-[0.7rem] text-zinc-200 [@media(pointer:fine)]:block">{x.laneKeys[lane]}</kbd>
           </div>
@@ -537,7 +581,18 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         </div>
       ) : null}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[max(4.25rem,8.5%)]">
+      {/* The words, over the audience and under the bar of the song. A line comes in dim and lights up word by word. */}
+      {lyrics.length ? (
+        <div aria-hidden="true" data-testid="stage-lyrics" className={`pointer-events-none absolute inset-x-0 top-[max(4.25rem,8.5%)] h-16 ${inSong ? "" : "hidden"}`}>
+          {lyrics.map((line, i) => (
+            <p key={line.start} ref={(el) => { verses.current[i] = el; }} data-testid="stage-lyric" data-on="false" data-killing={line.killing}
+              className="absolute inset-x-3 top-0 mx-auto w-fit max-w-[46rem] text-balance rounded-2xl bg-black/45 px-4 py-1.5 text-center font-display text-xl leading-snug text-white/55 opacity-0 transition-opacity duration-200 data-[on=true]:opacity-100 data-[killing=true]:text-2xl sm:text-2xl sm:data-[killing=true]:text-3xl">
+              {line.words.map((w, k) => <span key={k} data-sung="false" className={`transition-colors duration-100 data-[sung=true]:[text-shadow:0_0_14px_rgba(255,120,190,0.8)] ${line.killing ? "data-[sung=true]:text-amber-200" : "data-[sung=true]:text-white"}`}>{w.text}{k < line.words.length - 1 ? " " : ""}</span>)}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 ${lyrics.length ? "top-[calc(max(4.25rem,8.5%)+4.75rem)]" : "top-[max(4.25rem,8.5%)]"}`}>
         <div ref={callout} data-testid="stage-callout" className="absolute left-1/2 top-0 w-max [transform:translateX(-50%)] max-w-[92vw] text-center font-display text-3xl tracking-wide text-white opacity-0 [text-shadow:0_2px_14px_rgba(0,0,0,0.9),0_0_24px_rgba(255,46,136,0.7)] sm:text-4xl" />
       </div>
 
@@ -553,6 +608,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
             <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-violet-600/30 to-[#ff2e88]/20 px-4 py-2.5">
               <p className="text-xs font-semibold text-[#ff7ab8]">{t.venues[venue]}</p>
               <h2 className="font-display text-xl tracking-wide text-violet-100">{title}</h2>
+              {own ? <p className="text-xs text-zinc-300">{own.mood}</p> : null}
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               {setup}

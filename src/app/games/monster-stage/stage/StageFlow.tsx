@@ -7,9 +7,10 @@ import { useLanguage } from "@/components/LanguageProvider";
 import type { Trainee } from "../engine";
 import Portrait from "../portrait";
 import { castStage } from "./cast";
-import type { SongStyle, StageLevel, StageMode, StagePerformance, Venue } from "./contract";
+import type { OwnSong, SongStyle, StageLevel, StageMode, StagePerformance, Venue } from "./contract";
+import { getP4StageCopy } from "./p4-stage-copy";
 import { loadStagePrefs, saveStagePrefs, type StagePrefs } from "./prefs";
-import RhythmStage from "./RhythmStage";
+import RhythmStage, { type SongPart } from "./RhythmStage";
 import { getStageCopy } from "./stage-copy";
 
 /**
@@ -17,9 +18,13 @@ import { getStageCopy } from "./stage-copy";
  * the live stage, then the song. Nothing is saved in the game until onDone: closing the page in the
  * middle of the song goes back to choosing the line-up.
  */
-export default function StageFlow({ trainees, style, seed, venue, onDone, onBack }: {
+export default function StageFlow({ trainees, style, seed, venue, own, sticks, parts, star, onDone, onBack }: {
   /** One to three trainees. */
   trainees: Trainee[]; style: SongStyle; seed: number; venue: Venue;
+  /** P4: the group's own song, the colours of the fan club, and who has each part (then nobody picks the killing part here). */
+  own?: OwnSong; sticks?: [string, string, string]; parts?: SongPart[];
+  /** P4: the killing part of this song is hers, when she is on stage. */
+  star?: string;
   onDone: (performance: StagePerformance, killing?: string) => void; onBack: () => void;
 }) {
   const { locale } = useLanguage();
@@ -28,13 +33,14 @@ export default function StageFlow({ trainees, style, seed, venue, onDone, onBack
   const lines = mentorBefore[style];
   const [prefs, setPrefs] = useState<StagePrefs>(loadStagePrefs);
   const change = (next: Partial<StagePrefs>) => { setPrefs((p) => ({ ...p, ...next })); saveStagePrefs(next); };
-  const { performers, killing } = castStage(trainees, prefs.killing, style);
+  const fixed = parts?.find((p) => p.role === "killing")?.id ?? trainees.find((p) => p.id === star)?.id;
+  const { performers, killing } = castStage(trainees, fixed ?? prefs.killing, style);
   const owner = performers[killing]?.id;
   // Last time's owner of the killing part may not be on stage today: then it is whoever stands in the center.
   const hasKilling = venue !== "street" && performers.length > 1;
 
   return (
-    <RhythmStage performers={performers} style={style} seed={seed} venue={venue} killing={killing} level={prefs.level} mode={prefs.mode} onDone={(performance) => onDone(performance, hasKilling ? owner : undefined)} onBack={onBack}
+    <RhythmStage performers={performers} style={style} seed={seed} venue={venue} killing={killing} level={prefs.level} mode={prefs.mode} own={own} sticks={sticks} parts={parts} onDone={(performance) => onDone(performance, hasKilling ? owner : undefined)} onBack={onBack}
       setup={(
         <>
           <p className="flex items-center gap-2.5 text-sm italic text-zinc-200">
@@ -46,7 +52,22 @@ export default function StageFlow({ trainees, style, seed, venue, onDone, onBack
             <Choice title={t.levelTitle} testId="stage-level" value={prefs.level} onPick={(level) => change({ level })}
               options={(["easy", "normal"] as StageLevel[]).map((id) => ({ id, ...t.level[id] }))} />
           ) : null}
-          {hasKilling ? (
+          {parts ? (
+            <div data-testid="stage-parts">
+              <p className="text-xs font-semibold text-[#ff7ab8]">{getP4StageCopy(locale).parts}</p>
+              <ul className="mt-1.5 grid grid-cols-3 gap-2">
+                {parts.map((part) => {
+                  const her = performers.find((p) => p.id === part.id);
+                  return her ? (
+                    <li key={part.role} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-xs ${part.role === "killing" ? "border-amber-300 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/5 text-zinc-200"}`}>
+                      <Portrait look={her.look} className="h-12 w-12 rounded-full" />
+                      <span className="max-w-full truncate font-semibold">{her.given}</span><span className="max-w-full truncate text-[0.7rem] text-zinc-300">{part.label}</span>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </div>
+          ) : hasKilling && !fixed ? (
             <div role="group" aria-label={t.killingPick}>
               <p className="text-xs font-semibold text-[#ff7ab8]">{t.killingPick}</p>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
