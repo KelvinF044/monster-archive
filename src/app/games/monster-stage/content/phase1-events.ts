@@ -12,6 +12,8 @@ import type { SceneLine } from "./phase1-scenes";
  * "{n}" is the trainee in the event and "{o}" the second one. `stamp` is the word stamped when the
  * follow-up starts, like fx-copy.ts. Situations up to 150 characters, lines up to 140, labels up to
  * 24, hints up to 110, stamps up to 16.
+ *
+ * There may be nobody hired to teach: only `impression`, which asks for Lee Dongmin, has a teacher speaking.
  */
 
 export type Phase1EventId =
@@ -114,7 +116,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
           [["t", "Ela acabou de pedir “um sapato quente, por favor”."], ["o", "E veio sopa! Então funcionou!"]],
           [["narrator", "As outras entram no jogo. Às onze da noite, a mesa fala cinco línguas, todas mal."], ["mentor", "E mesmo assim elas se entendem. Bonito, isso."]],
           [["t", "Aprendi a cantar parabéns na língua da {o}!"], ["narrator", "Ninguém faz aniversário hoje. Cantam mesmo assim. Três vezes."]],
-          [["o", "Ensinei uma palavra errada pra ela. De propósito."], ["t", "EU USEI ESSA PALAVRA COM O PROFESSOR."]],
+          [["o", "Ensinei uma palavra errada pra ela. De propósito."], ["t", "EU USEI ESSA PALAVRA COM O PADEIRO."]],
         ],
       },
     ],
@@ -141,7 +143,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         stamp: "Sim, chef!",
         after: [
           [["narrator", "A cozinheira do café ensina a cortar cebola. {n} chora. A cozinheira chora. O entregador na porta também."], ["t", "Não é tristeza, é técnica."]],
-          [["mentor", "Cozinha é igual coreografia: limpa a bancada antes de começar de novo."], ["t", "O professor Lee ia amar a minha bancada."]],
+          [["mentor", "Cozinha é igual coreografia: limpa a bancada antes de começar de novo."], ["t", "Então a minha bancada tá pronta pro debut."]],
           [["narrator", "No fim da aula sai um omelete perfeito. Um. Ele é dividido em fatias finíssimas."], ["t", "Dá pra ver a luz através da minha!"]],
           [["t", "Aprendi três pratos e uma regra: não dançar perto da fritura."], ["narrator", "Ela não conta como aprendeu a regra."]],
           [["narrator", "{n} cola a receita na parede do café, com desenhos. No dia seguinte, tem mais quatro do lado."], ["mentor", "Olha só. Temos um livro."]],
@@ -160,7 +162,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         after: [
           [["narrator", "{n} foi ensinar. Em dez minutos, está aprendendo."], ["t", "A senhora da frente gira mais rápido que eu!"]],
           [["narrator", "Elas param pro chá. O intervalo dura mais que a aula."], ["t", "Me chamaram de neta doze vezes. Agora eu tenho doze avós."]],
-          [["t", "Elas inventaram um passo novo pro refrão. É melhor que o nosso."], ["dance", "Mostra."], ["narrator", "Lee Dongmin assiste sem piscar. Depois pega o caderno."]],
+          [["t", "Elas inventaram um passo novo pro refrão. É melhor que o nosso."], ["mentor", "Mostra."], ["narrator", "Han Seol assiste sem piscar. Depois empurra a mesa pro lado e tenta também."]],
           [["narrator", "O vídeo da visita passa o dia rodando nos celulares do bairro."], ["t", "O moço da feira me reconheceu! Ganhei um pepino!"]],
           [["t", "Elas vão no nosso debut. Todas. Já alugaram o ônibus."], ["mentor", "Separa a primeira fila. Com doze avós a gente não discute."]],
         ],
@@ -172,7 +174,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         after: [
           [["narrator", "{n} grava o passo em câmera lenta. No dia seguinte chega a resposta das doze, na velocidade normal."], ["t", "Elas não precisavam de tutorial, né?"]],
           [["t", "Gravei de costas, que é mais fácil de copiar!"], ["narrator", "As senhoras respondem de costas também. Com mais estilo."]],
-          [["dance", "Você explicou melhor do que dançou. Assiste ao seu próprio vídeo."], ["t", "...Ele tem razão. Que raiva."]],
+          [["mentor", "Você explicou melhor do que dançou. Assiste ao seu próprio vídeo."], ["t", "...Ela tem razão. Que raiva."]],
           [["narrator", "O tutorial vira a ginástica da manhã em três centros comunitários."], ["t", "Eu sou a ginástica delas? EU SOU A GINÁSTICA DELAS!"]],
           [["narrator", "Chega uma caixa com doze cachecóis de tricô e um bilhete: “Pra dançar no frio”."], ["t", "Vou usar um por dia. Não me segura."]],
         ],
@@ -189,7 +191,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         stamp: "Moda rosa",
         after: [
           [["narrator", "No espelho, uma fileira de camisetas rosa. Pela primeira vez, parecem um grupo."], ["t", "A gente planejou. Se perguntarem, a gente planejou."]],
-          [["dance", "Quem teve a ideia do uniforme?"], ["o", "A minha meia."]],
+          [["mentor", "Quem teve a ideia do uniforme?"], ["o", "A minha meia."]],
           [["narrator", "A foto vai pras redes. O comentário mais curtido: “Que marca é essa?”"], ["t", "Marca Meia da {o}. Edição limitada."]],
           [["o", "Quer que eu lave as toalhas também?"], ["t", "NÃO."]],
           [["narrator", "{n} escreve “eu separo as cores” cem vezes no quadro. A ideia foi dela mesma."], ["mentor", "Cem? Eu teria parado em três."]],
@@ -222,7 +224,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
           [["o", "O meu horário é cinco e quarenta e oito. QUEM inventou cinco e quarenta e oito?"], ["narrator", "Ninguém assume. Mas todo mundo chega na hora."]],
           [["t", "Perdi a vez por trinta segundos. TRINTA."], ["mentor", "No palco, trinta segundos é um refrão."]],
           [["narrator", "A tabela ganha adesivos, depois trocas, depois um mercado. O horário das sete vale dois pudins."], ["o", "Na sexta, três."]],
-          [["dance", "Quem fez esta tabela sabe contar."], ["narrator", "É o maior elogio que Lee Dongmin já fez a uma porta de banheiro."]],
+          [["mentor", "Quem fez esta tabela podia cuidar das nossas contas."], ["narrator", "É o maior elogio que a Han Seol já fez a uma porta de banheiro."]],
         ],
       },
       {
@@ -230,7 +232,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         hint: "+4 harmonia, +5 humor para todas · −6 energia para todas (a fila vira festa)",
         stamp: "Próxima!",
         after: [
-          [["narrator", "A fila vira ensaio: da escada ao chuveiro, todo mundo no mesmo refrão."], ["vocal", "Que acústica! Ninguém sai daí, vou buscar o gravador."]],
+          [["narrator", "A fila vira ensaio: da escada ao chuveiro, todo mundo no mesmo refrão."], ["mentor", "Que acústica! Ninguém sai daí, vou buscar o gravador."]],
           [["o", "Decidido: pedra, papel e tesoura."], ["narrator", "{n} perde nove vezes seguidas e toma banho ao meio-dia."], ["t", "Eu confiava na tesoura."]],
           [["narrator", "Alguém traz torrada, alguém traz música. Às sete e meia a fila continua, e ninguém quer sair dela."], ["mentor", "Eu só queria escovar os dentes."]],
           [["t", "Regra nova: quem conta a melhor história passa na frente."], ["o", "Agora eu sei da vida de todo mundo. De TODO mundo."]],
@@ -248,10 +250,10 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
         hint: "+6 humor para todas, +20 fãs (o vídeo do gato) · −5 energia para todas",
         stamp: "Center: gato",
         after: [
-          [["narrator", "Todo mundo passa por ele na ponta do pé, no tempo."], ["dance", "Nunca vi essa ponta de pé tão limpa. Ele fica."]],
+          [["narrator", "Todo mundo passa por ele na ponta do pé, no tempo."], ["mentor", "Nunca vi essa ponta de pé tão limpa. Ele fica."]],
           [["t", "Ele abriu um olho no refrão! Ele GOSTOU do refrão!"], ["mentor", "É um crítico difícil. Comemorem."]],
           [["narrator", "No vídeo do ensaio, o gato boceja bem na killing part. É o trecho mais visto."], ["t", "Ele roubou a minha killing part."]],
-          [["narrator", "Na pose final, o gato se levanta, se espreguiça e senta de frente pro espelho. No tempo."], ["dance", "Contratem."]],
+          [["narrator", "Na pose final, o gato se levanta, se espreguiça e senta de frente pro espelho. No tempo."], ["mentor", "Contratem."]],
           [["t", "Gente, ele tem cheiro de pão."], ["narrator", "O ensaio atrasa. Todas precisam conferir."]],
         ],
       },
@@ -263,7 +265,7 @@ const pt: Record<Phase1EventId, Phase1EventText> = {
           [["narrator", "O padeiro agradece com um saco de pão quentinho, que acaba ainda na escada."], ["t", "O gato nem olhou pra trás. Que frieza."]],
           [["t", "Ele volta amanhã, né?"], ["narrator", "Na manhã seguinte, ele chega na sala antes dela."]],
           [["narrator", "No caminho até a padaria, {n} explica a coreografia inteira pro gato."], ["t", "Ele prestou mais atenção do que eu costumo prestar."]],
-          [["dance", "Sem o gato, o centro ficou vago. Alguém?"], ["narrator", "{n} vai. E não erra nenhuma vez."]],
+          [["mentor", "Sem o gato, o centro ficou vago. Alguém?"], ["narrator", "{n} vai. E não erra nenhuma vez."]],
           [["mentor", "O padeiro disse que o nome dele é Tambor."], ["t", "TAMBOR? Eu chamava ele de Diretor."]],
         ],
       },
@@ -357,7 +359,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
           [["t", "She just ordered “one hot shoe, please”."], ["o", "And I got soup! So it worked!"]],
           [["narrator", "The others join in. By eleven at night the table speaks five languages, all of them badly."], ["mentor", "And they still understand each other. Isn't that something."]],
           [["t", "I learned “Happy Birthday” in {o}'s language!"], ["narrator", "It's nobody's birthday. They sing it anyway. Three times."]],
-          [["o", "I taught her one wrong word. On purpose."], ["t", "I USED THAT WORD WITH OUR TEACHER."]],
+          [["o", "I taught her one wrong word. On purpose."], ["t", "I USED THAT WORD WITH THE BAKER."]],
         ],
       },
     ],
@@ -384,7 +386,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         stamp: "Yes, chef!",
         after: [
           [["narrator", "The café cook teaches her to chop onions. {n} cries. The cook cries. So does the delivery guy at the door."], ["t", "It's not sadness, it's technique."]],
-          [["mentor", "A kitchen is like choreography: clean your counter before you start over."], ["t", "Mr. Lee would love my counter."]],
+          [["mentor", "A kitchen is like choreography: clean your counter before you start over."], ["t", "Then my counter is ready to debut."]],
           [["narrator", "By the end there's one perfect omelette. One. It gets cut into paper-thin slices."], ["t", "I can see light through mine!"]],
           [["t", "I learned three dishes and one rule: no dancing near hot oil."], ["narrator", "She won't say how she learned the rule."]],
           [["narrator", "{n} tapes the recipe to the café wall, with drawings. The next day there are four more beside it."], ["mentor", "Well, look at that. We have a cookbook."]],
@@ -403,7 +405,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         after: [
           [["narrator", "{n} went to teach. Ten minutes in, she's the one learning."], ["t", "The lady in front spins faster than I do!"]],
           [["narrator", "They stop for tea. The break lasts longer than the class."], ["t", "They called me granddaughter twelve times. I have twelve grandmas now."]],
-          [["t", "They made up a new move for the chorus. It's better than ours."], ["dance", "Show me."], ["narrator", "Lee Dongmin watches without blinking. Then he takes out his notebook."]],
+          [["t", "They made up a new move for the chorus. It's better than ours."], ["mentor", "Show me."], ["narrator", "Han Seol watches without blinking. Then she pushes the desk aside and tries it too."]],
           [["narrator", "The video of the visit goes around the neighborhood all day."], ["t", "The man at the market recognized me! I got a free cucumber!"]],
           [["t", "They're coming to our debut. All of them. They've already rented a bus."], ["mentor", "Save them the front row. You don't argue with twelve grandmas."]],
         ],
@@ -415,7 +417,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         after: [
           [["narrator", "{n} films the move in slow motion. The next day all twelve answer, at full speed."], ["t", "They didn't need a tutorial, did they?"]],
           [["t", "I filmed it from behind so it's easier to copy!"], ["narrator", "The ladies reply from behind too. With more style."]],
-          [["dance", "You explained it better than you danced it. Watch your own video."], ["t", "...He's right. I hate that."]],
+          [["mentor", "You explained it better than you danced it. Watch your own video."], ["t", "...She's right. I hate that."]],
           [["narrator", "The tutorial becomes the morning workout at three community centers."], ["t", "I'm their workout? I'M THEIR WORKOUT!"]],
           [["narrator", "A box arrives with twelve hand-knit scarves and a note: “For dancing in the cold.”"], ["t", "I'm wearing one a day. Don't try to stop me."]],
         ],
@@ -432,7 +434,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         stamp: "Pretty in pink",
         after: [
           [["narrator", "A row of pink shirts in the mirror. For the first time, they look like a group."], ["t", "We planned this. If anyone asks, we planned this."]],
-          [["dance", "Whose idea was the uniform?"], ["o", "My sock's."]],
+          [["mentor", "Whose idea was the uniform?"], ["o", "My sock's."]],
           [["narrator", "The photo goes online. The top comment: “What brand is that?”"], ["t", "It's called {o}'s Sock. Limited edition."]],
           [["o", "Want me to wash the towels too?"], ["t", "NO."]],
           [["narrator", "{n} writes “I will separate colors” a hundred times on the board. It was her own idea."], ["mentor", "A hundred? I would've stopped at three."]],
@@ -465,7 +467,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
           [["o", "My slot is five forty-eight. WHO came up with five forty-eight?"], ["narrator", "Nobody confesses. But everybody's on time."]],
           [["t", "I missed my turn by thirty seconds. THIRTY."], ["mentor", "On stage, thirty seconds is a chorus."]],
           [["narrator", "The schedule gets stickers, then swaps, then a whole market. The seven o'clock slot costs two puddings."], ["o", "Three on Fridays."]],
-          [["dance", "Whoever made this schedule can count."], ["narrator", "It's the nicest thing Lee Dongmin has ever said to a bathroom door."]],
+          [["mentor", "Whoever made this schedule should be doing our bills."], ["narrator", "It's the nicest thing Han Seol has ever said to a bathroom door."]],
         ],
       },
       {
@@ -473,7 +475,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         hint: "+4 harmony, +5 mood for all · −6 energy for all (the line turns into a party)",
         stamp: "Next!",
         after: [
-          [["narrator", "The line becomes a rehearsal: from the stairs to the shower, everyone's on the same chorus."], ["vocal", "The acoustics! Nobody move, I'm getting my recorder."]],
+          [["narrator", "The line becomes a rehearsal: from the stairs to the shower, everyone's on the same chorus."], ["mentor", "The acoustics! Nobody move, I'm getting my recorder."]],
           [["o", "It's settled: rock, paper, scissors."], ["narrator", "{n} loses nine times in a row and showers at noon."], ["t", "I believed in scissors."]],
           [["narrator", "Someone brings toast, someone brings music. At seven thirty the line's still there and nobody wants to leave it."], ["mentor", "I just wanted to brush my teeth."]],
           [["t", "New rule: whoever tells the best story goes first."], ["o", "I now know everything about everyone. EVERYONE."]],
@@ -491,10 +493,10 @@ const en: Record<Phase1EventId, Phase1EventText> = {
         hint: "+6 mood for all, +20 fans (the cat video) · −5 energy for all",
         stamp: "Center: cat",
         after: [
-          [["narrator", "Everyone tiptoes around him, right on the beat."], ["dance", "I've never seen those tiptoes so clean. He stays."]],
+          [["narrator", "Everyone tiptoes around him, right on the beat."], ["mentor", "I've never seen those tiptoes so clean. He stays."]],
           [["t", "He opened one eye at the chorus! He LIKED the chorus!"], ["mentor", "He's a tough critic. Celebrate."]],
           [["narrator", "In the rehearsal video, the cat yawns right on the killing part. It's the most replayed bit."], ["t", "He stole my killing part."]],
-          [["narrator", "On the final pose, the cat gets up, stretches and sits facing the mirror. On the beat."], ["dance", "Sign him."]],
+          [["narrator", "On the final pose, the cat gets up, stretches and sits facing the mirror. On the beat."], ["mentor", "Sign him."]],
           [["t", "You guys, he smells like bread."], ["narrator", "Rehearsal runs late. Everyone has to check."]],
         ],
       },
@@ -506,7 +508,7 @@ const en: Record<Phase1EventId, Phase1EventText> = {
           [["narrator", "The baker says thanks with a bag of warm bread. It doesn't make it past the stairs."], ["t", "The cat didn't even look back. Ice cold."]],
           [["t", "He'll be back tomorrow, right?"], ["narrator", "The next morning, he's in the room before she is."]],
           [["narrator", "All the way to the bakery, {n} explains the entire choreography to the cat."], ["t", "He paid more attention than I usually do."]],
-          [["dance", "With the cat gone, the center's open. Anyone?"], ["narrator", "{n} steps in. She doesn't miss once."]],
+          [["mentor", "With the cat gone, the center's open. Anyone?"], ["narrator", "{n} steps in. She doesn't miss once."]],
           [["mentor", "The baker says his name is Drum."], ["t", "DRUM? I've been calling him Director."]],
         ],
       },
