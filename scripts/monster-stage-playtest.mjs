@@ -26,10 +26,14 @@
  * a reload in the middle that may not cost anything), the premiere, the names, the song from the studio to its first
  * stage (played by the robot, the words on screen checked) and its result, the same song on the street, and a song
  * before the judges. --p4-stubs plays the windows of the Visual team with the rules when they are still placeholders.
+ * Package P5: a dated scene of the story reached by the clock (answered, with a reload in the middle and its follow-up), a
+ * piece of news, a Phase 1 event, the night of the final evaluation in the automatic mode (with a reload on the Stage) up to
+ * the seven, the last scene, the end of the Fase and the agency again; then the two ways to postpone it (a goal missing
+ * and a low average). --p5-stubs accepts screens that are still provisional: what they do not have is skipped and listed.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs]]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs]]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -39,13 +43,18 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 
 import {
-  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, newGame,
+  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dayOf, dismissAudition, hireCandidates, loanInstallment, newGame,
   openAudition, rollFirstAudition, setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
 import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { SONG, VIDEO, demoSeeds, finishVideo, nameFandom, nameGroup, seePremiere, songCost, startSong } from "../src/app/games/monster-stage/road.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
+import { finishScene } from "../src/app/games/monster-stage/plot.ts";
+import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
+import { PHASE1_SCENES, getPhase1Scenes } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
+import { BM_NEWS } from "../src/app/games/monster-stage/content/bm-news.ts";
+import { storyAgency } from "./monster-stage-story-save.mjs";
 import { songSheet } from "../src/app/games/monster-stage/content/road-copy.ts";
 import { HINT_IDS, TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
@@ -83,6 +92,9 @@ const P3_STUBS = args.includes("--p3-stubs");
 const P4_ONLY = args.includes("--p4-only");
 /** The windows of the road are not there yet: the rules play them and the report says so. */
 const P4_STUBS = args.includes("--p4-stubs");
+/** Only package P5. */
+const P5_ONLY = args.includes("--p5-only");
+const P5_STUBS = args.includes("--p5-stubs");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
@@ -134,6 +146,11 @@ function fastForward(start, done, playEvals = false, keepMoney = false) {
       }
       case "news": s = startPhase1({ ...s, step: "phase-done", phaseDone: true }); continue;
       case "phase1-intro": s = { ...s, step: "hub", seen: [...s.seen, "phase1"] }; continue;
+      // P5: the dated scenes, and the final evaluation when everything is ready for it.
+      case "scene": s = finishScene(s, PHASE1_SCENES[s.plot.now.id].effects ? 1 : undefined); continue;
+      case "final-setup": s = runFinal(s, { types: {}, trio: s.trainees.slice(0, 3).map((t) => t.id), performance: { mode: "auto", level: "easy", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 } }, 6); continue;
+      case "final-result": s = afterFinal(s); continue;
+      case "final-lineup": s = confirmDebut(s, suggestPositions(panelSeven(s).map((id) => s.trainees.find((t) => t.id === id)))); continue;
       default: s = { ...s, step: "hub" }; continue;
     }
     if (s.event) { s = resolveEvent(s, s.event.id === "vanta" ? 1 : 0); continue; }
@@ -239,7 +256,9 @@ async function run(vp, browser, report) {
   /** Clicks through a story scene. Text may type itself first: keep clicking until the step changes. */
   // After loading a save, a one-time story scene (e.g. the 8-trainee talk) may come before the hub.
   const toHub = async () => {
-    await page.waitForSelector(`${tid("hub")}, ${tid("story-scene")}`);
+    await page.waitForSelector(`${tid("hub")}, ${tid("story-scene")}, ${tid("p1-scene")}`);
+    // P5: a dated scene may be waiting in the save.
+    if (await visible("p1-scene")) { await answerScene(1); await page.waitForSelector(`${tid("hub")}, ${tid("story-scene")}`); }
     if (await page.locator(tid("story-scene")).isVisible().catch(() => false)) {
       await snap("cena-unica");
       await playScene();
@@ -258,6 +277,31 @@ async function run(vp, browser, report) {
       await sleep(120);
     }
     await click("scene-skip");
+  };
+
+  /**
+   * P5: a dated scene, from wherever it is to its end: reads, gives the answer, reads the follow-up. Text may type itself
+   * first, so it keeps clicking. `at(moment)` is called once at "line", "choice" and "after" (screenshots, reloads); it
+   * returns "stop" to leave the scene there.
+   */
+  const answerScene = async (choice = 1, at = async () => {}) => {
+    const id = await page.getAttribute(tid("p1-scene"), "data-scene"), told = new Set();
+    const tell = async (moment) => { if (told.has(moment)) return null; told.add(moment); return at(moment); };
+    let picked = false;
+    for (let i = 0; i < 90; i += 1) {
+      if (!(await visible("p1-scene")) || (await page.getAttribute(tid("p1-scene"), "data-scene").catch(() => null)) !== id) return id;
+      if (!picked && (await visible(`p1-choice-${choice}`))) {
+        if ((await tell("choice")) === "stop") return id;
+        await click(`p1-choice-${choice}`);
+        picked = true;
+        await sleep(500);
+        continue;
+      }
+      if ((await tell(picked ? "after" : "line")) === "stop") return id;
+      await page.locator(`${live("p1-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {});
+      await sleep(200);
+    }
+    throw new Error(`the scene ${id} never ended`);
   };
 
   /** Closes whatever popup is open in the agency. Returns true when it did something. */
@@ -287,6 +331,7 @@ async function run(vp, browser, report) {
     }
     if (await visible("tip-modal")) { await click("tip-accept"); return true; }
     if (await visible("story-scene")) { await playScene(); return true; }
+    if (await visible("p1-scene")) { await answerScene(1); return true; }
     return false;
   };
 
@@ -800,6 +845,240 @@ async function run(vp, browser, report) {
     if (stubbed.length) report.steps.push(`P4: NOT CHECKED, played by the rules: ${[...new Set(stubbed)].join(", ")}`);
   };
   if (P4_ONLY) { await packageFour(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
+
+  /* 5g. Package P5: the story of Fase 1 and the final evaluation ----------- */
+  const packageFive = async () => {
+    const skipped = [], check = (ok, what) => { if (!ok) throw new Error(`P5: ${what}`); };
+    /** Is it there? With --p5-stubs a missing piece is listed; without it, it is an error. */
+    const there = async (id, timeout = 4000) => {
+      const ok = await page.waitForSelector(`${live(id)}:visible`, { timeout }).then(() => true, () => false);
+      if (!ok) { check(P5_STUBS, `${id} is not on screen`); skipped.push(id); }
+      return ok;
+    };
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const put = async (game) => {
+      await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify(game)]);
+      await page.reload();
+      await page.waitForSelector(tid("monster-stage"));
+    };
+    const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
+    /** The clock of the agency runs until something else is on screen. */
+    const waitScreen = async (id) => {
+      await page.waitForSelector(tid("hub"));
+      await closePopups();
+      for (let i = 0; i < 240 && !(await visible(id)); i += 1) {
+        if (await visible("speed-3")) { if ((await page.getAttribute(tid("speed-3"), "aria-pressed").catch(() => "true")) !== "true") await click("speed-3").catch(() => {}); }
+        if (!(await visible(id)) && !(await visible("p1-scene"))) await handlePopups();
+        await sleep(250);
+      }
+      await page.waitForSelector(tid(id));
+      await sleep(900);
+    };
+    const step5 = async () => (await saved()).step;
+
+    await page.goto(URL);
+    await put(storyAgency({ day: 182, song: null, videos: 2, evals: 3 }));
+    const lang = `settings-lang-${LANG === "en" ? "en" : "pt"}`;
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    await click("topbar-settings");
+    await page.waitForSelector(tid(lang));
+    if ((await page.getAttribute(tid(lang), "aria-pressed")) !== "true") { await click(lang); await sleep(1200); }
+    await click("settings-close");
+    await click("tab-goals");
+    const missing = await page.locator(`${tid("goal-final-missing")}:visible li`).count();
+    check(missing === 3 && (await page.locator(`${tid("goal-final")}:visible`).getAttribute("data-done")) === "false", `the final goal lists ${missing} things missing, not 3`);
+    await page.locator(`${tid("goal-final")}:visible`).scrollIntoViewIfNeeded();
+    await snap("p5-metas-faltando");
+
+    // 2 April, by the clock: blossoms. A reload before the end asks again, and costs nothing.
+    await waitScreen("p1-scene");
+    const before = await saved(), title = getPhase1Scenes(LANG).blossoms;
+    check(before.plot.now.id === "blossoms", `the scene is ${before.plot.now.id}`);
+    await answerScene(0, async (moment) => { if (moment === "line") { await snap("p5-cena-fala"); await noScroll("the scene"); } if (moment === "after") return "stop"; return null; });
+    await page.reload();
+    await page.waitForSelector(tid("p1-scene"));
+    check(JSON.stringify((await saved()).trainees) === JSON.stringify(before.trainees) && !(await saved()).plot.done.length, "a reload in the middle of the scene changed the save");
+    await answerScene(0, async (moment) => {
+      if (moment === "choice") {
+        const text = await page.textContent(tid("p1-scene"));
+        check(title.choices.every((c) => text.includes(c.label) && text.includes(c.hint)), "a button does not say what it does");
+        await snap("p5-cena-escolha");
+        await noScroll("the choice");
+      }
+      if (moment === "after") await snap("p5-cena-desfecho");
+    });
+    await page.waitForSelector(tid("hub"));
+    const after = await saved();
+    check(after.plot.done[0].id === "blossoms" && after.plot.done[0].choice === 0 && after.trainees[0].mood === Math.min(100, before.trainees[0].mood + 10) && after.memories.some((m) => m.id === "blossoms"), "the effect of the walk");
+    report.steps.push("P5: dated scene answered, reload in the middle without cost");
+
+    // The news of the day, watched with them.
+    const news = storyAgency({ day: 240 });
+    const known = BM_NEWS.filter((n) => !n.inScene && dayOf(n.date) < 240).slice(-2).reverse();
+    news.plot.news = known.map((n, i) => ({ id: n.id, day: dayOf(n.date), seen: i > 0 }));
+    news.plot.done = after.plot.done;
+    await put(news);
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    check((await page.locator(`${tid("open-news")}:visible`).first().getAttribute("data-new")) === "1", "the fresh news is not counted");
+    await click("open-news");
+    await page.waitForSelector(tid("sheet-news"));
+    await sleep(1200);
+    await snap("p5-noticia");
+    await noScroll("the news");
+    await there("news-item");
+    await closeSheet("news");
+    const watched = await saved();
+    check(watched.plot.news.every((n) => n.seen) && watched.trainees[0].mood === news.trainees[0].mood + 2, `the news: seen ${watched.plot.news.map((n) => n.seen)}, mood ${watched.trainees[0].mood}`);
+    await closePopups();
+    await click("open-diary");
+    await page.waitForSelector(tid("sheet-diary"));
+    await sleep(700);
+    check((await page.textContent(tid("sheet-diary"))).includes(title.title), "the scene is not in the diary");
+    await there("diary-scene");
+    await snap("p5-diario");
+    await closeSheet("diary");
+    report.steps.push("P5: news watched, diary");
+
+    // An event of living together that only Fase 1 has.
+    const [t, o] = news.trainees, event = storyAgency({ day: 240 });
+    await put({ ...event, event: { id: "pinkLaundry", traineeId: t.id, otherId: o.id, day: 240 } });
+    await page.waitForSelector(tid("event-modal"));
+    await sleep(700);
+    await snap("p5-evento");
+    await click("event-choice-b");
+    await sleep(400);
+    await snap("p5-evento-depois");
+    for (let i = 0; i < 20 && (await visible("event-next")); i += 1) { await click("event-next"); await sleep(150); }
+    await sleep(500);
+    check(!(await saved()).event && (await saved()).money === event.money - 1_000_000, "the effect of the event");
+    report.steps.push("P5: Phase 1 event");
+
+    // The eve, and the night. One of them is away on a job.
+    const eve = storyAgency({ day: FINAL_DAY - 1, team: 8 });
+    eve.trainees[4].activity = { kind: "job", jobId: "p5" };
+    eve.activeJobs = [{ id: "p5", kind: "dancer", rank: "B", client: 1, traineeId: eve.trainees[4].id, days: 9, endDay: FINAL_DAY + 5, pay: 2_000_000, fame: 1, fans: 5, need: null, expiresDay: FINAL_DAY }];
+    await put(eve);
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    check((await page.locator(`${tid("week-strip-day")}[data-offset="1"]:visible`).first().getAttribute("data-markers")).startsWith("final"), "the night is not on the 7-day strip");
+    await click("tab-goals");
+    check((await page.locator(`${tid("goal-final")}:visible`).getAttribute("data-ready")) === "true", "the final goal is not ready");
+    await page.locator(`${tid("goal-final")}:visible`).scrollIntoViewIfNeeded();
+    await snap("p5-vespera");
+    await waitScreen("p1-scene");
+    check((await saved()).plot.now.id === "finalEvaluation", "the scene of the final evaluation");
+    await answerScene(0, async (moment) => { if (moment === "line") await snap("p5-noite-cena"); });
+    await page.waitForSelector(tid("final-setup"));
+    await sleep(1200);
+    await snap("p5-final-sozinhas");
+    await noScroll("the final evaluation");
+    const rows = page.locator(`${tid("final-trainee")}:visible`), away = page.locator(`${tid("final-trainee")}[data-trainee-id="${eve.trainees[4].id}"]`);
+    check((await rows.count()) === 8, "not everybody is in the final evaluation");
+    await away.scrollIntoViewIfNeeded();
+    await away.locator(tid("final-type-free")).click();
+    await sleep(700);
+    check((await page.getAttribute(tid("final-soloist"), "data-trainee-id")) === eve.trainees[4].id, "the one who came from her job is not in the light");
+    await snap("p5-final-veio-do-trabalho");
+    await click("final-act-song");
+    await sleep(700);
+    await snap("p5-final-musica");
+    await noScroll("the song of the final evaluation");
+    await click("final-part-killing");
+    await click(`final-sing-${eve.trainees[5].id}`);
+    await sleep(300);
+    check((await page.getAttribute(tid("final-part-killing"), "data-trainee-id")) === eve.trainees[5].id, "the killing part did not change hands");
+    await click("final-strongest").catch(() => {});
+    await sleep(300);
+    await click("final-recorded").catch(() => {});
+    const night = await saved();
+    await click("final-go");
+    await stageReady();
+    await snap("p5-final-palco");
+    await click("stage-mode-auto");
+    await click("stage-start");
+    await songAt(2);
+    await snap("p5-final-cantando");
+    await page.reload();
+    await page.waitForSelector(tid("final-setup"));
+    check((await step5()) === "final-setup" && JSON.stringify((await saved()).trainees) === JSON.stringify(night.trainees), "a reload in the middle of the song cost something");
+    await sleep(800);
+    await click("final-auto");
+    await page.waitForSelector(tid("final-result"));
+    await sleep(2500);
+    await snap("p5-final-resultado");
+    await noScroll("the result of the final evaluation");
+    const result = (await saved()).plot.finals[0];
+    check((await page.getAttribute(tid("final-result"), "data-passed")) === "true" && result.passed && result.entries.length === 8 && result.song.performance.mode === "auto", `the result: ${JSON.stringify({ ...result, entries: 0 })}`);
+    // The scores may come one by one: the button is there at the end.
+    for (let i = 0; i < 60 && (await visible("final-result")); i += 1) { await page.locator(`${live("final-result-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {}); await sleep(300); }
+    await page.waitForSelector(tid("final-lineup"));
+    await sleep(1200);
+    await snap("p5-escalacao");
+    if (await there("lineup-suggest")) await click("lineup-suggest");
+    await sleep(500);
+    check((await page.locator('[data-testid^="position-"]').count()) === 7, "seven positions");
+    await snap("p5-escalacao-completa");
+    await noScroll("the lineup");
+    await click("lineup-confirm");
+    // The window may ask once more: it is for good.
+    for (let i = 0; i < 8 && !(await visible("p1-scene")); i += 1) { await sleep(500); if (await visible("lineup-confirm-yes")) await click("lineup-confirm-yes"); else if (i === 3 && (await visible("lineup-confirm"))) await click("lineup-confirm"); }
+    await page.waitForSelector(tid("p1-scene"));
+    check((await saved()).plot.now.id === "finalPassed", "the last scene");
+    await answerScene(0, async (moment) => { if (moment === "line") await snap("p5-aprovadas"); });
+    await page.waitForSelector(tid("phase1-done"));
+    await sleep(2000);
+    await snap("p5-fim-da-fase");
+    await noScroll("the end of the Fase");
+    await there("phase1-done-share");
+    await click("phase1-done-keep");
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    const debut = await saved();
+    check(debut.plot.debut.cast.length === 7 && new Set(debut.lineup).size === 7 && debut.phase === 1 && debut.memories.some((m) => m.id === "ourSeven") && debut.memories.some((m) => m.id === "finalNight"), "the debut is not in the save");
+    check(debut.trainees.find((x) => x.id === eve.trainees[4].id).activity.kind === "job", "the job of the one who came back was lost");
+    await click("tab-goals");
+    check((await page.locator(`${tid("goal-final")}:visible`).getAttribute("data-done")) === "true", "the final goal is not done");
+    await page.locator(`${tid("goal-final")}:visible`).scrollIntoViewIfNeeded();
+    await snap("p5-metas-debut");
+    await click("tab-auditions");
+    check(await page.locator(`${tid("audition-open-global")}:visible`).isEnabled(), "the global audition is still closed");
+    await page.locator(`${tid("audition-open-global")}:visible`).scrollIntoViewIfNeeded();
+    await snap("p5-audicao-global");
+    report.steps.push(`P5: final evaluation ${result.average} (${result.grade}), seven chosen, debut on day ${debut.plot.debut.date}`);
+
+    // Something is missing on the night: it moves to 31 December, and two days to breathe.
+    await put(storyAgency({ day: FINAL_DAY - 1, song: "ready" }));
+    await waitScreen("p1-scene");
+    check((await saved()).plot.now.id === "finalPostponed" && (await saved()).plot.now.reason === "song", "the reason of the postponed night");
+    await answerScene(1, async (moment) => { if (moment !== "after") await snap(`p5-adiada-${moment}`); });
+    await page.waitForSelector(tid("hub"));
+    await closePopups();
+    check((await saved()).plot.restUntil === FINAL_DAY + 2, "the two days off");
+    await click("tab-goals");
+    await page.locator(`${tid("goal-final")}:visible`).scrollIntoViewIfNeeded();
+    await snap("p5-adiada-metas");
+    // Everything ready, and not enough training.
+    await put({ ...storyAgency({ day: FINAL_DAY, level: 60 }), step: "final-setup" });
+    await page.waitForSelector(tid("final-setup"));
+    await sleep(800);
+    await click("final-auto");
+    await page.waitForSelector(tid("final-result"));
+    check((await page.getAttribute(tid("final-result"), "data-passed")) === "false", "a low average passed");
+    await sleep(2500);
+    await snap("p5-reprovadas");
+    for (let i = 0; i < 60 && (await visible("final-result")); i += 1) { await page.locator(`${live("final-result-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {}); await sleep(300); }
+    await page.waitForSelector(tid("p1-scene"));
+    check((await saved()).plot.now.reason === "grade", "the reason of the low average");
+    await answerScene(0);
+    await page.waitForSelector(tid("hub"));
+    check((await saved()).plot.intensiveUntil === FINAL_DAY + 30, "the month of extra training");
+    report.steps.push("P5: postponed for a missing goal and for a low average");
+    if (skipped.length) report.steps.push(`P5: NOT CHECKED, still provisional: ${[...new Set(skipped)].join(", ")}`);
+  };
+  const closeSheet = async (id) => { for (let i = 0; i < 6 && (await visible(`sheet-${id}`)); i += 1) { if (await visible("sheet-close")) await click("sheet-close").catch(() => {}); else await page.keyboard.press("Escape"); await sleep(500); } };
+  if (P5_ONLY) { await packageFive(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
   /* 1. Opening -------------------------------------------------------- */
   await page.goto(URL);
@@ -1318,6 +1597,7 @@ async function run(vp, browser, report) {
 
   await packageThree();
   await packageFour();
+  await packageFive();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();
