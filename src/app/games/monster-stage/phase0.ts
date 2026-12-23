@@ -15,7 +15,7 @@ import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
-import { applyEffect } from "./plot.ts";
+import { applyEffect, formationPoints } from "./plot.ts";
 import { videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
@@ -148,7 +148,7 @@ function phase1Events(s: GameState, free: Trainee[]): { id: Phase1EventId; pairs
     impression: s.teachers.some((x) => x.role === "dance") ? alone : [],
     missingHoodie: pairs,
   };
-  return (Object.keys(who) as Phase1EventId[]).filter((id) => who[id].length).map((id) => ({ id, pairs: who[id] }));
+  return (Object.keys(PHASE1_EVENTS) as Phase1EventId[]).filter((id) => who[id].length).map((id) => ({ id, pairs: who[id] }));
 }
 
 function rollEvent(s: GameState): GameState["event"] {
@@ -294,15 +294,16 @@ const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> =
  * Score of a performance: (strength x mix x group harmony + team) x (0.90 + 0.22 x accuracy). It replaced the stage luck
  * (0.95 to 1.08): the automatic mode (accuracy 0.5) lands on the average of the old luck.
  * `training` is what they would get with every note missed: the player sees that training is the base.
- * `boost` is what the agency adds (stageBoost in routine.ts): harmony, choreographer, producer, studio.
+ * `boost` is what the agency adds (stageBoost in routine.ts): harmony, choreographer, producer, studio. `extra` are whole
+ * points on the final score, whatever the performance (P5: the sound of the garage studio, the fit of the seven).
  */
-export function stageResult(members: Trainee[], song: Song, accuracy = AUTO_ACCURACY, boost = { factor: 1, points: 0 }) {
+export function stageResult(members: Trainee[], song: Song, accuracy = AUTO_ACCURACY, boost: { factor: number; points: number; extra?: number } = { factor: 1, points: 0 }) {
   const strength = members.reduce((sum, t) => sum + stageScore(t, song), 0) / Math.max(1, members.length);
   // A bonus when the lineup mixes strengths.
   const mix = new Set(members.map((t) => rankOf(t.attrs))).size >= 2 ? 1.03 : 1;
   const power = strength * mix * boost.factor + boost.points;
-  const score = Math.round(Math.min(100, power * stageFactor(accuracy)));
-  const training = Math.min(score, Math.round(power * STAGE_BASE));
+  const extra = boost.extra ?? 0, score = Math.max(0, Math.round(Math.min(100, power * stageFactor(accuracy) + extra)));
+  const training = Math.max(0, Math.min(score, Math.round(power * STAGE_BASE + extra)));
   const grade = [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
   return { score, training, grade, power };
 }
@@ -372,7 +373,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   const next = clone(state);
   const members = next.trainees.filter((t) => ids.includes(t.id));
   if (members.length !== ids.length || !members.every(canStreet)) return state;
-  const { score, training, grade } = stageResult(members, song, performance?.accuracy, stageBoost(next, song));
+  const { score, training, grade } = stageResult(members, song, performance?.accuracy, { ...stageBoost(next, song), extra: own ? formationPoints(next, ids) : 0 });
   const prize = { ...STREET_PRIZE[grade], fans: fanGain(next, STREET_PRIZE[grade].fans) };
   const money = Math.round(prize.money * M);
   next.money += money;

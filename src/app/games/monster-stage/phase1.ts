@@ -12,8 +12,8 @@ import {
 import { fanGain } from "./facilities.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
-import { finalNight, nextFinalDay, debutOf } from "./final.ts";
-import { dueScene, evalPending, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
+import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
+import { dueScene, evalPending, formationPoints, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
@@ -166,7 +166,7 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
   const { types, stage: asked } = (typeof plan.types === "object" ? plan : { types: plan }) as EvalPlan;
   const stage = validStage(state, asked);
   // The song has its own score, with who they are before the judges take their energy.
-  const song = stage && stageResult(next.trainees.filter((t) => stage.trio.includes(t.id)), stage.song, stage.performance.accuracy, stageBoost(next, stage.song));
+  const song = stage && stageResult(next.trainees.filter((t) => stage.trio.includes(t.id)), stage.song, stage.performance.accuracy, { ...stageBoost(next, stage.song), extra: stage.own ? formationPoints(next, stage.trio) : 0 });
   const prev = (next.evals ?? [])[0];
   const scored = next.trainees.map((t) => {
     const type = types[t.id] ?? bestType(t);
@@ -225,7 +225,7 @@ export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
 /**
  * What is known to happen today and in the next days (count = 7: today + 6), for the HUD strip:
- * monthly evaluation (Fase 1, last day of the month), loan installment (on the 1st, once repayment
+ * the final evaluation (P5, always first), monthly evaluation (Fase 1, last day of the month), loan installment (on the 1st, once repayment
  * started), known story scenes (Vanta day 30, invite day 60, showcase day 80, YG news day 90) and
  * the day an audition's cooldown ends (only kinds that are not locked by the story) and the day the
  * street stage opens again.
@@ -237,8 +237,10 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
   for (let offset = 0; offset < count; offset += 1) {
     const day = state.day + offset;
     const markers: DayMarker[] = [];
-    if (isPhase1(state) && isLastDayOfMonth(day) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
-    if (isPhase1(state) && !debutOf(state) && nextFinalDay(state) === day) markers.push({ kind: "final" });
+    const final = isPhase1(state) && !debutOf(state) && state.trainees.length > 0 && nextFinalDay(state) === day;
+    // A final evaluation takes the place of the monthly one; when it is going to be postponed, the monthly one still happens.
+    if (isPhase1(state) && isLastDayOfMonth(day) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
+    if (final) markers.unshift({ kind: "final" });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

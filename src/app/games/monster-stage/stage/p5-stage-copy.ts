@@ -1,0 +1,87 @@
+import type { Locale } from "@/lib/i18n/config";
+
+import type { FinalGoal } from "../final";
+
+/**
+ * Words of package P5 written by the programming team: the setup of the final evaluation, the Goals tab, and the
+ * sentences that explain a rule (what is locked and until when, what the fit of the seven is worth). In PT the
+ * player has no gender. Labels up to 28 characters, sentences up to 140.
+ */
+export type P5StageCopy = {
+  setup: {
+    acts: { solo: string; song: string };
+    /** The bar (FINAL_BAR in final.ts), said before anybody sings. */
+    bar: string;
+    soloHint: string; partHint: string; forecast: string; soloAverage: string; song: string; average: string; line: string;
+    harmony: (points: string) => string; fromJob: string; fromJobHint: string;
+    recorded: string; strongest: string; auto: string; autoHint: string; judge: string;
+  };
+  goals: { next: string; ready: string; missing: string; missingOf: Record<FinalGoal, string>; late: string; debut: (date: string) => string; debutIn: (days: number) => string };
+  /** What the fit of the seven is worth, and nothing more than that. `fitNow`: with the points of this lineup. */
+  fit: { rule: string; points: (n: number) => string; none: string };
+  locks: { global: string; globalOpen: string; teacher: (days: number) => string; rest: (days: number) => string; dayOff: string; contract: string };
+  /** The next recording, after NOCTYRA took the studio (road.ts: songCost and songDays already count it). */
+  nextSong: { discount: (percent: number) => string; days: (n: number) => string };
+};
+
+const pt: P5StageCopy = {
+  setup: {
+    acts: { solo: "Sozinhas", song: "O grupo" },
+    bar: "Hoje a banca compara com quem já debutou: as notas são bem mais duras do que na avaliação do mês.",
+    soloHint: "Cada uma escolhe uma apresentação. As sete melhores notas valem 70% da média.",
+    partHint: "Toque numa parte e depois em quem vai cantar.",
+    forecast: "Previsão", soloAverage: "As sete melhores", song: "A música", average: "Média", line: "Debut: B",
+    harmony: (n) => `A harmonia do grupo já soma ${n} em cada nota.`,
+    fromJob: "Veio do trabalho", fromJobHint: "Hoje ninguém falta: quem estava num trabalho veio para a noite e volta amanhã.",
+    recorded: "As vozes da gravação", strongest: "As mais fortes hoje", auto: "Deixar com elas", autoHint: "Elas cantam sozinhas e a apresentação vale o meio do caminho.", judge: "Na mesa",
+  },
+  goals: {
+    next: "Próxima noite", ready: "Tudo pronto. Agora é treino, energia e humor.", missing: "Ainda falta",
+    missingOf: { team: "ter 7 trainees", evals: "passar por 6 avaliações", videos: "ter 7 vídeos no ar", song: "lançar a música" },
+    late: "Se faltar alguma coisa na noite, a Han Seol passa a avaliação para o último dia do mês seguinte.",
+    debut: (date) => `Debut em ${date}`, debutIn: (d) => (d === 1 ? "Falta 1 dia para o debut" : `Faltam ${d} dias para o debut`),
+  },
+  fit: {
+    rule: "Quando só as sete cantam a música de vocês na rua ou na avaliação do mês, um bom encaixe soma até 3 pontos na nota.",
+    points: (n) => (n === 1 ? "+1 ponto na música de vocês" : `+${n} pontos na música de vocês`), none: "Esse encaixe não soma pontos na música de vocês",
+  },
+  locks: {
+    global: "Abre quando as sete do debut estiverem escolhidas.", globalOpen: "Aberta: agora é gente do mundo inteiro para o próximo grupo.",
+    teacher: (d) => (d === 1 ? "A Vanta levou quem dava essa aula. Dá para contratar de novo amanhã." : `A Vanta levou quem dava essa aula. Dá para contratar de novo em ${d} dias.`),
+    rest: (d) => (d === 1 ? "Folga para todas: o treino volta amanhã." : `Folga para todas: o treino volta em ${d} dias.`), dayOff: "Hoje ela não treina. O treino volta amanhã.",
+    contract: "Ela está entre as sete do debut: o contrato não pode ser encerrado.",
+  },
+  nextSong: { discount: (p) => `Estúdio da garagem: ${p}% mais barato`, days: (n) => (n < 0 ? `Horário garantido: ${-n} dias a menos` : `Horário novo: ${n} dias a mais`) },
+};
+
+const en: P5StageCopy = {
+  setup: {
+    acts: { solo: "One by one", song: "The group" },
+    bar: "Tonight the panel compares them with groups that already debuted: much tougher than the monthly evaluation.",
+    soloHint: "Each of them picks a performance. The seven best scores are worth 70% of the average.",
+    partHint: "Tap a part, then whoever is going to sing it.",
+    forecast: "Forecast", soloAverage: "The top seven", song: "The song", average: "Average", line: "Debut: B",
+    harmony: (n) => `Group harmony already adds ${n} to every score.`,
+    fromJob: "Came from a job", fromJobHint: "Nobody misses tonight: whoever was on a job came back for it and returns tomorrow.",
+    recorded: "The voices on the record", strongest: "The strongest today", auto: "Leave it to them", autoHint: "They sing on their own, and the performance counts as halfway.", judge: "At the table",
+  },
+  goals: {
+    next: "Next night", ready: "All set. Now it's training, energy and mood.", missing: "Still missing",
+    missingOf: { team: "having 7 trainees", evals: "going through 6 evaluations", videos: "having 7 videos online", song: "releasing the song" },
+    late: "If something is missing that night, Han Seol moves the evaluation to the last day of the next month.",
+    debut: (date) => `Debut on ${date}`, debutIn: (d) => (d === 1 ? "1 day to the debut" : `${d} days to the debut`),
+  },
+  fit: {
+    rule: "When only the seven sing your song on the street or at the monthly evaluation, a good fit adds up to 3 points to the score.",
+    points: (n) => (n === 1 ? "+1 point on your own song" : `+${n} points on your own song`), none: "This fit adds no points on your own song",
+  },
+  locks: {
+    global: "Opens once the seven of the debut are chosen.", globalOpen: "Open: people from all over the world, for the next group.",
+    teacher: (d) => (d === 1 ? "Vanta took whoever taught this. You can hire again tomorrow." : `Vanta took whoever taught this. You can hire again in ${d} days.`),
+    rest: (d) => (d === 1 ? "Everybody is off: training is back tomorrow." : `Everybody is off: training is back in ${d} days.`), dayOff: "She doesn't train today. Training is back tomorrow.",
+    contract: "She is one of the seven of the debut: her contract can't be ended.",
+  },
+  nextSong: { discount: (p) => `Garage studio: ${p}% cheaper`, days: (n) => (n < 0 ? `Guaranteed slot: ${-n} days less` : `New slot: ${n} days more`) },
+};
+
+export const getP5StageCopy = (locale: Locale): P5StageCopy => (locale === "pt-BR" ? pt : en);

@@ -7,18 +7,20 @@
  * month (scene finalPostponed): the Fase never locks.
  */
 
-import { ATTRS, DEBUT_SIZE, RANKS, between, clone, dateOf, dayOf, traitsOf, type GameState, type Rank, type Trainee } from "./engine.ts";
+import { ATTRS, DEBUT_SIZE, RANKS, clone, dateOf, traitsOf, type GameState, type Rank, type Trainee } from "./engine.ts";
 import { faceOf } from "./face.ts";
-import type { MemoryPerson } from "./memories.ts";
+import { remember, type MemoryPerson } from "./memories.ts";
+import { tellFinal } from "./phone.ts";
 import { stageResult } from "./phase0.ts";
-import { EVAL_GOAL, EVAL_LUCK, TEAM_GOAL_P1, bestType, expectedScore, gradeOf, type EvalType } from "./phase1.ts";
+import { EVAL_GOAL, EVAL_LUCK, EVAL_TRIO, TEAM_GOAL_P1, expectedScore, gradeOf, type EvalType } from "./phase1.ts";
 import type { PostponedReason } from "./content/phase1-scenes.ts";
-import { lastDayOfMonth, openPlot, openScene, plotOf } from "./plot.ts";
-import { VIDEO_GOAL, ownSong, songStep, videosOut } from "./road.ts";
-import { evalBoost, stageBoost } from "./routine.ts";
+import { FINAL_DAY, nextFinalDay, openPlot, openScene, plotOf } from "./plot.ts";
+import { VIDEO_GOAL, ownSong, roadDice, songStep, videosOut } from "./road.ts";
+import { evalBoost, harmonyBonus, stageBoost } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
+import { AUTO_ACCURACY } from "./stage/judge.ts";
 
-export const FINAL_DAY = dayOf("2023-11-26");
+export { FINAL_DAY, nextFinalDay };
 export const FINAL_MIN: Rank = "B";
 /** The final average: the seven strongest solos and the song. */
 export const FINAL_WEIGHT = { solo: 0.7, song: 0.3 } as const;
@@ -35,6 +37,8 @@ export type FinalRecord = {
   average: number;
   grade: Rank;
   passed: boolean;
+  /** Points of the group's harmony inside each score of the night. */
+  harmony?: number;
 };
 
 /* ------------------------------------------------------------------ */
@@ -56,21 +60,17 @@ export const missingGoal = (s: GameState) => finalGoals(s).find((g) => !g.done)?
 export const debutOf = (s: GameState) => plotOf(s).debut ?? null;
 export const lastFinal = (s: GameState) => plotOf(s).finals?.[0] ?? null;
 
-/** The next night the panel can sit: 26 Nov 2023, then the last day of each month from December on. Today counts. */
-export function nextFinalDay(s: GameState): number {
-  if (s.day <= FINAL_DAY && !triedToday(s, FINAL_DAY)) return FINAL_DAY;
-  let day = Math.max(s.day, dayOf("2023-12-01"));
-  while (!lastDayOfMonth(day) || triedToday(s, day)) day += 1;
-  return day;
+/** What the Goals tab and the agency say about the final evaluation: which night it is, how far, and what is missing for it. */
+export function finalStatus(s: GameState) {
+  const goals = finalGoals(s), day = nextFinalDay(s), passed = debutOf(s) !== null;
+  return { passed, day, daysLeft: Math.max(0, day - s.day), missing: goals.filter((g) => !g.done), ready: goals.every((g) => g.done), attempts: plotOf(s).finals?.length ?? 0 };
 }
-/** Tried or postponed on that day already. */
-const triedToday = (s: GameState, day: number) => Boolean(plotOf(s).finals?.some((f) => f.day === day) || plotOf(s).done.some((d) => d.id === "finalPostponed" && d.day === day));
 
 /** Opens the night of the final evaluation, or the scene that postpones it. In place; true when it did. */
 export function finalNight(s: GameState): boolean {
   if (debutOf(s) || !s.trainees.length || nextFinalDay(s) !== s.day) return false;
   const reason = missingGoal(s);
-  if (reason) openScene(s, "finalPostponed", { reason });
+  if (reason) { openScene(s, "finalPostponed", { reason }); tellFinal(s, "finalPostponed"); }
   else openScene(s, s.day === FINAL_DAY ? "finalEvaluation" : "finalEvaluationLate");
   return true;
 }
@@ -79,29 +79,83 @@ export function finalNight(s: GameState): boolean {
 /* The evaluation                                                      */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The panel compares them with groups that have already debuted: this much is taken from every score of the night,
+ * the solos and the song (the monthly evaluation has no bar, the first stage of the song has SONG_BAR). The screen
+ * says so. B, the debut line, stays where it always was (gradeOf).
+ *
+ * Tuned with scripts/monster-stage-sim.mjs --days 422 (60 games per style, seeds 1 to 3): how many debut on 26 Nov,
+ * counting the ones who had a goal missing that night. Bar 0: everybody. 34: 91 / 89 / 89% (cautious, balanced,
+ * spender). 37: about 87 / 87 / 72%. 40: 73 / 84 / 48%.
+ */
+export const FINAL_BAR = 37;
+
 const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
 
+/** Points of the group's harmony on every score of the night, the song included (0 to 5), ready to show. */
+export const finalHarmony = (s: GameState) => harmonyBonus(s);
+/** What the agency adds to a solo, minus the bar. */
+const finalBoost = (s: GameState, type: EvalType) => evalBoost(s, type) - FINAL_BAR;
+/** What her solo would score before the luck of the night: the forecast of the setup screen. */
+export const finalForecast = (s: GameState, t: Trainee, type: EvalType) => clamp(expectedScore(t, type) + finalBoost(s, type));
+
+/** In the order of the buttons. Written out: phase1.ts may still be loading when this file is read. */
+export const FINAL_TYPES: EvalType[] = ["vocal", "dance", "rap", "free"];
+/** The solo with the best forecast. */
+export const finalType = (s: GameState, t: Trainee) => {
+  // Without clamp: two solos under the bar are still different.
+  const raw = (type: EvalType) => expectedScore(t, type) + finalBoost(s, type);
+  return FINAL_TYPES.reduce((a, b) => (raw(b) > raw(a) ? b : a));
+};
+
+/** What the song scores with these three. `accuracy` 0.5 is the automatic mode. */
+export function finalSong(s: GameState, trio: Trainee[], accuracy = AUTO_ACCURACY) {
+  const own = ownSong(s);
+  if (!own || !trio.length) return null;
+  const boost = stageBoost(s, own.style);
+  return stageResult(trio, own.style, accuracy, { ...boost, points: boost.points + finalHarmony(s) - FINAL_BAR });
+}
+
+/** The forecast of the whole night, for the setup screen: the seven strongest solos, the song in the automatic mode, and the average. */
+export function finalOutlook(s: GameState, types: Record<string, EvalType>, trio: string[]) {
+  const solos = s.trainees.map((t) => Math.round(finalForecast(s, t, types[t.id] ?? finalType(s, t)))).sort((a, b) => b - a).slice(0, DEBUT_SIZE);
+  const solo = Math.round(solos.reduce((sum, n) => sum + n, 0) / Math.max(1, solos.length));
+  const song = finalSong(s, trio.flatMap((id) => s.trainees.find((t) => t.id === id) ?? []))?.score ?? 0;
+  const average = finalAverage(solo, song);
+  return { solo, song, average, grade: gradeOf(average) };
+}
+/** From the two numbers on the screen, so whoever does the sum by hand gets the same. */
+const finalAverage = (solo: number, song: number) => Math.round(solo * FINAL_WEIGHT.solo + song * FINAL_WEIGHT.song);
+
+/**
+ * The night itself. The luck of each solo comes from the dice of the story, so the seed of the game does not move.
+ * Everybody is there: whoever was on a job came back for it, and the job goes on tomorrow.
+ */
 export function runFinal(state: GameState, plan: FinalPlan, lines: number): GameState {
-  const own = ownSong(state), trio = plan.trio.flatMap((id) => state.trainees.find((t) => t.id === id) ?? []);
-  if (state.step !== "final-setup" || !own || !trio.length) return state;
-  const next = clone(state);
-  const song = stageResult(trio, own.style, plan.performance.accuracy, stageBoost(next, own.style));
+  const trio = [...new Set(plan.trio)].flatMap((id) => state.trainees.find((t) => t.id === id) ?? []), song = finalSong(state, trio, plan.performance.accuracy);
+  if (state.step !== "final-setup" || !song || trio.length !== Math.min(EVAL_TRIO, state.trainees.length)) return state;
+  const next = clone(state), dice = roadDice(next, `final:${next.day}`);
   const entries: FinalEntry[] = next.trainees.map((t) => {
-    const type = plan.types[t.id] ?? bestType(t), score = Math.round(clamp(expectedScore(t, type) * between(next, ...EVAL_LUCK) + evalBoost(next, type)));
-    return { id: t.id, name: t.name, face: faceOf(t.look), type, score, grade: gradeOf(score), place: 0, line: Math.floor(between(next, 0, lines - 0.001)) };
+    const type = plan.types[t.id] ?? finalType(next, t), luck = EVAL_LUCK[0] + dice() * (EVAL_LUCK[1] - EVAL_LUCK[0]);
+    const score = Math.round(clamp(expectedScore(t, type) * luck + finalBoost(next, type)));
+    return { id: t.id, name: t.name, face: faceOf(t.look), type, score, grade: gradeOf(score), place: 0, line: Math.floor(dice() * lines) };
   }).sort((a, b) => b.score - a.score).map((e, i) => ({ ...e, place: i + 1 }));
   const seven = entries.slice(0, DEBUT_SIZE), solo = Math.round(seven.reduce((sum, e) => sum + e.score, 0) / seven.length);
-  const average = Math.round(solo * FINAL_WEIGHT.solo + song.score * FINAL_WEIGHT.song), grade = gradeOf(average);
+  const average = finalAverage(solo, song.score), grade = gradeOf(average);
   const record: FinalRecord = {
-    day: next.day, entries, solo, average, grade, passed: RANKS.indexOf(grade) >= RANKS.indexOf(FINAL_MIN),
+    day: next.day, entries, solo, average, grade, passed: RANKS.indexOf(grade) >= RANKS.indexOf(FINAL_MIN), harmony: finalHarmony(next),
     song: { trio: trio.map((t) => t.id), score: song.score, grade: song.grade, performance: plan.performance, ...(plan.killing ? { killing: plan.killing } : {}) },
   };
-  for (const t of next.trainees) t.energy = clamp(t.energy - 15);
+  // The three first, whoever had the killing part in front.
+  const star = trio.find((t) => t.id === plan.killing) ?? trio[trio.length - 1];
+  remember(next, "finalNight", [star, ...trio.filter((t) => t !== star), ...next.trainees.filter((t) => !record.song.trio.includes(t.id))], { grade, score: average });
+  for (const t of next.trainees) t.energy = clamp(t.energy - FINAL_ENERGY);
   const plot = openPlot(next);
   plot.finals = [record, ...(plot.finals ?? [])];
   next.step = "final-result";
   return next;
 }
+export const FINAL_ENERGY = 15;
 
 /** The result was read: the lineup when they passed, one more month when they did not. */
 export function afterFinal(state: GameState): GameState {
@@ -110,6 +164,7 @@ export function afterFinal(state: GameState): GameState {
   if (last.passed) return { ...state, step: "final-lineup" };
   const next = clone(state);
   openScene(next, "finalPostponed", { reason: "grade" });
+  tellFinal(next, "finalPostponed");
   return next;
 }
 
@@ -126,7 +181,7 @@ export type DebutPlan = {
   day: number;
   date: number;
   cast: (MemoryPerson & { position: Position })[];
-  /** 0..100: how close the choice is to the best possible one. */
+  /** 0..100: how close the choice is to the best possible one. Its grade is worth up to +3 points on their own song (formationPoints). */
   fit: number;
   grade: Rank;
   /** Positions given against what the panel suggested. */
@@ -187,7 +242,12 @@ export function confirmDebut(state: GameState, positions: Positions): GameState 
     day: next.day, date: debutDate(next.day), ...formation(next, positions),
     cast: POSITIONS.map((position) => { const t = next.trainees.find((x) => x.id === positions[position])!; return { id: t.id, name: t.name, face: faceOf(t.look), position }; }),
   };
-  openScene(next, next.day === FINAL_DAY ? "finalPassed" : "finalPassedLate");
+  const seven = ids.map((id) => next.trainees.find((t) => t.id === id)!), reserves = next.trainees.filter((t) => !ids.includes(t.id));
+  remember(next, "ourSeven", seven, { day: next.day, date: plot.debut.date, grade: plot.debut.grade });
+  tellFinal(next, "finalPassed", seven, reserves);
+  // Whoever talks in the last scene is one of the seven.
+  const dice = roadDice(next, `seven:${next.day}`), [t, o] = plot.debut.cast.map((p) => ({ p, x: dice() })).sort((a, b) => a.x - b.x).map(({ p }) => ({ id: p.id, name: p.name, face: p.face }));
+  openScene(next, next.day === FINAL_DAY ? "finalPassed" : "finalPassedLate", { t, o, ...(reserves.length ? {} : { noReserve: true as const }) });
   return next;
 }
 /** Her position in the debut group, once decided. */

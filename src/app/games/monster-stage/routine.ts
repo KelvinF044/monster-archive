@@ -14,6 +14,7 @@ import {
 import { CHEMISTRY, HARMONY_LEVELS, chemistryOf, harmonyLevel, type ChemistryId, type PlannerPreset } from "./content/facilities-copy.ts";
 import { hasRoom, roomInWorks, roomSeats, staffPower } from "./facilities.ts";
 import { remember } from "./memories.ts";
+import { offToday, restDay } from "./plot.ts";
 
 /* ------------------------------------------------------------------ */
 /* Weekly planner                                                      */
@@ -88,6 +89,8 @@ export const byHandToday = (s: GameState, traineeId: string) => routineOf(s).byH
 export type PlanWarning = { id: "noRest" | "allRest" } | { id: "evaluation"; weekday: number } | { id: "noTeacher"; weekday: number; attr: TeacherRole } | { id: "roomFull"; weekday: number; attr: Attr };
 
 const activityOf = (s: GameState, t: Trainee, block: PlanBlock, day: number): Activity | { kind: "offer"; job: JobOffer } => {
+  // P5: a day off of the story, or the two days to breathe after a postponed final evaluation.
+  if ("attr" in block && offToday(s, t.id, day)) return { kind: "rest" };
   if (block.kind === "job") {
     // The offer that is waiting in a popup is the player's to give.
     const perDay = (j: JobOffer) => (j.pay * jobFit(t, j, s)) / j.days;
@@ -172,9 +175,9 @@ export function trainingDay(s: GameState, a: Activity, inGroup: boolean) {
 /** Sends these trainees to the same room today (by hand: the plan comes back tomorrow). */
 export function trainTogether(state: GameState, ids: string[], attr: Attr): GameState {
   const room = ROOM_OF[attr];
-  if (ids.length < GROUP_MIN || roomInWorks(state, room) || ids.length > roomSeats(state, room)) return state;
+  if (restDay(state) || ids.length < GROUP_MIN || roomInWorks(state, room) || ids.length > roomSeats(state, room)) return state;
   const next = clone(state);
-  for (const t of next.trainees) if (ids.includes(t.id) && t.activity.kind !== "job") { t.activity = { kind: "group", attr }; keepToday(next, t.id); }
+  for (const t of next.trainees) if (ids.includes(t.id) && t.activity.kind !== "job" && !offToday(next, t.id)) { t.activity = { kind: "group", attr }; keepToday(next, t.id); }
   if (next.weekStartDay === null) next.weekStartDay = next.day;
   return next;
 }

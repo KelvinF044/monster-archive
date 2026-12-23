@@ -74,6 +74,8 @@ export type GroupSong = SongPlan & {
     /** Won that comes in on every 1st from now on. */
     royalty: number;
   };
+  /** P5: points on the score of the first stage, from the studio in the garage (noctyra in plot.ts). */
+  bonus?: number;
 };
 
 export const FAN_COLORS = ["rose", "gold", "mint", "sky", "violet", "coral"] as const;
@@ -301,7 +303,11 @@ export function demoSeeds(s: GameState, genre: SongStyle, theme: SongTheme): num
   while (out.length < DEMOS) { const n = 2 + Math.floor(roll() * 9000); if (!out.includes(n)) out.push(n); }
   return out;
 }
-export const songCost = (s: GameState, budget: SongBudget) => Math.round((SONG[budget].cost * (1 - Math.min(1, staffPower(s, "producer") / 3) * PRODUCER_DISCOUNT)) / (M / 10)) * (M / 10);
+/** With the producer's discount and, after NOCTYRA took the studio (P5), the one of the next recording. */
+export const songCost = (s: GameState, budget: SongBudget) =>
+  Math.round((SONG[budget].cost * (1 - Math.min(1, staffPower(s, "producer") / 3) * PRODUCER_DISCOUNT) * (1 - (s.plot?.nextSong?.discount ?? 0))) / (M / 10)) * (M / 10);
+/** Days of the recording, with what the story added or took (P5). */
+export const songDays = (s: GameState, budget: SongBudget) => Math.max(1, SONG[budget].days + (s.plot?.nextSong?.days ?? 0));
 
 export function startSong(state: GameState, plan: SongPlan): GameState {
   const cost = songCost(state, plan.budget), ids = new Set(plan.voices);
@@ -312,7 +318,8 @@ export function startSong(state: GameState, plan: SongPlan): GameState {
   const others = next.trainees.filter((t) => !ids.has(t.id)), rest = [...others.filter((t) => !reserves.includes(t.id)), ...others.filter((t) => reserves.includes(t.id))];
   next.money -= cost;
   const cast = [...plan.voices.map((id) => next.trainees.find((t) => t.id === id)!), ...rest].slice(0, 7);
-  open(next).song = { ...plan, cast: cast.map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) })), startDay: next.day, readyDay: next.day + SONG[plan.budget].days };
+  open(next).song = { ...plan, cast: cast.map((t) => ({ id: t.id, name: t.name, face: faceOf(t.look) })), startDay: next.day, readyDay: next.day + songDays(state, plan.budget) };
+  if (next.plot?.nextSong) next.plot.nextSong = undefined;
   next.log.unshift({ day: next.day, key: "logSongStart", vars: { cost } });
   remember(next, "recording", cast.slice(0, 3));
   return next;
@@ -338,7 +345,7 @@ export function releaseSong(state: GameState, performance?: StagePerformance): G
   const next = clone(state), song = open(next).song!, members = songMembers(next);
   if (!members.length || members.some(away)) return state;
   const boost = stageBoost(next, song.genre);
-  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points - SONG_BAR });
+  const { score, training, grade } = stageResult(members, song.genre, performance?.accuracy, { ...boost, points: boost.points + SONG[song.budget].points - SONG_BAR, extra: song.bonus });
   const prize = SONG_PRIZE[grade], [top, bottom] = prize.chart;
   const fans = fanGain(next, prize.fans);
   next.fans += fans;

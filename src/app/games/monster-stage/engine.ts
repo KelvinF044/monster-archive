@@ -12,7 +12,7 @@ import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
 import { jobHype, roadDay } from "./road.ts";
-import { plotTraining } from "./plot.ts";
+import { comeBack, offToday, plotTraining, restDay, sendToRest, teacherLockDays } from "./plot.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
 
@@ -529,8 +529,8 @@ export function nationalOpen(state: GameState) {
 }
 
 export function auditionLocked(kind: AuditionKind, state: GameState): "phase" | "cooldown" | "money" | null {
-  // Global auditions open after Fase 1; national ones after the YG news (end of Fase 0).
-  if (kind === "global" && (state.phase ?? 0) < 2) return "phase";
+  // Global auditions open once the seven of the debut are chosen (end of Fase 1); national ones after the YG news (end of Fase 0).
+  if (kind === "global" && !state.plot?.debut && (state.phase ?? 0) < 2) return "phase";
   if (kind === "national" && !nationalOpen(state)) return "phase";
   if (state.auditionCooldown[kind] > state.day) return "cooldown";
   if (state.money < ECONOMY.auditionCost[kind]) return "money";
@@ -579,11 +579,13 @@ export function reserveIds(state: GameState): string[] {
 
 /**
  * End a trainee's contract: she leaves the agency for good (no refund, no fee). Not while she is
- * on a job. Clears every reference to her (tip, event, lineup) and writes the farewell in the log.
+ * on a job, nor once she is one of the seven of the debut. Clears every reference to her (tip, event,
+ * lineup) and writes the farewell in the log.
  */
+export const isDebuting = (state: GameState, traineeId: string) => Boolean(state.plot?.debut?.cast.some((p) => p.id === traineeId));
 export function releaseTrainee(state: GameState, traineeId: string): GameState {
   const trainee = state.trainees.find((t) => t.id === traineeId);
-  if (!trainee || trainee.activity.kind === "job") return state;
+  if (!trainee || trainee.activity.kind === "job" || isDebuting(state, traineeId)) return state;
   const next = clone(state);
   next.trainees = next.trainees.filter((t) => t.id !== traineeId);
   if (next.suggestion?.traineeId === traineeId) next.suggestion = null;
@@ -655,7 +657,8 @@ export function teacherOffers(state: GameState): Teacher[] {
 }
 
 export function hireTeacher(state: GameState, offer: Teacher): GameState {
-  if (state.money < ECONOMY.teacherHire) return state;
+  // P5: the one Vanta took leaves an empty chair for some days (teacherLock in plot.ts).
+  if (state.money < ECONOMY.teacherHire || teacherLockDays(state, offer.role)) return state;
   const next = clone(state);
   next.money -= ECONOMY.teacherHire;
   next.teachers.push({ ...offer, id: `s${(next.nextId += 1)}` });
@@ -847,7 +850,7 @@ export function togglePopups(state: GameState): GameState {
 export function acceptSuggestion(state: GameState): GameState {
   const tip = state.suggestion;
   if (!tip) return state;
-  const next = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr });
+  const moved = setActivity(state, tip.traineeId, { kind: "train", attr: tip.attr }), next = moved === state ? clone(state) : moved;
   const trainee = next.trainees.find((t) => t.id === tip.traineeId);
   if (trainee) trainee.focus = { attr: tip.attr, until: next.day + 3 };
   next.suggestion = null;
@@ -862,7 +865,8 @@ export function dismissSuggestion(state: GameState): GameState {
 export function setActivity(state: GameState, traineeId: string, activity: Activity): GameState {
   const next = clone(state);
   const trainee = next.trainees.find((t) => t.id === traineeId);
-  if (!trainee || trainee.activity.kind === "job") return state;
+  // P5: on a day off of the story she does not train, not even by hand.
+  if (!trainee || trainee.activity.kind === "job" || (trainedAttr(activity) && offToday(state, traineeId))) return state;
   trainee.activity = activity;
   keepToday(next, traineeId);
   if (trainedAttr(activity) && next.weekStartDay === null) next.weekStartDay = next.day;
@@ -939,6 +943,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   const events: DayEvent[] = [];
   next.day += 1;
   const today = dateOf(next.day);
+  // P5: a day to breathe (the final evaluation was postponed): whoever would train rests.
+  if ((next.plot?.restUntil ?? -1) >= next.day) sendToRest(next, next.trainees, next.day - 1);
   // Who trained together is decided before the loop: someone may collapse or come home in the middle of it.
   const sessions = groupSessions(next);
   const seated = new Set(sessions.flatMap((x) => x.members.map((t) => t.id)));
@@ -1048,6 +1054,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     next.routine.byHand = Object.fromEntries(Object.entries(byHand).filter(([, day]) => day >= next.day));
     applyPlan(next, next.day);
   }
+  if (next.plot?.restBack) comeBack(next);
 
   // Monthly bills on the 1st, then the loan installment (from month 12).
   if (today.getUTCDate() === 1) {
@@ -1090,7 +1097,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   // Once a week a teacher gives a training tip (only with popups on). R4: never on the day of a
   // trainee event, nor while one is open: the tip waits for the next free day.
   const eventToday = Boolean(next.event) || Boolean(next.poach) || next.lastEventDay === next.day;
-  if (next.popups !== false && !next.suggestion && !eventToday && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
+  if (next.popups !== false && !next.suggestion && !eventToday && !restDay(next) && next.teachers.length && next.day - (next.lastSuggestionDay ?? -99) >= 7) {
     const tip = makeSuggestion(next);
     if (tip) {
       next.suggestion = tip;

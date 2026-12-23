@@ -48,6 +48,14 @@
  *   from HURRY_DAY on). P4 has its own dice here too. --no-p4 plays without any of it (and without the hype of big
  *   jobs): it must give the numbers of the commit before the package, for any --days:
  *     node scripts/monster-stage-sim.mjs --days 420 --games 200            and the same with --no-p4
+ *   Package P5 (story of Fase 1 and the final evaluation of 26 Nov 2023, day 421: use --days 460 or more): `story` is
+ *   how each style answers the dated scenes ("safe": never spends money nor borrows it; "mixed": a coin flip, and
+ *   nothing expensive with an empty bank; "generous": always the first button), how often it watches the news of the
+ *   day, who sings the song on the final night ("song": the three who recorded it, "best": the three strongest) and
+ *   what it does with the positions (how many pairs it swaps against the panel's idea). The dice of the story players
+ *   are their own. --no-p5 plays without any of it: it must give the numbers of the commit before the package.
+ *     node scripts/monster-stage-sim.mjs --games 100 --days 460                                  the P5 report
+ *     node scripts/monster-stage-sim.mjs --games 100 --days 420 --compare /tmp/before.json       side by side with an older run
  *   --phone also prints how many messages and photos a game brings.
  */
 
@@ -78,9 +86,9 @@ import {
   PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
 } from "../src/app/games/monster-stage/phase0.ts";
 import { EVAL_GOAL, EVAL_TRIO, TEAM_GOAL_P1, bestType, evalStageOpen, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
-import { afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
-import { finishScene } from "../src/app/games/monster-stage/plot.ts";
-import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
+import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
+import { finishScene, sceneEffects, seeNews, unseenNews } from "../src/app/games/monster-stage/plot.ts";
+import { PHASE1_EVENTS } from "../src/app/games/monster-stage/content/phase1-events.ts";
 
 /* ------------------------------------------------------------------ */
 /* Options                                                             */
@@ -101,8 +109,11 @@ const ONLY = args.includes("--style") ? args[args.indexOf("--style") + 1] : "";
 const P2 = !args.includes("--no-p2");
 const P4 = !args.includes("--no-p4");
 if (!P4) for (const rank of Object.keys(HYPE.job)) HYPE.job[rank] = 0;
-/** Numbers of another commit (--json), to compare with. */
+const P5 = !args.includes("--no-p5");
+if (!P5) for (const id of Object.keys(PHASE1_EVENTS)) delete PHASE1_EVENTS[id];
+/** Numbers of another commit (--json): --baseline must be equal, --compare prints both. */
 const BASELINE = args.includes("--baseline") ? args[args.indexOf("--baseline") + 1] : "";
+const COMPARE = args.includes("--compare") ? args[args.indexOf("--compare") + 1] : "";
 const PHONE = args.includes("--phone");
 const ACCURACY = opt("accuracy", NaN);
 /** Tuning aid: --econ rent=20,allowance=3 overrides ECONOMY values (in millions) for this run only. */
@@ -143,6 +154,7 @@ const STYLES = {
     plan: "balanced", works: { keep: 260 * M, order: () => ["cafe", "practice-vocal", "dorm", "practice-dance", "practice-rap", "studio"] },
     staff: { max: 1, veterans: false, keep: 200 * M }, poach: ["talk"],
     film: { check: 0.12, keep: 60 * M, takes: "auto", match: 0.6 }, song: { budget: "quick", bills: 2.5 }, evalSong: 0.3, studioAfter: ["cafe", "practice-vocal", "dorm"],
+    story: { answer: "safe", news: 0.5, trio: "song", swaps: 0 },
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -156,6 +168,7 @@ const STYLES = {
     plan: "balanced", planWait: 14, works: { keep: 80 * M, order: () => ["cafe", ...(Math.random() < 0.7 ? ["dorm", "practice-dance"] : ["practice-dance", "dorm"]), "practice-vocal", "practice-rap", "studio"] },
     staff: { max: 2, veterans: false, keep: 80 * M }, poach: ["talk", "raise"], classesWhenBroke: true,
     film: { check: 0.15, keep: 30 * M, takes: [0.4, 0.4], match: 0.7 }, song: { budget: "full", bills: 0.9 }, evalSong: 0.6, studioAfter: ["cafe", "dorm"],
+    story: { answer: "mixed", news: 0.6, trio: "best", swaps: 1 },
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -168,6 +181,7 @@ const STYLES = {
     plan: "evaluation", works: { keep: 70 * M, order: () => ["cafe", "practice-dance", "studio", "practice-vocal", "practice-rap", "dorm"] },
     staff: { max: 3, veterans: true, keep: 70 * M }, poach: ["raise"],
     film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.2 }, evalSong: 0.8, studioAfter: ["cafe"],
+    story: { answer: "generous", news: 0.3, trio: "song", swaps: 2 },
   },
 };
 
@@ -184,6 +198,36 @@ function pickEventChoice(style, g) {
   if (style.eventChoice === "mixed") return COSTLY_A.has(id) && (g.money < 30 * M || Math.random() < 0.5) ? 1 : 0;
   if (style.eventChoice === "cheap") return COSTLY_A.has(id) ? 1 : 0;
   return COSTLY_A.has(id) && g.money < 30 * M ? 1 : 0;
+}
+
+/** P5: the button of a dated scene. */
+function pickSceneChoice(style, g, roll) {
+  const now = g.plot.now, effects = sceneEffects(now);
+  if (!effects) return undefined;
+  const { answer } = style.story, cost = effects.map((e) => -(e.money ?? 0) * M);
+  // Tired people breathe first; the others take the month of extra training.
+  if (now.id === "finalPostponed") return answer !== "generous" && g.trainees.reduce((sum, t) => sum + t.energy, 0) / g.trainees.length < 45 ? 1 : 0;
+  if (answer === "generous") return 0;
+  if (answer === "safe") return now.id === "investor" ? 1 : now.id === "teacherOffer" ? 0 : cost[0] <= cost[1] ? (cost[0] < cost[1] ? 0 : roll() < 0.5 ? 0 : 1) : 1;
+  const poor = cost.findIndex((c) => c > 0 && g.money - c < 30 * M);
+  return poor >= 0 ? 1 - poor : roll() < 0.5 ? 0 : 1;
+}
+
+const AUTO = { mode: "auto", level: "normal", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 };
+/** P5: the final night. */
+function finalPlan(style, g, roll) {
+  const own = ownSong(g), song = songMembers(g).map((t) => t.id);
+  const best = [...g.trainees].sort((a, b) => stageScore(b, own.style) - stageScore(a, own.style)).slice(0, 3).map((t) => t.id);
+  return { types: {}, trio: style.story.trio === "best" ? best : song, performance: performWith(style, roll) ?? AUTO };
+}
+/** P5: the panel's idea, with some positions swapped by a player with opinions. */
+function finalPositions(style, g, roll) {
+  const positions = suggestPositions(panelSeven(g).map((id) => g.trainees.find((t) => t.id === id))), keys = Object.keys(positions);
+  for (let i = 0; i < style.story.swaps; i += 1) {
+    const a = keys[Math.floor(roll() * keys.length)], b = keys[Math.floor(roll() * keys.length)];
+    [positions[a], positions[b]] = [positions[b], positions[a]];
+  }
+  return positions;
 }
 
 /** P2: the weekly plan does the training; the player only sends the tired ones to rest, by hand. */
@@ -343,6 +387,13 @@ function walkRoad(style, g, roll, out) {
   return g;
 }
 
+/** The end of the day before package P5: only the monthly evaluation stops the clock. */
+function oldTick(g) {
+  const month = dateOf(g.day).toISOString().slice(0, 7);
+  if ((g.phase ?? 0) < 1 || g.step !== "hub" || !g.trainees.length || dateOf(g.day + 1).getUTCDate() !== 1 || (g.evals ?? []).some((e) => e.month === month)) return g;
+  return { ...g, step: "eval-setup", event: null, proposal: null, suggestion: null };
+}
+
 function bestShowcase(g, free = (t) => t.activity.kind !== "job") {
   const available = g.trainees.filter(free);
   let best = null;
@@ -373,9 +424,10 @@ function playGame(styleName, seed) {
   // Nobody finds the planner on the very day it opens.
   const memo = { hired: 0, planWait: P2 && style.planWait ? Math.floor(Math.random() * style.planWait) : 0 };
   Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0, messages: [] });
-  Object.assign(out, { song: null, songCost: 0, fandomDay: null, finals: [], debut: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
-  let p4 = seed ^ 0x3c6ef372;
-  const roll = () => { p4 = (p4 + 0x6d2b79f5) >>> 0; let t = Math.imul(p4 ^ (p4 >>> 15), p4 | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  Object.assign(out, { song: null, songCost: 0, fandomDay: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
+  Object.assign(out, { finals: [], debut: null, fit: null, postponed: [], scenes: [], news: 0, newsSeen: 0, storyMoney: 0, storyFans: 0 });
+  const dice = (state) => () => { state = (state + 0x6d2b79f5) >>> 0; let t = Math.imul(state ^ (state >>> 15), state | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995);
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -404,13 +456,27 @@ function playGame(styleName, seed) {
       case "news":
         out.phase0Goal = phase0GoalMet(g);
         g = startPhase1({ ...g, step: "phase-done", phaseDone: true });
+        if (!P5) { g = { ...g, step: "hub" }; delete g.plot; }
         observe();
         continue;
       // P5: scenes with a choice, the final evaluation and the lineup (the same things the player clicks).
-      case "scene": g = finishScene(g, PHASE1_SCENES[g.plot.now.id].effects ? (roll() < 0.5 ? 0 : 1) : undefined); continue;
-      case "final-setup": g = runFinal(g, { types: {}, trio: songMembers(g).map((t) => t.id), performance: performWith(style, roll) ?? { mode: "auto", level: "normal", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 } }, 3); continue;
-      case "final-result": out.finals.push({ day: g.day, average: g.plot.finals[0].average, passed: g.plot.finals[0].passed }); g = afterFinal(g); continue;
-      case "final-lineup": g = confirmDebut(g, suggestPositions(panelSeven(g).map((id) => g.trainees.find((t) => t.id === id)))); out.debut = g.day; continue;
+      case "scene": {
+        const { now } = g.plot, before = g;
+        g = finishScene(g, pickSceneChoice(style, g, story));
+        if (g === before) throw new Error(`stuck in the scene ${now.id}`);
+        out.scenes.push(now.id);
+        out.storyMoney += g.money - before.money; out.storyFans += g.fans - before.fans;
+        if (now.id === "finalPostponed") out.postponed.push(now.reason);
+        continue;
+      }
+      case "final-setup": {
+        const before = g;
+        g = runFinal(g, finalPlan(style, g, story), 3);
+        if (g === before) throw new Error("stuck in the final evaluation");
+        continue;
+      }
+      case "final-result": { const f = g.plot.finals[0]; out.finals.push({ day: g.day, average: f.average, solo: f.solo, song: f.song.score, passed: f.passed, grade: f.grade }); g = afterFinal(g); continue; }
+      case "final-lineup": g = confirmDebut(g, finalPositions(style, g, story)); out.debut = g.day; out.fit = g.plot.debut.grade; continue;
       case "phase1-done": g = { ...g, step: "hub" }; continue;
       case "phase1-intro": g = { ...g, step: "hub", seen: [...g.seen, "phase1"] }; continue;
       case "eval-setup": {
@@ -445,6 +511,7 @@ function playGame(styleName, seed) {
     if (g.candidates.length) { g = hireFromAudition(style, g); continue; }
 
     // The player's daily management.
+    if (P5) for (const n of unseenNews(g)) if (story() < style.story.news) { g = seeNews(g, n.id); out.newsSeen += 1; }
     g = manageStaff(style, g);
     g = maybeAudition(style, g, firstAuditionDay);
     if (g.candidates.length) continue;
@@ -468,7 +535,7 @@ function playGame(styleName, seed) {
       if (e.key === "eventHarmonyUp") out.levels += 1;
       if (e.key === "eventJobDone") { out.jobIncome += e.vars.pay; out.jobsDone += 1; }
     }
-    g = phase1Tick(storyTick(day.state));
+    g = P5 ? phase1Tick(storyTick(day.state)) : oldTick(storyTick(day.state));
     if (g.moment?.day === g.day) out.moments += 1;
     if (g.phone?.lastDay === g.day) {
       const entry = Object.values(g.phone.chats).flatMap((c) => c.entries).find((e) => e.n === g.phone.nextN - 1);
@@ -497,6 +564,7 @@ function playGame(styleName, seed) {
   out.works = g.building?.done.length ?? 0;
   out.phase1Team = g.trainees.length >= TEAM_GOAL_P1;
   out.phase1Evals = out.evals.length >= EVAL_GOAL;
+  out.news = g.plot?.news.length ?? 0;
   out.photos = (g.memories ?? []).map((m) => m.id);
   return out;
 }
@@ -576,7 +644,6 @@ function runStyle(styleName) {
     harmonyByDay: Object.fromEntries(Object.keys(games[0].harmonyAt).map((d) => [d, mean(games.map((r) => r.harmonyAt[d] ?? NaN).filter((x) => !Number.isNaN(x)))])),
     moments: mean(games.map((r) => r.moments)), levels: mean(games.map((r) => r.levels)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
-    finals: { first: quantile(games.flatMap((r) => r.finals[0]?.average ?? []), 0.5), p10: quantile(games.flatMap((r) => r.finals[0]?.average ?? []), 0.1), tried: games.filter((r) => r.finals.length).length, firstDay: games.filter((r) => r.finals[0]?.day === 421).length, debut: games.filter((r) => r.debut !== null).length, debutDay: quantile(games.flatMap((r) => r.debut ?? []), 0.5) },
     // Not part of the comparison with --baseline.
     road: {
       cash: Object.fromEntries(Object.keys(games[0].cash).map((d) => [d, quantile(games.map((r) => r.cash[d]), 0.5)])),
@@ -591,12 +658,44 @@ function runStyle(styleName) {
       songCost: mean(games.filter((r) => r.song).map((r) => r.songCost)), royalties: mean(games.map((r) => r.royalties)), evalSongs: mean(games.map((r) => r.evalSongs)),
       bothPct: pct(games.filter((r) => r.videosDay !== null && r.song).length, GAMES),
     },
+    // Not part of the comparison either. Before Fase 1 there is no story, and the numbers must be the old ones to the byte.
+    ...(P5 && END_DAY > 92 ? { story: storyReport(games) } : {}),
     ...(PHONE ? { phone: {
       messages: mean(games.map((r) => r.messages.length)),
       byTrigger: Object.fromEntries([...new Set(TRIGGER_OF.values())].map((t) => [t, mean(games.map((r) => r.messages.filter((x) => x === t).length))])),
       photos: mean(games.map((r) => r.photos.length)), byPhoto: Object.fromEntries(MEMORY_IDS.map((id) => [id, pct(games.filter((r) => r.photos.includes(id)).length, GAMES)])),
     } } : {}),
   };
+}
+
+function storyReport(games) {
+  const first = games.flatMap((r) => r.finals[0] ?? []), night = games.filter((r) => r.finals[0]?.day === FINAL_DAY), three = (xs) => ({ p10: quantile(xs, 0.1), median: quantile(xs, 0.5), p90: quantile(xs, 0.9) });
+  const tally = (xs) => xs.reduce((acc, x) => ({ ...acc, [x]: (acc[x] ?? 0) + 1 }), {}), debut = games.filter((r) => r.debut !== null);
+  return {
+    // Of the games that had everything ready on 26 Nov, and of all of them.
+    readyPct: pct(night.length, games.length), passOfReadyPct: pct(night.filter((r) => r.finals[0].passed).length, night.length), firstNightPct: pct(games.filter((r) => r.debut === FINAL_DAY).length, games.length),
+    // Tuning aid (--json): how many would pass, of all the games, with the bar this many points higher.
+    passWithBar: Object.fromEntries([0, 2, 4, 6, 8, 10].map((n) => [n, pct(night.filter((r) => r.finals[0].average - n >= 42).length, games.length)])),
+    average: three(first.map((f) => f.average)), solo: three(first.map((f) => f.solo)), song: three(first.map((f) => f.song)), grades: tally(first.map((f) => f.grade)),
+    debutPct: pct(debut.length, games.length), debutDay: three(debut.map((r) => r.debut)), debutMonths: tally(debut.map((r) => dateOf(r.debut).toISOString().slice(0, 7))), fit: tally(debut.map((r) => r.fit)),
+    postponed: mean(games.map((r) => r.postponed.length)), postponedSpread: tally(games.map((r) => r.postponed.length)), reasons: tally(games.flatMap((r) => r.postponed)),
+    scenes: mean(games.map((r) => r.scenes.length)), byScene: Object.fromEntries([...new Set(games.flatMap((r) => r.scenes))].map((id) => [id, pct(games.filter((r) => r.scenes.includes(id)).length, games.length)])),
+    news: mean(games.map((r) => r.news)), newsSeen: mean(games.map((r) => r.newsSeen)), money: mean(games.map((r) => r.storyMoney)), fans: mean(games.map((r) => r.storyFans)),
+  };
+}
+
+/** The numbers a player feels, next to the ones of an older run (--compare). */
+function compare(report, before) {
+  const rows = {
+    "broke at some point (%)": (r) => r.bankruptEverPct, "money at the end (M)": (r) => r.finalMoneyMean / M, "lowest cash, median (M)": (r) => r.lowestCashMedian / M, "bank loans": (r) => r.loansPerGame,
+    "fans": (r) => r.finalFans, "fame": (r) => r.finalFameMean, "monthly evaluation": (r) => r.evalAverage, "harmony": (r) => r.harmony.mean, "hype, median": (r) => r.road.hype.median,
+    "song out (%)": (r) => r.road.songPct, "song day, median": (r) => r.road.songDay.median, "all videos (%)": (r) => r.road.allVideosPct, "team of 7 (%)": (r) => r.phase1TeamPct,
+  };
+  console.log(`Compared with ${COMPARE} (${before.games} games, days 0-${before.endDay}, seed ${before.seed}): before -> now`);
+  for (const [name, r] of Object.entries(report)) {
+    const old = before.report[name];
+    if (old) console.log(`  ${name.padEnd(12)} ${Object.entries(rows).map(([label, get]) => `${label} ${get(old).toFixed(1)} -> ${get(r).toFixed(1)}`).join(" | ")}`);
+  }
 }
 
 function print(report, seconds) {
@@ -631,6 +730,14 @@ function print(report, seconds) {
       console.log(`  road: hype median ${x.hype.median.toFixed(0)}, p10 ${x.hype.p10.toFixed(0)}, p90 ${x.hype.p90.toFixed(0)} | by day ${Object.entries(x.hypeByDay).map(([d, v]) => `${d}:${v.toFixed(0)}`).join(" ")} | reached steps ${x.steps.map((n) => n.toFixed(0)).join("/")}% | fan club ${x.fandomPct.toFixed(0)}% (day ${x.fandomDay})`);
       console.log(`  videos: ${x.videos.toFixed(1)} online, all ${VIDEO_GOAL} in ${x.allVideosPct.toFixed(0)}% (day ${x.allVideosDay}) | song: out in ${x.songPct.toFixed(0)}% (day p10 ${x.songDay.p10}, median ${x.songDay.median}, p90 ${x.songDay.p90}), grades ${Object.entries(x.songGrades).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(", ")}, score ${x.songScore.p10}/${x.songScore.median}/${x.songScore.p90}, cost ${won(x.songCost)}, royalties ${won(x.royalties)} | both: ${x.bothPct.toFixed(0)}% | songs before the judges ${x.evalSongs.toFixed(1)}`);
     }
+    if (r.story) {
+      const x = r.story, list = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(", ") || "-", range = (o) => `${o.p10}/${o.median}/${o.p90}`;
+      console.log(`  P5 story: ${x.scenes.toFixed(1)} scenes | news ${x.news.toFixed(1)} arrived, ${x.newsSeen.toFixed(1)} watched | choices moved ${(x.money / M).toFixed(1)}M and ${x.fans.toFixed(0)} fans a game | seen in % of the games: ${Object.entries(x.byScene).map(([id, n]) => `${id} ${n.toFixed(0)}`).join(", ")}`);
+      if (END_DAY > FINAL_DAY) {
+        console.log(`  P5 final evaluation: passed on 26 Nov in ${x.firstNightPct.toFixed(0)}% of all games (goals ready in ${x.readyPct.toFixed(0)}%, ${x.passOfReadyPct.toFixed(0)}% of those pass) | first try p10/median/p90: average ${range(x.average)}, solos ${range(x.solo)}, song ${range(x.song)} | grades ${list(x.grades)}`);
+        console.log(`  P5 debut: decided in ${x.debutPct.toFixed(0)}% by day ${END_DAY} (day ${range(x.debutDay)}; ${list(x.debutMonths)}) | postponed ${x.postponed.toFixed(2)} times a game (${list(x.postponedSpread)}), reasons: ${list(x.reasons)} | fit of the seven: ${list(x.fit)}`);
+      }
+    }
     if (r.phone) {
       console.log(`  phone: ${r.phone.messages.toFixed(0)} messages, ${((7 * r.phone.messages) / END_DAY).toFixed(1)} a week | ${Object.entries(r.phone.byTrigger).filter(([, n]) => n).map(([t, n]) => `${t} ${n.toFixed(1)}`).join(", ")}`);
       console.log(`  album: ${r.phone.photos.toFixed(1)} of ${MEMORY_IDS.length} photos | ${Object.entries(r.phone.byPhoto).map(([id, n]) => `${id} ${n.toFixed(0)}%`).join(", ")}`);
@@ -652,11 +759,14 @@ if (isMainThread) {
   const report = Object.fromEntries(names.map((n, i) => [n, results[i]]));
   if (BASELINE) {
     const before = JSON.parse(readFileSync(BASELINE, "utf8"));
-    const numbers = (x) => JSON.stringify({ games: x.games, endDay: x.endDay, seed: x.seed, report: Object.fromEntries(names.map((n) => [n, { ...x.report[n], phone: undefined, road: undefined }])) });
+    const numbers = (x) => JSON.stringify({ games: x.games, endDay: x.endDay, seed: x.seed, report: Object.fromEntries(names.map((n) => [n, { ...x.report[n], phone: undefined, road: undefined, story: undefined }])) });
     const same = numbers(before) === numbers({ games: GAMES, endDay: END_DAY, seed: SEED, report });
     console.log(`${same ? "SAME economy" : "DIFFERENT economy"}: ${GAMES} games x ${names.length} styles, days 0-${END_DAY}, seed ${SEED} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
     if (!same) process.exitCode = 1;
-  } else print(report, (Date.now() - started) / 1000);
+  } else {
+    print(report, (Date.now() - started) / 1000);
+    if (COMPARE) compare(report, JSON.parse(readFileSync(COMPARE, "utf8")));
+  }
 } else {
   parentPort.postMessage(runStyle(workerData.style));
 }

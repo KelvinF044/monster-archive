@@ -8,14 +8,14 @@
 
 import { BM_NEWS } from "./content/bm-news.ts";
 import type { ChoiceEffect, PersonEffect } from "./content/effects.ts";
-import { PHASE1_SCENES, type Phase1SceneId, type PostponedReason } from "./content/phase1-scenes.ts";
-import { ATTRS, clone, dateOf, dayOf, trainedAttr, type Attr, type GameState, type Teacher, type TeacherRole, type Trainee } from "./engine.ts";
+import { NOCTYRA_BY_SONG, PHASE1_SCENES, getPhase1Scenes, type NoctyraCase, type NoctyraEffect, type Phase1SceneId, type PostponedReason } from "./content/phase1-scenes.ts";
+import { ATTRS, clone, dateOf, dayOf, trainedAttr, type Activity, type Attr, type GameState, type Rank, type Teacher, type TeacherRole, type Trainee } from "./engine.ts";
 import type { DebutPlan, FinalRecord } from "./final.ts";
 import { faceOf } from "./face.ts";
-import type { MemoryPerson } from "./memories.ts";
-import { nextVariant } from "./phase0.ts";
+import { remember, type MemoryId, type MemoryPerson } from "./memories.ts";
+import { markVariant, nextVariant } from "./phase0.ts";
 import { addHype, roadDice, songStep } from "./road.ts";
-import { addHarmony, keepToday } from "./routine.ts";
+import { harmonyOf, keepToday, planOf } from "./routine.ts";
 import { M } from "./units.ts";
 
 /** Who is in the scene, copied: the scene can be read again after she left. */
@@ -24,12 +24,15 @@ export type SceneNow = {
   day: number;
   t?: MemoryPerson;
   o?: MemoryPerson;
-  /** Name of the teacher in `teacherOffer`. */
+  /** Name and subject of the teacher in `teacherOffer`: the subject gives the face, also after the teacher left. */
   teacher?: string;
+  role?: TeacherRole;
   /** Why the final evaluation has to wait (finalPostponed). */
   reason?: PostponedReason;
   /** Where the pre-debut song was when Vanta took the studio (noctyra): the text and the effect depend on it. */
-  song?: "none" | "recording" | "out";
+  song?: NoctyraCase;
+  /** finalPassed: nobody stayed in the reserve, so the line about them is not said. */
+  noReserve?: true;
 };
 /** A scene already lived, for the diary: with the choice and the follow-up that was shown. */
 export type SceneDone = SceneNow & { choice?: 0 | 1; version?: number };
@@ -48,6 +51,10 @@ export type PlotState = {
   intensiveUntil?: number;
   /** Nobody trains until this day, inclusive (finalPostponed: two days to breathe). */
   restUntil?: number;
+  /** What each one without a weekly plan was doing before a day off of the story: she goes back to it by herself. */
+  restBack?: Record<string, Activity>;
+  /** Who lost the training of this day to something that happened. */
+  dayOff?: { day: number; ids: string[] };
   /** A subject without a teacher to hire until this day (teacherOffer). */
   teacherLock?: { role: TeacherRole; until: number };
   /** noctyra: the next recording costs this much less (0.2 = 20%) and takes this many more (or fewer) days. */
@@ -59,6 +66,8 @@ export type PlotState = {
 
 export const HEAT = { days: 7, training: 0.7 } as const;
 export const INTENSIVE = { days: 30, training: 1.2 } as const;
+export const REST_DAYS = 2;
+export const TEACHER_LOCK_DAYS = 10;
 
 export const NO_PLOT: PlotState = { since: 0, done: [], news: [] };
 export const plotOf = (s: GameState): PlotState => s.plot ?? NO_PLOT;
@@ -71,6 +80,63 @@ export const sceneDone = (s: GameState, id: Phase1SceneId) => plotOf(s).done.fin
 /** Training of today is worth this much because of the story (1 = nothing going on). */
 export const plotTraining = (s: GameState) =>
   ((s.plot?.heatUntil ?? -1) >= s.day ? HEAT.training : 1) * ((s.plot?.intensiveUntil ?? -1) >= s.day ? INTENSIVE.training : 1);
+
+/** Nobody trains today (finalPostponed, "first, breathe"). `restUntil` is the last morning of the two days off. */
+export const restDay = (s: GameState, day = s.day) => (s.plot?.restUntil ?? -1) > day;
+/** Days without training left, today included (0: normal life). For the screens. */
+export const restDaysLeft = (s: GameState) => Math.max(0, (s.plot?.restUntil ?? -1) - s.day);
+/** Days until this subject can have a teacher again (0: now). */
+export const teacherLockDays = (s: GameState, role: TeacherRole) => (s.plot?.teacherLock?.role === role ? Math.max(0, s.plot.teacherLock.until - s.day) : 0);
+
+/** She does not train today, not even by hand: a day off of the story (skipDay in an effect) or the two days to breathe. */
+export const offToday = (s: GameState, traineeId: string, day = s.day) => restDay(s, day) || (s.plot?.dayOff?.day === day && s.plot.dayOff.ids.includes(traineeId));
+
+/** A day without training for these people (everybody by default), in place. The plan, or what she was doing, comes back after it. */
+export function sendToRest(s: GameState, who: Trainee[] = s.trainees, day = s.day) {
+  for (const t of who) {
+    if (t.activity.kind === "job") continue;
+    const plot = openPlot(s);
+    plot.dayOff = { day, ids: [...(plot.dayOff?.day === day ? plot.dayOff.ids : []), t.id] };
+    if (!trainedAttr(t.activity)) continue;
+    if (!planOf(s, t.id)) plot.restBack = { ...plot.restBack, [t.id]: t.activity };
+    t.activity = { kind: "rest" };
+    keepToday(s, t.id, day);
+  }
+}
+/** The morning after: whoever has no plan goes back to her training. In place, called by advanceDay. */
+export function comeBack(s: GameState) {
+  const back = s.plot?.restBack;
+  if (!s.plot || !back || restDay(s)) return;
+  for (const t of s.trainees) if (back[t.id] && t.activity.kind === "rest" && !planOf(s, t.id)) t.activity = back[t.id];
+  s.plot.restBack = undefined;
+}
+
+/* ------------------------------------------------------------------ */
+/* The night of the final evaluation (final.ts plays it)               */
+/* ------------------------------------------------------------------ */
+
+/** 26 Nov 2023. A literal: this file is read while engine.ts is still loading. */
+export const FINAL_DAY = 421;
+/** The next night the panel can sit: 26 Nov 2023, then the last day of each month from December on. Today counts. */
+export function nextFinalDay(s: GameState): number {
+  if (s.day <= FINAL_DAY && !triedOn(s, FINAL_DAY)) return FINAL_DAY;
+  let day = Math.max(s.day, FINAL_DAY + 5); // 1 December.
+  while (!lastDayOfMonth(day) || triedOn(s, day)) day += 1;
+  return day;
+}
+/** Tried or postponed on that day already. */
+const triedOn = (s: GameState, day: number) => Boolean(plotOf(s).finals?.some((f) => f.day === day) || plotOf(s).done.some((d) => d.id === "finalPostponed" && d.day === day));
+
+/** Points of the group fit on their own song, by grade of the lineup: at most +3, on the final score. */
+export const FORMATION_POINTS: Record<Rank, number> = { D: 0, C: 0, B: 1, A: 2, S: 3, SS: 3 };
+/**
+ * After the seven are chosen: the group sings its own song better on the street and before the monthly judges when
+ * the positions fit, as long as everybody on stage is one of the seven. The fit stays in the save for Fase 2.
+ */
+export function formationPoints(s: GameState, singers: string[]) {
+  const debut = s.plot?.debut;
+  return debut && singers.length && singers.every((id) => debut.cast.some((p) => p.id === id)) ? FORMATION_POINTS[debut.grade] : 0;
+}
 
 const copyOf = (t: Trainee): MemoryPerson => ({ id: t.id, name: t.name, face: faceOf(t.look) });
 const weakest = (t: Trainee): Attr => ATTRS.reduce((a, b) => (t.attrs[b] < t.attrs[a] ? b : a));
@@ -85,28 +151,32 @@ const DATED: Phase1SceneId[] = ["firstEvaluation", "investor", "investorSmall", 
 
 const bestTeacher = (s: GameState): Teacher | undefined => [...s.teachers].sort((a, b) => b.level - a.level)[0];
 
+/** The texts name the month and the season: a scene that could not play in its week is lost, not told later. */
+export const SCENE_WINDOW = 7;
+
 /** The condition of each scene (PHASE1_SCENES[id].condition says it in words). */
 function fits(s: GameState, id: Phase1SceneId): boolean {
   const good = (grade?: string) => grade !== undefined && grade !== "C" && grade !== "D";
   const may = (s.evals ?? []).find((e) => e.month === "2023-05"), took = sceneDone(s, "investor")?.choice === 0;
   switch (id) {
-    case "firstEvaluation": return lastDayOfMonth(s.day) && !(s.evals ?? []).length;
+    case "firstEvaluation": return s.day === sceneDay(id) && !(s.evals ?? []).length;
     case "investor": return good(s.showcase?.grade);
     case "investorSmall": return !good(s.showcase?.grade);
     case "teacherOffer": return s.teachers.length > 0;
     case "investorHappy": return took && good(may?.grade);
     case "investorUpset": return took && !good(may?.grade);
-    default: return s.trainees.length > 0;
+    default: return true;
   }
 }
 
 /** The scene that should play today, if any. */
 export function dueScene(s: GameState): Phase1SceneId | null {
   const plot = plotOf(s);
-  return DATED.find((id) => s.day >= sceneDay(id) && sceneDay(id) >= plot.since && !sceneDone(s, id) && fits(s, id)) ?? null;
+  if (!s.trainees.length) return null;
+  return DATED.find((id) => s.day >= sceneDay(id) && s.day < sceneDay(id) + SCENE_WINDOW && sceneDay(id) >= plot.since && !sceneDone(s, id) && fits(s, id)) ?? null;
 }
 
-function castOf(s: GameState, id: Phase1SceneId): Pick<SceneNow, "t" | "o" | "teacher" | "song"> {
+function castOf(s: GameState, id: Phase1SceneId): Pick<SceneNow, "t" | "o" | "teacher" | "role" | "song"> {
   const dice = roadDice(s, `scene:${id}:${s.day}`);
   let order = s.trainees.map((t) => ({ t, x: dice() })).sort((a, b) => a.x - b.x).map((e) => e.t);
   if (id === "lineupFear") {
@@ -114,10 +184,10 @@ function castOf(s: GameState, id: Phase1SceneId): Pick<SceneNow, "t" | "o" | "te
     const behind = order.filter((t) => (places.get(t.id) ?? 0) >= 5).sort((a, b) => a.mood - b.mood)[0];
     if (behind) order = [behind, ...order.filter((t) => t !== behind)];
   }
-  const step = songStep(s);
+  const step = songStep(s), teacher = id === "teacherOffer" ? bestTeacher(s) : undefined;
   return {
     ...(order[0] ? { t: copyOf(order[0]) } : {}), ...(order[1] ? { o: copyOf(order[1]) } : {}),
-    ...(id === "teacherOffer" ? { teacher: bestTeacher(s)?.name } : {}),
+    ...(teacher ? { teacher: teacher.name, role: teacher.role } : {}),
     ...(id === "noctyra" ? { song: step === "out" ? "out" : step === "recording" || step === "ready" ? "recording" : "none" } : {}),
   };
 }
@@ -153,13 +223,26 @@ export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?
   s.fame = clamp(s.fame + (e.fame ?? 0), 1000);
   s.fans = Math.max(0, s.fans + (e.fans ?? 0));
   if (e.hype) addHype(s, e.hype);
-  if (e.harmony) addHarmony(s, e.harmony);
+  // Exactly the number on the button: addHarmony makes gains smaller near the top, which is for training together.
+  if (e.harmony) s.harmony = Math.round(clamp(harmonyOf(s) + e.harmony) * 100) / 100;
   for (const t of s.trainees) {
     touch(t, e.all);
     if (t.id === who.t) touch(t, e.t); else touch(t, e.others);
     if (t.id === who.o) touch(t, e.o);
     const stays = e.skipDay === "all" || (e.skipDay && t.id === who.t) || (e.skipDay === "both" && t.id === who.o);
-    if (stays && trainedAttr(t.activity)) { t.activity = { kind: "rest" }; keepToday(s, t.id); }
+    if (stays) sendToRest(s, [t]);
+  }
+}
+
+/** noctyra: what happens to the pre-debut song. The one being recorded changes now; with none, the next one does. */
+function touchSong(s: GameState, e: NoctyraEffect) {
+  const plot = openPlot(s), song = s.road?.song;
+  if (!song) {
+    if (e.songDays || e.songDiscount) plot.nextSong = { ...(e.songDays ? { days: e.songDays } : {}), ...(e.songDiscount ? { discount: e.songDiscount } : {}) };
+  } else if (!song.out) {
+    // Already recorded and waiting for its first stage: the wait starts again from today.
+    if (e.songDays) song.readyDay = Math.max(s.day, song.readyDay) + e.songDays;
+    if (e.songPoints) song.bonus = (song.bonus ?? 0) + e.songPoints;
   }
 }
 
@@ -167,32 +250,45 @@ export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?
 function applyRule(s: GameState, now: SceneNow, choice: 0 | 1) {
   const plot = openPlot(s);
   if (now.id === "airConditioning" && choice === 1) plot.heatUntil = s.day + HEAT.days;
-  if (now.id === "finalPostponed") { if (choice === 0) plot.intensiveUntil = s.day + INTENSIVE.days; else plot.restUntil = s.day + 2; }
+  if (now.id === "finalPostponed" && choice === 0) plot.intensiveUntil = s.day + INTENSIVE.days;
+  if (now.id === "finalPostponed" && choice === 1) { plot.restUntil = s.day + REST_DAYS; sendToRest(s); }
+  if (now.id === "noctyra") touchSong(s, NOCTYRA_BY_SONG[now.song ?? "none"][choice]);
   if (now.id === "teacherOffer") {
     const who = s.teachers.find((x) => x.name === now.teacher);
     if (who && choice === 0) { who.level += 1; who.salary += 2 * M; }
-    if (who && choice === 1) { s.teachers = s.teachers.filter((x) => x !== who); plot.teacherLock = { role: who.role, until: s.day + 10 }; }
+    if (who && choice === 1) { s.teachers = s.teachers.filter((x) => x !== who); plot.teacherLock = { role: who.role, until: s.day + TEACHER_LOCK_DAYS }; }
   }
 }
 
-/** The effects of a scene in this save. `noctyra` changes with the song: programming completes it with content/phase1-scenes.ts. */
-export const sceneEffects = (now: SceneNow) => PHASE1_SCENES[now.id].effects ?? null;
+/** Scenes that become a photo when the player's choice made it happen: the walk by the river, the song at the fair, the song on the radio. */
+const PHOTO_OF: Partial<Record<Phase1SceneId, MemoryId>> = { blossoms: "blossoms", summerFair: "fair", moonveil: "radio" };
+function photograph(s: GameState, now: SceneNow, choice: 0 | 1) {
+  const id = choice === 0 ? PHOTO_OF[now.id] : undefined, main = s.trainees.find((t) => t.id === now.t?.id);
+  if (id && main) remember(s, id, [main, ...s.trainees.filter((t) => t !== main)]);
+}
+
+/** The effects of a scene in this save, in the order of the two buttons: the same numbers the hints say. */
+export const sceneEffects = (now: SceneNow): [ChoiceEffect, ChoiceEffect] | null => (now.id === "noctyra" ? NOCTYRA_BY_SONG[now.song ?? "none"] : PHASE1_SCENES[now.id].effects ?? null);
 
 /** Which follow-up to show for a choice: only finalPostponed has more than one. */
 export const sceneVersion = (s: GameState, id: Phase1SceneId, choice: 0 | 1, count: number) => (count > 1 ? nextVariant(s, `scene:${id}:${choice}`, count) : 0);
 
 /**
  * The scene is over: applies the choice and says where the game goes next. Called once, at the end of the
- * follow-up, so a reload in the middle asks again.
+ * follow-up, so a reload in the middle asks again. A second call does nothing, and a scene with two buttons
+ * waits for one of them. Whoever left the agency in the meantime is simply not touched.
  */
 export function finishScene(state: GameState, choice?: 0 | 1, version = 0): GameState {
   const now = state.plot?.now;
-  if (!now) return state.step === "scene" ? { ...state, step: "hub" } : state;
-  const next = clone(state), plot = openPlot(next), meta = PHASE1_SCENES[now.id];
-  const effect = choice === undefined ? meta.outcome : sceneEffects(now)?.[choice];
+  if (!now || state.step !== "scene") return state.step === "scene" ? { ...state, step: "hub" } : state;
+  const options = sceneEffects(now), picked = options ? choice : undefined;
+  if (options && picked !== 0 && picked !== 1) return state;
+  const versions = picked === undefined ? 1 : getPhase1Scenes("en")[now.id].choices?.[picked].after.length ?? 1;
+  // Scenes that come back (finalPostponed) go through all their follow-ups before repeating one.
+  const next = versions > 1 ? markVariant(clone(state), `scene:${now.id}:${picked}`, version, versions) : clone(state), plot = openPlot(next), effect = options ? options[picked!] : PHASE1_SCENES[now.id].outcome;
   if (effect) applyEffect(next, effect, { t: now.t?.id, o: now.o?.id });
-  if (choice !== undefined) applyRule(next, now, choice);
-  plot.done = [{ ...now, ...(choice === undefined ? {} : { choice, version }) }, ...plot.done];
+  if (picked !== undefined) { applyRule(next, now, picked); photograph(next, now, picked); }
+  plot.done = [{ ...now, ...(picked === undefined ? {} : { choice: picked, version }) }, ...plot.done];
   plot.now = null;
   next.step = now.id === "finalEvaluation" || now.id === "finalEvaluationLate" ? "final-setup"
     : now.id === "finalPassed" || now.id === "finalPassedLate" ? "phase1-done"

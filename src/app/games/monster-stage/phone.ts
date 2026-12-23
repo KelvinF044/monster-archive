@@ -22,6 +22,7 @@ import { NEWS_DAY, dateOf, trainedAttr, traitsOf, traitsRevealed, type Attr, typ
 import { faceOf } from "./face.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { SHOWCASE_DAY } from "./phase0.ts";
+import { nextFinalDay } from "./plot.ts";
 
 /** Key of the group chat in `chats`; every other key is a trainee id. */
 export const GROUP_CHAT = "group";
@@ -105,6 +106,8 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   goodMorning: 1, goodNight: 1, quietWeek: 1,
 };
 const SMALL_TALK = 2;
+/** P5: the house talks about the final evaluation this many days before it. */
+const FINAL_SOON_DAYS = 7, FINAL_SOON_EVERY = 28;
 
 /** Something happened that may become a message. `traineeId` writes it; `otherId` fills {o} (or `vars.o`, when she already left). */
 export type PhoneEvent = {
@@ -225,6 +228,17 @@ export function tellEvaluation(s: GameState, order: Trainee[]) {
   noteGroupChat(s, "evalDone", order.map((t) => t.id));
 }
 
+/**
+ * P5: the final evaluation. The group chat first (anybody may speak in it, also from the reserve), then a private
+ * message: from who stayed in the reserve, one a day, or from somebody else when there are none.
+ * `seven`: the ones who are going to debut (finalPassed).
+ */
+export function tellFinal(s: GameState, trigger: "finalSoon" | "finalPassed" | "finalPostponed", seven: Trainee[] = [], reserves: Trainee[] = []) {
+  noteGroupChat(s, trigger);
+  for (const her of reserves) tell(s, "reserve", her);
+  if (!reserves.length) tell(s, trigger, seven.length ? one(dice(s, trigger), seven) : witness(s, trigger, []));
+}
+
 /** A room opened today. */
 export function tellRoom(s: GameState, room: NonNullable<MessageWhen["room"]>) {
   if (room !== "practice") noteGroupChat(s, `${room}Open`);
@@ -323,6 +337,8 @@ function noteTheDay(s: GameState) {
   if (s.day === NEWS_DAY) noteGroupChat(s, "ygNews");
   if (s.day === SHOWCASE_DAY - 3 && s.seen.includes("invite")) noteGroupChat(s, "showcaseWait");
   if ((s.phase ?? 0) >= 1 && dateOf(s.day + 3).getUTCDate() === 1) noteGroupChat(s, "evalWait");
+  // A week before the night, once per attempt (they are always more than a month apart).
+  if ((s.phase ?? 0) >= 1 && !s.plot?.debut && nextFinalDay(s) - s.day === FINAL_SOON_DAYS && s.day - lastTime(s, GROUP_CHAT, "finalSoon") >= FINAL_SOON_EVERY) tellFinal(s, "finalSoon");
   if (month === 6 && dice(s, "rain")() < 1 / 7) noteGroupChat(s, "rain");
   if (s.trainees.length >= 3 && s.trainees.filter((t) => t.energy < TIRED_ENERGY + 10).length >= s.trainees.length * 0.7) noteGroupChat(s, "everybodyTired");
   for (const [id, thread] of Object.entries(s.phone?.chats ?? {})) {
