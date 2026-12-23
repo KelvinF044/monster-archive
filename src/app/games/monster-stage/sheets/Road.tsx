@@ -73,7 +73,7 @@ function Stop({ id, title, text, extra, cta, ready, done, locked, onClick, art, 
       <span className="flex min-w-0 flex-1 flex-col p-3 lg:h-[7.8rem] lg:flex-none lg:p-3.5">
         <b className="font-display text-xl font-normal leading-tight text-white lg:text-[1.55rem]">{title}</b>
         <span className={`mt-1 block text-sm font-semibold leading-snug [overflow-wrap:anywhere] lg:text-base ${locked ? "text-zinc-300" : "text-[#ffe9a3]"}`}>{text}</span>
-        {extra ? <span className="mt-0.5 block text-[0.78rem] leading-snug text-zinc-200 lg:text-sm">{extra}</span> : null}
+        {extra ? <span className="mb-2 mt-0.5 block text-[0.78rem] leading-snug text-zinc-200 lg:mb-0 lg:text-sm">{extra}</span> : null}
         {onClick && cta ? <span className={`mt-auto inline-flex min-h-9 items-center gap-1.5 self-start rounded-full px-3.5 text-sm font-extrabold lg:absolute lg:-top-5 lg:right-3 lg:mt-0 lg:min-h-10 lg:text-base ${ready ? "bg-[#e01b74] text-white shadow-[0_0_1.2rem_rgba(255,46,136,0.7)]" : "bg-white text-[#3a1450]"}`}>{cta}<svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.200" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg></span> : null}
       </span>
       {ready ? <span className="ms-badge absolute -top-2.5 left-3 z-10 flex items-center gap-1 rounded-full border-2 border-[#160c28] bg-[#ffe27a] px-2.5 py-0.5 text-xs font-extrabold text-[#4a3000] lg:-top-4 lg:px-3 lg:py-1 lg:text-base"><IconSparkle size={15} duo={false} />{readyText}</span>

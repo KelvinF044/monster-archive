@@ -40,6 +40,8 @@ const ROADS = [
 const VIEWS: Record<string, View> = {
   ...Object.fromEntries(ROADS.map((game, i) => [`house-${i}`, { pt: `Agência: rua ${i + 1}`, en: `Agency: street ${i + 1}`, game }])),
   "house-message": { pt: "Agência: chegou mensagem", en: "Agency: a message arrives", game: ROADS[2], after: (g) => { const chat = chatList(g).find((v) => v.key !== GROUP_CHAT); if (chat) { chat.last.n = g.phone!.nextN; g.phone!.nextN += 1; chat.thread.readTo = chat.last.n - 1; } } },
+  "house-hint": { pt: "Agência: primeira dica", en: "Agency: first hint", game: () => ({ ...ROADS[1](), helpSeen: [] }) },
+  "road-hint": { pt: "Estrada: primeira dica", en: "Road: first hint", game: () => ({ ...ROADS[1](), helpSeen: [] }), sheet: { id: "road" } },
   "house-photo": { pt: "Agência: virou memória", en: "Agency: a new memory", game: () => ({ ...ROADS[3](), memories: (albumGame().memories ?? []).map((v) => ({ ...v, seen: v.id !== "fandom" })) }) },
   ...Object.fromEntries(ROADS.map((game, i) => [`road-${i}`, { pt: `Estrada: parada ${i + 1}`, en: `Road: stop ${i + 1}`, game, sheet: { id: "road" } as const }])),
   film: { pt: "Filmar: quem", en: "Film: who", game: () => roadGame({ videos: 3 }), sheet: { id: "film" } },

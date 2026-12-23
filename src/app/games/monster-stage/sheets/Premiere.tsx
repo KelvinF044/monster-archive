@@ -37,10 +37,10 @@ export default function Premiere({ traineeId, game, setGame, locale }: { trainee
   const text = useRef((n: number) => String(n));
   useEffect(() => { text.current = (n) => p.views(nf.format(n)); });
   useEffect(() => {
-    let id = 0;
-    const from = performance.now();
-    const tick = () => {
-      const t = Math.min(1, (performance.now() - from) / CLIP_MS);
+    let id = 0, from = 0;
+    const tick = (now: number) => {
+      from ||= now;
+      const t = Math.min(1, (now - from) / CLIP_MS);
       if (bar.current) bar.current.style.transform = `scaleX(${t})`;
       if (views.current && run === 0) views.current.textContent = text.current(calm ? total : Math.round(total * climb(t)));
       if (t < 1) id = requestAnimationFrame(tick);
