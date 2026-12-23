@@ -60,7 +60,7 @@ const pt: P4Copy = {
     videos: "Vídeos de apresentação", videosCount: (n, of) => `${n} de ${of} no ar`, editing: (n, d) => (d <= 1 ? `${n} estreia amanhã` : `${n} estreia em ${d} dias`),
     song: "Música de pré-debut", songSteps: { studio: "Falta reformar o Estúdio", free: "O estúdio está livre", recording: "Gravando", ready: "Pronta, à espera do palco", out: "Lançada" },
     group: "Nome do grupo", groupEmpty: "Ainda sem nome", fandom: "Fã-clube", fandomEmpty: "Ganha nome quando houver gente esperando na rua", fandomReady: "Já merece nome e cor",
-    evaluations: "Avaliações do mês", final: "Avaliação final", finalHint: "Em breve", go: "Ir", change: "Mudar",
+    evaluations: "Avaliações do mês", final: "Avaliação final", finalHint: "Quatro metas, uma noite e a banca inteira olhando", go: "Ir", change: "Mudar",
   },
   film: {
     title: "Vídeo de apresentação", pickWho: "Quem vai dizer oi?", pickIdea: "Qual é a ideia?", fit: { match: "A cara dela", other: "Combina", weak: "Um desafio" },
@@ -98,7 +98,7 @@ const en: P4Copy = {
     videos: "Introduction videos", videosCount: (n, of) => `${n} of ${of} online`, editing: (n, d) => (d <= 1 ? `${n} premieres tomorrow` : `${n} premieres in ${d} days`),
     song: "Pre-debut song", songSteps: { studio: "The Studio needs renovating", free: "The studio is free", recording: "Recording", ready: "Ready and waiting for a stage", out: "Released" },
     group: "Group name", groupEmpty: "No name yet", fandom: "Fan club", fandomEmpty: "Gets a name once people are waiting outside", fandomReady: "Ready for a name and a color",
-    evaluations: "Monthly evaluations", final: "Final evaluation", finalHint: "Coming soon", go: "Go", change: "Change",
+    evaluations: "Monthly evaluations", final: "Final evaluation", finalHint: "Four goals, one night and the whole panel watching", go: "Go", change: "Change",
   },
   film: {
     title: "Introduction video", pickWho: "Who's saying hi?", pickIdea: "What's the idea?", fit: { match: "So her", other: "Good fit", weak: "A challenge" },
