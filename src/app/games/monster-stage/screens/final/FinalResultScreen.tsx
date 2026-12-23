@@ -222,10 +222,10 @@ function Verdict({ last, locale, instant, tones, onDone }: { last: FinalRecord; 
   const parts = [[c.soloAverage, last.solo, "× 70%"], [c.songScore, last.song.score, "× 30%"]] as const;
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div aria-hidden="true" className={`absolute inset-x-[-0.75rem] top-[36%] lg:inset-x-[-1.5rem] ${ok ? "bottom-[9.5rem] lg:bottom-[7.5rem] lg:top-[29%]" : "bottom-[4.5rem] lg:top-[33%]"}`}>
+      <div aria-hidden="true" className={`absolute inset-x-[-0.75rem] top-[36%] lg:inset-x-[-1.5rem] ${ok ? "bottom-[11.5rem] lg:bottom-[7.5rem] lg:top-[29%]" : "bottom-[4.5rem] lg:top-[33%]"}`}>
         <Company line people={top.map((e, i): Standing => ({ body: cutout(e), row: "back", speaks: false, lit: true, expression: ok ? (i % 3 === 1 ? "happy" : "excited") : i % 3 === 0 ? "sad" : i % 3 === 1 ? "normal" : "tired" }))} />
       </div>
-      {ok ? <><Fans step={4} tones={tones} size="clamp(2.4rem,7dvh,4.8rem)" dark="#1a0c30" className="!bottom-[4.5rem] z-[3] lg:!bottom-[4.6rem]" /><Confetti key={again} originY={36} /></> : null}
+      {ok ? <><Fans step={4} tones={tones} size="min(clamp(2.4rem,7dvh,4.8rem),10vw)" dark="#1a0c30" className="!bottom-[4.5rem] z-[3] lg:!bottom-[4.6rem]" /><Confetti key={again} originY={36} /></> : null}
       <i aria-hidden="true" className={`pointer-events-none absolute inset-x-[-1.5rem] bottom-[-1.5rem] ${ok ? "z-[2]" : "z-[3]"} ${ok ? "h-[11rem]" : "h-[8.5rem]"} bg-[linear-gradient(transparent,rgba(16,6,38,0.95)_45%)]`} />
 
       <div className="relative z-10 mx-auto w-full max-w-[62rem] text-center">

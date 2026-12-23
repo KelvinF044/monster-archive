@@ -47,3 +47,13 @@ Começo do código (já funciona, com telas provisórias): `plot.ts`, `final.ts`
 ## Primeiras medidas (base, 60 partidas por estilo, semente 1, até o dia 460)
 
 Do jeito que está, a avaliação final passa sempre: média mediana 87 no estilo equilibrado (p10 78) contra a linha B, que é 42. Falta uma régua própria, como o `SONG_BAR` do Pacote 4 (a banca compara com quem já debutou). Alvo: na primeira noite passam uns 85 a 90% no equilibrado e no cauteloso, 65 a 75% no gastador, e B continua sendo a linha escrita na tela. Comparação antes do pacote: `/tmp/p5/before-420.json` (100 partidas, semente 1, 420 dias).
+
+## Como ficou (23/12/2026)
+
+- **Conferir sem jogar:** `/games/monster-stage/lab/pacote-5` (404 em produção). Robô: `node scripts/monster-stage-playtest.mjs --url <url> --out <pasta>/ --p5-only`. Saves prontos no meio da Fase 1: `scripts/monster-stage-story-save.mjs`.
+- **Avaliação final:** 70% são as sete melhores notas sozinhas e 30% a música. Cada nota tem 37 pontos a menos que a do mês (`FINAL_BAR`), porque a banca compara com quem já debutou. Precisa de B (42).
+- **Regra acrescentada:** cada noite abaixo de B baixa a régua em 3 pontos (`FINAL_BAR_STEP`), para ninguém ficar preso.
+- **Economia** (100 partidas por estilo, semente 1, até o dia 460). Fase 0 idêntica à de antes. Aprovadas em 26/11 e sete escolhidas até o dia 460: cauteloso 85% e 94%, equilibrado 84% e 88%, gastador 71% e 85%. Caixa abaixo de zero em algum momento: 0%, 5% e 78%.
+- **Folga da história:** `trainingBlock` diz por que ninguém treina, na ficha e no treino em grupo. Quem vai debutar não tem o contrato encerrado (`isDebuting`).
+- **Dicas de primeira vez:** `news`, `diary`, `finalSetup` e `finalLineup`. A das cenas com escolha (`scene`) existe e não aparece: o botão já diz o que muda.
+- **Fica para o P6:** gastador no vermelho demais, esfriamento da Expectativa, tutorial das novidades.

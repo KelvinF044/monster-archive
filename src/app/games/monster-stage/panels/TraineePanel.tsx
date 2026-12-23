@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { getP5Copy } from "../content/p5-copy";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import {
-  ATTRS, ROSTER_MAX, TRAIT_REVEAL_DAYS, rankOf, releaseTrainee, reserveIds, setActivity, trainedAttr, traitsOf, traitsRevealed,
+  ATTRS, ROSTER_MAX, TRAIT_REVEAL_DAYS, isDebuting, rankOf, releaseTrainee, reserveIds, setActivity, trainedAttr, traitsOf, traitsRevealed,
   type Activity, type Attr, type GameState, type Trainee,
 } from "../engine";
 import { positionOf, type Position } from "../final";
@@ -25,6 +25,7 @@ import { fill } from "../sheets/scene-lines";
 import { getSheetCopy } from "../sheets/sheet-copy";
 import type { Sheet } from "../sheets/Sheets";
 import { givenName } from "../stage/cast";
+import { getP5StageCopy, trainingBlock } from "../stage/p5-stage-copy";
 import MoodScene from "./MoodScene";
 import PanelFade from "../ui/PanelFade";
 import SkillTiles from "../ui/SkillTiles";
@@ -89,7 +90,7 @@ export default function TraineePanel({ game, setGame, copy, selected, onSelect, 
           <li key={t.id}>
             <TraineeCard trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
               onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day}
-              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} building={game.building} position={positionOf(game, t.id)} />
+              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} building={game.building} position={positionOf(game, t.id)} debuting={isDebuting(game, t.id)} blocked={trainingBlock(game, t.id, locale)} />
           </li>
         ))}
       </ul>
@@ -109,7 +110,7 @@ function planStatus(game: GameState, t: Trainee): "plan" | "changed" | null {
   return (block.kind === a.kind && trainedAttr(a) === ("attr" in block ? block.attr : null)) || (block.kind === "job" && a.kind === "rest") ? "plan" : "changed";
 }
 
-export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null, building, position = null }: {
+export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null, building, position = null, debuting = false, blocked = null }: {
   /** P5: her place in the debut group, once the seven are chosen. */
   position?: Position | null;
   building?: GameState["building"];
@@ -120,6 +121,10 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
   reserve?: boolean;
   /** R4: opens the "End contract" confirmation. */
   onRelease?: () => void;
+  /** P5: one of the seven of the debut: her contract stays. */
+  debuting?: boolean;
+  /** P5: why she cannot train today (a day off of the story), or null. */
+  blocked?: string | null;
 }) {
   const { locale } = useLanguage();
   const h = getHudCopy(locale);
@@ -189,13 +194,15 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
             return (
               <button key={a} type="button" data-testid={`activity-${a}`} title={label} aria-label={label} aria-pressed={on}
                 onClick={() => onActivity(a === "rest" ? { kind: "rest" } : { kind: "train", attr: a })}
-                className={`relative grid h-11 place-items-center rounded-xl transition-colors duration-150 ${on ? "text-white" : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-zinc-100"}`}>
+                disabled={a !== "rest" && Boolean(blocked)}
+                className={`relative grid h-11 disabled:opacity-40 place-items-center rounded-xl transition-colors duration-150 ${on ? "text-white" : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-zinc-100"}`}>
                 {on ? <m.span layoutId={`ms-act-${t.id}`} transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-violet-600 shadow-[inset_0_0_0_1px_rgba(221,214,254,0.55)]" /> : null}
                 <span className="relative"><Icon size={22} duo={on} /></span>
                 {on && With ? <span aria-hidden="true" className="absolute -right-1 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[#ff2e88] text-white ring-2 ring-[#120c1f]"><With size={12} duo={false} /></span> : null}
               </button>
             );
           })}
+          {blocked ? <p role="status" data-testid="trainee-day-off" className="col-span-7 text-xs text-amber-200">{blocked}</p> : null}
         </div>
       )}
 
@@ -217,8 +224,8 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
               {reserve ? <p className="mt-2 text-xs text-sky-200/90">{r4.reserveHint}</p> : null}
               {onRelease ? (
                 <div className="mt-3 flex justify-end">
-                  <button type="button" data-testid="release-contract" onClick={onRelease} disabled={t.activity.kind === "job"}
-                    title={t.activity.kind === "job" ? getR4ExtraCopy(locale).releaseOnJob : undefined}
+                  <button type="button" data-testid="release-contract" onClick={onRelease} disabled={t.activity.kind === "job" || debuting}
+                    title={debuting ? getP5StageCopy(locale).locks.contract : t.activity.kind === "job" ? getR4ExtraCopy(locale).releaseOnJob : undefined}
                     className="h-9 rounded-full border border-red-400/40 px-4 text-xs font-semibold text-red-200 enabled:hover:bg-red-500/10 disabled:opacity-40">{r4.releaseButton}</button>
                 </div>
               ) : null}

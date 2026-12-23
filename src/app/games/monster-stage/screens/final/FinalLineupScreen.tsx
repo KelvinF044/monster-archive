@@ -166,7 +166,7 @@ export default function FinalLineupScreen({ game, setGame, locale }: { game: Gam
               </div>
               <div className="flex shrink-0 gap-2 border-t-[3px] border-[#160c28]/15 p-3 lg:justify-center lg:gap-5 lg:p-6">
                 <button type="button" data-testid="lineup-think" onClick={close} className="min-h-12 flex-1 rounded-full border-[3px] border-[#160c28] bg-white px-4 text-base font-extrabold hover:bg-[#f3e8ff] lg:min-h-16 lg:flex-none lg:px-12 lg:text-2xl">{x.no}</button>
-                <button type="button" autoFocus data-testid="lineup-confirm" data-sure onClick={confirm} className="min-h-12 flex-[1.4] rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-4 text-lg font-extrabold text-white shadow-[0_4px_0_#160c28] hover:bg-[#f02a86] lg:min-h-16 lg:flex-none lg:px-16 lg:text-2xl">{x.yes}</button>
+                <button type="button" autoFocus data-testid="lineup-confirm-yes" onClick={confirm} className="min-h-12 flex-[1.4] rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-4 text-lg font-extrabold text-white shadow-[0_4px_0_#160c28] hover:bg-[#f02a86] lg:min-h-16 lg:flex-none lg:px-16 lg:text-2xl">{x.yes}</button>
               </div>
             </div>
           )}

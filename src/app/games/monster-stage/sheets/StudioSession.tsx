@@ -15,7 +15,7 @@ import { ATTR_ICONS, IconCheck } from "../icons";
 import { DUR, EASE, SPRING } from "../motion-tokens";
 import { SONG_ATTRS } from "../phase0";
 import { shortName } from "../phone";
-import { demoSeeds, roadOf, SONG, SONG_BUDGETS, songCost, songStep, startSong, type GroupSong, type SongBudget } from "../road";
+import { demoSeeds, roadOf, SONG, SONG_BUDGETS, songCost, songDays, songStep, startSong, type GroupSong, type SongBudget } from "../road";
 import { useSfx } from "../sfx/useSfx";
 import type { SongStyle } from "../stage/contract";
 import { playDemo } from "../stage/music/demo";
@@ -27,6 +27,7 @@ import { roomUrl } from "./look";
 import { getP4ExtraCopy, type P4ExtraCopy } from "./p4-extra-copy";
 import Person from "./road/person";
 import Said from "./road/Said";
+import { nextSongNotes } from "../stage/p5-stage-copy";
 import SheetFrame, { CashChip, SheetHead } from "./SheetFrame";
 import type { Sheet } from "./Sheets";
 
@@ -121,12 +122,14 @@ function Desk({ game, setGame, copy, c, x, locale, onClose }: { game: GameState;
                 : step === "voices" ? <Voices game={game} voices={voices} killing={killing} onVoice={pickVoice} onKilling={(k) => { setKilling(k); play("click"); }} c={c} words={words} genre={genre!} few={few} last={genre && theme && killing ? songSheet(locale, genre, theme, killing).chorus[3] : null} />
                   : (
                     <div className="grid gap-3 lg:grid-cols-3 lg:gap-6">
+                      {/* What the story changed in this recording (the studio Vanta took). */}
+                      {nextSongNotes(game, locale).length ? <p data-testid="studio-notes" className="flex flex-wrap gap-2 text-sm font-bold lg:col-span-3 lg:text-base">{nextSongNotes(game, locale).map((n) => <span key={n} className="rounded-full bg-[#ffe9a3] px-3 py-1 text-[#4a3000]">{n}</span>)}</p> : null}
                       {SONG_BUDGETS.map((b, i) => (
                         <button key={b} type="button" data-testid={`studio-budget-${b}`} aria-pressed={budget === b} onClick={() => { setBudget(b); play("click"); }}
                           className={`relative flex min-h-[7.4rem] items-center gap-3 overflow-hidden rounded-2xl border-[3px] bg-[#1c0f36]/95 p-3 text-left transition-transform hover:-translate-y-1 lg:flex-col lg:items-stretch lg:p-5 ${budget === b ? "border-[#ffe27a] shadow-[0_0_2rem_rgba(255,226,122,0.4)]" : "border-white/35"}`}>
                           <Reels n={i + 1} on={budget === b} />
                           <span className="min-w-0 flex-1"><b className="block font-display text-xl font-normal leading-tight text-white lg:text-3xl">{c.budget[b].name}</b><span className="block text-sm leading-snug text-zinc-200 lg:mt-1 lg:text-lg">{c.budget[b].hint}</span>
-                            <span className="mt-2 flex flex-wrap gap-1.5 text-sm font-extrabold lg:mt-4 lg:text-base"><i className={`rounded-full px-2.5 py-1 not-italic ${game.money < songCost(game, b) ? "bg-[#ffd3e4] text-[#7a0f42]" : "bg-[#ffe9a3] text-[#4a3000]"}`}>{formatWon(songCost(game, b), locale)}</i><i className="rounded-full bg-[#d9f2ff] px-2.5 py-1 not-italic text-[#0a4460]">{c.days(SONG[b].days)}</i>{SONG[b].points ? <i className="rounded-full bg-[#c9f7dc] px-2.5 py-1 not-italic text-[#0c4a2a]">{x.plus(SONG[b].points)}</i> : null}</span></span>
+                            <span className="mt-2 flex flex-wrap gap-1.5 text-sm font-extrabold lg:mt-4 lg:text-base"><i className={`rounded-full px-2.5 py-1 not-italic ${game.money < songCost(game, b) ? "bg-[#ffd3e4] text-[#7a0f42]" : "bg-[#ffe9a3] text-[#4a3000]"}`}>{formatWon(songCost(game, b), locale)}</i><i className="rounded-full bg-[#d9f2ff] px-2.5 py-1 not-italic text-[#0a4460]">{c.days(songDays(game, b))}</i>{SONG[b].points ? <i className="rounded-full bg-[#c9f7dc] px-2.5 py-1 not-italic text-[#0c4a2a]">{x.plus(SONG[b].points)}</i> : null}</span></span>
                         </button>
                       ))}
                     </div>

@@ -258,4 +258,9 @@ Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Ende
 
 ### 14.6 Notícias, diário e eventos
 
-(A preencher com as notas da equipe Visual, parte B.)
+- **Notícias** (`sheets/News.tsx`): a TV da agência com as duas que reagem no sofá. O desenho de cada notícia não tem palavra, rosto real nem logotipo. A fonte é um link, e a linha "Notícia real, com a data de verdade" fica sempre na tela.
+- **Diário** (`sheets/Diary.tsx`): caderno aberto, uma polaroid pintada por cena, um botão redondo por mês.
+- **Atalhos** (`NewsDock`): TV e caderno presos ao letreiro do prédio. O selo "novo" some quando a notícia é assistida.
+- **Eventos** (`modals/EventModal.tsx`): usam `Company`, corpos e ganhos de `screens/scene`. Lugar, rostos e objetos de cada um são dados em `modals/event/stage.ts` (`DIRECTION`). O painel é papel creme: gaveta de baixo no celular, cartão solto no PC. Objetos sem texto.
+- **Parada final** (`sheets/road/FinalStop.tsx`): um holofote por meta cumprida.
+- **CSS novo:** `.ms-event-stage`, `.ms-news-dock`, `.ms-paused`.

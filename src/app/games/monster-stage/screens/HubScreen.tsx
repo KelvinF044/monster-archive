@@ -28,6 +28,8 @@ import GoalsPanel from "../panels/GoalsPanel";
 import JobsPanel from "../panels/JobsPanel";
 import MentorTip from "../panels/MentorTip";
 import TraineePanel from "../panels/TraineePanel";
+import { debutOf, nextFinalDay } from "../final";
+import { finalCountdown } from "../stage/p5-stage-copy";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
@@ -46,6 +48,9 @@ import AuditionScreen from "./AuditionScreen";
 import Sheets, { type Sheet } from "../sheets/Sheets";
 import StoryScene from "./StoryScene";
 import StreetStageScreen from "./StreetStageScreen";
+
+/** From a month before the final evaluation on, the clock counts down to it; after the choice, to the debut. */
+const finalNear = (game: GameState, locale: Locale) => (debutOf(game) || nextFinalDay(game) - game.day <= 30 ? finalCountdown(game, locale) : null);
 
 /** The agency: time controls, tabs, management panel, building and the popups on top. */
 export default function HubScreen({ game, setGame, copy, locale, reset, frozen = false, openSave }: {
@@ -207,7 +212,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
-  const nextGoalText = isPhase1(game) ? getPhase1Copy(locale).evalIn(daysToEval(game))
+  const nextGoalText = isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;

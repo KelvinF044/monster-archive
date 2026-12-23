@@ -16,6 +16,7 @@ import Portrait from "../portrait";
 import { GROUP_MIN, harmonyOf, knownPairs, pairsOf, ROOM_OF, sessionGain, trainTogether } from "../routine";
 import { useSfx } from "../sfx/useSfx";
 import { givenName } from "../stage/cast";
+import { trainingBlock } from "../stage/p5-stage-copy";
 import type { Copy } from "../ui/shared";
 import { ROOM_PICTURE, roomUrl } from "./look";
 import { fill } from "./scene-lines";
@@ -46,6 +47,7 @@ export default function GroupTraining({ game, setGame, copy, locale, onClose, on
   const secret = members.length > revealed.length && members.length > 1;
   // Only what the player already knows: a pair still in secret never leaks through the number.
   const gain = members.length >= GROUP_MIN ? sessionGain(game, { attr, room, members, seats, pairs }) : 0;
+  const dayOff = members.reduce<string | null>((why, t) => why ?? trainingBlock(game, t.id, locale), null);
   const harmony = harmonyOf(game);
   const known = knownPairs(game).pairs;
 
@@ -172,7 +174,8 @@ export default function GroupTraining({ game, setGame, copy, locale, onClose, on
               </span>
               <b data-testid="group-gain" className={`flex shrink-0 items-center gap-1 font-display font-normal text-2xl leading-none tabular-nums ${gain ? "text-[#fff2a8]" : "text-zinc-500"}`}><IconSparkle size={18} />+{number(gain)}</b>
             </div>
-            <button type="button" data-testid="group-start" disabled={members.length < GROUP_MIN} onClick={start}
+            {dayOff ? <p role="status" data-testid="group-day-off" className="mt-2 text-sm text-amber-200">{dayOff}</p> : null}
+            <button type="button" data-testid="group-start" disabled={members.length < GROUP_MIN || Boolean(dayOff)} onClick={start}
               className={`mt-2.5 h-12 w-full rounded-full bg-[#ff2e88] font-semibold text-white enabled:hover:bg-[#ff4d9b] disabled:bg-white/10 disabled:text-zinc-300 ${members.length >= GROUP_MIN ? "ms-ready" : ""}`}>{members.length < GROUP_MIN ? c.needTwo : c.start}</button>
           </footer>
         </div>

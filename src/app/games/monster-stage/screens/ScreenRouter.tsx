@@ -34,6 +34,11 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
   const vars = { agency: game.agencyName || "…", manager: game.managerName || "…" };
   const known = game.helpSeen ?? [];
   const evalHint = !known.includes("evaluation") ? "evaluation" : (game.evals?.length ?? 0) > 0 && evalStageOpen(game) && !known.includes("evalStage") ? "evalStage" : null;
+  /** P5: the final night and the lineup explain themselves once. */
+  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : null;
+  const hint = storyHint && !known.includes(storyHint) ? (
+    <FirstTimeHint id={storyHint} text={getTutorialCopy(locale).hints[storyHint]} copy={copy} onClose={() => setGame({ ...game, helpSeen: [...known, storyHint] })} />
+  ) : null;
   switch (game.step) {
     case "intro":
       return <StoryScene lines={getScene(locale, "intro", vars)} copy={copy} onDone={() => setGame({ ...game, step: "setup" })} />;
@@ -79,11 +84,11 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "scene":
       return <Phase1Scene key={`${game.plot?.now?.id}-${game.day}`} game={game} setGame={setGame} locale={locale} />;
     case "final-setup":
-      return <FinalSetupScreen game={game} setGame={setGame} locale={locale} />;
+      return <><FinalSetupScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "final-result":
       return <FinalResultScreen game={game} setGame={setGame} locale={locale} />;
     case "final-lineup":
-      return <FinalLineupScreen game={game} setGame={setGame} locale={locale} />;
+      return <><FinalLineupScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "phase1-done":
       return <Phase1DoneScreen game={game} setGame={setGame} locale={locale} reset={reset} />;
     case "phase-done":

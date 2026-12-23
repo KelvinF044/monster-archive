@@ -878,6 +878,23 @@ async function run(vp, browser, report) {
       await sleep(900);
     };
     const step5 = async () => (await saved()).step;
+    /** The first time on a screen, Han Seol explains it: read and close. */
+    const readHint = async (id, name) => {
+      if (!(await page.waitForSelector(`${tid("help-hint")}:visible`, { timeout: 2500 }).then(() => true, () => false))) { check(P5_STUBS || (await saved()).helpSeen.includes(id), `no hint for ${id}`); return; }
+      if (name) await snap(name);
+      await click("help-hint-close");
+      await sleep(500);
+    };
+    /** The scores come one by one: tap the first ones, skip the rest, and the button is there at the end. */
+    const throughResult = async (name) => {
+      for (let i = 0; i < 4 && (await visible("final-reveal-next")); i += 1) { await click("final-reveal-next").catch(() => {}); await sleep(700); }
+      if (name) await snap(`${name}-revelando`);
+      if (await visible("final-skip")) await click("final-skip").catch(() => {});
+      await page.waitForSelector(`${live("final-result-next")}:visible`);
+      await sleep(2500);
+      if (name) { await snap(name); await noScroll(name); }
+      for (let i = 0; i < 40 && (await visible("final-result")); i += 1) { await page.locator(`${live("final-result-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {}); await sleep(300); }
+    };
 
     await page.goto(URL);
     await put(storyAgency({ day: 182, song: null, videos: 2, evals: 3 }));
@@ -931,6 +948,10 @@ async function run(vp, browser, report) {
     await snap("p5-noticia");
     await noScroll("the news");
     await there("news-item");
+    // They watch it together, line by line; it is paid at the last one.
+    for (let i = 0; i < 8 && !(await saved()).plot.news.every((n) => n.seen); i += 1) { await click("news-next"); await sleep(500); }
+    await sleep(700);
+    await snap("p5-noticia-assistida");
     await closeSheet("news");
     const watched = await saved();
     check(watched.plot.news.every((n) => n.seen) && watched.trainees[0].mood === news.trainees[0].mood + 2, `the news: seen ${watched.plot.news.map((n) => n.seen)}, mood ${watched.trainees[0].mood}`);
@@ -975,6 +996,7 @@ async function run(vp, browser, report) {
     await answerScene(0, async (moment) => { if (moment === "line") await snap("p5-noite-cena"); });
     await page.waitForSelector(tid("final-setup"));
     await sleep(1200);
+    await readHint("finalSetup", "p5-final-dica");
     await snap("p5-final-sozinhas");
     await noScroll("the final evaluation");
     const rows = page.locator(`${tid("final-trainee")}:visible`), away = page.locator(`${tid("final-trainee")}[data-trainee-id="${eve.trainees[4].id}"]`);
@@ -1009,15 +1031,12 @@ async function run(vp, browser, report) {
     await sleep(800);
     await click("final-auto");
     await page.waitForSelector(tid("final-result"));
-    await sleep(2500);
-    await snap("p5-final-resultado");
-    await noScroll("the result of the final evaluation");
     const result = (await saved()).plot.finals[0];
     check((await page.getAttribute(tid("final-result"), "data-passed")) === "true" && result.passed && result.entries.length === 8 && result.song.performance.mode === "auto", `the result: ${JSON.stringify({ ...result, entries: 0 })}`);
-    // The scores may come one by one: the button is there at the end.
-    for (let i = 0; i < 60 && (await visible("final-result")); i += 1) { await page.locator(`${live("final-result-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {}); await sleep(300); }
+    await throughResult("p5-final-resultado");
     await page.waitForSelector(tid("final-lineup"));
     await sleep(1200);
+    await readHint("finalLineup", "p5-escalacao-dica");
     await snap("p5-escalacao");
     if (await there("lineup-suggest")) await click("lineup-suggest");
     await sleep(500);
@@ -1069,9 +1088,7 @@ async function run(vp, browser, report) {
     await click("final-auto");
     await page.waitForSelector(tid("final-result"));
     check((await page.getAttribute(tid("final-result"), "data-passed")) === "false", "a low average passed");
-    await sleep(2500);
-    await snap("p5-reprovadas");
-    for (let i = 0; i < 60 && (await visible("final-result")); i += 1) { await page.locator(`${live("final-result-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {}); await sleep(300); }
+    await throughResult("p5-reprovadas");
     await page.waitForSelector(tid("p1-scene"));
     check((await saved()).plot.now.reason === "grade", "the reason of the low average");
     await answerScene(0);
