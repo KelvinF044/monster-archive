@@ -121,7 +121,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
       <AnimatePresence>
         {theme ? (
           <m.div key={theme} aria-hidden="true" initial={{ opacity: 0, y: -60, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1, transition: SPRING.modal }} exit={{ opacity: 0, y: -40, transition: { duration: 0.3 } }}
-            className="pointer-events-none absolute inset-x-0 top-[max(4.5rem,9%)] z-[6] mx-auto w-[min(78%,calc(38dvh*1.4))] sm:w-[calc(40dvh*1.4)]">
+            className={`pointer-events-none absolute inset-x-0 top-[max(4.5rem,9%)] z-[6] mx-auto ${seven ? "w-[min(60%,calc(28dvh*1.4))]" : "w-[min(78%,calc(38dvh*1.4))] sm:w-[calc(40dvh*1.4)]"}`}>
             <i className="ms-tv absolute inset-[-35%] rounded-full bg-[radial-gradient(closest-side,rgba(150,190,255,0.5),transparent)]" />
             <Set><Broadcast theme={theme} className="ms-turnon" /></Set>
           </m.div>
@@ -172,8 +172,9 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
       ) : null}
 
       {part === "changed" && result ? (
-        <div className="absolute inset-0 z-[15] flex flex-col overflow-y-auto bg-[linear-gradient(rgba(12,5,30,0.15),rgba(12,5,30,0.7)_60%)] px-3 pb-5 pt-28 lg:px-8 lg:pb-12 lg:pt-40">
-          <div className="mt-auto"><Changed before={game} after={result.after} gains={result.gains} hint={choice === undefined ? text.outcome : text.choices![choice].hint} chosen={choice === undefined ? undefined : text.choices![choice].label} locale={locale} /><Go onClick={next} label={c.scene.next} /></div>
+        <div className="absolute inset-0 z-[15] flex flex-col justify-end bg-[linear-gradient(rgba(12,5,30,0.15),rgba(12,5,30,0.7)_60%)] pb-5 pt-20 lg:pb-12 lg:pt-28">
+          <div className="relative min-h-0 overflow-y-auto px-3 pb-2 pt-8 lg:px-8 lg:pt-12"><Changed before={game} after={result.after} gains={result.gains} hint={choice === undefined ? text.outcome : text.choices![choice].hint} chosen={choice === undefined ? undefined : text.choices![choice].label} locale={locale} /></div>
+          <Go onClick={next} label={c.scene.next} />
         </div>
       ) : null}
     </section>
@@ -183,7 +184,7 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
 const dateText = (day: number, locale: Locale) => dateOf(day).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const Go = ({ onClick, label }: { onClick: () => void; label: string }) => (
-  <div className="sticky bottom-0 mt-4 flex justify-center lg:mt-7"><button type="button" autoFocus data-testid="p1-next" onClick={onClick} className="min-h-12 rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-9 text-lg font-extrabold text-white shadow-[0_4px_0_#160c28] outline-offset-4 hover:bg-[#f02a86] focus-visible:outline-4 focus-visible:outline-[#ffe27a] active:translate-y-1 active:shadow-none lg:min-h-16 lg:px-14 lg:text-2xl">{label}</button></div>
+  <div className="mt-3 flex shrink-0 justify-center lg:mt-6"><button type="button" autoFocus data-testid="p1-next" onClick={onClick} className="min-h-12 rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-9 text-lg font-extrabold text-white shadow-[0_4px_0_#160c28] outline-offset-4 hover:bg-[#f02a86] focus-visible:outline-4 focus-visible:outline-[#ffe27a] active:translate-y-1 active:shadow-none lg:min-h-16 lg:px-14 lg:text-2xl">{label}</button></div>
 );
 
 /** The page of the calendar with the day, over the place. */

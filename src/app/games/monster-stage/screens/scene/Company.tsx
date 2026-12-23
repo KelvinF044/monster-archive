@@ -23,10 +23,10 @@ export function spotsOf(front: number, back: number, phone: boolean, line = fals
     // Two rows on the phone, one on the computer, and Han Seol closer to us, with her back to the light. `front` = she speaks.
     const at = (n: number): Spot[] => Array.from({ length: n }, (_, i) => {
       const top = Math.ceil(n / 2);
-      if (!phone) return { x: spread(n, i, 8, 92), y: 44 + (i % 2 ? 6 : 0), s: 0.84 };
-      return i < top ? { x: spread(top, i, 13, 87), y: front ? 28 : 35, s: 0.6 } : { x: spread(n - top, i - top, 19, 81), y: front ? 44 : 55, s: front ? 0.68 : 0.76 };
+      if (!phone) return { x: spread(n, i, 8, 92), y: front && i === (n - 1) / 2 ? 41 : 44 + (i % 2 ? 6 : 0), s: 0.84 };
+      return i < top ? { x: spread(top, i, 13, 87), y: front ? 29 : 35.5, s: front ? 0.46 : 0.5 } : { x: spread(n - top, i - top, 19, 81), y: front ? 44.5 : 55, s: front ? 0.56 : 0.66 };
     });
-    return { back: at(back), front: Array.from({ length: front }, () => ({ x: 50, y: phone ? 73 : 74, s: phone ? 0.76 : 0.94 })) };
+    return { back: at(back), front: Array.from({ length: front }, () => ({ x: 50, y: phone ? 73 : 74, s: phone ? 0.66 : 0.72 })) };
   }
   const f = Math.max(1, front), size = phone ? (f === 1 ? 1.08 : f === 2 ? 0.92 : f === 3 ? 0.74 : 0.62) : f > 4 ? 0.88 : 1;
   const edge = phone ? (f === 2 ? 26 : f === 3 ? 18 : 14) : f === 2 ? 33 : f === 3 ? 24 : f === 4 ? 17 : 12;
@@ -46,11 +46,11 @@ export default function Company({ people, line = false, dark = false, marks = fa
           const list = p.row === "front" ? front : back, i = list.indexOf(p), b = (p.row === "front" ? pc.front : pc.back)[i], a = (p.row === "front" ? phone.front : phone.back)[i] ?? b;
           const right = b.x > 50, grow = p.speaks ? 1.12 : 1, own = reachOf(p.body).toFixed(2);
           // In line the places are free: the crowd, or the row in front, hides where a picture ends.
-          const free = line && front.length > 0, k = free ? 9 : own, mk = free || (line && i < Math.ceil(back.length / 2)) ? 9 : own;
+          const free = line && front.length > 0, k = free ? 40 : own, mk = free || (line && i < Math.ceil(back.length / 2)) ? 40 : own;
           const vars = { "--mx": a.x, "--my": a.y, "--ms": (a.s * grow).toFixed(3), "--x": b.x, "--y": b.y, "--s": (b.s * (p.speaks ? 1.08 : 1)).toFixed(3), "--reach": k, "--mreach": mk } as CSSProperties;
           return (
             <m.span key={p.body.key} data-actor={p.body.key} initial={{ opacity: 0, x: right ? "26vw" : "-26vw" }} animate={{ opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE.out, delay: p.row === "back" ? 0.05 * i : 0 } }} exit={{ opacity: 0, x: right ? "26vw" : "-26vw", transition: { duration: 0.4, ease: EASE.in } }}
-              className={`absolute inset-0 block ${!line && p.row === "back" && i > 2 ? "max-sm:hidden" : ""}`} style={{ zIndex: p.speaks ? 5 : p.row === "front" ? 3 : 1 }}>
+              className={`absolute inset-0 block ${!line && p.row === "back" && i > 2 ? "max-sm:hidden" : ""}`} style={{ zIndex: line ? (p.row === "front" ? 5 : i < Math.ceil(back.length / 2) ? 1 : p.speaks ? 4 : 2) : p.speaks ? 5 : p.row === "front" ? 3 : 1 }}>
               <span className="ms-actor" data-row={p.row} style={vars}>
                 <span key={p.speaks ? "speaks" : "waits"} className={`block ${p.speaks ? "ms-stepup" : ""}`}>
                   <span className={`block ${p.speaks ? "ms-breathe" : ""}`} style={{ filter: p.lit ? `brightness(${dark ? 0.94 : 1.03}) drop-shadow(0 0 0.7rem rgba(20,6,50,0.55))` : `brightness(${dark ? 0.5 : 0.6}) saturate(0.9)`, transition: "filter 0.3s" }}>
@@ -62,6 +62,9 @@ export default function Company({ people, line = false, dark = false, marks = fa
           );
         })}
       </AnimatePresence>
+      {/* On the phone each row comes out of the dark, so no picture shows where it ends. */}
+      {line && !front.length ? <i className="absolute inset-x-0 bottom-0 top-[42%] z-[1] bg-[linear-gradient(transparent,rgba(12,14,44,0.95)_26%)] lg:hidden" /> : null}
+      {line && front.length ? <><i className="absolute inset-x-0 bottom-0 top-[33%] z-[1] bg-[linear-gradient(transparent,rgba(20,9,44,0.94)_18%,rgba(20,9,44,0.94)_40%,transparent_60%)] lg:hidden" /><i className="absolute inset-x-0 bottom-0 top-[50%] z-[2] bg-[linear-gradient(transparent,rgba(20,9,44,0.97)_17%,rgba(20,9,44,0.9)_30%,transparent_46%)] lg:hidden" /></> : null}
     </div>
   );
 }
