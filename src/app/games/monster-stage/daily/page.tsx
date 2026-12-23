@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import "../game.css";
 import DailyPage from "./daily-page";
@@ -12,7 +13,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-export default async function MonsterStageDailyPage({ searchParams }: { searchParams: Promise<{ day?: string | string[] }> }) {
+type Search = Promise<{ day?: string | string[] }>;
+
+export default function MonsterStageDailyPage({ searchParams }: { searchParams: Search }) {
+  return <Suspense fallback={<div className="fixed inset-0 z-[100] bg-[#12081f]" />}><Today searchParams={searchParams} /></Suspense>;
+}
+
+async function Today({ searchParams }: { searchParams: Search }) {
   const { day } = await searchParams;
   // Another day can be opened only outside the official site, to test it.
   const other = process.env.VERCEL_ENV !== "production" && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined;

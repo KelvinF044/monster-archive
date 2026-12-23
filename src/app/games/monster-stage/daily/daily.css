@@ -1,0 +1,66 @@
+/* "Audição do dia" (package P3). Everything lives under .ms-daily. Transform and opacity only. */
+
+/* The hall and, when the audition is over, the stage. */
+.ms-daily-room { position: absolute; inset: 0; background-size: cover; background-position: 62% 40%; transition: opacity 0.7s var(--ms-ease-out, ease-out); }
+.ms-daily-room[data-off] { opacity: 0; }
+/* On a phone the hall only fills the top, so its round floor lands under the three lights; below it the floor goes on in the dark. */
+@media (max-width: 1023px) {
+  .ms-daily-room { bottom: auto; height: 27rem; background-position: 74% 0; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+}
+.ms-daily-dark { position: absolute; inset: 0; background: #0b0417; opacity: 0; transition: opacity 0.35s ease-out; }
+.ms-daily[data-phase="reveal"] .ms-daily-dark { opacity: 0.78; }
+
+/* A light: the lamp, its beam and the pool on the floor. --c is the colour. */
+.ms-daily-beam {
+  position: absolute; left: 50%; top: 0; bottom: 1.4rem; width: 128%; margin-left: -64%; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 88%, white) 0%, color-mix(in srgb, var(--c) 42%, transparent) 38%, color-mix(in srgb, var(--c) 16%, transparent) 100%);
+  clip-path: polygon(44% 0, 56% 0, 96% 100%, 4% 100%);
+  mix-blend-mode: screen; opacity: 0.34; transform-origin: 50% 0;
+  transition: opacity 0.35s ease-out;
+  animation: ms-daily-sway 7s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -2.3s);
+}
+.ms-daily-spot[data-full] .ms-daily-beam { opacity: 0.72; }
+.ms-daily-spot[data-lit] .ms-daily-beam { opacity: 1; }
+.ms-daily-spot[data-dark] .ms-daily-beam { opacity: 0.08; }
+.ms-daily-pool { position: absolute; left: 50%; bottom: 0.35rem; width: 104%; height: 2.6rem; margin-left: -52%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 82%, white), color-mix(in srgb, var(--c) 45%, transparent) 52%, transparent); opacity: 0.55; transition: opacity 0.35s ease-out; }
+.ms-daily-spot[data-full] .ms-daily-pool, .ms-daily-spot[data-lit] .ms-daily-pool { opacity: 0.95; }
+.ms-daily-spot[data-dark] .ms-daily-pool { opacity: 0.12; }
+@keyframes ms-daily-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+
+/* The free place calls for somebody. */
+@keyframes ms-daily-call { 0%, 100% { transform: scale(1); opacity: 0.75; } 50% { transform: scale(1.07); opacity: 1; } }
+.ms-daily-call { animation: ms-daily-call 1.9s ease-in-out infinite; }
+
+/* Who stands in the light: fades into the floor instead of being cut at the waist. */
+.ms-daily-person {
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 97%), linear-gradient(to right, transparent, #000 9% 91%, transparent);
+  mask-image: linear-gradient(to bottom, #000 76%, transparent 97%), linear-gradient(to right, transparent, #000 9% 91%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+@keyframes ms-daily-breath { 0%, 100% { transform: translateY(0) rotate(-0.8deg); } 50% { transform: translateY(-1.2%) rotate(0.8deg); } }
+.ms-daily-breath { transform-origin: 50% 100%; animation: ms-daily-breath 4.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.4s); }
+
+/* Dust in the light of the hall. */
+@keyframes ms-daily-mote { 0% { transform: translate(0, 0); opacity: 0; } 20%, 70% { opacity: 0.7; } 100% { transform: translate(1.6rem, -5rem); opacity: 0; } }
+.ms-daily-mote { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffe9c9; opacity: 0; animation: ms-daily-mote 9s linear infinite; }
+
+/* Han Seol's sheet of notes: ruled paper with a strip of tape. */
+.ms-daily-paper {
+  position: relative; color: #3b2350; background: #fff6df;
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(122, 86, 190, 0.2) 0);
+  background-size: 100% 1.85rem; background-position: 0 2.35rem;
+  box-shadow: 0 0.9rem 1.8rem -0.6rem rgba(5, 2, 14, 0.75);
+}
+.ms-daily-paper::before { content: ""; position: absolute; left: 50%; top: -0.55rem; width: 5.5rem; height: 1.15rem; margin-left: -2.75rem; background: rgba(255, 122, 184, 0.72); transform: rotate(-2deg); }
+.ms-daily-marker { background: linear-gradient(transparent 12%, #ffe15e 12% 90%, transparent 90%); }
+
+/* The last seconds of a try: everything but the three lights goes quiet. */
+.ms-daily [data-quiet] { transition: opacity 0.35s ease-out; }
+.ms-daily[data-phase="reveal"] [data-quiet] { opacity: 0.28; }
+
+.ms-daily :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-daily-beam, .ms-daily-call, .ms-daily-breath, .ms-daily-mote { animation: none; }
+  .ms-daily-mote { opacity: 0.4; }
+}

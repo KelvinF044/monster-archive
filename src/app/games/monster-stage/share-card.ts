@@ -194,13 +194,13 @@ export async function renderShowcaseCard(input: ShowcaseCardInput): Promise<Blob
   });
 }
 
-/** Opens the native share sheet with the image when supported, otherwise downloads the PNG. */
-export async function shareOrDownload(blob: Blob, locale: Locale): Promise<"shared" | "downloaded" | "cancelled"> {
-  const file = new File([blob], "monster-stage-showcase.png", { type: "image/png" });
+/** Opens the native share sheet with the image when supported, otherwise downloads the PNG. `what`: file name and text, when it is not the showcase. */
+export async function shareOrDownload(blob: Blob, locale: Locale, what?: { name: string; text: string }): Promise<"shared" | "downloaded" | "cancelled"> {
+  const file = new File([blob], what?.name ?? "monster-stage-showcase.png", { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: "Monster Stage", text: shareText(locale) });
+      await nav.share({ files: [file], title: "Monster Stage", text: what?.text ?? shareText(locale) });
       return "shared";
     } catch {
       return "cancelled";

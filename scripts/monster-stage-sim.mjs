@@ -36,6 +36,11 @@
  *   hires in Fase 1, whether it goes for the experienced ones, and the cash it keeps. `poach` is the answer to
  *   Vanta. The balanced player also follows Han Seol's advice when the cash does not cover the next bills: open
  *   classes until there is air again (in the first tuning runs, without that, about 3 in 10 went broke on renovations). --no-p2 plays the same games without any of it: the old balance must still hold.
+ *   Package P3 (phone and album) must not move the economy: it has its own dice and nobody answers here. To prove it,
+ *   save the numbers of an older commit and compare (the run ends with an error when one number differs):
+ *     node scripts/monster-stage-sim.mjs --games 200 --seed 1 --json > /tmp/before.json      (in the older commit)
+ *     node scripts/monster-stage-sim.mjs --games 200 --seed 1 --baseline /tmp/before.json    (here)
+ *   --phone also prints how many messages and photos a game brings.
  */
 
 import {
@@ -47,7 +52,12 @@ import {
   STAFF_ROLES, WORKS, WORK, answerPoach, closeOpening, hireStaff, poachBlocked, poachedPerson, staffCandidates, staffIn, staffOf, startWork, workBlocked,
 } from "../src/app/games/monster-stage/facilities.ts";
 import { harmonyOf, plannerOpen, presetWeek, setWeek } from "../src/app/games/monster-stage/routine.ts";
+import { readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+
+import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
+import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
+import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
 
 import {
   PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
@@ -71,6 +81,9 @@ const STREET = !args.includes("--no-street");
 /** One style alone: --style equilibrado. */
 const ONLY = args.includes("--style") ? args[args.indexOf("--style") + 1] : "";
 const P2 = !args.includes("--no-p2");
+/** Numbers of another commit (--json), to compare with. */
+const BASELINE = args.includes("--baseline") ? args[args.indexOf("--baseline") + 1] : "";
+const PHONE = args.includes("--phone");
 const ACCURACY = opt("accuracy", NaN);
 /** Tuning aid: --econ rent=20,allowance=3 overrides ECONOMY values (in millions) for this run only. */
 const ECON = args.includes("--econ") ? args[args.indexOf("--econ") + 1] : "";
@@ -80,6 +93,7 @@ for (const pair of ECON.split(",").filter(Boolean)) {
   ECONOMY[key] = Number(val) * 1_000_000;
 }
 const CHECKPOINTS = [30, 60, 90, 120];
+const TRIGGER_OF = new Map([...PHONE_MESSAGES, ...GROUP_CHATS].map((m) => [m.id, m.trigger]));
 const M = 1_000_000;
 
 /** Seeded Math.random so a run always gives the same numbers (newGame and a few UI helpers use it). */
@@ -292,7 +306,7 @@ function playGame(styleName, seed) {
   const out = { street: 0, streetFans: 0, streetMoney: 0, jobIncome: 0, jobsDone: 0, bills: 0, late: 0, fansAt90: null, fameAt90: null, money: {}, everNegative: false, minMoney: g.money, weeks: 0, weeksDone: 0, byGoal: {}, evals: [], loans: 0, loanPaid: 0, phase0Goal: false, showcase: null };
   // Nobody finds the planner on the very day it opens.
   const memo = { hired: 0, planWait: P2 && style.planWait ? Math.floor(Math.random() * style.planWait) : 0 };
-  Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0 });
+  Object.assign(out, { calls: 0, stolen: 0, cafeDay: null, rooms: [], harmonyAt: {}, levels: 0, moments: 0, messages: [] });
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -372,6 +386,10 @@ function playGame(styleName, seed) {
     }
     g = phase1Tick(storyTick(day.state));
     if (g.moment?.day === g.day) out.moments += 1;
+    if (g.phone?.lastDay === g.day) {
+      const entry = Object.values(g.phone.chats).flatMap((c) => c.entries).find((e) => e.n === g.phone.nextN - 1);
+      out.messages.push(TRIGGER_OF.get(entry.id));
+    }
     // The diary only grows: without it the simulation runs three times faster, and no rule reads it.
     g.log = g.log.slice(0, 5);
     observe();
@@ -390,6 +408,7 @@ function playGame(styleName, seed) {
   out.works = g.building?.done.length ?? 0;
   out.phase1Team = g.trainees.length >= TEAM_GOAL_P1;
   out.phase1Evals = out.evals.length >= EVAL_GOAL;
+  out.photos = (g.memories ?? []).map((m) => m.id);
   return out;
 }
 
@@ -468,6 +487,11 @@ function runStyle(styleName) {
     harmonyByDay: Object.fromEntries(Object.keys(games[0].harmonyAt).map((d) => [d, mean(games.map((r) => r.harmonyAt[d] ?? NaN).filter((x) => !Number.isNaN(x)))])),
     moments: mean(games.map((r) => r.moments)), levels: mean(games.map((r) => r.levels)),
     showcaseGrades: games.reduce((acc, r) => { if (r.showcase) acc[r.showcase] = (acc[r.showcase] ?? 0) + 1; return acc; }, {}),
+    ...(PHONE ? { phone: {
+      messages: mean(games.map((r) => r.messages.length)),
+      byTrigger: Object.fromEntries([...new Set(TRIGGER_OF.values())].map((t) => [t, mean(games.map((r) => r.messages.filter((x) => x === t).length))])),
+      photos: mean(games.map((r) => r.photos.length)), byPhoto: Object.fromEntries(MEMORY_IDS.map((id) => [id, pct(games.filter((r) => r.photos.includes(id)).length, GAMES)])),
+    } } : {}),
   };
 }
 
@@ -497,6 +521,10 @@ function print(report, seconds) {
       console.log(`  team: ${r.staff.now.toFixed(2)} people at the end, ${r.staff.hired.toFixed(2)} hired | Vanta called ${r.staff.calls.toFixed(2)} times, took ${r.staff.stolen.toFixed(2)}`);
       console.log(`  harmony: mean ${r.harmony.mean.toFixed(1)} | p10 ${r.harmony.p10.toFixed(0)} | p90 ${r.harmony.p90.toFixed(0)} | by day ${Object.entries(r.harmonyByDay).map(([d, v]) => `${d}:${v.toFixed(0)}`).join(" ")} | pair moments ${r.moments.toFixed(1)}, levels up ${r.levels.toFixed(1)}`);
     }
+    if (r.phone) {
+      console.log(`  phone: ${r.phone.messages.toFixed(0)} messages, ${((7 * r.phone.messages) / END_DAY).toFixed(1)} a week | ${Object.entries(r.phone.byTrigger).filter(([, n]) => n).map(([t, n]) => `${t} ${n.toFixed(1)}`).join(", ")}`);
+      console.log(`  album: ${r.phone.photos.toFixed(1)} of ${MEMORY_IDS.length} photos | ${Object.entries(r.phone.byPhoto).map(([id, n]) => `${id} ${n.toFixed(0)}%`).join(", ")}`);
+    }
     console.log(`  loan: installments paid ${won(r.loanPaidMean)} (from day ${LOAN_REPAY_DAY}) | debt at day ${END_DAY}: ${won(r.debtMean)}`);
     console.log(`  at day ${END_DAY}: money ${won(r.finalMoneyMean)}, trainees ${r.finalTrainees.toFixed(1)}, fans ${r.finalFans.toFixed(0)}, fame ${r.finalFameMean.toFixed(0)}\n`);
   }
@@ -511,7 +539,14 @@ if (isMainThread) {
     worker.once("message", resolve);
     worker.once("error", reject);
   })));
-  print(Object.fromEntries(names.map((n, i) => [n, results[i]])), (Date.now() - started) / 1000);
+  const report = Object.fromEntries(names.map((n, i) => [n, results[i]]));
+  if (BASELINE) {
+    const before = JSON.parse(readFileSync(BASELINE, "utf8"));
+    const numbers = (x) => JSON.stringify({ games: x.games, endDay: x.endDay, seed: x.seed, report: Object.fromEntries(names.map((n) => [n, { ...x.report[n], phone: undefined }])) });
+    const same = numbers(before) === numbers({ games: GAMES, endDay: END_DAY, seed: SEED, report });
+    console.log(`${same ? "SAME economy" : "DIFFERENT economy"}: ${GAMES} games x ${names.length} styles, days 0-${END_DAY}, seed ${SEED} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+    if (!same) process.exitCode = 1;
+  } else print(report, (Date.now() - started) / 1000);
 } else {
   parentPort.postMessage(runStyle(workerData.style));
 }

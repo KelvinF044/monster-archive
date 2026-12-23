@@ -5,6 +5,8 @@
 
 import { RANKS, clone, dateOf, pick, rng, type DayEvent, type GameState, type Rank, type TeacherRole, type Trainee } from "./engine.ts";
 import { STAFF_CANDIDATES, type StaffId } from "./content/facilities-copy.ts";
+import { remember, rememberRoom } from "./memories.ts";
+import { noteGroupChat, tellRoom } from "./phone.ts";
 import { addHarmony, harmonyOf, weekdayOf } from "./routine.ts";
 import { M } from "./units.ts";
 import type { RoomId, StaffRole } from "./content/effects.ts";
@@ -149,6 +151,7 @@ export function hireStaff(state: GameState, id: StaffId): GameState {
   if (before) next.log.unshift({ day: next.day, key: "logStaffLeft", vars: { name: staffName(before.id) } });
   next.staff = [...staffOf(next).filter((p) => p.role !== role), { id, role, level: c.level, salary: c.salary, hiredDay: next.day }];
   next.log.unshift({ day: next.day, key: "logStaffHired", vars: { name: staffName(id) } });
+  remember(next, "firstStaff", [], { staff: id });
   return next;
 }
 
@@ -224,7 +227,10 @@ export function answerPoach(state: GameState, choice: PoachChoice): { state: Gam
   next.poach = null;
   if (choice === "raise") person.salary = raisedSalary(person);
   if (choice === "bonus") next.money -= person.salary;
-  if (choice === "raise" || choice === "bonus" || (choice === "talk" && rng(next) < talkChance(next, person))) return { state: next, outcome: "stays" };
+  if (choice === "raise" || choice === "bonus" || (choice === "talk" && rng(next) < talkChance(next, person))) {
+    remember(next, "staffStayed", [], { staff: person.id });
+    return { state: next, outcome: "stays" };
+  }
   if (choice === "letGo") {
     next.money += person.salary;
     next.fame = Math.min(1000, next.fame + POACH.fame);
@@ -268,6 +274,7 @@ export function facilitiesDay(s: GameState): DayEvent[] {
       addHarmony(s, CAFE.nightHarmony);
       const n = pick(s, home), o = pick(s, home.filter((t) => t.id !== n.id));
       events.push({ key: "eventSocialNight", vars: { n: n.name, o: o.name } });
+      noteGroupChat(s, "socialNight", [n.id, o.id]);
     }
   }
   const now = buildingOf(s).now;
@@ -275,6 +282,8 @@ export function facilitiesDay(s: GameState): DayEvent[] {
     s.building = { done: [...buildingOf(s).done, now.id], now: null, opening: now.id };
     events.push({ key: "eventWorkDone", vars: { work: now.id } });
     s.log.unshift({ day: s.day, key: "logWorkDone", vars: { work: now.id } });
+    rememberRoom(s, now.id);
+    tellRoom(s, textKey(now.id));
   }
   for (const p of staffOf(s)) {
     const days = s.day - p.hiredDay;

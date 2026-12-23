@@ -7,7 +7,9 @@
  */
 
 import { DORM_REST, facilitiesDay, fanGain, hasRoom, staffOf, staffPower } from "./facilities.ts";
+import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
+import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
@@ -499,6 +501,8 @@ export function rollFirstAudition(state: GameState): GameState {
   }
   next.candidates = ranks.map((rank) => ({ ...makeCandidate(next, rank, "kr", taken), cost: 0 }));
   next.auditionKind = "first";
+  // The agency has a name and a door: the first photo.
+  remember(next, "opening", []);
   return next;
 }
 
@@ -572,6 +576,7 @@ export function releaseTrainee(state: GameState, traineeId: string): GameState {
   if (next.event && (next.event.traineeId === traineeId || next.event.otherId === traineeId)) next.event = null;
   if (next.lineup) next.lineup = next.lineup.filter((id) => id !== traineeId);
   traineeLeft(next, trainee);
+  tellGoodbye(next, trainee);
   next.log.unshift({ day: next.day, key: "logRelease", vars: { name: trainee.name } });
   return next;
 }
@@ -603,6 +608,9 @@ export function hireCandidates(state: GameState, ids: string[]): GameState {
     });
     next.log.unshift({ day: next.day, key: "logHired", vars: { name: c.name } });
   }
+  const arrived = next.trainees.slice(next.trainees.length - chosen.length), first = next.batches === 1;
+  tellArrival(next, arrived, first);
+  rememberArrival(next, arrived, first);
   next.candidates = [];
   next.auditionKind = null;
   return next;
@@ -921,6 +929,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   for (const trainee of next.trainees) {
     const act = trainee.activity;
     if (act.kind === "rest") {
+      if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "restAfterTired", traineeId: trainee.id });
       trainee.energy = clamp(trainee.energy + 25 * (hasRoom(next, "dorm") ? DORM_REST : 1));
       trainee.mood = clamp(trainee.mood + 3);
     } else if (act.kind !== "job") {
@@ -965,6 +974,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
           if (next.week) next.week.jobs += 1;
           events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
           next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+          remember(next, "firstJob", [trainee], { client: job.client, kind: job.kind });
+          if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "workTired", traineeId: trainee.id, vars: { client: String(job.client) } });
         }
         trainee.activity = { kind: "rest" };
       }
@@ -1072,6 +1083,9 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     next.step = "news";
   }
 
+  // Package P3: photos and messages only look at the day, they change no number of the game.
+  memoryDay(next);
+  phoneDay(next);
   return { state: next, events };
 }
 

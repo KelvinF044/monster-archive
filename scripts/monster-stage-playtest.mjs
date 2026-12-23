@@ -17,26 +17,36 @@
  * clock and the notes from window.__msStage, which only exists outside the production build.
  * Package P2: a jump to February 2023, then the week of the group, a group session, the harmony window, the
  * café works (with the opening scene), a stylist hired and Vanta's call, each one checked in the save.
+ * Package P3: an agency of three months made by the rules, with a message, a group chat and a photo waiting: the
+ * badge, both chats answered (each effect checked in the save), the album with every photo, the audition of the
+ * day won inside the agency and again on its own page (/daily), with the shared text and image. While the phone and
+ * album windows are still stubs, --p3-stubs skips what they do not have yet and says so; without it a missing
+ * window is an error.
  * Screenshots at 1440x900 and 390x844. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs]]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 
 import {
-  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, openAudition,
-  setActivity,
+  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dismissAudition, hireCandidates, loanInstallment, newGame,
+  openAudition, rollFirstAudition, setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
 import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { TUT_STEP_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 import { exportCode } from "../src/app/games/monster-stage/save.ts";
+import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
+import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
+import { DAILY_KEY, DAILY_SPOTS, dailyPuzzle } from "../src/app/games/monster-stage/daily/rules.ts";
+import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
+import { GROUP_CHAT, chatView, unreadCount } from "../src/app/games/monster-stage/phone.ts";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -58,6 +68,10 @@ const SAVE_KEY = "monster-stage:v1";
 const STAGE_ONLY = args.includes("--stage-only");
 /** Only the opening and package P2. */
 const P2_ONLY = args.includes("--p2-only");
+/** Only package P3 (no opening: the save comes from the rules). */
+const P3_ONLY = args.includes("--p3-only");
+/** The phone and album windows are not there yet: skip what is missing and list it. */
+const P3_STUBS = args.includes("--p3-stubs");
 
 const VIEWPORTS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
@@ -129,6 +143,26 @@ function fastForward(start, done, playEvals = false, keepMoney = false) {
   if (keepMoney) return s;
   // Money for the long jump: the test is about the screens, not about surviving.
   return { ...s, money: Math.max(s.money, 50_000_000) };
+}
+
+/**
+ * An agency of three months for package P3, with one private message and one group chat that wait for an answer.
+ * Both are real texts, put in by hand: which one comes out by itself depends on the dice.
+ */
+function lifeSave() {
+  let s = rollFirstAudition({ ...newGame(), seed: 2026, agencyName: "Agência Lumen", managerName: "Kelvin" });
+  s = hireCandidates(s, s.candidates.slice(0, 3).map((c) => c.id));
+  s = fastForwardToDay({ ...s, step: "hub", tutorial: "done" }, 100);
+  s = { ...s, trainees: s.trainees.map((t) => ({ ...t, mood: 50, energy: 60 })) };
+  const plain = (m) => !/\{(client|attr|o)\}/.test(JSON.stringify(m.text)), [her, ...others] = s.trainees, day = s.day;
+  const ask = PHONE_MESSAGES.find((m) => m.effects?.[0].mood > 0 && plain(m)), talk = GROUP_CHATS.find((m) => m.effects?.[1] && plain(m));
+  const face = (t) => s.phone.chats[t.id]?.face ?? 0, chats = { ...s.phone.chats }, n = s.phone.nextN;
+  for (const [key, chat] of Object.entries(chats)) chats[key] = { ...chat, readTo: n - 1 };
+  const add = (key, name, entry) => { chats[key] = { name, face: null, readTo: n - 1, ...chats[key], entries: [...(chats[key]?.entries ?? []), entry].slice(-30) }; };
+  add(her.id, her.name, { n, day, id: ask.id });
+  add(GROUP_CHAT, "", { n: n + 1, day, id: talk.id, cast: [her, ...others].slice(0, 3).map((t) => ({ id: t.id, name: t.name, face: face(t) })) });
+  const game = { ...s, phone: { ...s.phone, chats, nextN: n + 2, lastDay: day }, memories: s.memories.map((m) => ({ ...m, seen: true })) };
+  return { game, her, n, ask, talk };
 }
 
 /* ------------------------------------------------------------------ */
@@ -224,6 +258,180 @@ async function run(vp, browser, report) {
     if (await visible("story-scene")) { await playScene(); return true; }
     return false;
   };
+
+  /* 0. Package P3: phone, album and the audition of the day -------------- */
+  const missing = [];
+  /** True when the window is there. Without --p3-stubs a missing one is an error. */
+  const has = async (id, what) => {
+    if (await page.locator(live(id)).first().waitFor({ state: "visible", timeout: P3_STUBS ? 2500 : 8000 }).then(() => true, () => false)) return true;
+    if (!P3_STUBS) throw new Error(`P3: no ${id} (${what})`);
+    missing.push(id);
+    return false;
+  };
+  const record = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), DAILY_KEY);
+  /** Plays the audition on the screen: one wrong trio with two people of the answer, then the right one. */
+  const winDaily = async (where) => {
+    await page.waitForSelector(tid("daily-how"));
+    await snap(`p3-${where}-como-funciona`);
+    await click("daily-start");
+    await page.waitForSelector(tid("daily-how"), { state: "detached" });
+    const puzzle = dailyPuzzle(await page.getAttribute(".ms-daily", "data-day")), [a, b, c] = puzzle.answer;
+    const candidate = (who) => page.locator(`${live("daily-candidate")}[data-who="${who}"]`);
+    if ((await page.locator(live("daily-clue")).count()) !== 1) throw new Error("P3: the first clue is not there");
+    // Each one goes to the first free place: vocal, dance, rap.
+    for (const who of [a, c, b]) await candidate(who).click();
+    for (const [i, who] of [a, c, b].entries()) if ((await page.getAttribute(live(`daily-spot-${DAILY_SPOTS[i]}`), "data-who")) !== String(who)) throw new Error(`P3: wrong person in ${DAILY_SPOTS[i]}`);
+    await snap(`p3-${where}-trio`);
+    await click("daily-send");
+    await sleep(1500);
+    await snap(`p3-${where}-luzes`);
+    await page.waitForSelector('.ms-daily[data-phase="play"]');
+    const tries = page.locator(live("daily-try"));
+    if ((await tries.count()) !== 1 || (await tries.first().getAttribute("data-marks")) !== "right near near") throw new Error("P3: the past try or its marks are wrong");
+    if ((await page.locator(live("daily-clue")).count()) !== 2) throw new Error("P3: the miss did not bring a clue");
+    // Who is in the right light stayed there.
+    for (const who of [b, c]) await candidate(who).click();
+    await click("daily-send");
+    await page.waitForSelector(tid("daily-result"));
+    await sleep(1800);
+    await snap(`p3-${where}-resultado`);
+    const r = await record();
+    if (r?.done !== "won" || r.guesses.length !== 2 || r.streak !== 1 || r.spread[1] !== 1) throw new Error(`P3: record ${JSON.stringify(r)}`);
+    if (!/\d\d:\d\d:\d\d/.test(await page.locator(live("daily-next")).textContent())) throw new Error("P3: no time to the next day");
+    return puzzle;
+  };
+  const packageThree = async () => {
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const { game, her, n, ask, talk } = lifeSave(), total = Object.keys(game.phone.chats).length;
+    await page.goto(URL);
+    // Loading by hand and not by the window: it is the same save, and the phone is what is tested here.
+    await page.evaluate(([k, d, s]) => { localStorage.setItem(k, s); localStorage.removeItem(d); }, [SAVE_KEY, DAILY_KEY, JSON.stringify(game)]);
+    await page.goto(URL);
+    await toHub();
+    const lang = `settings-lang-${LANG === "en" ? "en" : "pt"}`;
+    await closePopups();
+    await click("topbar-settings");
+    await page.waitForSelector(tid(lang));
+    if ((await page.getAttribute(tid(lang), "aria-pressed")) !== "true") { await click(lang); await sleep(1200); }
+    await click("settings-close");
+    await closePopups();
+    await click("speed-0").catch(() => {});
+
+    // The badge and the two chats.
+    if (await has("phone-badge", "how many new messages")) {
+      const badge = (await page.locator(live("phone-badge")).first().textContent()).trim();
+      if (!badge.includes(String(unreadCount(game)))) throw new Error(`P3: badge ${badge}, should be ${unreadCount(game)}`);
+    }
+    await snap("p3-agencia");
+    await click("phone-button");
+    await page.waitForSelector(tid("sheet-phone"));
+    await sleep(500);
+    await closePopups();
+    await snap("p3-celular");
+    const answer = async (key, moment, text, reply, name) => {
+      const row = page.locator(`${live("chat-row")}[data-chat="${key}"]`);
+      if (!(await has("chat-row", "a chat in the list"))) return;
+      if ((await page.locator(live("chat-row")).count()) !== total) throw new Error(`P3: ${await page.locator(live("chat-row")).count()} chats in the list, the save has ${total}`);
+      await row.click();
+      await page.waitForSelector(live("chat-view"));
+      // The bubbles may arrive one by one: wait for the way to answer.
+      await page.waitForSelector(live(`chat-reply-${reply}`));
+      const want = chatView(game, LANG, key).reduce((sum, x) => sum + x.bubbles.length, 0), shown = await page.locator(live("chat-bubble")).count();
+      if (shown < Math.min(want, text.text[LANG].lines.length)) throw new Error(`P3: ${shown} bubbles in ${name}`);
+      await snap(`p3-conversa-${name}`);
+      const before = await saved();
+      await click(`chat-reply-${reply}`);
+      await sleep(600);
+      const after = await saved(), entry = after.phone.chats[key].entries.find((e) => e.n === moment), effect = text.effects[reply];
+      if (entry.reply !== reply) throw new Error(`P3: the reply was not saved in ${name}`);
+      for (const t of after.trainees) {
+        const was = before.trainees.find((x) => x.id === t.id), touched = key === GROUP_CHAT || t.id === key;
+        if (t.mood !== was.mood + (touched ? effect.mood ?? 0 : 0) || t.energy !== was.energy + (touched ? effect.energy ?? 0 : 0)) throw new Error(`P3: wrong effect on ${t.name} in ${name}`);
+      }
+      if (after.phone.chats[key].readTo < moment) throw new Error(`P3: ${name} still unread`);
+      if (await visible(`chat-reply-${reply}`)) throw new Error("P3: it can be answered twice");
+      await sleep(2500);
+      await snap(`p3-conversa-${name}-respondida`);
+      if (await visible("chat-back")) await click("chat-back");
+      await sleep(400);
+      report.steps.push(`P3: ${name} chat answered, effect in the save`);
+    };
+    await answer(her.id, n, ask, 0, "particular");
+    await answer(GROUP_CHAT, n + 1, talk, 1, "grupo");
+
+    // The album, opened by its icon on the phone.
+    await click("phone-app-album");
+    await page.waitForSelector(tid("sheet-album"));
+    await sleep(500);
+    await closePopups();
+    await snap("p3-album");
+    if (await has("album-photo", "the photos of the album")) {
+      const photos = await page.locator(live("album-photo")).count(), closed = await page.locator(live("album-locked")).count();
+      if (photos !== game.memories.length || closed !== MEMORY_IDS.length - photos) throw new Error(`P3: ${photos} photos and ${closed} empty frames, the save has ${game.memories.length} of ${MEMORY_IDS.length}`);
+      await page.locator(`${live("album-photo")}[data-memory="${game.memories[0].id}"]`).click();
+      await page.waitForSelector(live("memory-view"));
+      await snap("p3-foto");
+      await page.keyboard.press("Escape");
+      await sleep(400);
+      report.steps.push(`P3: album with ${photos} photos and ${closed} empty frames`);
+    }
+    for (let i = 0; i < 3 && (await visible("sheet-close")); i += 1) { await click("sheet-close"); await sleep(400); }
+
+    // The audition of the day inside the agency: nothing in the agency changes with it.
+    if (!(await visible("sheet-phone"))) await click("phone-button");
+    await click("phone-app-daily");
+    await page.waitForSelector(tid("sheet-daily"));
+    await sleep(500);
+    await closePopups();
+    const strip = (g) => JSON.stringify({ ...g, helpSeen: null }), quiet = strip(await saved());
+    await winDaily("audicao-agencia");
+    if (strip(await saved()) !== quiet) throw new Error("P3: the audition of the day changed the agency");
+    await click("sheet-close");
+    await page.waitForSelector(tid("sheet-daily"), { state: "detached" });
+    report.steps.push("P3: audition of the day won inside the agency, agency untouched");
+
+    // A new message and a new photo while the clock runs.
+    const later = await saved();
+    await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify({ ...later, phone: { ...later.phone, queue: [{ day: later.day, trigger: "lastPlace", from: her.id }] }, memories: later.memories.map((m, i) => (i === later.memories.length - 1 ? { ...m, seen: false } : m)) })]);
+    // The game only writes when something changes, and the clock is stopped: the reload finds this one.
+    await page.reload();
+    await toHub();
+    await closePopups();
+    await click("speed-3").catch(() => {});
+    if (await has("memory-pop", "the photo that just arrived")) await snap("p3-foto-nova");
+    for (let i = 0; i < 40 && (await saved()).day <= later.day; i += 1) if (!(await handlePopups())) await sleep(250);
+    if (await has("phone-buzz", "the message that just arrived")) await snap("p3-mensagem-nova");
+    await click("speed-0").catch(() => {});
+
+    // The page of the audition, from a link, on a device that never opened the game.
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${URL}/daily`);
+    await page.waitForSelector(tid("daily-page"));
+    const puzzle = await winDaily("audicao-pagina");
+    for (const l of ["pt", "en", LANG === "en" ? "en" : "pt"]) {
+      await click(`daily-lang-${l}`);
+      await page.waitForFunction((id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute("aria-pressed") === "true", `daily-lang-${l}`);
+      if (!(await visible("daily-result"))) throw new Error("P3: changing the language lost the result");
+    }
+    await page.reload();
+    await page.waitForSelector(tid("daily-result"));
+    if (await visible("daily-how")) throw new Error("P3: the how-to came back after the first visit");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+    await click("daily-copy");
+    await sleep(300);
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    if (!text.includes("🟩🟨🟨\n🟩🟩🟩") || !text.includes("https://www.themonsterarchive.com/games/monster-stage/daily") || puzzle.candidates.some((p) => text.includes(p.name))) throw new Error(`P3: shared text ${JSON.stringify(text)}`);
+    const [card] = await Promise.all([page.waitForEvent("download"), click("daily-share")]);
+    const file = `${OUT}${PREFIX}${vp.name}-p3-imagem-${LANG === "en" ? "en" : "pt"}.png`;
+    await card.saveAs(file);
+    const size = readFileSync(file);
+    if (size.readUInt32BE(16) !== 1080 || size.readUInt32BE(20) !== 1350) throw new Error("P3: the shared image is not 1080x1350");
+    report.shots.push(file);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("P3: /daily scrolls sideways");
+    report.steps.push("P3: audition of the day won at /daily, language switched, text and image shared");
+    if (missing.length) report.steps.push(`P3: NOT CHECKED, windows still missing: ${[...new Set(missing)].join(", ")}`);
+  };
+  if (P3_ONLY) { await packageThree(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
 
   /* 1. Opening -------------------------------------------------------- */
   await page.goto(URL);
@@ -779,6 +987,8 @@ async function run(vp, browser, report) {
   await snap("parcela-atrasada-registro");
   const wired = /Multa|Fine/.test(toastText) && /Multa|Fine/.test(logText ?? "");
   report.steps.push(`late installment: fine ₩${lateEntry.vars.fine / 1e6} mi, −${lateEntry.vars.fame} fame (${wired ? "toast and log text shown" : "text not wired in HubScreen/GoalsPanel yet: financeText()"})`);
+
+  await packageThree();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();
