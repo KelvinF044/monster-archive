@@ -1,0 +1,46 @@
+/**
+ * An agency of Fase 1 made by the rules, for the tests and the playtest of package P5: seven people at home, the videos
+ * online, a song out and six evaluations behind them, on the day asked. Nothing waits for an answer.
+ */
+
+import { ATTRS, advanceDay, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
+import { bestType, runEvaluation } from "../src/app/games/monster-stage/phase1.ts";
+import { VIDEO, finishVideo, nameGroup, releaseSong, seePremiere, startSong } from "../src/app/games/monster-stage/road.ts";
+import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
+import { HINT_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
+
+/** Nobody away, nothing waiting for an answer. */
+export const calm = (s) => ({
+  ...s, step: "hub", event: null, proposal: null, suggestion: null, moment: null, poach: null, jobs: [], activeJobs: [], candidates: [], auditionKind: null, nextEventDay: s.day + 200,
+  trainees: s.trainees.map((t) => ({ ...t, energy: 90, mood: 75, activity: { kind: "rest" } })), memories: (s.memories ?? []).map((m) => ({ ...m, seen: true })),
+});
+/** Days that pass with nothing else happening: no story, no evaluation. */
+export function passDays(s, days) { for (let i = 0; i < days; i += 1) s = calm(advanceDay(calm(s)).state); return s; }
+
+/**
+ * `team`: how many people. `level`: the average of their attributes (each one has a strong side). `videos`, `evals`: how
+ * many. `song`: "out", "recording", "ready" or null. `phase` 0 leaves the save before the story.
+ */
+export function storyAgency({ day, team = 7, level = 90, videos = team, evals = 6, song = "out", money = 500_000_000, seed = 77 } = {}) {
+  let s = rollFirstAudition({ ...newGame(), seed, agencyName: "Agência Lumen", managerName: "Kelvin" });
+  while (s.trainees.length < team) { s = s.candidates.length ? s : rollFirstAudition(s); s = { ...hireCandidates(s, s.candidates.slice(0, Math.min(3, team - s.trainees.length)).map((c) => c.id)), candidates: [] }; }
+  s = calm({ ...s, tutorial: "done", popups: false, helpSeen: [...HINT_IDS, "event", "proposal", "tip", "audition"], money: 2_000_000_000, phase: 1, phaseDone: true, seen: ["vanta", "invite", "showcase", "phase1", "rosterEight", "ygNews"] });
+  s.building = { done: ["studio"], now: null };
+  // Different people: each one is strong at something, and the numbers never tie.
+  s.trainees = s.trainees.map((t, i) => ({ ...t, joinedDay: 1, attrs: Object.fromEntries(ATTRS.map((a, k) => [a, Math.min(100, Math.max(1, level - 6 + ((i * 5 + k * 7) % 11) + (k === i % ATTRS.length ? 12 : 0)))])) }));
+  s = passDays({ ...s, day: 110 }, 1);
+  s = nameGroup(s, "Aurora Sete");
+  for (const t of s.trainees.slice(0, videos)) s = seePremiere(passDays(finishVideo(s, t.id, "vocal", autoTakes(planTakes(5)), 1), VIDEO.days), t.id);
+  const target = day ?? 420, voices = s.trainees.slice(0, 3).map((t) => t.id);
+  if (song === "out") s = calm(releaseSong(passDays(startSong(s, { genre: "dance", theme: "dare", killing: "move", seed: 41, voices, budget: "quick" }), 10)));
+  if (evals) {
+    const [one] = runEvaluation({ ...s, step: "eval-setup" }, Object.fromEntries(s.trainees.map((t) => [t.id, bestType(t)])), 3).evals;
+    s.evals = Array.from({ length: evals }, (_, i) => ({ ...one, month: dateOf(123 + 31 * i).toISOString().slice(0, 7), day: 123 + 31 * i })).reverse();
+  }
+  // The songs of the setup took some weeks: the calendar is put where the test wants it.
+  const back = s.day - target;
+  if (back < 0) s = passDays(s, -back); else s = { ...s, day: target };
+  if (song === "recording" || song === "ready") { s = startSong({ ...s, day: target - 12 }, { genre: "dance", theme: "dare", killing: "move", seed: 41, voices, budget: song === "ready" ? "quick" : "full" }); s.day = target; }
+  s = calm(s);
+  return clone({ ...s, money, plot: { since: 92, done: [], news: [] }, log: s.log.slice(0, 10) });
+}
