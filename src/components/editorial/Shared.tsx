@@ -66,13 +66,13 @@ export function FilterForm({ section, f, catalog }: { section:"news"|"schedule";
       </details>
     </div>
     {active.length > 0 && <div className="flex flex-wrap gap-2">
-      {active.map(item => <Link key={item.key} href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={t("Remover filtro ", "Remove filter ")+item.text} className="tap-target inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
+      {active.map(item => <Link key={item.key} rel="nofollow" href={editorialHref(section,f,{[item.key]:"",page:1})} aria-label={t("Remover filtro ", "Remove filter ")+item.text} className="tap-target inline-flex h-8 items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 pl-3 pr-2 text-xs font-bold text-violet-100 hover:border-violet-300">
         {item.text}<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[11px]"><Icon name="close" className="size-3" /></span>
       </Link>)}
     </div>}
     <nav aria-label={c.category} className="-mx-5 flex snap-x gap-2 overflow-x-auto scroll-px-5 px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
-      <Link href={editorialHref(section,f,{category:"",page:1})} aria-current={!f.category ? "page" : undefined} className={chip(!f.category)}>{c.all}</Link>
-      {categories.map(id => <Link key={id} href={editorialHref(section,f,{category:id,page:1})} aria-current={f.category===id ? "page" : undefined} className={chip(f.category===id)}>
+      <Link rel="nofollow" href={editorialHref(section,f,{category:"",page:1})} aria-current={!f.category ? "page" : undefined} className={chip(!f.category)}>{c.all}</Link>
+      {categories.map(id => <Link key={id} rel="nofollow" href={editorialHref(section,f,{category:id,page:1})} aria-current={f.category===id ? "page" : undefined} className={chip(f.category===id)}>
         {section === "schedule" && <Icon name={eventVisual(id as Event["category"]).icon} className="size-3.5" />}{label(id,t)}
       </Link>)}
     </nav>

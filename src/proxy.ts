@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { isLang, langFromQuery, LOCALE_COOKIE, type Lang } from "@/lib/i18n/config";
 import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
+import { cleanQuery } from "@/lib/crawlers";
 import { SEASON_COOKIE } from "@/lib/season";
 
 // Image and calendar routes read ?lang themselves; it must not change the visitor's language there.
@@ -33,6 +34,14 @@ export async function proxy(request: NextRequest) {
   // they get the language of their address: with two tabs open in different languages, each one stays in its own.
   // (Sec-Fetch-Dest would not do: it is "empty" for both when the service worker passes the request on.)
   const opening = (request.headers.get("accept") ?? "").includes("text/html");
+
+  // Before anything else: this answer costs almost nothing, the page it avoids does not.
+  const clean = reading ? cleanQuery(address.path, searchParams, request.headers.get("user-agent"), new Date()) : null;
+  if (clean) {
+    const target = request.nextUrl.clone();
+    target.search = clean.toString();
+    return NextResponse.redirect(target, 307);
+  }
 
   // Links shared before the languages had their own address carry ?lang=pt|en|ko|ja.
   const asked = FILE_ROUTE.test(pathname) ? null : langFromQuery(searchParams.get("lang"));
