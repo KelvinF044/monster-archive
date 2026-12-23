@@ -543,8 +543,8 @@
 @media (prefers-reduced-motion: reduce) { .ms-idle-van, .ms-wheel, .ms-spinslow, .ms-badge { animation: none; } }
 
 /* The button of the road (hud/RoadDock.tsx) gives its place to a message of the phone on a small screen. */
-.ms-road-dock { transition: opacity 0.2s; }
-@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { visibility: hidden; } }
+.ms-road-dock, .ms-news-dock { transition: opacity 0.2s; }
+@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { visibility: hidden; } :has(> .ms-news-dock):has([data-testid="phone-buzz"]) > .ms-news-dock { opacity: 0; } :has(> .ms-news-dock):has([data-testid="phone-buzz"]) > .ms-news-dock button { visibility: hidden; } }
 
 /* The studio (sheets/StudioSession.tsx). */
 @keyframes ms-wavebeat { 0% { transform: scaleY(1.12); } 60%, 100% { transform: scaleY(0.86); } }
