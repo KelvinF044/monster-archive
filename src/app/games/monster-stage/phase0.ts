@@ -16,7 +16,7 @@ import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
 import { applyEffect, formationPoints } from "./plot.ts";
-import { videoOf } from "./road.ts";
+import { streetHype, videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
@@ -379,8 +379,9 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   next.money += money;
   next.fans += prize.fans;
   for (const t of members) { add(t, "energy", -STREET_ENERGY); add(t, "mood", prize.mood); }
+  const hype = streetHype(next, grade);
   next.street = {
-    day: next.day, times: (next.street?.times ?? 0) + 1, lineup: ids, song, score, training, grade, money, fans: prize.fans, mood: prize.mood,
+    day: next.day, times: (next.street?.times ?? 0) + 1, lineup: ids, song, score, training, grade, money, fans: prize.fans, mood: prize.mood, ...(hype ? { hype } : {}),
     ...(performance ? { performance } : {}), ...(own ? { own } : {}),
   };
   next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });

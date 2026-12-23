@@ -52,10 +52,10 @@ const NEW_HINTS = ["road", "film", "studio", "fandom", "groupName", "evalStage"]
 const messages = PHONE_MESSAGES.filter((m) => NEW_TRIGGERS.includes(m.trigger));
 const chats = GROUP_CHATS.filter((c) => NEW_TRIGGERS.includes(c.trigger));
 const NEWS = {
-  eventVideoOut: { name: "Ploy", fans: 72 }, eventSongReady: undefined, eventRoyalty: { pay: 2e6 }, logVideoFilmed: { name: "Ploy" }, logVideoOut: { name: "Ploy", fans: 72 },
+  eventVideoOut: { name: "Ploy", fans: 72 }, eventSongReady: undefined, eventRoyalty: { pay: 2e6 }, eventFanShop: { pay: 2e6 }, logFanShop: { pay: 2e6 }, logVideoFilmed: { name: "Ploy" }, logVideoOut: { name: "Ploy", fans: 72 },
   logSongStart: { cost: 3e7 }, logSongOut: { grade: "A", chart: 21 }, logRoyalty: { pay: 2e6 }, logFandom: { fandom: "Echolings" },
 };
-const OFTEN = ["eventVideoOut", "eventRoyalty", "logVideoFilmed", "logVideoOut", "logRoyalty"];
+const OFTEN = ["eventFanShop", "logFanShop", "eventVideoOut", "eventRoyalty", "logVideoFilmed", "logVideoOut", "logRoyalty"];
 const DAYS = Array.from({ length: 60 }, (_, i) => 100 + i);
 const newsLines = (locale) => Object.entries(NEWS).flatMap(([key, vars]) => [...new Set(DAYS.map((day) => p4Text(locale, { key, vars, day }, money)))]);
 const sheets = (locale) => ["ballad", "dance", "hiphop"].flatMap((genre) => SONG_THEMES.flatMap((theme) => KILLING_STYLES.map((k) => songSheet(locale, genre, theme, k))));

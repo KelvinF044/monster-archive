@@ -127,10 +127,12 @@ export const HYPE = {
   song: { D: 4, C: 8, B: 13, A: 18, S: 24, SS: 30 } as Record<Rank, number>,
   /** A clip of the monthly evaluation gets out when the group stage goes well. */
   evaluation: { D: 0, C: 0, B: 0, A: 1, S: 2, SS: 3 } as Record<Rank, number>,
-  job: { D: 0, C: 0, B: 0, A: 0, S: 0.4, SS: 0.8 } as Record<Rank, number>,
+  job: { D: 0, C: 0, B: 0, A: 0, S: 0.3, SS: 0.6 } as Record<Rank, number>,
+  /** A street stage is small news, and it keeps the street warm (P6). */
+  street: { D: 0.1, C: 0.1, B: 0.2, A: 0.2, S: 0.3, SS: 0.4 } as Record<Rank, number>,
   /** Without news for this many days, people start to look somewhere else. */
-  coldAfter: 14,
-  cold: 0.25,
+  coldAfter: 10,
+  cold: 0.4,
   /** Extra fans from everything at hype 100. */
   fans: 0.2,
 } as const;
@@ -138,6 +140,9 @@ export const HYPE = {
 export const HYPE_STEPS = [0, 20, 40, 65, 90] as const;
 /** The fan club is born at this step. */
 export const FANDOM_STEP = 2;
+
+/** What the fan club spends in the little shop every month, per fan (P6): the reason to look after the fans. */
+export const FAN_SHOP = 600;
 
 export const VIDEO = { cost: 1.5 * M, energy: 15, minEnergy: 30, days: 3, fans: 60, weakGain: 2 } as const;
 /** `points` go under the performance, like the studio (stageBoost). */
@@ -182,15 +187,15 @@ export const hypeOf = (s: GameState) => roadOf(s).hype;
 /** 0 to 4. */
 export const hypeStep = (s: GameState) => HYPE_STEPS.reduce<number>((step, from, i) => (hypeOf(s) >= from ? i : step), 0);
 
-/** Adds hype and counts as news, in place. Returns what was really added. */
-export function addHype(s: GameState, n: number) {
+/** Adds hype, in place. It counts as news of the group unless `news` is false. Returns what was really added. */
+export function addHype(s: GameState, n: number, news = true) {
   if (!n) return 0;
   const road = open(s), before = road.hype;
   road.hype = Math.max(0, Math.min(100, Math.round((before + n) * 10) / 10));
   road.peak = Math.max(road.peak, road.hype);
   const step = hypeStep(s);
   if (step > (road.climb?.step ?? 0)) road.climb = { step, day: s.day };
-  if (n > 0) road.newsDay = s.day;
+  if (n > 0 && news) road.newsDay = s.day;
   return Math.round((road.hype - before) * 10) / 10;
 }
 
@@ -198,8 +203,10 @@ export function addHype(s: GameState, n: number) {
 export const freshClimb = (s: GameState) => { const { climb } = roadOf(s); return climb && s.day - climb.day <= CLIMB_DAYS ? climb.step : 0; };
 const CLIMB_DAYS = 4;
 
-/** A big job was done (in place): people saw her there. Nothing before the road opens. */
-export const jobHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.job[rank]) : 0);
+/** A big job was done (in place): people saw her there. It is her work, not news of the group (P6). Nothing before the road opens. */
+export const jobHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.job[rank], false) : 0);
+/** A street stage (in place): the group was seen singing, so it is news. Nothing before the road opens. */
+export const streetHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.street[rank]) : 0);
 
 /** Factor on every fan gained (fanGain in facilities.ts). */
 export const hypeFans = (s: GameState) => 1 + (hypeOf(s) / 100) * HYPE.fans;
@@ -404,6 +411,14 @@ export function roadDay(s: GameState): DayEvent[] {
     s.money += pay;
     events.push({ key: "eventRoyalty", vars: { pay } });
     s.log.unshift({ day: s.day, key: "logRoyalty", vars: { pay } });
+  }
+  if (road.fandom && dateOf(s.day).getUTCDate() === 1) {
+    const pay = Math.round((s.fans * FAN_SHOP) / 100_000) * 100_000;
+    if (pay) {
+      s.money += pay;
+      events.push({ key: "eventFanShop", vars: { pay } });
+      s.log.unshift({ day: s.day, key: "logFanShop", vars: { pay } });
+    }
   }
   if (s.day - road.newsDay > HYPE.coldAfter && road.hype > road.peak / 2) road.hype = Math.max(road.peak / 2, Math.round((road.hype - HYPE.cold) * 100) / 100);
   return events;

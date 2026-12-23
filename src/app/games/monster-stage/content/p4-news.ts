@@ -9,11 +9,13 @@ import { pick } from "./p2-copy.ts";
  * In PT nothing agrees with the player; {name} is always a trainee.
  */
 type Line = { key: string; vars?: Record<string, string | number>; day?: number };
-type News = Record<"eventVideoOut" | "eventSongReady" | "eventRoyalty" | "logVideoFilmed" | "logVideoOut" | "logSongStart" | "logSongOut" | "logRoyalty" | "logFandom", string[]>;
+type News = Record<"eventVideoOut" | "eventSongReady" | "eventRoyalty" | "eventFanShop" | "logFanShop" | "logVideoFilmed" | "logVideoOut" | "logSongStart" | "logSongOut" | "logRoyalty" | "logFandom", string[]>;
 
 const PT: News = {
   eventVideoOut: ["O vídeo de {name} está no ar! +{fans} fãs.", "{name} disse oi para o mundo, e o mundo respondeu: +{fans} fãs.", "Estreia de {name}! Já tem gente vendo pela terceira vez. +{fans} fãs."],
   eventSongReady: ["A música ficou pronta! Agora ela só precisa de um palco."],
+  eventFanShop: ["A lojinha do fã-clube fechou o mês: +{pay}.", "Pôster, chaveiro e bastão de luz. O fã-clube deixou +{pay} na lojinha.", "Acabou o chaveiro de novo. A lojinha rendeu +{pay}."],
+  logFanShop: ["Lojinha do fã-clube: +{pay}.", "O fã-clube deixou +{pay} na lojinha.", "Mais um mês de lojinha: +{pay}."],
   eventRoyalty: ["A música de vocês continua tocando por aí: +{pay}.", "Dia 1º, dia de a música pagar o jantar: +{pay}.", "Chegaram os direitos da música: +{pay}. Alguém não para de ouvir."],
   logVideoFilmed: ["Três tomadas com {name}. O vídeo foi para a edição.", "Luz, câmera, {name}. Agora é com a edição.", "{name} gravou o vídeo de apresentação."],
   logVideoOut: ["O vídeo de {name} estreou: +{fans} fãs.", "{name} no ar: +{fans} fãs.", "Mais gente sabe quem é {name}: +{fans} fãs."],
@@ -25,6 +27,8 @@ const PT: News = {
 const EN: News = {
   eventVideoOut: ["{name}'s video is online! +{fans} fans.", "{name} said hi to the world, and the world said hi back: +{fans} fans.", "{name}'s premiere is up! Some people are on their third watch. +{fans} fans."],
   eventSongReady: ["The song is ready! All it needs now is a stage."],
+  eventFanShop: ["The fan club shop closed the month: +{pay}.", "Posters, keyrings and lightsticks. The fan club left +{pay} at the shop.", "Sold out of keyrings again. The shop made +{pay}."],
+  logFanShop: ["Fan club shop: +{pay}.", "The fan club left +{pay} at the shop.", "Another month at the shop: +{pay}."],
   eventRoyalty: ["Your song is still playing out there: +{pay}.", "It's the 1st, and dinner is on the song: +{pay}.", "Song royalties are in: +{pay}. Somebody has it on repeat."],
   logVideoFilmed: ["Three takes with {name}. Her video is off to editing.", "Lights, camera, {name}. The editors take it from here.", "{name} filmed her introduction video."],
   logVideoOut: ["{name}'s video premiered: +{fans} fans.", "{name} is online: +{fans} fans.", "More people know who {name} is: +{fans} fans."],
