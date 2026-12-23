@@ -89,13 +89,17 @@ export function finalNight(s: GameState): boolean {
  * spender). 37: about 87 / 87 / 72%. 40: 73 / 84 / 48%.
  */
 export const FINAL_BAR = 37;
+/** Every night that ended below B takes this much off the bar: the panel already knows them, and the Fase never locks. */
+export const FINAL_BAR_STEP = 3;
+/** The bar of the next night (0 after enough tries). The setup screen says how much it went down. */
+export const finalBar = (s: GameState) => Math.max(0, FINAL_BAR - FINAL_BAR_STEP * (plotOf(s).finals ?? []).filter((f) => !f.passed).length);
 
 const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
 
 /** Points of the group's harmony on every score of the night, the song included (0 to 5), ready to show. */
 export const finalHarmony = (s: GameState) => harmonyBonus(s);
 /** What the agency adds to a solo, minus the bar. */
-const finalBoost = (s: GameState, type: EvalType) => evalBoost(s, type) - FINAL_BAR;
+const finalBoost = (s: GameState, type: EvalType) => evalBoost(s, type) - finalBar(s);
 /** What her solo would score before the luck of the night: the forecast of the setup screen. */
 export const finalForecast = (s: GameState, t: Trainee, type: EvalType) => clamp(expectedScore(t, type) + finalBoost(s, type));
 
@@ -113,7 +117,7 @@ export function finalSong(s: GameState, trio: Trainee[], accuracy = AUTO_ACCURAC
   const own = ownSong(s);
   if (!own || !trio.length) return null;
   const boost = stageBoost(s, own.style);
-  return stageResult(trio, own.style, accuracy, { ...boost, points: boost.points + finalHarmony(s) - FINAL_BAR });
+  return stageResult(trio, own.style, accuracy, { ...boost, points: boost.points + finalHarmony(s) - finalBar(s) });
 }
 
 /** The forecast of the whole night, for the setup screen: the seven strongest solos, the song in the automatic mode, and the average. */

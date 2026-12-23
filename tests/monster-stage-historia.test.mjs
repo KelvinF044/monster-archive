@@ -6,7 +6,7 @@ import { passDays, storyAgency } from "../scripts/monster-stage-story-save.mjs";
 import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { ECONOMY, acceptSuggestion, advanceDay, auditionLocked, clone, dateOf, dayOf, hireTeacher, newGame, releaseTrainee, setActivity, teacherOffers } from "../src/app/games/monster-stage/engine.ts";
 import {
-  FINAL_BAR, FINAL_DAY, FINAL_ENERGY, FINAL_TYPES, FINAL_WEIGHT, POSITIONS, afterFinal, confirmDebut, debutDate, finalForecast, finalGoals, finalOutlook, finalStatus, finalType, formation, lastFinal, nextFinalDay,
+  FINAL_BAR, FINAL_BAR_STEP, FINAL_DAY, FINAL_ENERGY, FINAL_TYPES, FINAL_WEIGHT, POSITIONS, afterFinal, confirmDebut, debutDate, finalBar, finalForecast, finalGoals, finalOutlook, finalStatus, finalType, formation, lastFinal, nextFinalDay,
   panelSeven, positionOf, positionScore, runFinal, suggestPositions,
 } from "../src/app/games/monster-stage/final.ts";
 import { rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
@@ -307,6 +307,20 @@ test("below B: one more month, told by the reason", () => {
   assert.equal(back.step, "hub");
   assert.equal(nextFinalDay(back), dayOf("2023-12-31"));
   assert.equal(confirmDebut(back, {}), back);
+});
+
+test("every night below B makes the next one a little easier, until nobody is locked out", () => {
+  let s = storyAgency({ day: FINAL_DAY, level: 45 }), nights = 0;
+  const first = finalOutlook(s, {}, trioOf(s)).average;
+  assert.equal(finalBar(s), FINAL_BAR);
+  for (; nights < 14; nights += 1) {
+    const r = runFinal(setup(s), plan(s), 6);
+    if (lastFinal(r).passed) break;
+    s = { ...passDays(finishScene(afterFinal(r), 1), 1), step: "hub", day: nextFinalDay({ ...r, day: r.day + 1 }), trainees: s.trainees };
+  }
+  assert.equal(finalBar(s), FINAL_BAR - FINAL_BAR_STEP * nights);
+  assert.ok(nights > 2 && nights < 13, `passed after ${nights}`);
+  assert.ok(finalOutlook(s, {}, trioOf(s)).average > first);
 });
 
 /* The seven ---------------------------------------------------------------- */

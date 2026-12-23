@@ -6,7 +6,7 @@ import { getP4Copy } from "../../content/p4-copy";
 import { FINAL_COMMENTS, getP5Copy } from "../../content/p5-copy";
 import type { GameState, TeacherRole, Trainee } from "../../engine";
 import { expressionOf } from "../../expressions";
-import { FINAL_TYPES, FINAL_WEIGHT, finalForecast, finalHarmony, finalOutlook, finalType, runFinal } from "../../final";
+import { FINAL_BAR, FINAL_TYPES, FINAL_WEIGHT, finalBar, finalForecast, finalHarmony, finalOutlook, finalType, runFinal } from "../../final";
 import { IconDance, IconEnergy, IconMic, IconMood, IconRap, IconSkip, IconSparkle, IconTrainees, IconVan, IconVocal, type IconComponent } from "../../icons";
 import { stageScore } from "../../phase0";
 import { gradeOf, type EvalType } from "../../phase1";
@@ -69,7 +69,7 @@ export default function FinalSetupScreen({ game, setGame, locale }: { game: Game
     <StageRoom venue="hall" style={own.style} lights={!onStage} testId="final-setup">
       <div className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* The hall: whoever is in the light now. */}
-        <div className="flex min-h-0 flex-1 flex-col max-lg:max-h-[38%]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:max-h-[38%]">
           <header className="ms-rise relative z-20 flex items-start gap-3 px-3 pt-2 lg:px-8 lg:pt-6">
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-2xl leading-tight text-white drop-shadow-lg lg:text-5xl">{c.title}</h1>
@@ -155,7 +155,7 @@ export default function FinalSetupScreen({ game, setGame, locale }: { game: Game
 
           <footer className="shrink-0 border-t border-white/10 bg-black/45 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 lg:px-4 lg:pb-4">
             <Outlook {...outlook} x={x} />
-            <p className="mt-1.5 text-[0.7rem] leading-snug text-zinc-300 lg:text-xs">{x.bar}{finalHarmony(game) >= 1 ? <span className="max-lg:hidden"> {x.harmony(`+${finalHarmony(game).toLocaleString(locale)}`)}</span> : null}</p>
+            <p className="mt-1.5 text-[0.7rem] leading-snug text-zinc-300 lg:text-xs">{finalBar(game) < FINAL_BAR ? x.again(FINAL_BAR - finalBar(game)) : x.bar}{finalHarmony(game) >= 1 ? <span className="max-lg:hidden"> {x.harmony(`+${finalHarmony(game).toLocaleString(locale)}`)}</span> : null}</p>
             <div className="mt-2 flex gap-2">
               <button type="button" data-testid="final-auto" title={x.autoHint} onClick={() => finish(performanceOf(newTally(), "auto", "easy"))}
                 className="flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 text-sm font-semibold hover:bg-white/10 lg:px-5"><IconSkip size={16} duo={false} className="shrink-0" /><span className="truncate">{x.auto}</span></button>
@@ -243,7 +243,7 @@ function Singer({ trainee: t, part, open, onOpen }: { trainee: Trainee; part: So
     <li className={`relative flex h-full min-w-0 items-end justify-center ${star ? "z-10 -mx-[3%] w-[40%] max-w-[26rem]" : "w-[34%] max-w-[22rem]"}`}>
       <button type="button" onClick={onOpen} aria-pressed={open} className="absolute inset-0 flex items-end justify-center">
         <i aria-hidden="true" data-on={open ? "" : undefined} className="ms-mark" />
-        <span className={`absolute inset-x-0 bottom-0 flex justify-center ${star ? "h-[97%]" : "h-[86%]"}`}>
+        <span className={`absolute inset-x-0 bottom-0 flex justify-center ${star ? "h-[97%] lg:h-[88%]" : "h-[86%] lg:h-[76%]"}`}>
           <span className="ms-live-idle flex h-full items-end" style={{ "--k": star ? 0.9 : 1.1 } as CSSProperties}>
             <Portrait look={t.look} crop="full" cutout title={t.name} expression={expressionOf(t)} className="ms-rimlight aspect-[448/608] h-full max-w-none" />
           </span>
@@ -265,7 +265,7 @@ function Outlook({ solo, song, average, grade, x }: ReturnType<typeof finalOutlo
       <p className="flex items-end gap-3 text-xs text-zinc-200">
         <span className="min-w-0"><span className="flex items-center gap-1"><IconTrainees size={13} duo={false} className="shrink-0" /><span className="truncate">{x.soloAverage}</span></span><b className="text-lg tabular-nums leading-none text-white">{solo}</b> <span className="text-zinc-400">{share(FINAL_WEIGHT.solo)}</span></span>
         <span className="min-w-0"><span className="flex items-center gap-1"><IconMic size={13} duo={false} className="shrink-0" /><span className="truncate">{x.song}</span></span><b className="text-lg tabular-nums leading-none text-white">{song}</b> <span className="text-zinc-400">{share(FINAL_WEIGHT.song)}</span></span>
-        <span className="ml-auto text-right"><span className="block">{x.forecast}: {x.average}</span><span className="flex items-center justify-end gap-1.5 font-display text-2xl leading-none text-white">{average}<RankTag rank={grade} /></span></span>
+        <span className="ml-auto text-right"><span className="block">{x.average}</span><span className="flex items-center justify-end gap-1.5 font-display text-2xl leading-none text-white">{average}<RankTag rank={grade} /></span></span>
       </p>
       <div className="relative mt-1.5 h-2.5 rounded-full bg-white/15">
         <i className={`ms-power block h-full w-full origin-left rounded-full ${ok ? "bg-gradient-to-r from-[#ff2e88] to-amber-300" : "bg-gradient-to-r from-[#5b6cff] to-[#ff2e88]"}`} style={{ transform: `scaleX(${average / 100})` }} />

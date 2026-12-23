@@ -14,6 +14,8 @@ export type P5StageCopy = {
     acts: { solo: string; song: string };
     /** The bar (FINAL_BAR in final.ts), said before anybody sings. */
     bar: string;
+    /** From the second try on: how much the bar went down (finalBar). */
+    again: (points: number) => string;
     soloHint: string; partHint: string; forecast: string; soloAverage: string; song: string; average: string; line: string;
     harmony: (points: string) => string; fromJob: string; fromJobHint: string;
     recorded: string; strongest: string; auto: string; autoHint: string; judge: string;
@@ -31,9 +33,10 @@ const pt: P5StageCopy = {
   setup: {
     acts: { solo: "Sozinhas", song: "O grupo" },
     bar: "Hoje a banca compara com quem já debutou: as notas são bem mais duras do que na avaliação do mês.",
+    again: (n) => `A banca já conhece vocês: hoje cada nota perde ${n} pontos a menos do que na primeira noite.`,
     soloHint: "Cada uma escolhe uma apresentação. As sete melhores notas valem 70% da média.",
     partHint: "Toque numa parte e depois em quem vai cantar.",
-    forecast: "Previsão", soloAverage: "As sete melhores", song: "A música", average: "Média", line: "Debut: B",
+    forecast: "Previsão", soloAverage: "As sete melhores", song: "A música", average: "Média prevista", line: "Debut: B",
     harmony: (n) => `A harmonia do grupo já soma ${n} em cada nota.`,
     fromJob: "Veio do trabalho", fromJobHint: "Hoje ninguém falta: quem estava num trabalho veio para a noite e volta amanhã.",
     recorded: "As vozes da gravação", strongest: "As mais fortes hoje", auto: "Deixar com elas", autoHint: "Elas cantam sozinhas e a apresentação vale o meio do caminho.", judge: "Na mesa",
@@ -59,9 +62,10 @@ const en: P5StageCopy = {
   setup: {
     acts: { solo: "One by one", song: "The group" },
     bar: "Tonight the panel compares them with groups that already debuted: much tougher than the monthly evaluation.",
+    again: (n) => `The panel knows you by now: tonight every score loses ${n} points less than on the first night.`,
     soloHint: "Each of them picks a performance. The seven best scores are worth 70% of the average.",
     partHint: "Tap a part, then whoever is going to sing it.",
-    forecast: "Forecast", soloAverage: "The top seven", song: "The song", average: "Average", line: "Debut: B",
+    forecast: "Forecast", soloAverage: "The top seven", song: "The song", average: "Expected average", line: "Debut: B",
     harmony: (n) => `Group harmony already adds ${n} to every score.`,
     fromJob: "Came from a job", fromJobHint: "Nobody misses tonight: whoever was on a job came back for it and returns tomorrow.",
     recorded: "The voices on the record", strongest: "The strongest today", auto: "Leave it to them", autoHint: "They sing on their own, and the performance counts as halfway.", judge: "At the table",

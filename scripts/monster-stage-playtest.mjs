@@ -304,6 +304,8 @@ async function run(vp, browser, report) {
     throw new Error(`the scene ${id} never ended`);
   };
 
+  /** P5: the scenes are the test itself, not something on the way. */
+  let holdScenes = false;
   /** Closes whatever popup is open in the agency. Returns true when it did something. */
   const handlePopups = async () => {
     if (await visible("help-hint")) {
@@ -331,7 +333,7 @@ async function run(vp, browser, report) {
     }
     if (await visible("tip-modal")) { await click("tip-accept"); return true; }
     if (await visible("story-scene")) { await playScene(); return true; }
-    if (await visible("p1-scene")) { await answerScene(1); return true; }
+    if (!holdScenes && (await visible("p1-scene"))) { await answerScene(1); return true; }
     return false;
   };
 
@@ -864,11 +866,12 @@ async function run(vp, browser, report) {
     const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
     /** The clock of the agency runs until something else is on screen. */
     const waitScreen = async (id) => {
+      holdScenes = true;
       await page.waitForSelector(tid("hub"));
       await closePopups();
       for (let i = 0; i < 240 && !(await visible(id)); i += 1) {
         if (await visible("speed-3")) { if ((await page.getAttribute(tid("speed-3"), "aria-pressed").catch(() => "true")) !== "true") await click("speed-3").catch(() => {}); }
-        if (!(await visible(id)) && !(await visible("p1-scene"))) await handlePopups();
+        if (!(await visible(id))) await handlePopups();
         await sleep(250);
       }
       await page.waitForSelector(tid(id));
