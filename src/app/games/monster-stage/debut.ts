@@ -9,6 +9,7 @@
 import { clone, dateOf, type Attr, type DayEvent, type GameState, type Rank, type Trainee } from "./engine.ts";
 import { staffPower } from "./facilities.ts";
 import { debutDate, debutOf } from "./final.ts";
+import { mvDay, type MusicVideo } from "./mv.ts";
 import { remember } from "./memories.ts";
 import { stageForm, stageGrade } from "./phase0.ts";
 import { tellConcept, tellDebut, tellVoices } from "./phone.ts";
@@ -18,6 +19,7 @@ import { harmonyOf, stageBoost } from "./routine.ts";
 import type { SongStyle, StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, STAGE_BONUS } from "./stage/judge.ts";
 import { coveredVoices, partStrength } from "./stage/seven.ts";
+import { countdownDay, type Countdown } from "./teasers.ts";
 import { M } from "./units.ts";
 
 export const CONCEPTS = ["elegant", "rebel", "colorful", "retro", "dreamy"] as const;
@@ -79,6 +81,9 @@ export type DebutWork = {
   gainDay?: number;
   /** How many times the date moved. */
   moved?: number;
+  /** Package 2: the music video (mv.ts) and the two weeks of teasers (teasers.ts). */
+  video?: MusicVideo;
+  countdown?: Countdown;
 };
 
 export const NO_DEBUT: DebutWork = { rehearsals: [] };
@@ -282,6 +287,7 @@ export function debutDay(s: GameState): DayEvent[] {
     s.log.unshift({ day: s.day, key: "logSingleReady" });
     tellDebut(s, "singleReady", theSeven(s));
   }
+  events.push(...mvDay(s), ...countdownDay(s));
   if (moveDebut(s)) events.push({ key: "eventDebutMoved", vars: { day: debut.date } });
   return events;
 }

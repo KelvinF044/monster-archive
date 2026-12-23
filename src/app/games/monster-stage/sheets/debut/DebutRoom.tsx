@@ -13,12 +13,15 @@ import type { Copy } from "../../ui/shared";
 import SheetFrame, { SheetHead } from "../SheetFrame";
 import type { Sheet } from "../Sheets";
 import ConceptChooser from "./ConceptChooser";
+import CountdownWall from "./CountdownWall";
+import MvPremiere from "./MvPremiere";
+import MvStudio from "./MvStudio";
 import Rehearsal from "./Rehearsal";
 import SingleDesk from "./SingleDesk";
 import SingleMade from "./SingleMade";
 import Wall from "./Wall";
 
-export type DebutPlace = "wall" | "concept" | "single" | "rehearsal";
+export type DebutPlace = "wall" | "concept" | "single" | "rehearsal" | "video" | "premiere" | "countdown";
 
 /** Fase 2: the room of the debut. Everything happens inside it: the wall, the clothes and the light, the song, and the way to the stage. */
 export default function DebutRoom({ game, setGame, copy, locale, at = "wall", onClose, onOpen }: {
@@ -36,6 +39,9 @@ export default function DebutRoom({ game, setGame, copy, locale, at = "wall", on
           {place === "wall" ? <><SheetHead title={c.room.title} hint={<span className="[@media(max-height:700px)]:hidden lg:!inline">{c.room.hint}</span>} onClose={onClose} /><Wall game={game} locale={locale} onGo={go} onRoad={() => onOpen({ id: "road" })} /></> : null}
           {place === "concept" ? <ConceptChooser game={game} setGame={setGame} copy={copy} locale={locale} onBack={() => go("wall")} onClose={onClose} /> : null}
           {place === "single" ? (step === "free" ? <SingleDesk game={game} setGame={setGame} locale={locale} onBack={() => go("wall")} onClose={onClose} /> : step === "concept" ? null : <SingleMade game={game} locale={locale} onGo={go} onClose={onClose} />) : null}
+          {place === "video" ? <MvStudio game={game} setGame={setGame} copy={copy} locale={locale} onGo={go} onClose={onClose} /> : null}
+          {place === "premiere" ? <MvPremiere game={game} setGame={setGame} locale={locale} onGo={go} onClose={onClose} /> : null}
+          {place === "countdown" ? <CountdownWall game={game} setGame={setGame} locale={locale} onGo={go} onClose={onClose} /> : null}
           {place === "rehearsal" ? <Rehearsal game={game} setGame={setGame} copy={copy} locale={locale} onClose={() => go("wall")} /> : null}
         </m.div>
       </AnimatePresence>
