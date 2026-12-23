@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { Fans } from "../agency/fans";
 import { getP4Copy } from "../content/p4-copy";
-import { songSheet } from "../content/road-copy";
+import { getRoadWindows, songSheet } from "../content/road-copy";
 import type { GameState } from "../engine";
 import { faceOf } from "../face";
 import { IconCheck, IconLock, IconSparkle } from "../icons";
@@ -17,6 +17,7 @@ import type { Copy } from "../ui/shared";
 import { getP4ExtraCopy } from "./p4-extra-copy";
 import { AgencyFacade, ArenaFacade, HallFacade, KioskFacade, RecordFacade, ScreensFacade, Van } from "./road/facades";
 import { bgUrl } from "./road/IdeaSet";
+import Said from "./road/Said";
 import SheetFrame, { SheetHead } from "./SheetFrame";
 import type { Sheet } from "./Sheets";
 
@@ -49,7 +50,7 @@ export default function Road({ game, locale, onClose, onOpen }: {
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <Meter className="mx-3 mt-1.5 lg:hidden" hype={hype} step={step} p={p} next={next} cold={cold} />
         <div className="relative order-1 h-[10.4rem] shrink-0 lg:order-2 lg:h-[25dvh]">
-          <Street game={game} step={step} hype={hype} names={p.steps} here={x.here} tones={tones} group={road.groupName} />
+          <Street game={game} said={getRoadWindows(locale).street[step]} step={step} hype={hype} names={p.steps} here={x.here} tones={tones} group={road.groupName} />
         </div>
         <div className="relative order-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#2a1c4e] lg:order-1 lg:overflow-visible lg:bg-transparent">
           <Winding />
@@ -105,7 +106,7 @@ function Meter({ hype, step, p, next, cold, className }: { hype: number; step: n
 }
 
 /** The street outside: five lamps, the van where the hype is, and the people who wait. */
-function Street({ game, step, hype, names, here, tones, group }: { game: GameState; step: number; hype: number; names: readonly string[]; here: string; tones?: [string, string, string]; group?: string }) {
+function Street({ game, said, step, hype, names, here, tones, group }: { game: GameState; said: readonly (readonly [string, string])[]; step: number; hype: number; names: readonly string[]; here: string; tones?: [string, string, string]; group?: string }) {
   return (
     <div className="absolute inset-0 overflow-hidden border-t-4 border-[#160c28] bg-[linear-gradient(#6f5b8e_0_20%,#4d3d6d_20%_23%,#33264f_23%)] lg:border-t-[6px]">
       <span aria-hidden="true" className="absolute inset-x-0 top-[20%] block h-[3%] bg-[#1c1233]" />
@@ -124,6 +125,7 @@ function Street({ game, step, hype, names, here, tones, group }: { game: GameSta
       })}
       <m.span initial={{ x: "-60vw" }} animate={{ x: 0, transition: { duration: 1.1, ease: "easeOut" } }} className="absolute top-[30%] z-[2] block w-[5.6rem] lg:top-[29%] lg:w-[9.4rem]" style={{ left: `clamp(0.4rem, calc(${at(hype)}% - 2.8rem), calc(100% - 9rem))` }}><Van game={game} className="w-full" /><span className="sr-only">{here}</span></m.span>
       <Fans step={step} tones={tones} name={group} size="clamp(1.900rem, 4.3vw, 4.2rem)" className="z-[3]" />
+      <Said testId="road-said" key={step} lines={said} start={game.day} className="absolute right-2 top-2 z-[4] flex w-[62%] justify-end lg:bottom-3 lg:left-[34%] lg:right-auto lg:top-auto lg:w-[34rem] lg:justify-start" />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { ANY_LIGHT, Fans, Lightstick } from "../agency/fans";
 import { getP4Copy } from "../content/p4-copy";
-import { songSheet } from "../content/road-copy";
+import { chartBand, getRoadWindows, songSheet } from "../content/road-copy";
 import { formatWon } from "../copy";
 import type { GameState, Rank } from "../engine";
 import Confetti from "../fx/Confetti";
@@ -44,7 +44,7 @@ export default function SongResultScreen({ game, locale, onDone }: { game: GameS
   }, [grade]);
   if (!song || !out) return <button type="button" data-testid="song-back" onClick={onDone} className="m-auto min-h-14 rounded-full bg-[#e01b74] px-8 text-lg font-extrabold text-white">{p.close}</button>;
 
-  const sheet = songSheet(locale, song.genre, song.theme, song.killing), group = road.groupName ?? game.agencyName, look = COVER_LOOK[song.genre][song.theme], tones = fanTones(game) ?? ANY_LIGHT;
+  const sheet = songSheet(locale, song.genre, song.theme, song.killing), group = road.groupName ?? game.agencyName, look = COVER_LOOK[song.genre][song.theme], tones = fanTones(game) ?? ANY_LIGHT, said = getRoadWindows(locale).chart[chartBand(out.chart)];
   const faces = song.cast.map((t) => t.face), nf = new Intl.NumberFormat(locale), good = out.grade !== "D" && out.grade !== "C";
   const send = async () => {
     if (share === "busy") return;
@@ -85,7 +85,7 @@ export default function SongResultScreen({ game, locale, onDone }: { game: GameS
           </m.div>
         </div>
         <div className="mx-auto mt-5 w-full max-w-[34rem] lg:mt-0">
-          <Chart best={out.chart} label={p.chart(out.chart)} kicker={x.week} hot={look.c} />
+          <Chart best={out.chart} said={said[(out.chart + out.day) % said.length]} label={p.chart(out.chart)} kicker={x.week} hot={look.c} />
           <ul className="mt-2.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:gap-4">
             <Gain i={0} label={x.fans} icon={<Lightstick tones={tones} className="h-full w-auto" />}>+<CountUp value={out.fans} delay={1.6} duration={1.1} /></Gain>
             <Gain i={1} label={x.fame} icon={<IconFame size="100%" />}>+<CountUp value={out.fame} delay={1.75} duration={0.9} /></Gain>
@@ -113,7 +113,7 @@ const Gain = ({ i, label, icon, children }: { i: number; label: string; icon: Re
 const Flame = () => <svg viewBox="0 0 40 50" className="h-full w-full" strokeLinejoin="round"><path d="M20 3c3 9 15 14 15 28a15 15 0 0 1-30 0C5 23 11 20 12 12c4 2 6 5 6 9 3-5 4-11 2-18Z" fill="#ff5fa2" stroke="#1b0a2c" strokeWidth="3" /><path d="M20 24c1 5 7 7 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13Z" fill="#ffe27a" /></svg>;
 
 /** From "off the chart" to its best place: the line climbs, the number falls to one digit. */
-function Chart({ best, label, kicker, hot }: { best: number; label: string; kicker: string; hot: string }) {
+function Chart({ best, said, label, kicker, hot }: { best: number; said: string; label: string; kicker: string; hot: string }) {
   const [calm] = useState(prefersReducedMotion), num = useRef<HTMLElement>(null), dot = useRef<HTMLElement>(null), line = useRef<SVGPathElement>(null);
   // 100th place is at the bottom of the board, the first one at the top.
   const top = 14 + ((best - 1) / 99) * 78, path = `M6 100C40 100 52 96 78 ${(100 + top) / 2 + 10}S120 ${(100 + top) / 2 + 6} 150 ${(100 + top) / 2 - 4}S220 ${top + 8} 272 ${top}`;
@@ -139,6 +139,7 @@ function Chart({ best, label, kicker, hot }: { best: number; label: string; kick
       <div className="flex items-end gap-3"><b className="font-display text-6xl font-normal leading-[0.85] tabular-nums text-white lg:text-8xl"><span className="text-[0.6em]" style={{ color: hot }}>#</span><span ref={num}>100</span></b>
         <span className="min-w-0 flex-1 pb-0.5"><span className="block text-xs font-semibold text-zinc-200 lg:text-base">{kicker}</span><span className="block text-balance text-base font-extrabold leading-tight text-[#ffe27a] lg:text-2xl">{label}</span></span></div>
       <div aria-hidden="true" className="relative mt-2 h-16 lg:h-28"><svg viewBox="0 0 300 108" preserveAspectRatio="none" className="block h-full w-full overflow-visible"><g stroke="#ffffff2e" strokeWidth="1.200">{[14, 42, 70, 100].map((y) => <path key={y} d={`M0 ${y}H300`} />)}</g><path ref={line} d={path} fill="none" stroke={hot} strokeWidth="6" strokeLinecap="round" /></svg><i ref={dot} className="absolute block w-8 lg:w-12"><svg viewBox="-16 -16 32 32" className="w-full overflow-visible"><path d="M0-14 4-5 14-4 6 3 9 13 0 7-9 13-6 3-14-4-4-5Z" fill="#ffe27a" stroke="#1b0a2c" strokeWidth="2.500" strokeLinejoin="round" /></svg></i></div>
+      <p data-testid="song-chart-line" className="mt-2 text-balance text-sm font-semibold leading-snug text-zinc-100 lg:text-lg">{said}</p>
     </m.div>
   );
 }

@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { hireCandidates, rollFirstAudition, type GameState } from "../engine";
 import { EvalResult, EvalSetup } from "../evaluation";
 import { runShowcase, startVantaOffer } from "../phase0";
-import { runEvaluation } from "../phase1";
+import { evalStageOpen, runEvaluation } from "../phase1";
 import { COMMENT_VERSIONS, getPhase1Copy } from "../phase1-copy";
 import { getScene } from "../story";
 import { FirstTimeHint } from "../tutorial";
@@ -27,6 +27,8 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
   openSave?: () => void;
 }) {
   const vars = { agency: game.agencyName || "…", manager: game.managerName || "…" };
+  const known = game.helpSeen ?? [];
+  const evalHint = !known.includes("evaluation") ? "evaluation" : (game.evals?.length ?? 0) > 0 && evalStageOpen(game) && !known.includes("evalStage") ? "evalStage" : null;
   switch (game.step) {
     case "intro":
       return <StoryScene lines={getScene(locale, "intro", vars)} copy={copy} onDone={() => setGame({ ...game, step: "setup" })} />;
@@ -60,10 +62,10 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
       return (
         <>
           <EvalSetup game={game} locale={locale} onStart={(types) => setGame(runEvaluation(game, types, COMMENT_VERSIONS))} />
-          {/* One-time hint on the first monthly evaluation. */}
-          {!(game.helpSeen ?? []).includes("evaluation") ? (
-            <FirstTimeHint id="evaluation" text={getTutorialCopy(locale).hints.evaluation} copy={copy}
-              onClose={() => setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), "evaluation"] })} />
+          {/* One-time hints: the first monthly evaluation, and the song for the judges from the second one on. */}
+          {evalHint ? (
+            <FirstTimeHint id={evalHint} text={getTutorialCopy(locale).hints[evalHint]} copy={copy}
+              onClose={() => setGame({ ...game, helpSeen: [...(game.helpSeen ?? []), evalHint] })} />
           ) : null}
         </>
       );

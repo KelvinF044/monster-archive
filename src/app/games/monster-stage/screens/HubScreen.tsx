@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
 import Building from "../building";
 import { p2Text } from "../content/p2-copy";
 import { p4Text } from "../content/p4-news";
+import { getRoadWindows } from "../content/road-copy";
 import { formatWon } from "../copy";
 import {
   M, ROSTER_MAX, acceptSuggestion, advanceDay, loanStatus, monthlyCost, assignJob, closeProposal, declineJob, dismissAudition, dismissSuggestion, hireCandidates,
@@ -29,7 +30,7 @@ import TraineePanel from "../panels/TraineePanel";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
 import { daysToEval, isPhase1, phase1Tick } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
-import { roadOf } from "../road";
+import { freshClimb, roadOf } from "../road";
 import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
@@ -201,6 +202,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     entrance: copy.rooms.entrance, locked: copy.rooms.locked, away: copy.rooms.away, vocalRoom: copy.rooms.vocalRoom, rapRoom: copy.rooms.rapRoom,
     dorm: copy.rooms.dorm, cafe: copy.rooms.cafe, attrs: copy.attrs,
   };
+  const climb = freshClimb(game);
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
@@ -220,7 +222,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
-          <MentorTip game={game} copy={copy} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
+          <MentorTip game={game} copy={copy} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
           {/* `relative`: texts only for screen readers are absolute, and without it they made the whole game slide up. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3">

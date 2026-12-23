@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Locale } from "@/lib/i18n/config";
 
 import { getP4Copy, type P4Copy } from "../content/p4-copy";
-import { getRoadCopy, KILLING_OF, KILLING_STYLES, SONG_THEMES, songSheet, type KillingStyle, type SongTheme } from "../content/road-copy";
+import { getRoadCopy, getRoadWindows, KILLING_OF, KILLING_STYLES, SONG_ROLES, SONG_THEMES, songSheet, type KillingStyle, type SongTheme } from "../content/road-copy";
 import { formatWon } from "../copy";
 import { ATTRS, type GameState, type Trainee } from "../engine";
 import { expressionOf } from "../expressions";
@@ -26,6 +26,7 @@ import type { Copy } from "../ui/shared";
 import { roomUrl } from "./look";
 import { getP4ExtraCopy, type P4ExtraCopy } from "./p4-extra-copy";
 import Person from "./road/person";
+import Said from "./road/Said";
 import SheetFrame, { CashChip, SheetHead } from "./SheetFrame";
 import type { Sheet } from "./Sheets";
 
@@ -293,6 +294,7 @@ function Made({ game, setGame, song, at, c, x, locale, onClose, onOpen }: { game
   const { play } = useSfx();
   const p = getP4Copy(locale), sheet = songSheet(locale, song.genre, song.theme, song.killing), look = COVER_LOOK[song.genre][song.theme], group = roadOf(game).groupName;
   const left = Math.max(0, song.readyDay - game.day), all = Math.max(1, song.readyDay - song.startDay), rec = at === "recording", singers = song.cast.slice(0, 3);
+  const booth = getRoadWindows(locale).booth[song.killing], lines = [0, 1].flatMap((n) => singers.map((t, i) => [shortName(t.name), booth[SONG_ROLES[i]][n]] as const));
   const release = () => {
     play("fanfare");
     if (!group) { onOpen({ id: "groupName" }); return; }
@@ -319,6 +321,7 @@ function Made({ game, setGame, song, at, c, x, locale, onClose, onOpen }: { game
               <svg viewBox="0 0 120 300" aria-hidden="true" className="absolute bottom-0 left-1/2 h-[33%] -translate-x-1/2 lg:h-[44%]" strokeLinejoin="round"><path d="M60 60V300" stroke="#0c0618" strokeWidth="16" /><path d="M60 60V300" stroke="#a79cc4" strokeWidth="7" /><circle cx="60" cy="52" r="46" fill="none" stroke="#0c0618" strokeWidth="9" /><circle cx="60" cy="52" r="46" fill="#ffffff22" stroke="#e4dcf6" strokeWidth="4" /><rect x="38" y="12" width="44" height="78" rx="20" fill="#ffd86b" stroke="#0c0618" strokeWidth="7" /><path d="M42 36h36M42 52h36M42 68h36" stroke="#0c0618" strokeWidth="4" /></svg>
               {range(6).map((i) => <svg key={i} viewBox="0 0 24 30" aria-hidden="true" className="ms-floatup absolute w-6 lg:w-10" style={{ left: `${10 + i * 15}%`, bottom: `${28 + (i % 3) * 12}%`, animationDelay: `${-i * 0.55}s` }}><path d="M8 24V5l12-3v18" fill="none" stroke="#fff" strokeWidth="3" /><circle cx="5" cy="24" r="4" fill={look.hot} stroke="#fff" strokeWidth="1.500" /><circle cx="17" cy="20" r="4" fill={look.hot} stroke="#fff" strokeWidth="1.500" /></svg>)}
               <i aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.22)_36%,transparent_43%,transparent_60%,rgba(255,255,255,0.12)_64%,transparent_70%)]" />
+              <Said testId="studio-said" lines={lines} start={game.day} className="absolute inset-x-3 top-3 z-[2] flex justify-center lg:inset-x-[18%] lg:top-5" />
             </div>
           </div>
           <div className="relative z-10 flex shrink-0 flex-col items-center gap-3 border-t-4 border-[#0c0618] bg-[linear-gradient(#4a3f63,#2c2342_18%,#1d1631)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:flex-row lg:gap-8 lg:px-[16%] lg:pb-7 lg:pt-6">

@@ -250,7 +250,7 @@ function validRoad(r: unknown): Raw | null {
   const f = isObj(r.fandom) ? r.fandom : null, fandom = f && isStr(f.name) && isOne(FAN_COLORS, f.color) ? tidyName(f.name, FANDOM_NAME_MAX) : "";
   const online = new Set(videos.filter((v) => v.out).map((v) => (v.who as Raw).id));
   return {
-    hype, peak: Math.max(hype, inside(r.peak, 0, 100)), newsDay: isNum(r.newsDay) ? r.newsDay : 0, ...(isInt(r.dice) ? { dice: r.dice } : {}), ...(name ? { groupName: name } : {}),
+    hype, peak: Math.max(hype, inside(r.peak, 0, 100)), newsDay: isNum(r.newsDay) ? r.newsDay : 0, ...(isObj(r.climb) && isNum(r.climb.day) && isInt(r.climb.step) ? { climb: { step: inside(r.climb.step, 1, 4), day: r.climb.day } } : {}), ...(isInt(r.dice) ? { dice: r.dice } : {}), ...(name ? { groupName: name } : {}),
     ...(f && fandom ? { fandom: { name: fandom, color: f.color, day: isNum(f.day) ? f.day : 0 } } : {}), videos, ...(song ? { song } : {}),
     premieres: Array.isArray(r.premieres) ? [...new Set(r.premieres.filter((id) => online.has(id)))] : [],
   };

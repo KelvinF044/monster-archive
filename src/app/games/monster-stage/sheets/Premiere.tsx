@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import { getP4Copy } from "../content/p4-copy";
-import { getRoadCopy } from "../content/road-copy";
+import { getRoadCopy, premiereComments } from "../content/road-copy";
 import type { GameState } from "../engine";
 import Confetti from "../fx/Confetti";
 import { prefersReducedMotion } from "../fx/reduced";
@@ -52,6 +52,8 @@ export default function Premiere({ traineeId, game, setGame, locale }: { trainee
 
   const idea = getRoadCopy(locale).videos[video.format], given = shortName(video.who.name), tones = fanTones(game) ?? ANY_LIGHT;
   const first = [...video.who.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % x.premiere.fan.length;
+  // Three of the six fit: the ones about the challenge when it was one, otherwise a different three for each trainee.
+  const all = premiereComments(locale, video.format, video.fit === "weak"), comments = video.fit === "weak" || first % 2 === 0 ? all.slice(0, 3) : all.slice(3);
   const again = () => { setRun(run + 1); setBeat(0); setEnded(false); play("click"); };
   return (
     <SheetFrame id="premiere" label={`${p.title}: ${idea.title}`} onClose={close}>
@@ -81,7 +83,7 @@ export default function Premiere({ traineeId, game, setGame, locale }: { trainee
         <div className="mt-3 lg:mt-0 lg:flex lg:max-h-full lg:w-[24rem] lg:flex-col lg:self-center xl:w-[27rem]">
           <h3 className="sr-only">{p.comments}</h3>
           <ul className="flex min-h-[12.6rem] flex-col justify-start gap-2 lg:min-h-[21rem] lg:gap-3.5">
-            {idea.comments.map((text, i) => seen > i || (i === 0 && seen === 0 && calm) ? (
+            {comments.map((text, i) => seen > i || (i === 0 && seen === 0 && calm) ? (
               <m.li key={i} initial={{ opacity: 0, x: 46, scale: 0.86 }} animate={{ opacity: 1, x: 0, scale: 1, transition: { ...SPRING.pop, delay: run ? 0 : 0.35 } }} className="flex items-start gap-2.5 rounded-2xl rounded-tl-sm bg-white/95 p-2.5 text-[#2a1636] shadow-[0_0.6rem_1.4rem_rgba(10,0,30,0.45)] lg:gap-3 lg:p-4">
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-lg text-[#2a1636] lg:h-11 lg:w-11 lg:text-xl" style={{ background: AVATAR[(first + i) % 6] }}>{x.premiere.fan[(first + i) % 6][0].toUpperCase()}</span>
                 <span className="min-w-0"><span className="block text-xs font-bold text-[#8a2560] lg:text-sm">{x.premiere.fan[(first + i) % 6]} <span className="font-medium text-[#6b5878]">· {x.premiere.now}</span></span><span className="block text-[0.95rem] leading-snug lg:text-lg">{text}</span></span>

@@ -89,6 +89,8 @@ export type RoadState = {
   hype: number;
   /** Highest it ever was: it never falls under half of this. */
   peak: number;
+  /** The highest step it ever reached and when: Han Seol talks about it for a few days. */
+  climb?: { step: number; day: number };
   /** Last day with news about the group. */
   newsDay: number;
   groupName?: string;
@@ -184,9 +186,15 @@ export function addHype(s: GameState, n: number) {
   const road = open(s), before = road.hype;
   road.hype = Math.max(0, Math.min(100, Math.round((before + n) * 10) / 10));
   road.peak = Math.max(road.peak, road.hype);
+  const step = hypeStep(s);
+  if (step > (road.climb?.step ?? 0)) road.climb = { step, day: s.day };
   if (n > 0) road.newsDay = s.day;
   return Math.round((road.hype - before) * 10) / 10;
 }
+
+/** The step they have just climbed to (1 to 4), for the next days. */
+export const freshClimb = (s: GameState) => { const { climb } = roadOf(s); return climb && s.day - climb.day <= CLIMB_DAYS ? climb.step : 0; };
+const CLIMB_DAYS = 4;
 
 /** A big job was done (in place): people saw her there. Nothing before the road opens. */
 export const jobHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.job[rank]) : 0);
@@ -269,7 +277,7 @@ export function nameFandom(state: GameState, name: string, color: FanColor): Gam
   const next = clone(state);
   open(next).fandom = { name: clean, color, day: next.day };
   next.log.unshift({ day: next.day, key: "logFandom", vars: { fandom: clean } });
-  remember(next, "fandom", next.trainees);
+  remember(next, "fandom", next.trainees, { color });
   noteGroupChat(next, "fandomBorn");
   return next;
 }
