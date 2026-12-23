@@ -63,7 +63,7 @@ export default function SongStageScreen({ game, setGame, locale }: { game: GameS
             {view ? <SingleCover genre={view.style} theme={view.theme} title={view.title} group={view.group} faces={view.faces} className="ms-rise mx-auto hidden w-64 rounded-2xl shadow-[0_0_3rem_-0.6rem_var(--ms-c1)] lg:block" /> : null}
             {view ? (
               <figure className="text-center">
-                <blockquote data-testid="song-stage-chorus" className="font-display text-base leading-relaxed text-zinc-100 lg:text-xl">
+                <blockquote data-testid="song-stage-words" className="font-display text-base leading-relaxed text-zinc-100 lg:text-xl">
                   {view.chorus.map((line, i) => <p key={line} className={i === 3 ? "text-amber-200" : ""}>{line}</p>)}
                 </blockquote>
                 <figcaption className="mt-1 text-xs text-zinc-300 lg:text-sm">{view.mood}</figcaption>
