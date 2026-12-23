@@ -12,7 +12,7 @@ import SingleCover from "../../stage/SingleCover";
 import { VideoCover } from "./Clip";
 import Person from "./person";
 
-/** The six houses of the road (sheets/Road.tsx). Each one fills its box and shows the state of its stop. */
+/** The five houses of the road (sheets/Road.tsx). Each one fills its box and shows the state of its stop. */
 const INK = "#160c28";
 const Svg = ({ children, box = "0 0 300 300", fit = "xMidYMax slice" }: { children: ReactNode; box?: string; fit?: string }) => <svg viewBox={box} preserveAspectRatio={fit} aria-hidden="true" className="absolute inset-0 h-full w-full" strokeLinejoin="round" strokeLinecap="round">{children}</svg>;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -93,15 +93,6 @@ export const HallFacade = ({ done, goal, grade }: { done: number; goal: number; 
   </Box>
 );
 
-/** The arena at the end of the road, still dark. */
-export const ArenaFacade = () => (
-  <Box className="bg-[#120a2c]">
-    <Svg fit="none"><path d="M0 0H300V300H0Z" fill="#1a1040" /><g className="ms-beam" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}><path d="M140 190L70 0H130Z" fill="#ff9fcb" opacity="0.28" /></g><g className="ms-beam" style={{ transformBox: "fill-box", transformOrigin: "50% 100%", animationDelay: "-4s" }}><path d="M160 190L170 0H236Z" fill="#9fc6ff" opacity="0.28" /></g>
-      <path d="M10 250C10 140 80 108 150 108s140 32 140 142Z" fill="#4a3392" stroke={INK} strokeWidth="8" /><g fill="none" stroke="#7a62cf" strokeWidth="5"><path d="M150 108V250M88 122C62 150 54 200 54 250M212 122c26 28 34 78 34 128M22 200C90 180 210 180 278 200" /></g>
-      <path d="M0 250H300V300H0Z" fill="#2c1f66" stroke={INK} strokeWidth="7" /><path d="M110 206H190V280H110Z" fill="#150b30" stroke={INK} strokeWidth="7" /><g fill="#ffe27a">{range(9).map((i) => <circle key={i} cx={22 + i * 32} cy="264" r="4.500" className="ms-softlight" style={{ animationDelay: `${-i * 0.5}s` }} />)}</g></Svg>
-    <Padlock className="left-1/2 top-[56%]" />
-  </Box>
-);
 const Padlock = ({ className }: { className: string }) => <svg viewBox="0 0 60 70" aria-hidden="true" className={`absolute w-[min(22cqw,22cqh)] -translate-x-1/2 -translate-y-1/2 ${className}`}><path d="M16 32V22a14 14 0 0 1 28 0v10" fill="none" stroke={INK} strokeWidth="13" /><path d="M16 32V22a14 14 0 0 1 28 0v10" fill="none" stroke="#d5d9ea" strokeWidth="6" /><rect x="7" y="30" width="46" height="35" rx="7" fill="#ffd86b" stroke={INK} strokeWidth="5" /><path d="M30 42v12" stroke={INK} strokeWidth="7" strokeLinecap="round" /></svg>;
 
 /** The van of the agency with three of them inside: it stands where the hype is. */
