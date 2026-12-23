@@ -543,8 +543,8 @@
 @media (prefers-reduced-motion: reduce) { .ms-idle-van, .ms-wheel, .ms-spinslow, .ms-badge { animation: none; } }
 
 /* The button of the road (hud/RoadDock.tsx) gives its place to a message of the phone on a small screen. */
-.ms-road-dock { transition: opacity 0.2s; }
-@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { visibility: hidden; } }
+.ms-road-dock, .ms-news-dock { transition: opacity 0.2s; }
+@media (max-width: 1023px) { :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock { opacity: 0; } :has(> .ms-road-dock):has([data-testid="phone-buzz"]) > .ms-road-dock button { visibility: hidden; } :has(> .ms-news-dock):has([data-testid="phone-buzz"]) > .ms-news-dock { opacity: 0; } :has(> .ms-news-dock):has([data-testid="phone-buzz"]) > .ms-news-dock button { visibility: hidden; } }
 
 /* The studio (sheets/StudioSession.tsx). */
 @keyframes ms-wavebeat { 0% { transform: scaleY(1.12); } 60%, 100% { transform: scaleY(0.86); } }
@@ -586,6 +586,7 @@
 /* One person: the middle of the face goes to (--x, --y), but never so high that the picture ends in the air. */
 .ms-actor { --h: min(14.5cqh, 25cqw); position: absolute; left: 0; top: 0; transform: translate3d(calc(var(--mx) * 1cqw), max(calc(var(--my) * 1cqh), calc(100cqh - var(--h) * var(--mreach) * var(--ms))), 0) scale(var(--ms)); transition: transform 0.55s var(--ms-ease-out); }
 @media (min-width: 640px) { .ms-actor { --h: min(14.5cqh, 10cqw); transform: translate3d(calc(var(--x) * 1cqw), max(calc(var(--y) * 1cqh), calc(100cqh - var(--h) * var(--reach) * var(--s))), 0) scale(var(--s)); } }
+@media (min-width: 640px) { .ms-event-stage .ms-actor { --h: min(12.5cqh, 13cqw); } }
 @keyframes ms-stepup { 0% { transform: none; } 40% { transform: translateY(-3.2%) scale(1.012); } 100% { transform: none; } }
 .ms-stepup { animation: ms-stepup 0.42s var(--ms-ease-out) both; }
 @keyframes ms-nextdot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(22%); } }
@@ -607,6 +608,8 @@
 .ms-growup { transform-box: fill-box; transform-origin: 50% 100%; animation: ms-growup 0.8s var(--ms-ease-back) backwards; }
 @keyframes ms-drawline { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
 .ms-drawline { stroke-dasharray: 420; animation: ms-drawline 1.6s var(--ms-ease-out) 0.4s backwards; }
+/* A thumbnail is the finished picture. */
+.ms-paused .ms-growup, .ms-paused .ms-drawline { animation: none; }
 .ms-clockhand { animation: ms-spin 12s linear infinite; }
 @keyframes ms-turnon { 0% { transform: scale(1, 0.01); opacity: 1; } 35% { transform: scale(1, 0.02); } 100% { transform: none; } }
 .ms-turnon { animation: ms-turnon 0.42s var(--ms-ease-out) both; }

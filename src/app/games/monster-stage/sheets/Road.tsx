@@ -15,7 +15,8 @@ import { shortName } from "../phone";
 import { fandomReady, fanTones, groupNameFixed, HYPE, HYPE_STEPS, hypeOf, hypeStep, roadOf, songStep, VIDEO_GOAL, videoBlocked, videoInEdit, videosOut } from "../road";
 import type { Copy } from "../ui/shared";
 import { getP4ExtraCopy } from "./p4-extra-copy";
-import { AgencyFacade, ArenaFacade, HallFacade, KioskFacade, RecordFacade, ScreensFacade, Van } from "./road/facades";
+import { AgencyFacade, HallFacade, KioskFacade, RecordFacade, ScreensFacade, Van } from "./road/facades";
+import FinalStop from "./road/FinalStop";
 import { bgUrl } from "./road/IdeaSet";
 import Said from "./road/Said";
 import SheetFrame, { SheetHead } from "./SheetFrame";
@@ -40,7 +41,6 @@ export default function Road({ game, locale, onClose, onOpen }: {
     { id: "road-song", title: p.song, text: song && made !== "free" ? `${p.songSteps[made]}${made === "recording" ? ` · ${getP4Copy(locale).studio.recording(song.readyDay - game.day)}` : ""}` : p.songSteps[made], extra: song ? `“${songSheet(locale, song.genre, song.theme, song.killing).title}”` : undefined, cta: p.go, ready: made === "ready" || made === "free", done: made === "out", onClick: () => onOpen(made === "studio" ? { id: "works", work: "studio" } : { id: "studio" }), art: <RecordFacade song={song} group={road.groupName ?? "?"} locale={locale} open={made !== "studio"} />, tall: 1, size: 1.1 },
     { id: "road-fandom", title: p.fandom, text: road.fandom?.name ?? (readyFans ? p.fandomReady : p.fandomEmpty), cta: p.go, ready: readyFans, done: Boolean(road.fandom), locked: !road.fandom && !readyFans, onClick: readyFans ? () => onOpen({ id: "fandom" }) : undefined, art: <KioskFacade tones={tones} open={Boolean(road.fandom) || readyFans} />, tall: 0.8, size: 1 },
     { id: "road-evals", title: p.evaluations, text: x.evals(Math.min(evals.length, 99), EVAL_GOAL), extra: evals.length ? x.nextEval(days) : x.evalsNone, done: evals.length >= EVAL_GOAL, art: <HallFacade done={evals.length} goal={EVAL_GOAL} grade={evals.at(-1)?.grade} />, tall: 0.92, size: 1 },
-    { id: "road-final", title: p.final, text: p.finalHint, locked: true, art: <ArenaFacade />, tall: 1, size: 1.1 },
   ];
   return (
     <SheetFrame id="road" label={p.title} onClose={onClose} className="bg-[#160c30]">
@@ -56,6 +56,7 @@ export default function Road({ game, locale, onClose, onOpen }: {
           <Winding />
           <ol className="relative flex flex-col gap-4 px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 lg:h-full lg:flex-row lg:items-end lg:gap-[0.9vw] lg:px-6 lg:pb-0 lg:pt-3">
             {stops.map((s, i) => <Stop key={s.id} {...s} n={i} readyText={x.ready} />)}
+            <FinalStop game={game} locale={locale} n={stops.length} />
           </ol>
         </div>
       </div>
@@ -71,7 +72,7 @@ function Stop({ id, title, text, extra, cta, ready, done, locked, onClick, art, 
       <span className="relative block w-[43%] shrink-0 self-stretch overflow-hidden border-[#160c28] group-odd/stop:border-r-4 group-even/stop:border-l-4 lg:min-h-0 lg:w-full lg:flex-1 lg:self-auto lg:!border-x-0 lg:border-b-4">
         <span className="absolute inset-0 block transition-transform duration-500 group-hover:scale-[1.05]">{art}</span>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col p-3 lg:h-[7.8rem] lg:flex-none lg:p-3.5">
+      <span className="flex min-w-0 flex-1 flex-col p-3 lg:h-[9.6rem] lg:flex-none xl:h-[7.8rem] lg:p-3.5">
         <b className="font-display text-xl font-normal leading-tight text-white lg:text-[1.55rem]">{title}</b>
         <span className={`mt-1 block text-sm font-semibold leading-snug [overflow-wrap:anywhere] lg:text-base ${locked ? "text-zinc-300" : "text-[#ffe9a3]"}`}>{text}</span>
         {extra ? <span className="mb-2 mt-0.5 block text-[0.78rem] leading-snug text-zinc-200 lg:mb-0 lg:text-sm">{extra}</span> : null}
@@ -141,5 +142,5 @@ const Night = () => (
 
 /** Phone: the road that goes down from house to house. */
 const Winding = () => (
-  <svg viewBox="0 0 390 1080" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 top-0 h-[69rem] w-full lg:hidden"><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#160c28" strokeWidth="98" /><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#4b3a70" strokeWidth="86" /><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#ffe9a8" strokeWidth="5" strokeDasharray="22 20" /></svg>
+  <svg viewBox="0 0 390 1080" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 top-0 h-[86rem] w-full lg:hidden"><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#160c28" strokeWidth="98" /><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#4b3a70" strokeWidth="86" /><path d="M195 -10C420 80 420 180 195 250S-20 420 195 500 420 660 195 740-20 900 195 980 300 1060 300 1100" fill="none" stroke="#ffe9a8" strokeWidth="5" strokeDasharray="22 20" /></svg>
 );

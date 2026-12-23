@@ -4,18 +4,20 @@ import { useEffect, useRef, useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { getP5Copy } from "../content/p5-copy";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import {
   ATTRS, ROSTER_MAX, TRAIT_REVEAL_DAYS, rankOf, releaseTrainee, reserveIds, setActivity, trainedAttr, traitsOf, traitsRevealed,
   type Activity, type Attr, type GameState, type Trainee,
 } from "../engine";
+import { positionOf, type Position } from "../final";
 import { ConfirmModal } from "../proposal";
 import { getR4Copy } from "../r4-copy";
 import { getR4ExtraCopy } from "../r4-extra-copy";
 import { expressionOf } from "../expressions";
 import Portrait from "../portrait";
 import { getHudCopy } from "../hud/hud-copy";
-import { ACTIVITY_ICONS, ATTR_ICONS, IconBoard, IconCalendar, IconEnergy, IconHelp, IconMood, IconTrainees, type IconComponent } from "../icons";
+import { ACTIVITY_ICONS, ATTR_ICONS, IconBoard, IconCalendar, IconEnergy, IconHelp, IconMood, IconSparkle, IconTrainees, type IconComponent } from "../icons";
 import { DUR, EASE } from "../motion-tokens";
 import { planOf, routineOf, weekdayOf } from "../routine";
 import RoutineBar from "../sheets/RoutineBar";
@@ -87,7 +89,7 @@ export default function TraineePanel({ game, setGame, copy, selected, onSelect, 
           <li key={t.id}>
             <TraineeCard trainee={t} copy={copy} open={selected === t.id} onToggle={() => onSelect(selected === t.id ? null : t.id)}
               onActivity={(a) => setGame(setActivity(game, t.id, a))} day={game.day}
-              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} building={game.building} />
+              reserve={reserves.includes(t.id)} onRelease={() => setReleasing(t)} plan={planStatus(game, t)} building={game.building} position={positionOf(game, t.id)} />
           </li>
         ))}
       </ul>
@@ -107,7 +109,9 @@ function planStatus(game: GameState, t: Trainee): "plan" | "changed" | null {
   return (block.kind === a.kind && trainedAttr(a) === ("attr" in block ? block.attr : null)) || (block.kind === "job" && a.kind === "rest") ? "plan" : "changed";
 }
 
-export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null, building }: {
+export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day, reserve = false, onRelease, plan = null, building, position = null }: {
+  /** P5: her place in the debut group, once the seven are chosen. */
+  position?: Position | null;
   building?: GameState["building"];
   /** P2: follows the weekly plan today, or was changed. */
   plan?: "plan" | "changed" | null;
@@ -119,7 +123,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
 }) {
   const { locale } = useLanguage();
   const h = getHudCopy(locale);
-  const r4 = getR4Copy(locale);
+  const r4 = getR4Copy(locale), positions = getP5Copy(locale).positions;
   const focusLeft = t.focus && t.focus.until >= day ? t.focus.until - day + 1 : 0;
   const rank = rankOf(t.attrs);
   const ref = useRef<HTMLElement>(null);
@@ -152,6 +156,7 @@ export function TraineeCard({ trainee: t, copy, open, onToggle, onActivity, day,
                 <IconCalendar size={13} duo={false} />{plan === "plan" ? <span className="sr-only">{x.onPlan}</span> : x.changedToday}
               </span>
             ) : null}
+            {position ? <span data-testid="trainee-position" data-position={position} title={positions[position].what} className="flex shrink-0 items-center gap-1 rounded-full bg-[#ffe27a] px-2 text-xs font-extrabold text-[#3a2400]"><IconSparkle size={12} duo={false} />{positions[position].name}</span> : null}
             {tired ? <span className="shrink-0 rounded-full bg-red-500/20 px-1.5 text-xs font-semibold text-red-200">{h.tired}</span> : null}
             {reserve ? <span data-testid="reserve-label" title={r4.reserveHint} className="shrink-0 rounded-full bg-sky-500/20 px-1.5 text-xs font-semibold text-sky-200">{r4.reserveLabel}</span> : null}
           </span>

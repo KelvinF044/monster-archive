@@ -6,7 +6,7 @@ import { FAN_COLORS, FAN_TONES, type FanColor } from "../road";
 import * as P from "./props";
 
 /**
- * The 31 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
+ * The 36 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
  * memories/draw.ts paints them, on the page and in the saved image. Everything is measured in a picture 1000
  * wide and `h` high.
  */
@@ -254,9 +254,52 @@ const MAKE: Record<MemoryId, Make> = {
       light: P.glow(500, h - 60, 760, light, 0.6, 320) + P.bokeh(23, 18, 640, [light, mid, "#fff"]), film: CANDY,
     };
   },
-  // PROVISIONAL (P5): the Visual team paints these five.
-  blossoms: (m, cast) => MAKE.fullHouse(m, cast), fair: (m, cast) => MAKE.streetTop(m, cast), radio: (m, cast) => MAKE.recording(m, cast),
-  finalNight: (m, cast) => MAKE.firstEval(m, cast), ourSeven: (m, cast) => MAKE.harmonyHigh(m, cast),
+  /* ---------------- Fase 1, package P5: the story ---------------- */
+  blossoms: (_, cast) => {
+    // A petal on the nose of the first one, as the caption says.
+    const h = 880;
+    return {
+      h, bg: bg("bg/river", 0.44, 0.4, 1.04, 0.5), back: P.glow(420, 120, 620, "#fff3dc", 0.7) + P.branch(-30, 40, 0.95) + P.branch(1030, 30, 1.02, -1), people: arrange(cast, cycle("happy", "excited", "happy", "excited", "happy"), { h, y: h * 0.5, size: 0.93 }),
+      tone: { colour: "#fff0ea", a: 0.55, rim: "rgba(255,238,220,1)" },
+      front: (p) => P.picnic(h - 128, h) + P.kimbap(310, h - 78, 0.92, -4) + P.mug(720, h - 78, 0.95, "#ff8fc0") + P.mug(850, h - 60, 0.95, "#8fd3ff") + P.petals(41, 46, h, p) + p.filter((f) => f.who === cast[0]).map((f) => P.petal(f.x + f.half * 0.08, f.y + f.half * 0.3, f.half / 110, 24, "#ff9cc4")).join("") + P.petal(180, h - 40, 1.4, 60) + P.petal(610, h - 34, 1.3, -30),
+      light: P.beam(330, -60, 560, 520, h + 60, "#fff6d8", 0.4) + P.leak(h, "#ff9ccb"), film: CANDY,
+    };
+  },
+  fair: (_, cast) => ({
+    h: SQUARE, bg: bg("bg/fair", 0.5, 0.42, 1.12, 0.45), air: { colour: "#3a2a7a", a: 0.18 }, back: P.glow(500, 210, 560, "#ffc46b", 0.6) + P.lights(54, 74, ["#ffe27a", "#ffb86b", "#fff3c0"]) + P.umbrella(110, 330, 0.72, "#ff8fc0", -10) + P.umbrella(900, 320, 0.78, "#7ad0ff", 9),
+    people: arrange(cast, cycle("excited", "happy", "excited", "happy"), { h: SQUARE, y: 470, size: 0.98 }), tone: { colour: "#ffd9c4", a: 0.65, rim: "rgba(255,206,130,1)" },
+    front: P.melon(500, SQUARE - 122, 1.02, -5) + P.umbrella(60, SQUARE - 60, 0.9, "#ffe27a", -12) + P.umbrella(948, SQUARE - 50, 0.95, "#b394ff", 12) + P.star(290, SQUARE - 190, 30) + P.star(716, SQUARE - 176, 36),
+    light: P.rain(37, 90, SQUARE) + P.glow(500, SQUARE - 60, 560, "#ffb35f", 0.4, 220) + P.bokeh(17, 16, 460, ["#ffd98a", "#ff9f6b", "#ffe9b0"]), film: WARM,
+  }),
+  radio: (_, cast) => {
+    // Han Seol sings beside whoever held the harmony; one more fits at the table.
+    const people = arrange([...cast.slice(0, 1), seol, ...cast.slice(1, 2)], cycle("happy", "happy", "excited"), { h: SQUARE, y: 470, size: 1 });
+    return {
+      h: SQUARE, bg: bg("bg/radio", 0.5, 0.42, 1.06, 0.55), air: { colour: "#ff9a5c", a: 0.16 }, back: P.wave(300, 60, ["#ffb86b", "#ff7aa8", "#ffe27a"], 9),
+      people, tone: { colour: "#ffd2b0", a: 0.7, rim: "rgba(255,150,110,1)" },
+      front: hats(people, (x, y, s, r, i) => P.headphones(x, y + 6 * s, s * 0.98, r / 3, ["#ff8a5c", "#fff3d6", "#8fd3ff"][i % 3])) + P.table(SQUARE - 128, SQUARE, "#c98a55", "#8a5630") + P.studioMic(170, SQUARE - 290, 0.8) + P.studioMic(836, SQUARE - 280, 0.8) + P.cassette(500, SQUARE - 122, 0.92, -6) + P.notes(23, 7, 330, "#ffe27a"),
+      light: P.glow(150, 160, 430, "#ff5a4a", 0.45) + P.glow(560, 900, 520, "#ffcf8a", 0.4, 260) + P.leak(SQUARE, "#ff8a3a"), film: WARM,
+    };
+  },
+  finalNight: (_, cast) => {
+    // One second after the last note: one light, the rings of the sound, and the table of the panel at the bottom.
+    const h = 860;
+    return {
+      h, bg: bg("bg/hall", 0.46, 0.36, 1.06, 0.6), air: { colour: "#140a4a", a: 0.46 }, back: P.beam(500, -60, 500, 980, h + 60, "#fff0c4", 0.75) + P.beam(130, -40, 260, 420, 760, "#ff9ccb", 0.42) + P.beam(870, -40, 740, 420, 760, "#8fc3ff", 0.42) + P.echoes(500, 210, "#ffe9b0"),
+      people: arrange(cast, cycle("normal", "happy", "tired", "happy", "normal", "tired", "happy"), { h, y: h * 0.45, size: 0.95 }), tone: { colour: "#cdbdf5", a: 0.72, rim: "rgba(255,236,180,1)" },
+      front: P.table(h - 104, h, "#6b4a8a", "#3a2458") + P.clipboard(190, h - 70, 0.72, -14) + P.clipboard(420, h - 56, 0.72, 8) + P.bottle(620, h - 118, 0.72) + P.mug(760, h - 88, 0.9, "#ffe27a") + P.clipboard(892, h - 60, 0.72, 12),
+      light: P.dust(19, 60, 620) + P.glow(500, 40, 460, "#fff3cf", 0.6) + P.twinkles(27, 10, 420, "#fff6d8"), film: [{ colour: "#a58bff", mode: "soft-light", a: 0.34 }, { colour: "#1a0f3a", mode: "screen", a: 0.22 }],
+    };
+  },
+  ourSeven: (_, cast) => {
+    const h = 900;
+    return {
+      h, bg: bg("bg/agency", 0.5, 0.4, 1.06, 0.6), air: { colour: "#ff9a7a", a: 0.2 }, back: P.glow(500, 180, 640, "#ffe6b0", 0.7) + P.nameBoard(500, 168, 1.06) + P.bunting(-14),
+      people: arrange(cast, cycle("excited", "happy", "excited", "happy", "excited", "happy", "excited"), { h, y: h * 0.67, size: 0.88 }), tone: LAMPS,
+      front: (p) => P.confetti(83, 44, h, undefined, p) + P.marker(196, h - 84, 0.95, -16) + P.heart(880, h - 110, 1.25, 14) + P.star(790, h - 60, 34) + P.star(60, h - 190, 28, "#fff"),
+      light: P.beam(90, -40, 520, 520, h, "#ffd9a0", 0.35) + P.leak(h, "#ff8a5a", false, 0.45) + P.twinkles(31, 14, h * 0.6), film: WARM,
+    };
+  },
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -274,5 +317,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   firstStaff: { h: SQUARE, people: 2, tint: "#ffdcb0" }, staffStayed: { h: SQUARE, people: 2, tint: "#ffd2b0" }, studioOpen: { h: SQUARE, people: 3, tint: "#cfc0ff" }, dormOpen: { h: WIDE, people: 5, tint: "#c8e4f5" },
   practiceOpen: { h: SQUARE, people: 4, tint: "#c0ecdf" }, harmonyHigh: { h: WIDE, people: 7, tint: "#ffc4e4" }, fans3000: { h: 900, people: 5, tint: "#ffc2dc" },
   firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: 860, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: 900, people: 7, tint: "#ffc4e4" },
-  blossoms: { h: WIDE, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: WIDE, people: 7, tint: "#d9c4ff" }, ourSeven: { h: WIDE, people: 7, tint: "#ffe6a0" },
+  blossoms: { h: 880, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: 860, people: 7, tint: "#d9c4ff" }, ourSeven: { h: 900, people: 7, tint: "#ffe6a0" },
 };
