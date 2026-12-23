@@ -245,7 +245,7 @@ function Set({ her, format, plans, c, x, locale, cost, onClose, onBack, onDone }
 
   const roll = () => { from.current = performance.now() + CLAP * 1000; setLook("normal"); setPhase("rolling"); play("stamp"); };
   return (
-    <div data-testid="film-set" data-phase={phase} data-take={n + 1} className="absolute inset-0 overflow-hidden bg-black [container-type:size]">
+    <div data-testid="film-set" data-phase={phase} data-take={n + 1} className="absolute inset-0 overflow-hidden supports-[overflow:clip]:overflow-clip bg-black [container-type:size]">
       <div className={`absolute inset-0 ${phase === "rolling" && !calm ? "ms-handheld" : ""}`}>
         <IdeaSet format={format} beat={Math.min(2, n)} live={phase !== "cut"} />
         <Person face={face} expression={look} x={FACE_AT.x} y={FACE_AT.y} half={FACE_AT.half} name={her.name} move={phase === "cut" ? "" : phase === "rolling" ? "ms-breathe" : "ms-live-idle"} />

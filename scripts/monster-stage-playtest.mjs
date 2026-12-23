@@ -1291,13 +1291,14 @@ async function run(vp, browser, report) {
   await click("save-confirm-yes");
   await toHub();
   await click("speed-1");
-  for (let i = 0; i < 80 && ((await saved())?.day ?? 0) < LOAN_REPAY_DAY; i += 1) {
+  // A day takes 10 s and starts again after each popup, so a slow machine needs more than one try.
+  for (let i = 0; i < 300 && ((await saved())?.day ?? 0) < LOAN_REPAY_DAY; i += 1) {
     if (!(await handlePopups())) await sleep(200);
   }
   await click("speed-0").catch(() => {});
   const late = await saved();
   const lateEntry = late.log.find((e) => e.key === "logLoanLate");
-  if (!lateEntry) throw new Error("no late installment in the log");
+  if (!lateEntry) throw new Error(`no late installment in the log (day ${late.day} of ${LOAN_REPAY_DAY}, cash ${late.money})`);
   if (late.loan !== broke.loan + lateEntry.vars.fine) throw new Error(`debt ${late.loan} should be ${broke.loan} + fine ${lateEntry.vars.fine}`);
   const slid = await page.evaluate(() => { const root = document.querySelector('[data-testid="monster-stage"]'); root.scrollTop = 500; return root.scrollTop; });
   if (slid) throw new Error(`the whole game slid up ${slid} px`);

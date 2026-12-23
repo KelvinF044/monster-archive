@@ -49,7 +49,8 @@ export default function SheetFrame({ id, label, onClose, className = "", style, 
   return (
     <m.section ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} data-testid={`sheet-${id}`} data-ms-m="" style={style}
       initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: DUR.ui, ease: EASE.out } }} exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE.in } }}
-      className={`ms-sheet fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#0b0716] text-zinc-100 outline-none ${present ? "" : "pointer-events-none"} ${className}`}>
+      // Clip, not hidden: a focused button must never slide the window over its oversized background.
+      className={`ms-sheet fixed inset-0 z-40 flex flex-col overflow-hidden supports-[overflow:clip]:overflow-clip bg-[#0b0716] text-zinc-100 outline-none ${present ? "" : "pointer-events-none"} ${className}`}>
       {children}
     </m.section>
   );

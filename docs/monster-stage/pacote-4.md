@@ -29,3 +29,12 @@ Começo do código (já funciona, com janelas provisórias): `road.ts`, `road/fi
 - **Orquestrador:** `sheets/Sheets.tsx`, `screens/HubScreen.tsx`, `screens/ScreenRouter.tsx`, este arquivo.
 - Texto que faltou: Programação põe em `stage/p4-stage-copy.ts`, Visual em `sheets/p4-extra-copy.ts` (sempre PT e EN), e avisa no relatório.
 - Peças combinadas entre equipes: `playDemo(style, seed, { muted, volume, onEnd })` em `stage/music/demo.ts` devolve `{ stop(), progress(): number }` e toca só o refrão (Programação faz, Visual usa). `SingleCover({ genre, theme, title, group, faces, className })` em `stage/SingleCover.tsx` (Visual faz, Programação usa na escolha de músicas).
+
+## Como ficou (23/12/2026)
+
+- **Conferir sem jogar:** `/games/monster-stage/lab/pacote-4` (404 em produção). Robô: `node scripts/monster-stage-playtest.mjs --url <url> --out <pasta>/ --p4-only`.
+- **Economia:** 200 partidas por estilo até o dia 420, com e sem o pacote (`--no-p4`). Equilibrado: música lançada em 9 de 10 partidas, no meio do ano (dia 277), quebra em 1,5 a 3,5% (sem o pacote, 7 a 9,5%). Cauteloso: 95%, nunca quebra. Gastador: 71% quebram, como antes. Fase 0 idêntica à do commit 3621be7.
+- **Nota do lançamento** tem 22 pontos a menos que a da rua (`SONG_BAR`): a parada compara com quem já debutou. A tela avisa.
+- **Nome do grupo** pode mudar até o lançamento. Depois fica.
+- **Falas:** quem passa na rua (`Said` em `sheets/road/`), as três na cabine, a linha da parada, Han Seol por 4 dias quando a Expectativa sobe um degrau (`freshClimb`).
+- **Fica para o P5:** avaliação final e posições. O esfriamento da Expectativa quase não aparece, porque trabalhos S e SS contam como novidade: rever no P6.

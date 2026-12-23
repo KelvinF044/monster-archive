@@ -12,7 +12,7 @@ import { IconCheck, IconLock, IconSparkle } from "../icons";
 import { SPRING } from "../motion-tokens";
 import { daysToEval, EVAL_GOAL } from "../phase1";
 import { shortName } from "../phone";
-import { fandomReady, fanTones, HYPE, HYPE_STEPS, hypeOf, hypeStep, roadOf, songStep, VIDEO_GOAL, videoBlocked, videoInEdit, videosOut } from "../road";
+import { fandomReady, fanTones, groupNameFixed, HYPE, HYPE_STEPS, hypeOf, hypeStep, roadOf, songStep, VIDEO_GOAL, videoBlocked, videoInEdit, videosOut } from "../road";
 import type { Copy } from "../ui/shared";
 import { getP4ExtraCopy } from "./p4-extra-copy";
 import { AgencyFacade, ArenaFacade, HallFacade, KioskFacade, RecordFacade, ScreensFacade, Van } from "./road/facades";
@@ -35,7 +35,7 @@ export default function Road({ game, locale, onClose, onOpen }: {
   const videos = [...road.videos].sort((a, b) => Number(Boolean(b.out)) - Number(Boolean(a.out))), waiting = game.trainees.filter((t) => !road.videos.some((v) => v.who.id === t.id)).map((t) => faceOf(t.look));
   const readyFans = fandomReady(game);
   const stops: StopProps[] = [
-    { id: "road-group", title: p.group, text: road.groupName ?? p.groupEmpty, cta: road.groupName ? p.change : p.go, ready: !road.groupName, onClick: () => onOpen({ id: "groupName" }), art: <AgencyFacade name={road.groupName} empty="? ? ?" />, tall: 0.86, size: 1 },
+    { id: "road-group", title: p.group, text: road.groupName ?? p.groupEmpty, cta: road.groupName ? p.change : p.go, ready: !road.groupName, done: groupNameFixed(game), onClick: groupNameFixed(game) ? undefined : () => onOpen({ id: "groupName" }), art: <AgencyFacade name={road.groupName} empty="? ? ?" />, tall: 0.86, size: 1 },
     { id: "road-video", title: p.videos, text: edit ? p.editing(shortName(edit.who.name), edit.outDay - game.day) : p.videosCount(Math.min(out, 99), VIDEO_GOAL), extra: edit ? p.videosCount(out, VIDEO_GOAL) : undefined, cta: p.go, ready: canFilm && out < VIDEO_GOAL, done: out >= VIDEO_GOAL, onClick: () => onOpen({ id: "film" }), art: <ScreensFacade videos={videos.slice(0, 7)} faces={waiting} />, tall: 0.94, size: 1.55 },
     { id: "road-song", title: p.song, text: song && made !== "free" ? `${p.songSteps[made]}${made === "recording" ? ` · ${getP4Copy(locale).studio.recording(song.readyDay - game.day)}` : ""}` : p.songSteps[made], extra: song ? `“${songSheet(locale, song.genre, song.theme, song.killing).title}”` : undefined, cta: p.go, ready: made === "ready" || made === "free", done: made === "out", onClick: () => onOpen(made === "studio" ? { id: "works", work: "studio" } : { id: "studio" }), art: <RecordFacade song={song} group={road.groupName ?? "?"} locale={locale} open={made !== "studio"} />, tall: 1, size: 1.1 },
     { id: "road-fandom", title: p.fandom, text: road.fandom?.name ?? (readyFans ? p.fandomReady : p.fandomEmpty), cta: p.go, ready: readyFans, done: Boolean(road.fandom), locked: !road.fandom && !readyFans, onClick: readyFans ? () => onOpen({ id: "fandom" }) : undefined, art: <KioskFacade tones={tones} open={Boolean(road.fandom) || readyFans} />, tall: 0.8, size: 1 },
@@ -125,7 +125,7 @@ function Street({ game, said, step, hype, names, here, tones, group }: { game: G
       })}
       <m.span initial={{ x: "-60vw" }} animate={{ x: 0, transition: { duration: 1.1, ease: "easeOut" } }} className="absolute top-[30%] z-[2] block w-[5.6rem] lg:top-[29%] lg:w-[9.4rem]" style={{ left: `clamp(0.4rem, calc(${at(hype)}% - 2.8rem), calc(100% - 9rem))` }}><Van game={game} className="w-full" /><span className="sr-only">{here}</span></m.span>
       <Fans step={step} tones={tones} name={group} size="clamp(1.900rem, 4.3vw, 4.2rem)" className="z-[3]" />
-      <Said testId="road-said" key={step} lines={said} start={game.day} className="absolute right-2 top-2 z-[4] flex w-[62%] justify-end lg:bottom-3 lg:left-[34%] lg:right-auto lg:top-auto lg:w-[34rem] lg:justify-start" />
+      <Said testId="road-said" key={step} lines={said} start={game.day} className={`absolute top-2 z-[4] flex w-[62%] ${hype > 40 ? "left-2" : "right-2 justify-end"} lg:bottom-3 lg:left-[34%] lg:right-auto lg:top-auto lg:w-[34rem] lg:justify-start`} />
     </div>
   );
 }

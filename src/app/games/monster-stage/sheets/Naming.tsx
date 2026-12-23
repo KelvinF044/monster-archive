@@ -46,7 +46,7 @@ export default function Naming({ what, game, setGame, locale, onClose, onOpen }:
       <div className="pointer-events-none relative min-h-0 flex-1">
         {fans ? <Night tones={FAN_TONES[color]} step={Math.max(3, hypeStep(game))} name={clean} group={road.groupName} calm={!ready} /> : <Door name={clean} empty={x.placeholder.group} game={game} lit={saved} />}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="relative z-10 max-h-[62%] shrink-0 overflow-y-auto border-t-4 border-[#0c0618] bg-[#1b0d36]/95 px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-3.5 shadow-[0_-1rem_2.4rem_rgba(0,0,0,0.5)] lg:absolute lg:right-[4%] lg:top-1/2 lg:-translate-y-1/2 lg:w-[29rem] lg:rounded-3xl lg:border-4 lg:border-white/70 lg:p-6">
+      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="relative z-10 max-h-[62%] shrink-0 overflow-y-auto border-t-4 border-[#0c0618] bg-[#1b0d36]/95 px-4 pt-3.5 shadow-[0_-1rem_2.4rem_rgba(0,0,0,0.5)] lg:absolute lg:right-[4%] lg:max-h-[82%] lg:top-1/2 lg:-translate-y-1/2 lg:w-[29rem] lg:rounded-3xl lg:border-4 lg:border-white/70 lg:px-6 lg:pt-6">
         <label htmlFor="ms-naming" className="flex items-baseline justify-between gap-3 text-base font-bold text-white lg:text-lg">{words.label}<span className="text-xs font-semibold text-zinc-200 lg:text-sm">{c.left(max - name.length)}</span></label>
         <input id="ms-naming" data-testid="naming-input" type="text" value={name} maxLength={max} disabled={saved} autoComplete="off" enterKeyHint="done" placeholder={fans ? x.placeholder.fandom : x.placeholder.group}
           onChange={(e) => { setName(e.target.value.slice(0, max)); play("tick"); }}
@@ -64,7 +64,8 @@ export default function Naming({ what, game, setGame, locale, onClose, onOpen }:
           <div className="mt-3.5"><p className="text-base font-bold text-white lg:text-lg">{words.ideas}</p>
             <div className="mt-1.5 flex flex-wrap gap-2">{ideas.map((idea, i) => <button key={idea} type="button" data-testid={`naming-idea-${i}`} disabled={saved} aria-pressed={clean === idea} onClick={() => { setName(idea); play("click"); }} className={`min-h-11 rounded-full border-2 px-4 text-sm font-bold lg:text-base ${clean === idea ? "border-[#ffe27a] bg-[#ffe27a] text-[#3a2400]" : "border-white/60 bg-white/10 text-white hover:bg-white/20"}`}>{idea}</button>)}</div></div>
         ) : null}
-        <button type="submit" data-testid="naming-save" disabled={!ready || saved} className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#e01b74] text-lg font-extrabold text-white shadow-[0_0.5rem_1.6rem_rgba(255,46,136,0.5)] hover:bg-[#f0338a] disabled:bg-[#4b3a60] disabled:text-[#cbbfda] disabled:shadow-none lg:text-xl">{saved ? <IconCheck size={26} strokeWidth={3.400} /> : words.save}</button>
+        {/* Always in sight: the ideas scroll behind it. */}
+        <div className="sticky bottom-0 z-10 -mx-4 bg-[#1b0d36] px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-3 lg:-mx-6 lg:rounded-b-3xl lg:px-6 lg:pb-6"><button type="submit" data-testid="naming-save" disabled={!ready || saved} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#e01b74] text-lg font-extrabold text-white shadow-[0_0.5rem_1.6rem_rgba(255,46,136,0.5)] hover:bg-[#f0338a] disabled:bg-[#4b3a60] disabled:text-[#cbbfda] disabled:shadow-none lg:text-xl">{saved ? <IconCheck size={26} strokeWidth={3.400} /> : words.save}</button></div>
       </form>
       {saved ? <Confetti originY={45} /> : null}
     </SheetFrame>

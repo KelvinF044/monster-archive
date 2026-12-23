@@ -179,7 +179,7 @@ export function EvalResult({ game, locale, onDone }: { game: GameState; locale: 
                   {t && visible ? <Portrait look={t.look} expression={e.place === 1 ? "excited" : FELT[e.grade]} className="h-9 w-9 shrink-0 rounded-full bg-violet-500/20" title={t.name} /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/10" />}
                   <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                     <span className="w-full truncate text-sm">{visible ? t?.name : "???"}</span>
-                    {visible && e.traineeId === topId ? <MonthSeal title={monthTitle} testId="eval-trainee-of-month" /> : null}
+                    {visible && e.traineeId === topId ? <MonthSeal title={monthTitle} testId="eval-trainee-of-month" className="max-sm:w-[1.35rem] max-sm:pr-0" /> : null}
                   </span>
                   {visible ? (
                     <>
