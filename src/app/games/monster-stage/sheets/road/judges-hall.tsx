@@ -42,7 +42,7 @@ export function EvalSong({ record, game, locale }: { record: EvalRecord; game: G
         {[0, 1, 2].map((i) => <i key={i} className="ms-beam absolute -top-[10%] h-[130%] w-[44%] origin-top [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" style={{ left: `${i * 28}%`, background: `linear-gradient(${tones[i]}cc, transparent)`, animationDelay: `${-i * 2}s` }} />)}
         {trio.map((t, i) => <Person key={t.id} face={faceOf(t.look)} expression={i === 2 ? "excited" : "happy"} x={[18, 82, 50][i]} y={i === 2 ? 50 : 46} half={i === 2 ? "min(27cqh, 15cqw)" : "min(23cqh, 14cqw)"} move="ms-live-sing" />)}
       </span>
-      <span className="relative ml-[46%] flex min-h-[5.6rem] flex-col justify-center gap-0.5 px-3 py-2 lg:min-h-[8rem] lg:px-5">
+      <span className="relative ml-[46%] flex min-h-[5.6rem] flex-col justify-center gap-0.5 px-3 py-2 lg:min-h-[8rem] lg:px-5 short:min-h-[5.6rem]">
         <span className="text-xs font-bold text-[#ffd0e6] lg:text-sm">{x.stage}</span>
         <b className="font-display text-lg font-normal leading-tight text-white lg:text-2xl">{title}</b>
         <span className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-extrabold text-white lg:text-lg">{s.score}<RankTag rank={s.grade} />{s.hype > 0 ? <span className="rounded-full bg-[#ffe27a] px-2.5 py-0.5 text-xs font-extrabold text-[#3a2400] lg:text-sm">{x.leaked} +{s.hype}</span> : null}</span>

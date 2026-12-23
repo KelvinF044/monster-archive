@@ -214,7 +214,7 @@ function Spot({ id, at, index, trainee: t, name, full, what, empty, open, tone, 
       {panel ? <span aria-hidden="true" title={panel} className="absolute left-[-3%] top-[3%] z-[2] grid h-6 w-6 -rotate-6 place-items-center rounded-lg border-[3px] border-[#160c28] bg-[#8ff0ae] text-[#0b3d20] lg:h-10 lg:w-10 lg:rounded-xl"><IconCheck size="70%" duo={false} /></span> : null}
       <span aria-hidden="true" className="absolute bottom-0 left-1/2 z-[2] w-max max-w-[124%] -translate-x-1/2 overflow-hidden rounded-lg border-[3px] border-[#160c28] text-center shadow-[0_2px_0_#160c28] lg:rounded-xl">
         <span className="block px-2 text-[0.68rem] font-extrabold leading-[1.45] text-white lg:px-4 lg:text-lg" style={{ background: look.tone }}>{name}</span>
-        <b className={`block truncate px-1.5 text-[0.74rem] leading-[1.45] lg:px-3 lg:text-lg ${t ? "bg-white text-[#26123d]" : "bg-[#2a1a4a] text-white"}`}>{t ? shortName(t.name) : <><span className="lg:hidden">{open}</span><span className="max-lg:hidden">{empty}</span></>}</b>
+        <b className={`block truncate px-1.5 text-[0.74rem] leading-[1.45] lg:px-3 lg:text-lg ${t ? "bg-white text-[#26123d]" : "bg-[#2a1a4a] text-white"}`}>{t ? shortName(t.name) : <><span className="lg:hidden short:inline">{open}</span><span className="max-lg:hidden short:hidden">{empty}</span></>}</b>
       </span>
     </button>
   );

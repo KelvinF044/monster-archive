@@ -37,7 +37,7 @@ export function sceneGame(id: Phase1SceneId, team = 9, k = SCENES.indexOf(id)): 
 
 export function finalGame(passed: boolean, team = 9): GameState {
   const g = storyGame("2023-11-26", team);
-  g.trainees.forEach((t, i) => { for (const a of ATTRS) t.attrs[a] = Math.min(97, Math.max(12, t.attrs[a] * (passed ? 1.12 : 0.55) - i * 1.5)); });
+  g.trainees.forEach((t, i) => { for (const a of ATTRS) t.attrs[a] = Math.min(97, Math.max(12, t.attrs[a] * (passed ? 1.5 : 0.8) - i * 1.5)); });
   return runFinal({ ...g, step: "final-setup" }, {
     types: Object.fromEntries(g.trainees.map((t) => [t.id, bestType(t)])), trio: songMembers(g).map((t) => t.id),
     performance: { mode: "play", level: "normal", accuracy: passed ? 0.92 : 0.5, maxCombo: 58, perfect: 74, good: 15, miss: 4 },

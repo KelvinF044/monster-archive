@@ -75,10 +75,10 @@ export default function SongResultScreen({ game, locale, onDone }: { game: GameS
       </div>
       {good ? <Confetti delay={LAND} originY={45} /> : null}
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:grid lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-[5vw] lg:overflow-hidden lg:px-[13vw] lg:pb-2">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:grid lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-[5vw] lg:overflow-hidden lg:px-[13vw] lg:pb-2 short:overflow-y-auto short:pt-2">
         <div>
           <h1 className="text-center font-display text-2xl leading-tight text-white drop-shadow-[0_2px_6px_#000] lg:text-4xl">{x.tonight}</h1>
-          <m.div initial={{ y: "-90vh", rotate: -26, scale: 1.2 }} animate={{ y: 0, rotate: -3, scale: 1, transition: { duration: LAND, ease: [0.5, 0, 0.75, 0.4] } }} className="relative mx-auto mt-3 w-[min(56vw,30dvh)] lg:mt-6 lg:w-[min(30vw,56dvh)]">
+          <m.div initial={{ y: "-90vh", rotate: -26, scale: 1.2 }} animate={{ y: 0, rotate: -3, scale: 1, transition: { duration: LAND, ease: [0.5, 0, 0.75, 0.4] } }} className="relative mx-auto mt-3 w-[min(56vw,30dvh)] lg:mt-6 lg:w-[min(30vw,56dvh)] short:mt-4 short:w-[min(28vw,52dvh)]">
             <m.span aria-hidden="true" initial={{ x: "-26%" }} animate={{ x: 0, transition: { ...SPRING.modal, delay: LAND + 0.25 } }} className="absolute inset-y-[3%] -right-[26%] block aspect-square"><span className="ms-spinslow absolute inset-0 rounded-full border-4 border-[#0c0618] bg-[repeating-radial-gradient(circle,#1c1328_0_3px,#33264a_3px_7px)]"><i className="absolute inset-[34%] rounded-full" style={{ background: look.hot }} /><i className="absolute left-1/2 top-[14%] h-3 w-3 rounded-full bg-white/70" /></span></m.span>
             <SingleCover genre={song.genre} theme={song.theme} title={sheet.title} group={group} faces={faces} className="relative rounded-md shadow-[0_1.4rem_3rem_rgba(0,0,0,0.7)]" />
             <m.b data-testid="song-grade" initial={{ scale: 3.4, opacity: 0, rotate: 20 }} animate={{ scale: 1, opacity: 1, rotate: 10, transition: { ...SPRING.pop, delay: LAND + 0.5 } }} className="absolute -left-[13%] -top-[9%] grid aspect-square w-[34%] place-items-center rounded-full border-[0.3rem] border-[#1b0a2c] font-display font-normal text-[#1b0a2c] shadow-[0_0.6rem_1.6rem_rgba(0,0,0,0.6)] [container-type:inline-size] lg:border-[0.5rem]" style={{ background: GRADE[out.grade] }}><span className="leading-none" style={{ fontSize: out.grade === "SS" ? "54cqw" : "66cqw" }}>{out.grade}</span></m.b>
@@ -86,17 +86,17 @@ export default function SongResultScreen({ game, locale, onDone }: { game: GameS
         </div>
         <div className="mx-auto mt-5 w-full max-w-[34rem] lg:mt-0">
           <Chart best={out.chart} said={said[(out.chart + out.day) % said.length]} label={p.chart(out.chart)} kicker={x.week} hot={look.c} />
-          <ul className="mt-2.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:gap-4">
+          <ul className="mt-2.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:gap-4 short:mt-2 short:gap-2">
             <Gain i={0} label={x.fans} icon={<Lightstick tones={tones} className="h-full w-auto" />}>+<CountUp value={out.fans} delay={1.6} duration={1.1} /></Gain>
             <Gain i={1} label={x.fame} icon={<IconFame size="100%" />}>+<CountUp value={out.fame} delay={1.75} duration={0.9} /></Gain>
             <Gain i={2} label={x.hype} icon={<Flame />}>+<CountUp value={Math.round(out.hype)} delay={1.9} duration={0.9} /></Gain>
             <Gain i={3} label={x.perMonth} icon={<IconMoney size="100%" />}>+{formatWon(out.royalty, locale)}</Gain>
           </ul>
-          {out.performance ? <m.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 2.4 } }} className="mt-2.5 rounded-2xl bg-[#160a2c]/88 p-2.5 lg:mt-4 lg:p-3"><StageBreakdown score={out.score} training={out.training} performance={out.performance} /></m.div>
+          {out.performance ? <m.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 2.4 } }} className="mt-2.5 rounded-2xl bg-[#160a2c]/88 p-2.5 lg:mt-4 lg:p-3 short:mt-2 short:p-1.5"><StageBreakdown score={out.score} training={out.training} performance={out.performance} /></m.div>
             : <p className="mt-2.5 rounded-2xl bg-[#160a2c]/88 p-3 text-center text-base font-semibold text-white lg:mt-4 lg:text-lg">{x.sung}: <b className="font-display text-2xl font-normal text-[#ffe27a]">{out.score}</b></p>}
         </div>
       </div>
-      <div className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:gap-5 lg:pb-7">
+      <div className="relative z-10 flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:gap-5 lg:pb-7 short:pb-3 short:pt-1">
         <button type="button" data-testid="song-share" aria-busy={share === "busy"} onClick={() => void send()} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full border-2 border-white bg-[#160a2c]/90 px-4 text-base font-extrabold leading-tight text-white hover:bg-[#2a1548] lg:max-w-[20rem] lg:text-lg"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /></svg>{share === "busy" ? x.sharing : share === "done" ? x.shared : share === "failed" ? x.failed : p.share}</button>
         <button type="button" data-testid="song-back" onClick={onDone} className="min-h-14 flex-1 rounded-full bg-[#e01b74] px-4 text-base font-extrabold leading-tight text-white shadow-[0_0.5rem_1.6rem_rgba(255,46,136,0.5)] hover:bg-[#f0338a] lg:max-w-[20rem] lg:text-lg">{p.close}</button>
       </div>
@@ -106,8 +106,8 @@ export default function SongResultScreen({ game, locale, onDone }: { game: GameS
 }
 
 const Gain = ({ i, label, icon, children }: { i: number; label: string; icon: ReactNode; children: ReactNode }) => (
-  <m.li initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { ...SPRING.modal, delay: 1.4 + i * 0.12 } }} className="flex items-center gap-2.5 rounded-2xl border-2 border-white/45 bg-[#160a2c]/88 px-2.5 py-2 lg:gap-4 lg:px-4 lg:py-3">
-    <span aria-hidden="true" className="grid h-10 w-9 shrink-0 place-items-center text-[#ffe27a] lg:h-14 lg:w-12">{icon}</span><span className="min-w-0"><span className="block text-xs font-semibold leading-tight text-zinc-100 lg:text-base">{label}</span><b className="block font-display text-xl font-normal leading-tight tabular-nums text-white lg:text-3xl">{children}</b></span>
+  <m.li initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { ...SPRING.modal, delay: 1.4 + i * 0.12 } }} className="flex items-center gap-2.5 rounded-2xl border-2 border-white/45 bg-[#160a2c]/88 px-2.5 py-2 lg:gap-4 lg:px-4 lg:py-3 short:py-1">
+    <span aria-hidden="true" className="grid h-10 w-9 shrink-0 place-items-center text-[#ffe27a] lg:h-14 lg:w-12 short:h-10 short:w-9">{icon}</span><span className="min-w-0"><span className="block text-xs font-semibold leading-tight text-zinc-100 lg:text-base">{label}</span><b className="block font-display text-xl font-normal leading-tight tabular-nums text-white lg:text-3xl">{children}</b></span>
   </m.li>
 );
 const Flame = () => <svg viewBox="0 0 40 50" className="h-full w-full" strokeLinejoin="round"><path d="M20 3c3 9 15 14 15 28a15 15 0 0 1-30 0C5 23 11 20 12 12c4 2 6 5 6 9 3-5 4-11 2-18Z" fill="#ff5fa2" stroke="#1b0a2c" strokeWidth="3" /><path d="M20 24c1 5 7 7 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13Z" fill="#ffe27a" /></svg>;
@@ -135,10 +135,10 @@ function Chart({ best, said, label, kicker, hot }: { best: number; said: string;
     return () => cancelAnimationFrame(id);
   }, [best, calm]);
   return (
-    <m.div data-testid="song-chart" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 1.1 } }} className="relative overflow-hidden rounded-2xl border-2 border-white/60 bg-[#160a2c]/92 p-3 lg:p-5">
-      <div className="flex items-end gap-3"><b className="font-display text-6xl font-normal leading-[0.85] tabular-nums text-white lg:text-8xl"><span className="text-[0.6em]" style={{ color: hot }}>#</span><span ref={num}>100</span></b>
+    <m.div data-testid="song-chart" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 1.1 } }} className="relative overflow-hidden rounded-2xl border-2 border-white/60 bg-[#160a2c]/92 p-3 lg:p-5 short:px-4 short:py-2.5">
+      <div className="flex items-end gap-3"><b className="font-display text-6xl font-normal leading-[0.85] tabular-nums text-white lg:text-8xl short:text-6xl"><span className="text-[0.6em]" style={{ color: hot }}>#</span><span ref={num}>100</span></b>
         <span className="min-w-0 flex-1 pb-0.5"><span className="block text-xs font-semibold text-zinc-200 lg:text-base">{kicker}</span><span className="block text-balance text-base font-extrabold leading-tight text-[#ffe27a] lg:text-2xl">{label}</span></span></div>
-      <div aria-hidden="true" className="relative mt-2 h-16 lg:h-28"><svg viewBox="0 0 300 108" preserveAspectRatio="none" className="block h-full w-full overflow-visible"><g stroke="#ffffff2e" strokeWidth="1.200">{[14, 42, 70, 100].map((y) => <path key={y} d={`M0 ${y}H300`} />)}</g><path ref={line} d={path} fill="none" stroke={hot} strokeWidth="6" strokeLinecap="round" /></svg><i ref={dot} className="absolute block w-8 lg:w-12"><svg viewBox="-16 -16 32 32" className="w-full overflow-visible"><path d="M0-14 4-5 14-4 6 3 9 13 0 7-9 13-6 3-14-4-4-5Z" fill="#ffe27a" stroke="#1b0a2c" strokeWidth="2.500" strokeLinejoin="round" /></svg></i></div>
+      <div aria-hidden="true" className="relative mt-2 h-16 lg:h-28 short:h-16"><svg viewBox="0 0 300 108" preserveAspectRatio="none" className="block h-full w-full overflow-visible"><g stroke="#ffffff2e" strokeWidth="1.200">{[14, 42, 70, 100].map((y) => <path key={y} d={`M0 ${y}H300`} />)}</g><path ref={line} d={path} fill="none" stroke={hot} strokeWidth="6" strokeLinecap="round" /></svg><i ref={dot} className="absolute block w-8 lg:w-12"><svg viewBox="-16 -16 32 32" className="w-full overflow-visible"><path d="M0-14 4-5 14-4 6 3 9 13 0 7-9 13-6 3-14-4-4-5Z" fill="#ffe27a" stroke="#1b0a2c" strokeWidth="2.500" strokeLinejoin="round" /></svg></i></div>
       <p data-testid="song-chart-line" className="mt-2 text-balance text-sm font-semibold leading-snug text-zinc-100 lg:text-lg">{said}</p>
     </m.div>
   );

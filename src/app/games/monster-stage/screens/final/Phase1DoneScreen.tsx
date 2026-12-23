@@ -80,12 +80,12 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
       </div>
       <Confetti delay={1} originY={40} />
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-14 lg:overflow-hidden lg:px-16 lg:pb-2 lg:pt-6">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-14 lg:overflow-hidden lg:px-16 lg:pb-2 lg:pt-6 short:gap-10 short:overflow-y-auto short:px-12 short:pb-1 short:pt-3">
         <div className="lg:contents">
           <header className="text-center lg:hidden"><Title title={d.title} text={d.text} /></header>
           {/* The poster, taped to the light. */}
           <m.figure initial={{ y: "-60vh", rotate: -14, scale: 1.12 }} animate={{ y: 0, rotate: -1.6, scale: 1, transition: { ...SPRING.modal, delay: 0.25 } }} className="relative mx-auto mt-8 w-[min(84vw,24rem)] lg:mt-0 lg:w-auto">
-            <span className="relative block overflow-hidden rounded-md border-[0.45rem] border-[#fffaf2] bg-[#2a1450] shadow-[0_1.4rem_3.4rem_rgba(0,0,0,0.75),0_0_4rem_rgba(255,120,190,0.35)] lg:h-[min(76vh,58vw)]" style={{ aspectRatio: `${POSTER_W} / ${POSTER_H}` }}>
+            <span className="relative block overflow-hidden rounded-md border-[0.45rem] border-[#fffaf2] bg-[#2a1450] shadow-[0_1.4rem_3.4rem_rgba(0,0,0,0.75),0_0_4rem_rgba(255,120,190,0.35)] lg:h-[min(76vh,58vw)] short:h-[min(68vh,58vw)]" style={{ aspectRatio: `${POSTER_W} / ${POSTER_H}` }}>
               {ready ? (
                 // eslint-disable-next-line @next/next/no-img-element -- painted here, a local blob
                 <img data-testid="done-poster" src={ready.url} width={POSTER_W} height={POSTER_H} draggable={false} className="ms-fade h-full w-full"
@@ -99,17 +99,17 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
 
         <div className="mx-auto mt-6 w-full max-w-[34rem] lg:mx-0 lg:mt-0 lg:min-w-0 lg:max-w-none">
           <header className="max-lg:hidden"><Title title={d.title} text={d.text} /></header>
-          <ul aria-label={x.done.member} className="flex flex-wrap justify-center gap-1.5 lg:mt-5 lg:flex-nowrap lg:gap-2.5">
+          <ul aria-label={x.done.member} className="flex flex-wrap justify-center gap-1.5 lg:mt-5 lg:flex-nowrap lg:gap-2.5 short:mt-2">
             {POSITIONS.map((p, i) => { const who = debut?.cast.find((q) => q.position === p), look = POSITION_LOOK[p]; return who ? (
               <m.li key={p} title={who.name} initial={{ opacity: 0, y: 30, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { ...SPRING.pop, delay: 0.9 + i * 0.08 } }} className="flex w-[calc(25%-0.3rem)] min-w-0 flex-col overflow-hidden rounded-2xl border-[3px] border-[#160c28] bg-[#fffaf2] text-center text-[#26123d] shadow-[0_3px_0_#160c28] lg:w-auto lg:flex-1">
-                <Bust body={{ key: who.id, name: who.name, face: who.face, tag: look.tone }} expression={i % 2 ? "excited" : "happy"} half={23} y={46} className="h-[4.9rem] w-full lg:h-[7.4rem]" />
+                <Bust body={{ key: who.id, name: who.name, face: who.face, tag: look.tone }} expression={i % 2 ? "excited" : "happy"} half={23} y={46} className="h-[4.9rem] w-full lg:h-[7.4rem] short:h-[4.6rem]" />
                 <span className="flex items-center justify-center gap-1 px-0.5 py-0.5 text-[0.68rem] font-extrabold leading-tight text-white lg:text-[0.95rem]" style={{ background: look.tone }}><look.Icon size="1.1em" duo={false} className="shrink-0 max-lg:hidden" />{x.lineup.short[p]}</span>
                 <b className="line-clamp-2 grid flex-1 place-items-center break-words px-1 py-1 text-[0.72rem] leading-tight lg:text-[0.95rem]">{who.name}</b>
               </m.li>
             ) : null; })}
           </ul>
 
-          <h2 className="mt-5 font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:mt-6 lg:text-[1.7rem]">{x.done.year}</h2>
+          <h2 className="mt-5 font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:mt-6 lg:text-[1.7rem] short:mt-2.5 short:text-[1.25rem]">{x.done.year}</h2>
           <ul className="mt-1.5 grid grid-cols-6 gap-2 lg:grid-cols-5 lg:gap-3">
             <Stat i={0} label={n.days} icon={<IconCalendar size="100%" />}><CountUp value={game.day + 1} delay={1.3} duration={1.2} /></Stat>
             <Stat i={1} label={n.evals} icon={<IconClipboard size="100%" />}><CountUp value={(game.evals?.length ?? 0)} delay={1.4} duration={0.8} /></Stat>
@@ -120,8 +120,8 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
 
           {film.length ? (
             <>
-              <h2 id="done-film" className="mt-5 font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:mt-6 lg:text-[1.7rem]">{x.done.film}</h2>
-              <Film label="done-film">{film.map((f) => <li key={f.id} className="w-[7.6rem] shrink-0 snap-start lg:w-[10rem]"><MemoryPhoto memory={f} locale={locale} /></li>)}</Film>
+              <h2 id="done-film" className="mt-5 font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:mt-6 lg:text-[1.7rem] short:mt-2.5 short:text-[1.25rem]">{x.done.film}</h2>
+              <Film label="done-film">{film.map((f) => <li key={f.id} className="w-[7.6rem] shrink-0 snap-start lg:w-[10rem] short:w-[7.2rem]"><MemoryPhoto memory={f} locale={locale} /></li>)}</Film>
             </>
           ) : null}
           {/* On phones the bar keeps only the two buttons; the rest closes the page. */}
@@ -132,7 +132,7 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
         </div>
       </div>
 
-      <footer className="relative z-10 shrink-0 border-t-2 border-white/15 bg-[#160a2c]/92 px-4 pb-[max(0.7rem,env(safe-area-inset-bottom))] pt-2.5 lg:flex lg:items-center lg:gap-6 lg:px-16 lg:py-3.5">
+      <footer className="relative z-10 shrink-0 border-t-2 border-white/15 bg-[#160a2c]/92 px-4 pb-[max(0.7rem,env(safe-area-inset-bottom))] pt-2.5 lg:flex lg:items-center lg:gap-6 lg:px-16 lg:py-3.5 short:px-12 short:py-2">
         <p className="hidden min-w-0 flex-1 text-[1.05rem] font-semibold leading-snug text-[#ffd9ea] lg:block">{d.keepHint} {d.next}</p>
         <div className="flex gap-2 lg:gap-3">
           <button type="button" data-testid="phase1-done-share" aria-busy={share === "busy"} onClick={() => void send()} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border-[3px] border-[#160c28] bg-[#ffe27a] px-3 text-sm font-extrabold leading-tight text-[#26123d] shadow-[0_3px_0_#160c28] hover:bg-[#fff0b0] lg:min-h-14 lg:flex-none lg:px-7 lg:text-lg"><IconDownload size="1.3em" duo={false} className="shrink-0" />{share === "busy" ? x.done.saving : share === "done" ? x.done.saved : share === "failed" ? x.done.failed : d.share}</button>
@@ -147,15 +147,15 @@ export default function Phase1DoneScreen({ game, setGame, locale, reset }: { gam
 
 const Title = ({ title, text }: { title: string; text: string }) => (
   <>
-    <h1 className="font-display text-[2.1rem] font-normal leading-none tracking-wide [text-shadow:0_3px_0_#160c28,0_4px_14px_#000] lg:text-[3.6rem]">{title}</h1>
-    <p className="mx-auto mt-1.5 max-w-[24rem] text-[0.95rem] font-semibold leading-snug [text-shadow:0_1px_4px_#000] lg:mx-0 lg:mt-2.5 lg:max-w-none lg:text-[1.35rem]">{text}</p>
+    <h1 className="font-display text-[2.1rem] font-normal leading-none tracking-wide [text-shadow:0_3px_0_#160c28,0_4px_14px_#000] lg:text-[3.6rem] short:text-[2.4rem]">{title}</h1>
+    <p className="mx-auto mt-1.5 max-w-[24rem] text-[0.95rem] font-semibold leading-snug [text-shadow:0_1px_4px_#000] lg:mx-0 lg:mt-2.5 lg:max-w-none lg:text-[1.35rem] short:mt-1 short:text-[1.1rem]">{text}</p>
   </>
 );
 
 const Stat = ({ i, label, icon, children }: { i: number; label: string; icon: ReactNode; children: ReactNode }) => (
-  <m.li initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 1.2 + i * 0.09 } }} className={`flex min-w-0 flex-col items-center rounded-2xl border-[3px] border-[#160c28] bg-[#1b0f33]/92 px-1 py-1.5 text-center shadow-[0_3px_0_#160c28] lg:col-span-1 lg:py-2 ${i < 3 ? "col-span-2" : "col-span-3"}`}>
-    <span aria-hidden="true" className="grid h-6 w-6 place-items-center text-[#ffb3d6] lg:h-8 lg:w-8">{icon}</span>
-    <b className="font-display text-[1.6rem] font-normal leading-tight tabular-nums lg:text-[2.2rem]">{children}</b>
+  <m.li initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 1.2 + i * 0.09 } }} className={`flex min-w-0 flex-col items-center rounded-2xl border-[3px] border-[#160c28] bg-[#1b0f33]/92 px-1 py-1.5 text-center shadow-[0_3px_0_#160c28] lg:col-span-1 lg:py-2 short:flex-row short:justify-center short:gap-x-2 short:py-1.5 ${i < 3 ? "col-span-2" : "col-span-3"}`}>
+    <span aria-hidden="true" className="grid h-6 w-6 place-items-center text-[#ffb3d6] lg:h-8 lg:w-8 short:h-6 short:w-6 short:shrink-0">{icon}</span>
+    <b className="font-display text-[1.6rem] font-normal leading-tight tabular-nums lg:text-[2.2rem] short:text-[1.6rem]">{children}</b>
     <span className="text-[0.74rem] font-bold leading-tight text-[#ffd9ea] lg:text-[0.95rem]">{label}</span>
   </m.li>
 );

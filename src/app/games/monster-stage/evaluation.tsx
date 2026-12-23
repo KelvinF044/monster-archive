@@ -118,7 +118,7 @@ function Reaction({ trainee: t, grade, first }: { trainee: Trainee; grade: Rank;
   }, []);
   const face = !told ? expressionOf(t) : first ? "excited" : FELT[grade];
   return (
-    <m.span initial={{ x: "85%", opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.6, ease: EASE.out } }} className="relative block aspect-[448/608] h-[min(26dvh,15rem)] lg:h-[min(48dvh,30rem)]">
+    <m.span initial={{ x: "85%", opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { duration: 0.6, ease: EASE.out } }} className="relative block aspect-[448/608] h-[min(26dvh,15rem)] lg:h-[min(48dvh,30rem)] short:h-[36dvh]">
       <Portrait look={t.look} crop="full" cutout title={t.name} expression={face} className="h-full w-full drop-shadow-2xl [mask-image:linear-gradient(to_bottom,black_80%,transparent)]" />
       {told ? <MoodMarks key={face} look={t.look} expression={face} className="ms-fade" /> : null}
     </m.span>
