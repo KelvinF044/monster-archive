@@ -28,8 +28,8 @@ export default function OnThisDayView({ monthDay, moments, coming, today }: { mo
           action={<ShareButton compact path={dayLink(monthDay)} title={`${title}: ${label} · BABYMONSTER`} />} />
 
         <nav aria-label={t("Escolher o dia", "Choose the day")} className="mt-6 flex flex-wrap items-center gap-2">
-          <Link href={dayLink(before)} scroll={false} className={button}>← {monthDayLabel(before, t, "short")}</Link>
-          <Link href={dayLink(after)} scroll={false} className={button}>{monthDayLabel(after, t, "short")} →</Link>
+          <Link rel="nofollow" href={dayLink(before)} scroll={false} className={button}>← {monthDayLabel(before, t, "short")}</Link>
+          <Link rel="nofollow" href={dayLink(after)} scroll={false} className={button}>{monthDayLabel(after, t, "short")} →</Link>
           {isToday ? null : <Link href="/on-this-day" scroll={false} className={button}>{t("Hoje", "Today")}</Link>}
           <label className={`${button} gap-2 has-focus-visible:outline-2 has-focus-visible:outline-purple-400`}>
             {t("Ir para", "Go to")}
@@ -54,7 +54,7 @@ export default function OnThisDayView({ monthDay, moments, coming, today }: { mo
             <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {coming.map((day) => (
                 <li key={day.monthDay}>
-                  <Link href={dayLink(day.monthDay)} className="group flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/60 focus-visible:outline-2 focus-visible:outline-purple-400">
+                  <Link rel="nofollow" href={dayLink(day.monthDay)} className="group flex h-full items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-purple-400/60 focus-visible:outline-2 focus-visible:outline-purple-400">
                     <span className="w-16 shrink-0 text-center font-display text-lg leading-tight text-fuchsia-300">{monthDayLabel(day.monthDay, t, "short")}</span>
                     <span className="min-w-0">
                       <span className="line-clamp-2 text-sm font-bold leading-5 text-white group-hover:underline">{momentTitle(day.first, t)}</span>

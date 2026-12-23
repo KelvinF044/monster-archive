@@ -44,7 +44,7 @@ export default function ScheduleFeedView({ result, tour, guides = [], f, celebra
   return <PageFrame><Heading section="schedule"/>
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <nav aria-label={c.schedule} className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
-        {views.map(view => <Link key={view} href={editorialHref("schedule", f, { view, page: 1 })} aria-current={view === f.view ? "page" : undefined}
+        {views.map(view => <Link key={view} rel="nofollow" href={editorialHref("schedule", f, { view, page: 1 })} aria-current={view === f.view ? "page" : undefined}
           className={`rounded-full px-4 py-2 text-xs font-bold transition sm:text-sm ${view === f.view ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40" : "text-zinc-300 hover:text-white"}`}>{c[view]}</Link>)}
       </nav>
       <TimeModeToggle/>

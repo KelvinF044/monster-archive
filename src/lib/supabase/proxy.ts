@@ -16,6 +16,9 @@ export async function updateSession(request: NextRequest, page?: URL) {
     throw new Error("Supabase environment variables are missing.");
   }
 
+  // Visitors who are not signed in (and robots) have no session to refresh.
+  if (!request.cookies.getAll().some(({ name }) => name.startsWith("sb-"))) return supabaseResponse;
+
   const supabase = createServerClient(
     supabaseUrl,
     supabaseKey,
