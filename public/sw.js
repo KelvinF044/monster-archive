@@ -4,6 +4,8 @@
  * - Pages: always try the network first, so fans see fresh content. A copy of public pages
  *   they visited is kept, and shown only when there is no connection. Without a copy, the
  *   "Sem conexão / You're offline" page opens instead of the browser's error screen.
+ * - When the hosting itself refuses the site (account blocked, project paused, server down), "We'll be right back" opens
+ *   instead of the hosting's error screen.
  * - Show guides save themselves whole (page, scripts and styles) when opened, to work at the venue.
  * - Build files (/_next/static) never change once published, so they come from the cache.
  * - Images are shown from the cache right away and refreshed in the background.
@@ -16,6 +18,7 @@ const PAGES = `ma-pages-${VERSION}`;
 const STATIC = `ma-static-${VERSION}`;
 const IMAGES = `ma-images-${VERSION}`;
 const OFFLINE_URL = "/offline";
+const MAINTENANCE_URL = "/maintenance.html";
 
 const MAX_PAGES = 40;
 const MAX_IMAGES = 150;
@@ -41,7 +44,7 @@ async function saveAssets(html) {
 // Saves the offline page together with the scripts and styles it needs, so it works with no connection at all.
 async function precacheShell() {
   const shell = await caches.open(SHELL);
-  await shell.addAll(["/icons/icon-192.png", "/icons/icon-512.png"]);
+  await shell.addAll(["/icons/icon-192.png", "/icons/icon-512.png", MAINTENANCE_URL]);
   const response = await fetch(OFFLINE_URL, { cache: "reload" });
   if (!response.ok) return;
   const html = await response.clone().text();
@@ -102,11 +105,15 @@ async function savedPage(url) {
   return newest && cache.match(newest.pathname + newest.search);
 }
 
+// Errors of the hosting, not of a page of ours: 402 is a blocked account, and the header names the failure in the others.
+const hostingDown = (response) => response.status === 402 || (response.status >= 500 && response.headers.has("x-vercel-error"));
+
 async function handleNavigation(event, url) {
   const cacheable = !PRIVATE.test(withoutLanguage(url.pathname)) && !FILE_ROUTE.test(url.pathname);
   try {
     const preloaded = await event.preloadResponse;
     const response = preloaded || (await fetch(event.request));
+    if (hostingDown(response)) return (await caches.match(MAINTENANCE_URL, { cacheName: SHELL })) || response;
     if (cacheable && response.ok && response.type === "basic") {
       const copy = response.clone();
       event.waitUntil(
