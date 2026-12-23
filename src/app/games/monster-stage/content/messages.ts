@@ -29,6 +29,9 @@ import type { RoomId } from "./effects";
  * Fase 2 (concept to rehearsal): always written by one of the seven, never by a reserve. killingPart, shortPart and
  * starShare come when the recording starts, each one from the member it is about. rehearsal is true for any grade and
  * for a rehearsal that counts or not.
+ * mvShoot, mvScene, mvReady and teaserOut: also one of the seven. mvShoot may come from somebody who is in no scene;
+ * mvScene only from who was alone in one. No text says which places, how a take went, the grade of the MV, which teaser
+ * came out or how many are left. The director is Tak Nari: here she is only "the director", with her cardboard tube.
  *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
@@ -40,7 +43,9 @@ export type MessageTrigger =
   /** P5: a week before the final evaluation, the night it passed or was postponed, and who stayed in the reserve. */
   | "finalSoon" | "finalPassed" | "finalPostponed" | "reserve"
   /** Fase 2: the concept, who got the killing part, the shortest and the longest time of voice, the single and a full rehearsal. */
-  | "concept" | "killingPart" | "shortPart" | "starShare" | "singleReady" | "rehearsal";
+  | "concept" | "killingPart" | "shortPart" | "starShare" | "singleReady" | "rehearsal"
+  /** Fase 2, package 2: the day of the MV shoot, who had a scene all to herself, the MV is ready, and a teaser came out. */
+  | "mvShoot" | "mvScene" | "mvReady" | "teaserOut";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {
@@ -2057,6 +2062,345 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["ENSAIO GERAL É IGUAL A SHOW, SÓ QUE DEPOIS TEM JANTA", "Quer dizer, depois do show também tem janta.", "Então é igual a show!"] },
       en: { lines: ["A FULL REHEARSAL IS JUST LIKE A SHOW, BUT WITH DINNER AFTER", "I mean, there's dinner after a show too.", "So it's just like a show!"] },
+    },
+  },
+
+  /* ---------------- Fase 2: the day of the MV shoot. All seven were there, in a scene or next to the camera, and no text says which places ---------------- */
+  {
+    id: "mvshoot-sandwich", trigger: "mvShoot", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["No almoço da filmagem, a diretora narrou o meu sanduíche.", "“Interior. Dia. Queijo.”", "Eu mastiguei com mais emoção."],
+        replies: [
+          { label: "E qual foi a crítica?", after: ["“Corta. Essa vale.”", "O sanduíche tá insuportável desde então."] },
+          { label: "Come o próximo em paz", after: ["Comi atrás do cenário.", "Sem narração tem outro gosto. Gosto de folga."] },
+        ],
+      },
+      en: {
+        lines: ["At lunch on set, the director narrated my sandwich.", "“Interior. Day. Cheese.”", "I started chewing with more feeling."],
+        replies: [
+          { label: "How was the review?", after: ["“Cut. We'll use it.”", "The sandwich has been unbearable ever since."] },
+          { label: "Eat the next one alone", after: ["I had it behind the set.", "Without narration it tastes different. Like a day off."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvshoot-clapper", trigger: "mvShoot", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Me deixaram bater a claquete hoje.", "TAC.", "Aí eu bati mais doze vezes. Parece que uma já bastava."] },
+      en: { lines: ["They let me do the clapperboard today.", "CLACK.", "Then I did it twelve more times. Apparently one is enough."] },
+    },
+  },
+  {
+    id: "mvshoot-nineteen", trigger: "mvShoot", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["tinha muita gente olhando na filmagem", "eu contei todo mundo pra me acalmar", "a número dezenove acenou pra mim"],
+        replies: [
+          { label: "Quem era a dezenove?", after: ["a moça da luz", "ela também tava contando"] },
+          { label: "Já passou. Respira", after: ["respirei", "o microfone pegou. ficou bonito, disseram"] },
+        ],
+      },
+      en: {
+        lines: ["there were so many people watching at the shoot", "I counted everyone to calm down", "number nineteen waved at me"],
+        replies: [
+          { label: "Who was nineteen?", after: ["the lighting lady", "she was counting too"] },
+          { label: "It's over. Breathe", after: ["I did", "the mic picked it up. they said it sounded nice"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvshoot-cables", trigger: "mvShoot", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Ajudei a equipe a enrolar os cabos da filmagem.", "Eram quarenta e um.", "Contei de novo no fim. Quarenta e dois."],
+        replies: [
+          { label: "De onde veio esse?", after: ["Ninguém sabe. Ninguém dorme.", "Já interroguei o tripé."] },
+          { label: "Deixa ele com a equipe", after: ["Deixei. Coloquei uma etiqueta: “visita”.", "Agora sim eu durmo."] },
+        ],
+      },
+      en: {
+        lines: ["I helped the crew roll up the cables after the shoot.", "There were forty-one.", "I counted again at the end. Forty-two."],
+        replies: [
+          { label: "Where did it come from?", after: ["Nobody knows. Nobody sleeps.", "I've already questioned the tripod."] },
+          { label: "Leave it to the crew", after: ["I did. I put a label on it: “guest.”", "Now I can sleep."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvshoot-inside-out", trigger: "mvShoot", traits: ["competitive", "cheerful"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["RECORDE DE TROCA DE FIGURINO: EU, QUARENTA SEGUNDOS", "Tava tudo do avesso.", "O regulamento não falava nada sobre avesso."] },
+      en: { lines: ["COSTUME CHANGE RECORD: ME, FORTY SECONDS", "It was all inside out.", "The rules said nothing about inside out."] },
+    },
+  },
+  {
+    id: "mvshoot-couch", trigger: "mvShoot", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Filmar um MV é esperar duas horas e correr três minutos.", "Eu nasci pra parte das duas horas.", "Tem um sofá atrás do cenário. Não espalha."] },
+      en: { lines: ["Shooting an MV is two hours of waiting and three minutes of running.", "I was born for the two hours.", "There's a couch behind the set. Keep it quiet."] },
+    },
+  },
+
+  /* ---------------- The same day, from who had a scene all to herself: never the place, the camera nor how the take went ---------------- */
+  {
+    id: "mvscene-tripod", trigger: "mvScene", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Fiz uma cena só minha hoje.", "Virei pro lado pra rir com alguém e só tinha um tripé.", "Ele levou a sério."],
+        replies: [
+          { label: "E você riu mesmo assim?", after: ["Ri. Ele tremeu um pouquinho.", "Acho que foi a risada dele."] },
+          { label: "Ri com a gente depois", after: ["Guardei a piada no bolso.", "Contei no jantar. O tripé tinha razão, era fraca."] },
+        ],
+      },
+      en: {
+        lines: ["I had a scene all to myself today.", "I turned to laugh with someone and there was only a tripod.", "It took things very seriously."],
+        replies: [
+          { label: "Did you laugh anyway?", after: ["I did. It shook a little.", "I think that's how it laughs."] },
+          { label: "Laugh with us later", after: ["I put the joke in my pocket.", "Told it at dinner. The tripod was right, it's not that good."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvscene-second", trigger: "mvScene", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Quando a cena é de uma só, o silêncio antes do “ação” é inteiro seu.", "Peguei um pedacinho e trouxe pra casa.", "Vou usar no dia do debut."] },
+      en: { lines: ["When a scene is just you, the silence before “action” is all yours.", "I took a little piece of it home.", "I'm saving it for debut day."] },
+    },
+  },
+  {
+    id: "mvscene-backs", trigger: "mvScene", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["era uma cena só comigo", "eu pedi pra todo mundo virar de costas", "eles viraram. até a câmera, no começo"],
+        replies: [
+          { label: "E depois, a câmera?", after: ["depois eu pedi pra ela virar de volta", "eu pedi. eu mesma"] },
+          { label: "Boa. Agora descansa", after: ["tá", "vou dormir virada pra parede. em homenagem à equipe"] },
+        ],
+      },
+      en: {
+        lines: ["it was a scene with only me in it", "I asked everybody to turn around", "they did. even the camera, at first"],
+        replies: [
+          { label: "And then the camera?", after: ["then I asked it to turn back", "I asked. me"] },
+          { label: "Well done. Now rest", after: ["okay", "I'm sleeping facing the wall. in honor of the crew"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvscene-blink", trigger: "mvScene", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Vi a minha cena no monitor.", "Eu pisco no segundo nove.", "Pedi pra ver o segundo nove onze vezes."],
+        replies: [
+          { label: "É uma boa piscada", after: ["Na décima eu comecei a achar isso também.", "Agora ela é de propósito. Avisei a edição."] },
+          { label: "Fecha os olhos e dorme", after: ["Uma piscada de oito horas.", "Gostei. Essa eu faço de primeira."] },
+        ],
+      },
+      en: {
+        lines: ["I watched my scene on the monitor.", "I blink at second nine.", "I asked to see second nine eleven times."],
+        replies: [
+          { label: "It's a good blink", after: ["By the tenth time I thought so too.", "It's on purpose now. I told the editing room."] },
+          { label: "Close your eyes. Sleep", after: ["An eight-hour blink.", "I like it. I can do that one in a single take."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvscene-applause", trigger: "mvScene", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["UMA CENA INTEIRA SÓ PRA MIM", "No fim eu agradeci à plateia. A plateia era a moça da luz.", "Ela aplaudiu com uma mão só. A outra segurava a luz."] },
+      en: { lines: ["A WHOLE SCENE JUST FOR ME", "At the end I took a bow for the audience. The audience was the lighting lady.", "She clapped with one hand. The other one was holding the light."] },
+    },
+  },
+  {
+    id: "mvscene-nothing", trigger: "mvScene", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Na minha cena, a diretora falou: “entra, escuta a música e não faz nada”.", "Eu me preparei a vida inteira pra isso.", "Foi o papel da minha carreira."] },
+      en: { lines: ["For my scene the director said, “walk in, listen to the song and do nothing.”", "I've been training for this my whole life.", "It was the role of my career."] },
+    },
+  },
+
+  /* ---------------- The MV came back from the editing room: true for any grade, and the player may not have watched it yet ---------------- */
+  {
+    id: "mvready-broom", trigger: "mvReady", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["O MV FICOU PRONTO", "Fui avisar o prédio inteiro, porta por porta.", "Avisei o armário de vassouras também."],
+        replies: [
+          { label: "E como ele reagiu?", after: ["Caiu um rodo.", "Eu entendo. Eu quase caí também."] },
+          { label: "Senta um pouquinho", after: ["Sentei. No corredor, do lado do rodo.", "A gente precisava desse momento."] },
+        ],
+      },
+      en: {
+        lines: ["THE MV IS READY", "I went door to door to tell the whole building.", "I told the broom closet too."],
+        replies: [
+          { label: "How did it take it?", after: ["A mop fell over.", "I get it. I nearly did too."] },
+          { label: "Sit down for a second", after: ["I'm sitting. In the hallway, next to the mop.", "We both needed this."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvready-chair", trigger: "mvReady", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Perguntei pra Han Seol o que ela achou do MV.", "Ela endireitou uma cadeira que já tava reta.", "Eu conheço essa cadeira. É coisa boa."] },
+      en: { lines: ["I asked Han Seol what she thought of the MV.", "She straightened a chair that was already straight.", "I know that chair. That's good news."] },
+    },
+  },
+  {
+    id: "mvready-whisper", trigger: "mvReady", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["a gente tem um mv", "eu fico andando no corredor e falando isso baixinho", "a gente tem um mv. viu? de novo"],
+        replies: [
+          { label: "Fala alto só uma vez", after: ["A GENTE TEM UM MV", "pronto. gastei a voz da semana. valeu a pena"] },
+          { label: "Baixinho também vale", after: ["que bom", "então eu vou falar pro travesseiro. boa noite, {m}"] },
+        ],
+      },
+      en: {
+        lines: ["we have an mv", "I keep walking down the hallway saying it under my breath", "we have an mv. see? again"],
+        replies: [
+          { label: "Say it loud, just once", after: ["WE HAVE AN MV", "there. that was this week's voice. worth it"] },
+          { label: "Quiet counts too", after: ["oh good", "then I'm telling my pillow. good night, {m}"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvready-corner", trigger: "mvReady", traits: ["perfectionist", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Num MV, todo mundo olha o meio da tela.", "Eu olho o canto de cima, à esquerda. É lá que os erros se escondem.", "Se o canto estiver limpo, eu durmo. Já separei o travesseiro."] },
+      en: { lines: ["When people watch an MV, they look at the middle of the screen.", "I look at the top left corner. That's where mistakes hide.", "If the corner is clean, I sleep. My pillow's on standby."] },
+    },
+  },
+  {
+    id: "mvready-popcorn", trigger: "mvReady", traits: ["cheerful", "natural"], repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["COMPREI PIPOCA PRO MV", "Três sabores.", "O MV acaba antes do primeiro sabor."],
+        replies: [
+          { label: "É só repetir o MV", after: ["MATEMÁTICA!", "Um balde dá pra dezesseis vezes. Já calculei."] },
+          { label: "Guarda pra amanhã", after: ["Guardei dois sabores.", "O de queijo não ouviu a sua mensagem a tempo."] },
+        ],
+      },
+      en: {
+        lines: ["I GOT POPCORN FOR THE MV", "Three flavors.", "The MV ends before the first flavor does."],
+        replies: [
+          { label: "Just replay the MV", after: ["MATH!", "One bucket covers sixteen viewings. I worked it out."] },
+          { label: "Save some for later", after: ["I saved two flavors.", "The cheese one didn't get your message in time."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvready-tea", trigger: "mvReady", traits: ["hardworking", "lazy"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Fiz as contas: dias e dias de trabalho, e o MV termina antes de o meu chá esfriar.", "Achei pouco.", "Aí eu fiz outro chá. Pra poder ver de novo."] },
+      en: { lines: ["I did the math: days and days of work, and the MV ends before my tea gets cold.", "That seemed short.", "So I made another tea. For a second round."] },
+    },
+  },
+
+  /* ---------------- A teaser came out today: it happens up to seven times, so no text says which one nor how many are left ---------------- */
+  {
+    id: "teaser-soup", trigger: "teaserOut", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Li todos os comentários do teaser.", "Um deles só diz “sopa”.", "Não consigo pensar em mais nada."],
+        replies: [
+          { label: "Só pode ser elogio", after: ["Também acho.", "A gente já fala assim aqui em casa. “Hoje o ensaio foi sopa.”"] },
+          { label: "Vai tomar uma sopa", after: ["Tomei.", "Entendi o comentário. Ele tem toda a razão."] },
+        ],
+      },
+      en: {
+        lines: ["I read every comment on the teaser.", "One of them just says “soup.”", "I can't think about anything else."],
+        replies: [
+          { label: "It has to be praise", after: ["That's what I think.", "We all say it at home now. “Practice was soup today.”"] },
+          { label: "Go have some soup", after: ["I had some.", "I understand the comment now. They're absolutely right."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "teaser-screen", trigger: "teaserOut", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Parei na rua pra ver o nosso teaser no telão.", "Um moço parou do meu lado e perguntou: “você sabe quem é?”", "Falei “nem imagino” e saí correndo."] },
+      en: { lines: ["I stopped on the street to watch our teaser on the big screen.", "A man stopped next to me and asked, “do you know who that is?”", "I said “no idea” and ran."] },
+    },
+  },
+  {
+    id: "teaser-change", trigger: "teaserOut", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Quase contei tudo na padaria.", "A moça do caixa viu o teaser e perguntou o que vem depois.", "Respondi “o troco”."] },
+      en: { lines: ["I almost told the bakery everything.", "The cashier saw the teaser and asked what comes next.", "I said “my change.”"] },
+    },
+  },
+  {
+    id: "teaser-pillow", trigger: "teaserOut", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["li um comentário do teaser em voz alta", "bem baixinho", "o travesseiro pediu pra repetir"],
+        replies: [
+          { label: "Lê pra mim também?", after: ["“eu espero o tempo que for”", "só isso. já sei de cor"] },
+          { label: "Boa noite pros dois", after: ["boa noite, {m}", "ele já dormiu. eu vou logo atrás"] },
+        ],
+      },
+      en: {
+        lines: ["I read one of the teaser comments out loud", "very quietly", "my pillow asked me to read it again"],
+        replies: [
+          { label: "Read it to me too?", after: ["“I'll wait as long as it takes”", "that's all. I know it by heart"] },
+          { label: "Good night, you two", after: ["good night, {m}", "it's already asleep. I'm right behind it"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "teaser-theories", trigger: "teaserOut", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Tô anotando as teorias sobre o teaser num caderno.", "Uma delas acertou uma coisa.", "Não vou dizer qual. Nem escrevendo."],
+        replies: [
+          { label: "Nem pra mim?", after: ["Nem pra você. Protocolo.", "Tá. Vou piscar quando você passar o dedo em cima."] },
+          { label: "Fecha o caderno agora", after: ["Fechei. E sentei em cima.", "Segurança máxima. Também é confortável."] },
+        ],
+      },
+      en: {
+        lines: ["I'm writing down all the theories about the teaser.", "One of them got something right.", "I'm not saying which. Not even in writing."],
+        replies: [
+          { label: "Not even to me?", after: ["Not even to you. Protocol.", "Fine. Run your finger down the page and I'll blink."] },
+          { label: "Close the notebook now", after: ["Closed. I'm sitting on it.", "Maximum security. Also pretty comfortable."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "teaser-slow", trigger: "teaserOut", traits: ["competitive", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Tem gente procurando pista no teaser com lupa.", "Entrei na disputa.", "Eu sei todas as respostas e tô perdendo."] },
+      en: { lines: ["People are going over the teaser with a magnifying glass.", "I joined the hunt.", "I know all the answers and I'm losing."] },
+    },
+  },
+  {
+    id: "teaser-dog", trigger: "teaserOut", traits: ["cheerful", "lazy"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["MANDEI O TEASER PRA MINHA MÃE", "Ela respondeu com onze corações e uma foto do cachorro.", "O cachorro tá olhando pra tela. Mais um fã."] },
+      en: { lines: ["I SENT MY MOM THE TEASER", "She answered with eleven hearts and a picture of the dog.", "The dog is looking at the screen. That's one more fan."] },
     },
   },
 

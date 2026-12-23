@@ -239,7 +239,7 @@ export type GameState = {
   road?: import("./road").RoadState;
   /** P5 (plot.ts, final.ts): story of Fase 1, news, final evaluation and debut. Undefined before Fase 1. */
   plot?: import("./plot").PlotState;
-  /** Fase 2 (debut.ts): the concept, the debut single and the rehearsals. Undefined until the first choice. */
+  /** Fase 2 (debut.ts): the concept, the debut single, the rehearsals, the music video (mv.ts) and the countdown (teasers.ts). Undefined until the first choice. */
   debutRoom?: import("./debut").DebutWork;
   /** Player setting: false = no popups for urgent offers or training tips. */
   popups?: boolean;

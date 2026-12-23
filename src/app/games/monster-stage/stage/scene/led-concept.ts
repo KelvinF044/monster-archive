@@ -12,7 +12,6 @@ type Ctx = CanvasRenderingContext2D;
 type Tools = {
   x: Ctx; wall: Sprite; w: number; h: number; cx: number; cy: number; big: number; low: number; colors: readonly [string, string, string, string, string];
   sun: Sprite; halo: Sprite; cool: Sprite; moon: Sprite; stars: readonly (readonly [number, number, number, number])[]; bars: readonly (readonly [number, number])[];
-  rays: (n: number, turn: number, color: string, alpha: number, len: number) => void;
   stamp: (s: Sprite, px: number, py: number, size: number, alpha: number) => void;
   line: (color: string, width: number, alpha: number) => void;
 };
@@ -22,7 +21,7 @@ const loop = (v: number, n: number) => ((v % n) + n) % n;
 const hash = (q: number) => { const v = Math.sin(q * 91.7 + 13.1) * 43758.5; return v - Math.floor(v); };
 
 export function conceptWall(concept: Concept, tools: Tools): (s: LedState, power: number, pulse: number) => void {
-  const { x, wall, w, h, cx, cy, big, low, sun, halo, cool, moon, stars, rays, stamp, line } = tools, [ink, deep, mid, bright, light] = tools.colors;
+  const { x, wall, w, h, cx, cy, big, low, sun, halo, cool, moon, stars, stamp, line } = tools, [ink, deep, mid, bright, light] = tools.colors;
   const reset = () => { x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; };
 
   /* Arches of light that come towards us, and a crystal that turns in the last one. */
@@ -115,7 +114,7 @@ export function conceptWall(concept: Concept, tools: Tools): (s: LedState, power
     if (power > 0.7) {
       // The chorus throws everything open from the middle.
       const r = low * (0.42 + 0.03 * pulse);
-      reset(); x.save(); x.beginPath(); x.arc(cx, cy, r * 1.32, 0, TAU); x.fillStyle = "#fffbe6"; x.fill(); x.clip(); rays(14, s.b * 0.06, "#ff4d93", 1, r * 1.4); x.restore();
+      reset(); x.save(); x.beginPath(); x.arc(cx, cy, r * 1.32, 0, TAU); x.fillStyle = "#fffbe6"; x.fill(); x.clip(); for (let i = 3; i > 0; i--) { x.beginPath(); x.arc(cx, cy, r * (0.36 * i + 0.12 * loop(s.b * 0.5, 1)), 0, TAU); line(i % 2 ? "#ff4d93" : "#2bb0f7", r * 0.13, 1); x.stroke(); } x.restore();
       hornStar(x, cx, cy + r * 0.05, r * 0.86, Math.sin(s.b * Math.PI * 0.25) * 0.12); x.lineJoin = "round"; line(ink, r * 0.13, 1); x.stroke(); x.fillStyle = "#ffd02e"; x.fill();
       hornStar(x, cx, cy + r * 0.05, r * 0.5, Math.sin(s.b * Math.PI * 0.25) * 0.12); x.fillStyle = "#2bb0f7"; x.fill();
     }

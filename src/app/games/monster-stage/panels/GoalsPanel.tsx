@@ -3,15 +3,19 @@ import type { Locale } from "@/lib/i18n/config";
 import { getDebutCopy } from "../content/debut-copy";
 import { debutText } from "../content/debut-news";
 import { p2Text } from "../content/p2-copy";
+import { getMvCopy } from "../content/mv-copy";
 import { getP4Copy } from "../content/p4-copy";
 import { finalTip, getP5Copy } from "../content/p5-copy";
 import { p4Text } from "../content/p4-news";
+import { getTeaserCopy } from "../content/teaser-copy";
 import { formatDate } from "../copy";
-import { debutGoals, debutTodo, debutWork, isPhase2 } from "../debut";
+import { debutGoals, debutTodo, debutWork, isPhase2, type DebutGoal } from "../debut";
 import { dateOf, type GameState } from "../engine";
 import { expressionOf } from "../expressions";
 import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
 import { finalStatus, debutOf } from "../final";
+import { mvStep } from "../mv";
+import { PLACES, countdownOf } from "../teasers";
 import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
@@ -140,9 +144,12 @@ export default function GoalsPanel({ game, setGame, copy, locale, money, onOpen 
 
 /** Fase 2: what the debut still needs, and the door to the room. */
 function DebutGoals({ game, locale, onOpen }: { game: GameState; locale: Locale; onOpen: () => void }) {
-  const c = getDebutCopy(locale), { concept, single, best } = debutWork(game), left = single ? single.readyDay - game.day : 0, todo = debutTodo(game);
-  const text = { concept: c.room.pieces.concept, single: c.single.title, rehearsal: c.rehearsal.title };
-  const state = {
+  const c = getDebutCopy(locale), mv = getMvCopy(locale), t = getTeaserCopy(locale), { concept, single, best, video } = debutWork(game), left = single ? single.readyDay - game.day : 0, todo = debutTodo(game);
+  const { plan, posted, closed } = countdownOf(game), step = mvStep(game), placed = PLACES.filter((_, i) => plan[i] || posted.some((p) => p.place === i)).length;
+  const text: Record<DebutGoal, string> = { concept: c.room.pieces.concept, single: c.single.title, video: c.room.pieces.video, countdown: t.title, rehearsal: c.rehearsal.title };
+  const state: Record<DebutGoal, string | null> = {
+    video: step === "single" ? mv.wall.locked : step === "free" ? mv.wall.free : step === "editing" ? mv.studio.editing(video!.readyDay - game.day) : video!.watched ? `${mv.premiere.score}: ${video!.score} (${video!.grade})` : mv.wall.ready,
+    countdown: closed ? t.over : placed ? `${placed}/${PLACES.length}` : null,
     concept: concept ? c.concept.list[concept].name : c.room.empty.concept, single: single ? (left > 0 ? c.room.recording(left) : c.room.ready) : c.room.empty.single,
     rehearsal: best ? `${c.rehearsal.best}: ${best.score} (${best.grade})` : null,
   };

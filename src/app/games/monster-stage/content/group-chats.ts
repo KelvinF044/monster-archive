@@ -27,6 +27,8 @@ import type { ReplyEffect } from "./messages";
  *   rain: July only (phone.ts), so it can be hot.
  *   conceptGroup, singleReadyGroup, rehearsalGroup: anybody speaks, also a reserve, so nobody says "I sang" nor which
  *     concept it is. rehearsalGroup is true for any grade.
+ *   mvShootGroup, mvReadyGroup, teaserGroup: anybody speaks, also a reserve or somebody who is in no scene. No text says
+ *     which places, what is in the MV, its grade, or which teaser came out. teaserGroup comes back, so all of it repeats.
  * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
  *
  * Things that come back in many chats, always explained by the chat itself, because the order is not
@@ -41,7 +43,9 @@ export type GroupTrigger =
   /** P5: the same nights, in the group chat (nobody from the reserve is left out of it). */
   | "finalSoon" | "finalPassed" | "finalPostponed"
   /** Fase 2: the concept, the debut single and a full rehearsal. */
-  | "conceptGroup" | "singleReadyGroup" | "rehearsalGroup";
+  | "conceptGroup" | "singleReadyGroup" | "rehearsalGroup"
+  /** Fase 2, package 2: the day of the MV shoot, the MV is ready, and a teaser came out. */
+  | "mvShootGroup" | "mvReadyGroup" | "teaserGroup";
 
 export type Slot = "a" | "b" | "c";
 export type GroupLine = [Slot, string];
@@ -2063,6 +2067,351 @@ export const GROUP_CHATS: GroupChat[] = [
         ["a", "at the end she said “again”"],
         ["c", "best review we've ever had"],
       ] },
+    },
+  },
+
+  /* ---------------- The day of the MV shoot: anybody speaks, in a scene, next to the camera or from the reserve, and no text says which places ---------------- */
+  {
+    id: "mvshoot-tube", trigger: "mvShootGroup", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a diretora me olhou pelo canudo de papelão"],
+          ["b", "e o que ela disse?"],
+          ["a", "“interior. dia. pessoa com sono”"],
+          ["c", "KKKKK descreveu a casa inteira"],
+          ["b", "de mim ela disse “exterior. ventania”"],
+          ["a", "você tava espirrando"],
+        ],
+        replies: [
+          { label: "E sobre mim?", after: [["c", "“sombra misteriosa com café”"], ["b", "a gente concordou na hora"]] },
+          { label: "Interior. Noite. Cama", after: [["a", "corta"], ["c", "boa noite. sobem os créditos"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the director looked at me through the cardboard tube"],
+          ["b", "and what did she say?"],
+          ["a", "“interior. day. sleepy person”"],
+          ["c", "LOL she described this entire house"],
+          ["b", "I got “exterior. strong winds”"],
+          ["a", "you were sneezing"],
+        ],
+        replies: [
+          { label: "What about me?", after: [["c", "“mysterious shadow with coffee”"], ["b", "we all agreed immediately"]] },
+          { label: "Interior. Night. Bed", after: [["a", "cut"], ["c", "good night. roll credits"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvshoot-tape", trigger: "mvShootGroup", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "sobrou fita de marcar o chão da filmagem"],
+        ["b", "quanta?"],
+        ["a", "sobrava um rolo. agora não sobra"],
+        ["b", "por isso tem um X no sofá?"],
+        ["a", "é o seu lugar. a luz ali é melhor"],
+        ["b", "...é mesmo. que ódio"],
+      ] },
+      en: { lines: [
+        ["a", "there was floor tape left over from the shoot"],
+        ["b", "how much?"],
+        ["a", "there was a whole roll. there isn't now"],
+        ["b", "is that why there's an X on the couch?"],
+        ["a", "that's your spot. the light's better there"],
+        ["b", "...it is. I hate this"],
+      ] },
+    },
+  },
+  {
+    id: "mvshoot-cookie", trigger: "mvShootGroup", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "quem cantou junto do lado da câmera o dia inteiro?"],
+        ["b", "quem quer saber?"],
+        ["a", "o moço do som"],
+        ["c", "ele me pediu pra parar"],
+        ["b", "ele foi grosso?"],
+        ["c", "ele me deu um biscoito"],
+        ["c", "aí eu cantei de novo pra ver se vinha outro"],
+      ] },
+      en: { lines: [
+        ["a", "who was singing along next to the camera all day?"],
+        ["b", "who's asking?"],
+        ["a", "the sound guy"],
+        ["c", "he asked me to stop"],
+        ["b", "was he mean about it?"],
+        ["c", "he gave me a cookie"],
+        ["c", "so I sang again to see if I'd get another one"],
+      ] },
+    },
+  },
+  {
+    id: "mvshoot-rice", trigger: "mvShootGroup", repeat: "once",
+    effects: [{ mood: 1, energy: 2 }, { mood: 4, energy: -1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém mais voltou da filmagem falando igual à diretora?"],
+          ["b", "interior. cozinha. fome."],
+          ["a", "close no arroz"],
+          ["b", "o arroz olha pela janela. pensa na vida"],
+          ["a", "corta"],
+          ["b", "não corta que eu ainda não me servi"],
+        ],
+        replies: [
+          { label: "Ação! Todo mundo janta", after: [["b", "o arroz aceitou o papel"], ["a", "fim. a louça é a continuação"]] },
+          { label: "Close em quem lava", after: [["a", "exterior. eu fugindo"], ["b", "a câmera acompanha. a esponja também"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "did anyone else come back talking like the director?"],
+          ["b", "interior. kitchen. hunger."],
+          ["a", "close-up on the rice"],
+          ["b", "the rice looks out the window. it thinks about life"],
+          ["a", "cut"],
+          ["b", "don't cut, I haven't had any yet"],
+        ],
+        replies: [
+          { label: "Action! Dinner, everyone", after: [["b", "the rice accepts the role"], ["a", "the end. the dishes are the sequel"]] },
+          { label: "Close-up on the dishes", after: [["a", "exterior. me, running"], ["b", "the camera follows. so does the sponge"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The MV is ready: any grade, anybody speaks, and nobody says what is in it ---------------- */
+  {
+    id: "mvready-door", trigger: "mvReadyGroup", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o mv chegou. cadê a {b}?"],
+          ["b", "segurando a porta"],
+          ["a", "por quê?"],
+          ["b", "pra ninguém sair antes do fim"],
+          ["c", "{b}, tá todo mundo no sofá"],
+          ["b", "eu sei. eu só precisava segurar alguma coisa"],
+        ],
+        replies: [
+          { label: "Apaguem a luz", after: [["a", "apaguei"], ["c", "a {b} já gritou. ainda nem começou"]] },
+          { label: "Senta um minutinho, vai", after: [["b", "sentei"], ["a", "em cima da pipoca. mas sentou"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the mv is here. where's {b}?"],
+          ["b", "holding the door"],
+          ["a", "why?"],
+          ["b", "so nobody leaves before the end"],
+          ["c", "{b}, everyone's on the couch"],
+          ["b", "I know. I just needed something to hold"],
+        ],
+        replies: [
+          { label: "Get the lights", after: [["a", "lights are off"], ["c", "{b} just screamed. it hasn't started"]] },
+          { label: "Come sit for a minute", after: [["b", "I'm sitting"], ["a", "on the popcorn. but she's sitting"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "mvready-bet", trigger: "mvReadyGroup", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "aposta: quem vai ver o mv mais vezes?"],
+        ["b", "eu"],
+        ["a", "eu acho que é a Han Seol"],
+        ["b", "ela nem sabe onde pausa"],
+        ["a", "exatamente"],
+        ["b", "...retiro a minha aposta"],
+      ] },
+      en: { lines: [
+        ["a", "place your bets: who'll watch the mv the most?"],
+        ["b", "me"],
+        ["a", "I'm going with Han Seol"],
+        ["b", "she doesn't even know where pause is"],
+        ["a", "exactly"],
+        ["b", "...I withdraw my bet"],
+      ] },
+    },
+  },
+  {
+    id: "mvready-word", trigger: "mvReadyGroup", repeat: "once",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "tem uma palavra pra quando você quer muito ver e não quer ver?"],
+        ["b", "estreia"],
+        ["a", "e pra quando acaba e você quer que comece?"],
+        ["b", "estreia também"],
+        ["a", "palavra boa"],
+        ["b", "a gente vai usar bastante"],
+      ] },
+      en: { lines: [
+        ["a", "is there a word for when you really want to watch and also can't look?"],
+        ["b", "premiere"],
+        ["a", "and for when it ends and you want it to start?"],
+        ["b", "also premiere"],
+        ["a", "good word"],
+        ["b", "we're going to need it a lot"],
+      ] },
+    },
+  },
+  {
+    id: "mvready-note", trigger: "mvReadyGroup", repeat: "once",
+    casting: { c: ["competitive", "cheerful", "sensitive"] },
+    effects: [{ mood: 4, energy: -1 }, { mood: 2, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a diretora mandou o mv com um bilhete"],
+          ["b", "lê!"],
+          ["a", "“interior. sala. alguém diz que não vai gritar”"],
+          ["c", "eu não vou gritar"],
+          ["a", "“corta para: a mesma pessoa, no corredor, gritando”"],
+          ["b", "ELA JÁ TÁ NO CORREDOR"],
+        ],
+        replies: [
+          { label: "Quero ouvir daqui!", after: [["c", "AAAAAAA"], ["a", "a vizinha perguntou se é parte da música"]] },
+          { label: "Guarda pra estreia", after: [["c", "guardei"], ["b", "ela tá vermelha. mas guardou"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the director sent a note with the mv"],
+          ["b", "read it!"],
+          ["a", "“interior. living room. someone says she won't scream”"],
+          ["c", "I'm not going to scream"],
+          ["a", "“cut to: same person, in the hallway, screaming”"],
+          ["b", "SHE'S ALREADY IN THE HALLWAY"],
+        ],
+        replies: [
+          { label: "I want to hear it!", after: [["c", "AAAAAAA"], ["a", "the neighbor wants to know if that's in the song"]] },
+          { label: "Save it for the show", after: [["c", "I'm saving it"], ["b", "she's bright red. but she's saving it"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- A teaser came out today: up to seven times, so no text says which one; anybody speaks ---------------- */
+  {
+    id: "teaser-pages", trigger: "teaserGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "fizeram uma teoria sobre o nosso teaser"],
+          ["b", "grande?"],
+          ["a", "quarenta páginas. com setas"],
+          ["c", "e acertaram?"],
+          ["a", "uma coisa. na página trinta e oito"],
+          ["b", "a gente manda parabéns?"],
+          ["c", "a gente manda SILÊNCIO"],
+        ],
+        replies: [
+          { label: "Qual era a coisa?", after: [["a", "vou contar no seu ouvido. amanhã. de costas pra janela"], ["c", "NÃO ESCREVE AQUI"]] },
+          { label: "Ninguém viu nada", after: [["b", "ninguém viu o quê?"], ["c", "perfeito. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "someone made a theory about our teaser"],
+          ["b", "a big one?"],
+          ["a", "forty pages. with arrows"],
+          ["c", "did they get it right?"],
+          ["a", "one thing. on page thirty-eight"],
+          ["b", "do we send our congratulations?"],
+          ["c", "we send SILENCE"],
+        ],
+        replies: [
+          { label: "What was the thing?", after: [["a", "I'll whisper it. tomorrow. away from the windows"], ["c", "DO NOT TYPE IT HERE"]] },
+          { label: "Nobody saw anything", after: [["b", "saw what?"], ["c", "perfect. good night"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "teaser-wave", trigger: "teaserGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "passei pelo telão bem na hora do nosso teaser"],
+        ["b", "E AÍ?"],
+        ["a", "eu acenei"],
+        ["b", "pro telão?"],
+        ["a", "por educação"],
+        ["b", "e alguém viu?"],
+        ["a", "um senhor acenou também. a gente se respeita agora"],
+      ] },
+      en: { lines: [
+        ["a", "I walked past the big screen right when our teaser was on"],
+        ["b", "AND?"],
+        ["a", "I waved"],
+        ["b", "at the screen?"],
+        ["a", "to be polite"],
+        ["b", "did anyone see you?"],
+        ["a", "an old man waved too. we have an understanding now"],
+      ] },
+    },
+  },
+  {
+    id: "teaser-aunt", trigger: "teaserGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: [
+        ["a", "minha tia me devolveu o teaser com um círculo vermelho"],
+        ["b", "em volta do quê?"],
+        ["a", "de um canto vazio"],
+        ["b", "e o que tem lá?"],
+        ["a", "nada. ela perguntou “isso é o que eu tô pensando?”"],
+        ["b", "e você?"],
+        ["a", "eu falei “talvez”. o bairro inteiro já sabe"],
+      ] },
+      en: { lines: [
+        ["a", "my aunt sent our teaser back to me with a red circle on it"],
+        ["b", "around what?"],
+        ["a", "an empty corner"],
+        ["b", "what's in it?"],
+        ["a", "nothing. she asked “is that what I think it is?”"],
+        ["b", "and you said?"],
+        ["a", "“maybe.” the whole neighborhood knows now"],
+      ] },
+    },
+  },
+  {
+    id: "teaser-table", trigger: "teaserGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem tá lendo comentário do teaser embaixo da mesa?"],
+          ["b", "ninguém"],
+          ["c", "ninguém"],
+          ["a", "a toalha da mesa tá brilhando"],
+          ["b", "é nova"],
+          ["c", "é a coleção de inverno"],
+        ],
+        replies: [
+          { label: "Então leiam em voz alta", after: [["c", "“eu vim ver um e já vi onze vezes”"], ["b", "ONZE. eu amo essa pessoa"]] },
+          { label: "Celular longe do prato", after: [["b", "guardei"], ["a", "a toalha apagou. agora dá pra ver a comida"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who's reading teaser comments under the table?"],
+          ["b", "nobody"],
+          ["c", "nobody"],
+          ["a", "the tablecloth is glowing"],
+          ["b", "it's new"],
+          ["c", "it's from the winter collection"],
+        ],
+        replies: [
+          { label: "Then read them out loud", after: [["c", "“I came to watch it once. that was eleven times ago”"], ["b", "ELEVEN. I love this person"]] },
+          { label: "Phones down, eat up", after: [["b", "it's away"], ["a", "the tablecloth went out. now we can see the food"]] },
+        ],
+      },
     },
   },
 

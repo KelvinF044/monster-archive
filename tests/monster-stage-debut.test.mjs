@@ -164,7 +164,9 @@ test("single: demos are the same ones after a reload, and the recording ends on 
   const done = passDays(near, 1);
   assert.equal(D.singleStep(done), "ready");
   assert.equal(done.log.filter((l) => l.key === "logSingleReady").length, 1);
-  assert.equal(D.debutTodo(done), "rehearsal");
+  // The music video (package 2) comes first when there is money for it.
+  assert.equal(D.debutTodo(done), "shoot");
+  assert.equal(D.debutTodo({ ...done, money: 0 }), "rehearsal");
 });
 
 test("rehearsal: the numbers on the screen are the whole sum", () => {
@@ -195,7 +197,7 @@ test("rehearsal: one every five days makes them better, the others are free fun,
   assert.ok(D.theSeven(s).every((t) => t.energy === ready.trainees.find((x) => x.id === t.id).energy - D.REHEARSAL.energy));
   assert.equal(s.memories.filter((m) => m.id === "firstRehearsal").length, 1);
   assert.equal(D.rehearsalWait(s), D.REHEARSAL.every);
-  assert.equal(D.debutTodo(s), null);
+  assert.equal(D.debutTodo({ ...s, money: 0 }), null);
   const again = D.rehearse(s, PLAY(0));
   assert.equal(again.harmony, s.harmony);
   assert.deepEqual(D.theSeven(again).map((t) => t.energy), D.theSeven(s).map((t) => t.energy));
@@ -247,12 +249,13 @@ test("texts: every line of the log and of the news has words in both languages",
   }
 });
 
-test("goals and guide: three steps, and three pages that open with the seven", () => {
-  assert.deepEqual(D.debutGoals(chosen).map((g) => g.done), [false, false, false]);
-  assert.deepEqual(D.debutGoals(ready).map((g) => g.done), [true, true, false]);
-  assert.deepEqual(D.debutGoals(D.rehearse(ready)).map((g) => g.done), [true, true, true]);
+test("goals and guide: three steps of package 1, and the pages that open with the seven", () => {
+  const done = (s) => ["concept", "single", "rehearsal"].map((id) => D.debutGoals(s).find((g) => g.id === id).done);
+  assert.deepEqual(done(chosen), [false, false, false]);
+  assert.deepEqual(done(ready), [true, true, false]);
+  assert.deepEqual(done(D.rehearse(ready)), [true, true, true]);
   const later = G.GUIDE.filter((t) => !t.open(storyAgency()) && t.open(ready));
-  assert.equal(later.length, 3);
+  assert.equal(later.length, 5);
   assert.ok(later.every((t) => t.chapter === "road"));
 });
 

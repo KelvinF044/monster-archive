@@ -22,7 +22,7 @@ const pt = {
   popupsOff: "Avisos desligados",
   goal: "Meta atual",
   save: "Salvar",
-  days: { single: "Single pronto", debut: "Noite do debut" },
+  days: { single: "Single pronto", video: "MV pronto", teaser: "Sai um teaser", debut: "Noite do debut" },
 };
 
 const en: typeof pt = {
@@ -46,7 +46,7 @@ const en: typeof pt = {
   popupsOff: "Popups off",
   goal: "Current goal",
   save: "Save",
-  days: { single: "Single ready", debut: "Debut night" },
+  days: { single: "Single ready", video: "MV ready", teaser: "A teaser goes out", debut: "Debut night" },
 };
 
 export function getHudCopy(locale: Locale) {

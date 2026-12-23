@@ -44,7 +44,8 @@ const ART: Record<Concept, (p: ConceptLook, id: string) => ReactNode> = {
   </>),
   // Torn paper, tape and a wall of red light.
   rebel: (p) => (<>
-    <g fill={p.c}>{range(9).map((i) => <path key={i} d="M200 240L170 -260H230Z" transform={`rotate(${-80 + i * 20} 200 240)`} opacity={i % 2 ? 0.7 : 0.28} />)}</g>
+    {/* Slashes, never rays around a centre: in red and white that is the Rising Sun flag. */}
+    <g fill={p.c}>{range(9).map((i) => <path key={i} d={`M${-190 + i * 62} 420L${60 + i * 62} -20H${84 + i * 62 + (i % 3) * 9}L${-150 + i * 62} 420Z`} opacity={i % 2 ? 0.7 : 0.28} />)}</g>
     <path d="M-10 96L70 74 120 100 190 62 260 92 330 58 410 84V-10H-10Z" fill={p.ink} /><path d="M-10 300L60 322 128 292 214 330 288 296 350 322 410 300V410H-10Z" fill={p.ink} />
     <g stroke={p.pale} strokeWidth="4" fill="none" opacity="0.85"><path d="M24 40L74 62M30 58L66 40M318 356l54-14M322 372l54-14M326 388l54-14" /></g>
     {[[118, -13], [262, 9]].map(([y, r]) => <g key={y} transform={`rotate(${r} 200 ${y})`}><path d={`M-40 ${y - 15}H440V${y + 15}H-40Z`} fill={p.pale} stroke={p.ink} strokeWidth="6" /><g stroke={p.ink} strokeWidth="12">{range(16).map((i) => <path key={i} d={`M${-36 + i * 32} ${y + 15}L${-16 + i * 32} ${y - 15}`} />)}</g></g>)}

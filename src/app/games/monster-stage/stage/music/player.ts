@@ -15,6 +15,8 @@ export const COUNT_IN_BEATS = 4;
 const AHEAD = 0.22, AHEAD_HIDDEN = 1.6, LOOK_EVERY = 40;
 /** Longest wait for the browser to unlock the sound before the silent clock takes over. */
 const UNLOCK_MS = 1200;
+/** Longest wait for whatever has to be ready together with the music. */
+const WAIT_MS = 6000;
 
 const now = () => performance.now() / 1000;
 const wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
@@ -30,7 +32,7 @@ async function unlocked(ctx: AudioContext): Promise<boolean> {
   return ctx.state === "running" && ctx.currentTime > from;
 }
 
-export function createStagePlayer(song: SongData, options: { muted: boolean; volume: number; /** Beats counted before t = 0. */ countIn?: number }): StagePlayer {
+export function createStagePlayer(song: SongData, options: { muted: boolean; volume: number; /** Beats counted before t = 0. */ countIn?: number; /** The song waits for this (pictures that are loading), up to WAIT_MS. */ after?: Promise<unknown> }): StagePlayer {
   const full: StageSong = "score" in song ? (song as StageSong) : buildSong(song.style, song.seed);
   const { notes } = full.score;
   const countIn = options.countIn ?? COUNT_IN_BEATS, first = -countIn * full.beat;
@@ -102,6 +104,7 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
     if (ctx) void ctx.suspend().catch(() => {});
   };
 
+  const others = async () => { if (options.after) await Promise.race([options.after.catch(() => {}), wait(WAIT_MS)]); };
   const applyVolume = () => mixer?.setVolume(muted ? 0 : volume);
 
   return {
@@ -116,6 +119,8 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
         if ((state as string) === "stopped") return;
         // Without a count-in there is no time to calculate instruments while the song runs: all of them first.
         if (!countIn) while (kit.prepare()) { await wait(0); if ((state as string) === "stopped") return; }
+        await others();
+        if ((state as string) === "stopped") return;
         mixer = createMixer(ctx, full, kit);
         mixer.setVolume(muted ? 0 : volume, 0);
         if (crowd) mixer.setCrowd(crowd);
@@ -126,6 +131,7 @@ export function createStagePlayer(song: SongData, options: { muted: boolean; vol
         state = "running";
         lookOften();
       } catch {
+        await others();
         if ((state as string) === "stopped") return;
         goSilent();
         state = "running";

@@ -138,7 +138,7 @@ const ART: Record<SongStyle, ((p: Paint) => ReactNode)[]> = {
     // Mic Before Breakfast: the sun comes up after the first rhyme.
     (p) => (
       <>
-        <g fill={p.hot} opacity="0.55">{range(9).map((i) => <path key={i} d="M60 84L55 -20H65Z" transform={`rotate(${-80 + i * 20} 60 84)`} />)}</g>
+        <g fill="none" stroke={p.hot} strokeWidth="5" opacity="0.5">{range(4).map((i) => <path key={i} d={`M${12 - i * 11} 84A${48 + i * 11} ${48 + i * 11} 0 0 1 ${108 + i * 11} 84`} />)}</g>
         <path d="M22 84A38 38 0 0 1 98 84Z" fill={p.hot} />
         <g transform="rotate(24 60 62)"><rect x="54" y="52" width="12" height="50" rx="5" fill={p.ink} /><circle cx="60" cy="38" r="17" fill={p.pale} stroke={p.ink} strokeWidth="4" />
           <path d="M47 32H73M47 44H73M54 23V53M66 23V53" stroke={p.ink} strokeWidth="1.6" /></g>

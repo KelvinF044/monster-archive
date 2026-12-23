@@ -20,15 +20,23 @@ import type { MemoryId } from "../memories";
  */
 export type MemoryText = { title: string; caption: string; hint: string; left?: string };
 
-/** Fase 2, package 1: the wall got its first piece, and the seven sang the whole single to empty seats (any grade). */
-type DebutMemory = "concept" | "firstRehearsal";
+/**
+ * Fase 2. Package 1: the wall got its first piece, and the seven sang the whole single to empty seats (any grade).
+ * Package 2: the day of the shoot (nobody says which places nor who was in a scene) and a teaser on the big screen of the
+ * street (any of the seven teasers). Both only need {n}, one of the seven.
+ */
+type DebutMemory = "concept" | "firstRehearsal" | "mvSet" | "countdown";
 const DEBUT_PT: Record<DebutMemory, MemoryText> = {
   concept: { title: "A primeira peça", caption: "{n} leu o conceito em voz alta e a peça acendeu. A sala inteira aplaudiu uma parede.", hint: "Uma parede em branco, à espera de uma resposta." },
   firstRehearsal: { title: "Cadeiras vazias", caption: "As sete no palco, ninguém na plateia. No fim, {n} agradeceu assim mesmo, fila por fila.", hint: "Um palco inteiro e nenhum ingresso vendido." },
+  mvSet: { title: "Ação!", caption: "{n} pediu a claquete emprestada “só até amanhã”. Ela mora em cima da geladeira desde então.", hint: "Um lugar que só existe enquanto a luz está acesa." },
+  countdown: { title: "Do tamanho de um prédio", caption: "O nosso teaser no telão da rua. {n} tirou uma foto do telão, e eu tirei uma foto dela tirando a foto.", hint: "Uma calçada inteira olhando para cima." },
 };
 const DEBUT_EN: Record<DebutMemory, MemoryText> = {
   concept: { title: "The first piece", caption: "{n} read the concept out loud and the piece lit up. The whole room gave a wall a round of applause.", hint: "A blank wall, waiting for an answer." },
   firstRehearsal: { title: "Empty seats", caption: "All seven on stage, nobody in the seats. At the end {n} bowed anyway, one row at a time.", hint: "A whole stage and not one ticket sold." },
+  mvSet: { title: "Action!", caption: "{n} borrowed the clapperboard “just until tomorrow.” It has lived on top of the fridge ever since.", hint: "A place that only exists while the lights are on." },
+  countdown: { title: "As tall as a building", caption: "Our teaser on the big screen downtown. {n} took a photo of it. I took a photo of her taking the photo.", hint: "A whole sidewalk looking up." },
 };
 
 const PT: Record<MemoryId, MemoryText> = {

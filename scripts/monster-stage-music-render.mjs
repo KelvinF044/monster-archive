@@ -10,6 +10,7 @@
  *        [--rate 48000]
  *        [--single]            the debut singles of Fase 2 (form "single"), one for each concept
  *        [--concepts elegant,rebel,colorful,retro,dreamy]
+ *        [--mv]                the singles cut for the music video, with the loudness around each cut
  *
  * It checks: peak below 0 dBFS, loudness (ITU-R BS.1770, integrated and per section), balance by
  * octave, silent gaps, and that the cues the player taps sit on real attacks. Exit code 1 if a
@@ -23,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { cutSingle } from "../src/app/games/monster-stage/stage/music/cut.ts";
 import { buildSong } from "../src/app/games/monster-stage/stage/music/song.ts";
 
 const require = createRequire(import.meta.url);
@@ -36,10 +38,12 @@ const RATE = Number(arg("rate", "48000"));
 const OUT = arg("out", null) ?? mkdtempSync(join(tmpdir(), "palco-"));
 const EXPORT = arg("export", null);
 const STEMS = args.includes("--stems");
-const SINGLE = args.includes("--single");
+const MV = args.includes("--mv");
+const SINGLE = MV || args.includes("--single");
 const CONCEPTS = SINGLE ? arg("concepts", "elegant,rebel,colorful,retro,dreamy").split(",") : [undefined];
 const FORM = SINGLE ? "single" : undefined;
-const nameOf = (style, concept, seed) => [style, concept, seed].filter(Boolean).join("-");
+const songOf = (style, seed, concept) => { const song = buildSong(style, seed, FORM, concept); return MV ? cutSingle(song).song : song; };
+const nameOf = (style, concept, seed) => [MV ? "mv" : null, style, concept, seed].filter(Boolean).join("-");
 const LEAD_IN = 0.1, TAIL = 1.6;
 const MUSIC = fileURLToPath(new URL("../src/app/games/monster-stage/stage/music/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -59,9 +63,9 @@ async function openPage(browser) {
 }
 
 /** Runs in the page. Returns each channel as 32-bit floats in base64. */
-async function renderInPage({ style, seed, form, concept, rate, leadIn, tail, split }) {
-  const [{ buildSong }, { createKit }, { createMixer, playAll }] = await Promise.all(["song", "kit", "mixer"].map((n) => import(`/${n}.ts`)));
-  const song = buildSong(style, seed, form, concept);
+async function renderInPage({ style, seed, form, concept, rate, leadIn, tail, split, mv }) {
+  const [{ buildSong }, { createKit }, { createMixer, playAll }, { cutSingle }] = await Promise.all(["song", "kit", "mixer", "cut"].map((n) => import(`/${n}.ts`)));
+  const whole = buildSong(style, seed, form, concept), song = mv ? cutSingle(whole).song : whole;
   const kit = createKit(style, song.score.notes, song.concept);
   const t0 = performance.now();
   while (kit.prepare());
@@ -82,7 +86,7 @@ async function renderInPage({ style, seed, form, concept, rate, leadIn, tail, sp
 }
 
 async function render(page, options) {
-  const { data, ...times } = await page.evaluate(renderInPage, { rate: RATE, leadIn: LEAD_IN, tail: TAIL, split: null, ...options });
+  const { data, ...times } = await page.evaluate(renderInPage, { mv: MV, rate: RATE, leadIn: LEAD_IN, tail: TAIL, split: null, ...options });
   const channels = data.map((text) => { const buf = Buffer.from(text, "base64"); return new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)); });
   return { channels, left: channels[0], right: channels[1], ...times };
 }
@@ -221,9 +225,9 @@ await Promise.all(STYLES.flatMap((style) => (SINGLE && !STEMS ? CONCEPTS.map((c)
   const page = await openPage(browser);
   const lines = [];
   for (const concept of concepts) if (STEMS) {
-    const song = buildSong(style, SEEDS[0], FORM, concept);
+    const song = songOf(style, SEEDS[0], concept);
     const list = [...new Set(song.score.notes.map((n) => n.inst))];
-    const chorus = song.sections.find((s) => s.id === "chorus"), verse = song.sections.find((s) => s.id === "verse"), killing = song.sections.find((s) => s.id === "killing");
+    const chorus = song.sections.find((s) => s.id === "chorus"), verse = song.sections.find((s) => s.id === "verse") ?? song.sections[0], killing = song.sections.find((s) => s.id === "killing") ?? verse;
     lines.push(`\n${nameOf(style, concept)}: each instrument alone, before ducking and mastering (LUFS in verse / chorus / killing; "phone" = chorus above 350 Hz)`);
     const { channels } = await render(page, { style, seed: SEEDS[0], form: FORM, concept, split: list });
     list.forEach((inst, i) => {
@@ -235,7 +239,7 @@ await Promise.all(STYLES.flatMap((style) => (SINGLE && !STEMS ? CONCEPTS.map((c)
     });
   } else {
     for (const seed of SEEDS) {
-      const song = buildSong(style, seed, FORM, concept), audio = await render(page, { style, seed, form: FORM, concept });
+      const song = songOf(style, seed, concept), audio = await render(page, { style, seed, form: FORM, concept });
       const m = measure(song, audio);
       results.push({ style, seed, concept, m });
       writeWav(join(OUT, `${nameOf(style, concept, seed)}.wav`), audio.left, audio.right);
@@ -255,11 +259,11 @@ if (!STEMS) {
   for (const { style, seed, concept, m } of results) {
     const name = nameOf(style, concept, seed), by = (id) => m.sections.filter(([s]) => s === id).map(([, l]) => l);
     if (m.peak > -0.2) fail(`${name}: peak ${m.peak.toFixed(2)} dBFS`);
-    if (Math.min(...by("chorus")) < by("verse")[0] + 1.5) fail(`${name}: chorus is not clearly above the verse`);
+    if (!MV && Math.min(...by("chorus")) < by("verse")[0] + 1.5) fail(`${name}: chorus is not clearly above the verse`);
     if (by("chorus")[1] < by("chorus")[0] - 0.5) fail(`${name}: last chorus is weaker than the first`);
     // The killing part of the single is stop-time: a moment without the band is what it is.
     if (m.gap > (SINGLE ? 0.6 : 0.35)) fail(`${name}: ${(m.gap * 1000).toFixed(0)} ms of silence`);
-    if (SINGLE && by("bridge")[0] > by("chorus")[0] - 2.5) fail(`${name}: the bridge does not drop`);
+    if (SINGLE && by("bridge")[0] > by("chorus")[0] - (MV ? 1.5 : 2.5)) fail(`${name}: the bridge does not drop`);
     if (m.bands[3] > -4.5) fail(`${name}: muddy (200-400 Hz at ${m.bands[3].toFixed(1)} dB)`);
     if (m.bands[7] > -9) fail(`${name}: piercing (3-6 kHz at ${m.bands[7].toFixed(1)} dB)`);
     if (m.cues.missing / m.cues.total > 0.06) fail(`${name}: ${m.cues.missing} cues without an attack`);

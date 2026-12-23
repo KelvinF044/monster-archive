@@ -297,3 +297,31 @@ Duas faixas longas na fachada, com três e quatro integrantes; cabide com as rou
 
 ### 16.5 Laboratório
 `/games/monster-stage/lab/fase-2-1` (404 em produção). Pelo endereço: `?v=<vista>&lang=pt|en&bare=1`.
+
+## 17. Fase 2, pacote 2: o MV e a contagem
+
+### 17.1 O MV (`mv/scene/`)
+- É desenhado em um canvas, sempre a partir do tempo: `draw(t)` com o mesmo `t` dá o mesmo quadro. Por isso pausa, régua e gravação usam o mesmo pintor. O trabalho pesado (luz nas pessoas, planos do cenário) acontece uma vez, antes de `ready`.
+- Arquivos: `look.ts` (cores, grão e corte de cada conceito), `places.ts` (os oito cenários em camadas), `people.ts` e `dancer.ts` (rostos, boca, corpo), `shots.ts` (enquadramentos), `front.ts` (o que passa na frente), `words.ts` (título, letra e créditos), `cards.ts`, `poster.ts` e `back.ts` (as sete de costas no cinema).
+- `mvPainterOf(locale)` é o vídeo. `mvPreviewOf(locale)` é o mesmo, mas mostra o título enquanto está parado em zero. O objeto `film` e o pintor precisam ser estáveis entre renderizações.
+- `quality`: 2 é o normal; 0 é a miniatura da parede (metade do tamanho, 12 quadros por segundo).
+- Conceito novo: uma entrada em `look.ts`, uma cartela em `cards.ts` e uma fonte de título em `words.ts`. Cenário novo: foto em `public/games/monster-stage/mv/`, miniatura em `mv/s/`, e as camadas em `places.ts`.
+- O vídeo e o cartaz levam o nome do grupo e o endereço do jogo. Nunca o nome da pessoa que joga nem o da agência.
+
+### 17.2 As telas do MV (`sheets/debut/Mv*.tsx`)
+- Estúdio: a imagem responde a cada escolha. No celular a imagem fica em cima e as escolhas rolam embaixo; no notebook ficam lado a lado.
+- Estreia: cinema, filme em janela inteira, nota e gravação. Na nota, cada peça mostra o que ajudou.
+- Botão que o jogador precisa tocar não tem animação sem fim no próprio elemento. A animação vai no ícone de dentro.
+
+### 17.3 A contagem (`CountdownWall.tsx`, `Street.tsx`, `Teaser.tsx`)
+- O telão usa `matrix3d` calculado dos quatro cantos da foto (`layOn`). Trocar a foto pede medir os cantos de novo.
+- Os sete desenhos ficam em `TeaserArt`, e servem ao telão, ao calendário, às cartas e à fachada do prédio.
+- Carta: arrastar, ou tocar na carta e depois no lugar. As postadas não mudam.
+
+### 17.4 Parede, prédio e álbum
+- A peça do MV mostra a tesoura e a barra na edição, e o próprio vídeo quando está pronto. A peça da data mostra os dias; as sete luzes aparecem da largura `lg` para cima.
+- Prédio: refletor e claquete na sala de descanso durante a edição; o último teaser num telão na calçada.
+- Fotos `mvSet` (no lugar da segunda cena) e `countdown` (o telão com a cor do conceito).
+
+### 17.5 Laboratório
+`/games/monster-stage/lab/fase-2-2` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `budget=`, `long=1`, `tall=1` e `t=` para o vídeo.

@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 
 import { useLanguage } from "@/components/LanguageProvider";
 
-import { ClothesRack, DebutBanners, StudioRed } from "./agency/debut-touches";
+import { ClothesRack, DebutBanners, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
@@ -217,7 +217,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
 
       {/* Building body: 3 floors. Once the road is open it leaves room for the sidewalk. */}
       <div className={`absolute inset-x-[4.5%] ${roadOpen(game) ? "bottom-[7.2%]" : "bottom-[2%]"} top-[11.5%] z-10 grid grid-cols-3 grid-rows-3 gap-[0.6%] rounded-lg border-[0.5cqw] border-[#6b5a86] bg-[#4a3b63] p-[0.5%] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]`}>
-        <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}>{people(rest)}</Room>
+        <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}><FilmLight game={game} />{people(rest)}</Room>
         <Room label={labels.studio} img="studio" month={month} plan={plan("studio", labels.studio)} lit={studio.length > 0}><StudioRed game={game} />{people(studio)}</Room>
         <Room label={labels.dorm} img="dorm" month={month} plan={plan("dorm", labels.dorm)} lit={dorm.length > 0}>{people(dorm)}</Room>
 
@@ -244,6 +244,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
       </div>
 
       <DebutBanners game={game} />
+      <TeaserSign game={game} />
       <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}

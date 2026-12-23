@@ -221,8 +221,8 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
 /* ------------------------------------------------------------------ */
 
 export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street"
-  /** Fase 2: the debut single is ready, and the night of the debut. */
-  | "single" | "debut";
+  /** Fase 2: the debut single and the music video are ready, a teaser goes out, and the night of the debut. */
+  | "single" | "video" | "teaser" | "debut";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 

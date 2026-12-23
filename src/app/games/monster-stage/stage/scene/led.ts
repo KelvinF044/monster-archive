@@ -240,7 +240,7 @@ export function createLed(pal: Palette, w: number, h: number) {
     }
   }
 
-  const own = pal.concept ? conceptWall(pal.concept, { x, wall, w, h, cx, cy, big, low, colors: pal.led, sun, halo, cool, moon, stars, bars, rays, stamp, line }) : null;
+  const own = pal.concept ? conceptWall(pal.concept, { x, wall, w, h, cx, cy, big, low, colors: pal.led, sun, halo, cool, moon, stars, bars, stamp, line }) : null;
 
   return {
     canvas: wall,
@@ -261,7 +261,7 @@ export function createLed(pal: Palette, w: number, h: number) {
         const k = ease(s.since / 1.5);
         x.fillStyle = ink; x.globalAlpha = 0.42 * k; x.fillRect(0, 0, w, h);
         x.globalCompositeOperation = "lighter";
-        rays(14, s.b * 0.03, bright, 0.14 * k, big);
+        if (pal.concept !== "rebel") rays(14, s.b * 0.03, bright, 0.14 * k, big);
         stamp(sun, cx, cy, big * 1.1, 0.3 * k);
         x.globalCompositeOperation = "source-over";
         const zoom = (1.5 + s.since * 0.012) * (h / s.live.height) * (w < h ? 0.95 : 1.15);

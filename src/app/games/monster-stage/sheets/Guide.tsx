@@ -124,7 +124,7 @@ export default function Guide({ game, setGame, locale, first, onClose, onGo }: {
       {/* The pages of this chapter. */}
       <div className="relative z-10 flex shrink-0 items-center gap-1.5 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] lg:justify-center lg:gap-4 lg:pb-4">
         <Turn back label={c.previous} off={at === 0} onClick={() => go(at - 1)} />
-        <div ref={strip} className="relative flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] lg:flex-none lg:gap-3">
+        <div ref={strip} className="relative flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] lg:flex-initial lg:gap-3">
           {list.map((t) => {
             const on = t.id === id, free = t.open(game), fresh = free && !guideRead(game, t.id);
             return (

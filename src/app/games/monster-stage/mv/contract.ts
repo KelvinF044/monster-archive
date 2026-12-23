@@ -18,8 +18,8 @@ export type Shot = { start: number; end: number; scene: number; moment: Moment; 
 export type FilmLine = { start: number; end: number; text: string; name: string };
 export type Film = {
   concept: Concept; title: string; group: string; budget: MvBudget;
-  /** Title card at the start and credits at the end, inside `duration`. */
   title_: { start: number; end: number }; credits: { start: number; end: number };
+  /** They follow each other from 0 to `duration` with no hole: the title is over the first one, the credits over the last one. */
   shots: Shot[]; lines: FilmLine[];
   /** The music of the video: the song cut to about 30 seconds. */
   song: SongData; duration: number;

@@ -3,10 +3,12 @@ import { REHEARSAL, SHARE_HARMONY, isPhase2 } from "./debut.ts";
 import { DEBUT_SIZE, ECONOMY, JOB_ENERGY_PER_DAY, JOB_REFRESH_DAYS, LOAN_LATE_FAME, LOAN_LATE_FINE, LOAN_MONTHS, ROSTER_MAX, TRAIT_REVEAL_DAYS, type GameState } from "./engine.ts";
 import { CAFE_FIRST_DAY, ROOM_SEATS, STAFF_GROWS } from "./facilities.ts";
 import { FINAL_BAR_STEP, FINAL_WEIGHT } from "./final.ts";
+import { SHOOT } from "./mv.ts";
 import { STREET_ENERGY, STREET_EVERY, STREET_FIRST_DAY, STREET_MAX } from "./phase0.ts";
 import { EVAL_GOAL, isPhase1 } from "./phase1.ts";
 import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
 import { GROUP_MIN, HARMONY, plannerOpen } from "./routine.ts";
+import { PLACES } from "./teasers.ts";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -18,7 +20,7 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "phone" | "diary" | "news" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
 export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
@@ -46,6 +48,8 @@ export const GUIDE: GuideTopic[] = [
   { id: "debutRoom", chapter: "road", picture: "rooms/office", open: isPhase2, go: { sheet: "debut" } },
   { id: "parts", chapter: "road", picture: "rooms/studio", open: isPhase2, go: { sheet: "debut" } },
   { id: "rehearsal", chapter: "road", picture: "bg/showcase", open: isPhase2, go: { sheet: "debut" } },
+  { id: "mv", chapter: "road", picture: "mv/rooftop", open: isPhase2, go: { sheet: "debut" } },
+  { id: "countdown", chapter: "road", picture: "bg/city", open: isPhase2, go: { sheet: "debut" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
@@ -77,5 +81,6 @@ export function guideVars(locale: Locale): Record<string, string> {
     videos: VIDEO_GOAL, videoCost: won(VIDEO.cost), videoDays: VIDEO.days, videoEnergy: VIDEO.energy, demos: DEMOS,
     solo: percent(FINAL_WEIGHT.solo), song: percent(FINAL_WEIGHT.song), barStep: FINAL_BAR_STEP,
     shareHarmony: SHARE_HARMONY, rehearsalDays: REHEARSAL.every, rehearsalHarmony: REHEARSAL.harmony, rehearsalHype: REHEARSAL.hype, rehearsalEnergy: REHEARSAL.energy,
+    mvEnergy: SHOOT.energy, teaserFirst: PLACES[0], teaserEvery: PLACES[0] - PLACES[1],
   }).map(([k, v]) => [k, String(v)]));
 }

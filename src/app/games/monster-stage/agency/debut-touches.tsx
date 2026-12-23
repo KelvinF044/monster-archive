@@ -1,9 +1,18 @@
+import { lazy, Suspense } from "react";
+
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { debutWork, isPhase2, singleStep, theSeven, type Concept } from "../debut";
 import type { GameState } from "../engine";
 import { faceOf } from "../face";
 import { sparklePath } from "../icons";
 import Person from "../sheets/road/person";
 import { CONCEPT_LOOK } from "../stage/scene/concept-art";
+import { mvStep } from "../mv";
+import { countdownOf } from "../teasers";
+
+/** Only who has a teaser out pays for its drawing. */
+const TeaserArt = lazy(() => import("../sheets/debut/Teaser"));
 
 /**
  * Fase 2: what the street and the rooms show of the debut that is coming. Two long banners with the seven on the front,
@@ -53,6 +62,32 @@ export function StudioRed({ game }: { game: GameState }) {
     <span aria-hidden="true" data-testid="debut-red" className="pointer-events-none absolute inset-0 z-[1] block">
       <i className="ms-reclight absolute inset-0 bg-[radial-gradient(75%_90%_at_72%_4%,rgba(255,50,70,0.75),rgba(190,10,50,0.32)_55%,rgba(120,0,40,0.12))]" style={{ animationDuration: "3.2s" }} />
       <span className="absolute right-[5%] top-[6%] flex items-center gap-[0.5cqw] rounded-[0.5cqw] border-[max(0.25cqw,1px)] border-[#160c28] bg-[#e0162f] px-[0.8cqw] py-[0.3cqw] shadow-[0_0_2cqw_rgba(255,50,70,0.95)]"><i className="ms-reclight block h-[1.2cqw] w-[1.2cqw] rounded-full bg-white" /><svg viewBox="0 0 24 24" className="h-[1.9cqw] w-[1.9cqw]" fill="none" stroke="#fff" strokeWidth="2.800" strokeLinecap="round"><rect x="8.500" y="2.500" width="7" height="12" rx="3.500" fill="#fff" /><path d="M5 11c0 9 14 9 14 0M12 18v3.500" /></svg></span>
+    </span>
+  );
+}
+
+/** The video is being cut: a lamp of the shoot forgotten in the lounge, and the clapper over the door. */
+export function FilmLight({ game }: { game: GameState }) {
+  if (!isPhase2(game) || mvStep(game) !== "editing") return null;
+  return (
+    <span aria-hidden="true" data-testid="debut-film" className="pointer-events-none absolute inset-0 z-[1] block">
+      <i className="ms-tv absolute inset-0 bg-[radial-gradient(70%_80%_at_22%_30%,rgba(255,240,190,0.75),rgba(180,120,255,0.25)_60%,transparent)]" />
+      <svg viewBox="0 0 110 180" className="absolute bottom-[4%] left-[2%] h-[70%]" strokeLinejoin="round" strokeLinecap="round" stroke="#160c28" strokeWidth="6"><path d="M52 58V176M52 110L22 176M52 110L82 176" fill="none" strokeWidth="9" /><path d="M16 22L70 6V74L16 56Z" fill="#fff3c4" /><path d="M70 6L88 -4V84L70 74Z" fill="#6a4fc0" /></svg>
+      <span className="absolute right-[5%] top-[6%] flex items-center gap-[0.5cqw] rounded-[0.5cqw] border-[max(0.25cqw,1px)] border-[#160c28] bg-[#7a4fe0] px-[0.8cqw] py-[0.3cqw] shadow-[0_0_2cqw_rgba(160,110,255,0.95)]"><i className="ms-reclight block h-[1.2cqw] w-[1.2cqw] rounded-full bg-white" /><svg viewBox="0 0 24 24" className="h-[1.9cqw] w-[1.9cqw]" strokeLinejoin="round" stroke="#160c28" strokeWidth="2"><path d="M3 10H21V21H3Z" fill="#fff" /><path d="M3 9L20 3.500 21 7 4 12Z" fill="#fff" /><path d="M8 7.500l3 2M14 5.500l3 2" strokeWidth="2.600" /></svg></span>
+    </span>
+  );
+}
+
+/** A screen on the sidewalk with the last teaser that went out: the first thing whoever arrives sees. */
+export function TeaserSign({ game }: { game: GameState }) {
+  const { locale } = useLanguage(), last = countdownOf(game).posted.at(-1), { concept } = debutWork(game);
+  if (!isPhase2(game) || !last || !concept) return null;
+  const p = CONCEPT_LOOK[concept];
+  return (
+    <span aria-hidden="true" data-testid="debut-teaser" data-teaser={last.teaser} className="pointer-events-none absolute bottom-[5.6%] left-[0.5%] z-[12] block h-[23%] w-[9.6%]">
+      <i className="ms-softlight absolute -inset-[34%] block" style={{ background: `radial-gradient(closest-side, ${p.lamp}aa, transparent)` }} />
+      <i className="absolute bottom-0 left-[18%] block h-[14%] w-[10%] bg-[#160c28]" /><i className="absolute bottom-0 right-[18%] block h-[14%] w-[10%] bg-[#160c28]" />
+      <span className="absolute inset-x-0 bottom-[10%] top-0 block overflow-hidden rounded-[0.5cqw] border-[max(0.4cqw,2px)] border-[#160c28] bg-[#160c28]"><Suspense fallback={null}><TeaserArt game={game} locale={locale} teaser={last.teaser} /></Suspense><i className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.28)_0_18%,transparent_18.5%)]" /></span>
     </span>
   );
 }

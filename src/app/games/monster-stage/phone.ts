@@ -102,6 +102,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   songReady: 4, songOut: 4, fandomBorn: 4, videoOut: 3,
   finalPassed: 5, finalPostponed: 5, finalSoon: 4, reserve: 4,
   concept: 4, killingPart: 4, starShare: 4, shortPart: 3, singleReady: 4, rehearsal: 3, conceptGroup: 5, singleReadyGroup: 5, rehearsalGroup: 3,
+  mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -262,6 +263,19 @@ export function tellVoices(s: GameState, { killing, star, short }: { killing: st
 export function tellDebut(s: GameState, trigger: "singleReady" | "rehearsal", seven: Trainee[]) {
   noteGroupChat(s, `${trigger}Group`);
   tellSeven(s, trigger, seven);
+}
+
+/** The MV is ready, or a teaser went out. Two teasers in two days and nothing new to say: the queue lets the old one go. */
+export function tellMv(s: GameState, trigger: "mvReady" | "teaserOut", seven: Trainee[]) {
+  noteGroupChat(s, trigger === "mvReady" ? "mvReadyGroup" : "teaserGroup");
+  tellSeven(s, trigger, seven);
+}
+/** After the shoot. `alone`: whoever had a scene only for her talks about it; the others, about the day. */
+export function tellMvShoot(s: GameState, seven: Trainee[], alone: string[]) {
+  noteGroupChat(s, "mvShootGroup");
+  const star = one(dice(s, "mvScene"), seven.filter((t) => alone.includes(t.id)));
+  if (star) tellSeven(s, "mvScene", [star]);
+  tellSeven(s, "mvShoot", seven.filter((t) => t !== star));
 }
 
 /** A room opened today. */

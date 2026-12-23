@@ -1,6 +1,6 @@
 # Monster Stage · Fase 2 · Textos
 
-Mapa dos textos da Fase 2. Regras e divisão do trabalho do pacote 1: `fase-2-pacote-1.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
+Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md` e `fase-2-pacote-2.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
 português e em inglês, cada um escrito para si.
 
 ## 1. Onde mora cada texto
@@ -9,11 +9,13 @@ português e em inglês, cada um escrito para si.
 |---|---|---|
 | `content/debut-copy.ts` | Sala, conceitos, compositores, partes, orçamento, ensaio | `getDebutCopy(locale)` |
 | `content/debut-songs.ts` | 15 músicas (5 conceitos x 3 estilos) | `singleSheet(locale, conceito, estilo)` |
-| `content/debut-news.ts` | Avisos do dia e diário de bordo, 7 chaves; ensaio e data têm 3 versões | `debutText(locale, linha, money)` |
-| `content/messages.ts` | `concept` (11, sendo 1 por conceito), `killingPart`, `shortPart`, `starShare`, `singleReady`, `rehearsal` (6 cada) | gatilho no `phone.ts` |
-| `content/group-chats.ts` | `conceptGroup`, `singleReadyGroup`, `rehearsalGroup` (4 cada) | gatilho no `phone.ts` |
-| `content/memories-copy.ts` | Fotos `concept` e `firstRehearsal` | `getMemoryText(locale, id, vars)` |
-| `content/guide-copy.ts` | Assuntos `debutRoom`, `parts`, `rehearsal` | `getGuideCopy(locale)` |
+| `content/debut-news.ts` | Avisos do dia e diário de bordo, 14 chaves (7 do pacote 2); o que se repete tem 3 ou 4 versões | `debutText(locale, linha, money)` |
+| `content/mv-copy.ts` | MV: diretora, lugares, câmeras, momentos, orçamento, estreia, parede | `getMvCopy(locale)` |
+| `content/teaser-copy.ts` | Contagem: sete teasers, Han Seol, curiosidade | `getTeaserCopy(locale)` e `teaserCaption(locale, teaser, conceito, semente)` |
+| `content/messages.ts` | `concept` (11, sendo 1 por conceito), `killingPart`, `shortPart`, `starShare`, `singleReady`, `rehearsal` (6 cada); pacote 2: `mvShoot`, `mvScene`, `mvReady` (6 cada), `teaserOut` (7) | gatilho no `phone.ts` |
+| `content/group-chats.ts` | `conceptGroup`, `singleReadyGroup`, `rehearsalGroup`; pacote 2: `mvShootGroup`, `mvReadyGroup`, `teaserGroup` (4 cada) | gatilho no `phone.ts` |
+| `content/memories-copy.ts` | Fotos `concept`, `firstRehearsal`, `mvSet` e `countdown` | `getMemoryText(locale, id, vars)` |
+| `content/guide-copy.ts` | Assuntos `debutRoom`, `parts`, `rehearsal`, `mv` e `countdown` | `getGuideCopy(locale)` |
 | `tutorial-copy.ts` | Dica `debut` | `hints.debut` |
 
 ## 2. Compositores
@@ -89,16 +91,71 @@ compositores também foram buscados, sem achar ninguém da música com o mesmo n
 - Mensagem particular é sempre de uma das sete. No grupo qualquer uma fala, até da reserva: por isso ninguém diz “eu cantei”.
 - Só as mensagens com `when: { concept }` dizem qual é o conceito. As gerais servem para qualquer um.
 - `rehearsal` e `rehearsalGroup` valem com qualquer nota e em ensaio que conta ou não.
-- Nenhum texto diz por que a data mudou: pode ser o single ou o palco. O guia avisa que o MV ainda está a caminho.
+- Nenhum texto diz por que a data mudou: pode ser o single ou o palco.
 - Números de harmonia, Expectativa e energia vêm de `debut.ts` (`SHARE_HARMONY`, `REHEARSAL`). Não escrever à mão.
 - Voltam da Fase 0 e 1: os trinta e dois degraus, a luz às onze, a padaria, a caixa de som Dolores (sempre explicada) e a planta do escritório.
 
-## 6. Para os próximos pacotes
+## 6. Pacote 2: o MV
 
-- **MV:** a peça `video` diz “A câmera está a caminho” e o guia também. Trocar os dois quando ela abrir. Cada conceito já tem um lugar natural para o
-  clipe: salão com vassoura, sala à meia-noite, padaria, pista de patins, escada.
-- **Noite do debut:** avisos e guia falam só em “outra noite”. Quando `LAUNCH_BUILT` virar verdadeiro, rever `eventDebutMoved`, `room.moved` e
-  o guia, e escrever a versão para o dia zero (`debutIn(0)` já diz “É hoje”).
+**A diretora.** Tak Nari, adulta, fictícia. O sobrenome é o barulho da claquete. A idade, a cara e a vida dela não entram no texto.
+
+| | |
+|---|---|
+| Jeito | Narra a própria vida como roteiro: lugar, hora, o que acontece, corta |
+| Hábito | Olha tudo por um canudo de papelão. Se baixar, é porque gostou |
+| Como fala | Frases curtas de roteiro (“Interior. Dia.”). Nunca dá bronca: tomada perdida é figurante |
+
+São 4 falas para cada momento: `plan` (escolher as cenas), `rolling` (gravando), `perfect`, `good`, `miss` (a tomada), `edit` (montagem) e
+`sent` (foi para a edição). Nas mensagens das integrantes ela é só “a diretora”.
+
+**Busca do nome.** Em 23/12/2026, “Tak Nari” foi buscado duas vezes na web, em inglês e em coreano, junto com direção e clipe. Não apareceu
+ninguém com esse nome. A busca diminui o risco, mas não prova que o nome é livre.
+
+| Lugar | PT | EN | O que a frase mostra |
+|---|---|---|---|
+| `ballroom` | Salão ao luar | Moonlit ballroom | Lustre, janelas, chão de espelho |
+| `warehouse` | Galpão vermelho | Red warehouse | Ventilador que fatia a luz, andaime |
+| `laundry` | Lavanderia | Bubble laundromat | Máquinas coloridas, bolhas |
+| `rink` | Pista de patins | Roller rink | Globo de espelhos, sol listrado na parede |
+| `clouds` | Lua de papel | Paper moon | Estrelas no fio, nuvens, escadinha |
+| `rooftop` | Terraço com neve | Snowy rooftop | Neve sem pegadas, luzinhas, cidade acesa |
+| `platform` | Plataforma vazia | Empty platform | Trem de porta aberta e luz quente |
+| `arcade` | Fliperama | Game arcade | Telas acesas, máquinas de garra |
+
+- Aproximar acalma, acompanhar mantém e girar dá energia (`CAMERA_ENERGY`). Abertura pede cena viva; refrão e final, o máximo; ponte, calma
+  (`MOMENT_ENERGY`). Se a regra mudar, mudam `cameras`, `moments`, `director.edit` e o guia.
+- As falas da estreia são da Han Seol e valem para quaisquer quatro lugares. A nota baixa guarda carinho, nunca pena.
+- O último cartão diz “Um MV de” e, depois, o nome do grupo. Não leva o nome de quem joga.
+
+## 7. Pacote 2: a contagem
+
+**A curva, em palavras simples.** Mostrar um pouco mais a cada vez faz a curiosidade subir. Mostrar tudo cedo gasta a surpresa. Lugar vazio
+esfria, mas só depois do primeiro teaser colocado. Isso está na dica da tela, na Han Seol (`mentor`) e no guia. `flat` diz só “Curiosidade
+parada”, porque vale para quem mostrou menos e para quem mostrou demais de uma vez.
+
+| Teaser | A graça |
+|---|---|
+| Silhueta | Contar até sete, várias vezes |
+| Recado | O papel, o rabisco, a geladeira |
+| Bastidor | Cabo, tripé e pista que não é pista |
+| Trecho | Acaba antes de a pessoa se sentar |
+| Retratos | Molduras, costura, luz de sábado |
+| Dança | A cozinha perde um copo |
+| Capa | A parede e a estante |
+
+- `caption` tem 3 versões que servem para qualquer conceito. `mood` tem mais uma por conceito: usa a roupa e o clima dele, sem dizer o nome.
+- `comments` são de fãs sem nome e sem arroba. Falam de música, roupa, luz, cena e mistério. Nunca de corpo, rosto, idade ou vida particular.
+  Cada teaser tem pelo menos uma voz mais velha, com maiúscula e ponto final.
+- Nenhum texto diz qual teaser veio antes, quantos faltam ou se a pessoa acertou a teoria.
+- O recado é descrito só como “escrito à mão”: nenhum texto fala de assinatura, cor da tinta ou do que está escrito.
+
+## 8. Para o pacote 3 e depois
+
+- **Noite do debut:** avisos e guia falam só em “outra noite”. Quando `LAUNCH_BUILT` virar verdadeiro, rever `eventDebutMoved` (e tirar
+  `NOT_YET`), `room.moved` e o guia, e escrever a versão para o dia zero (`debutIn(0)` já diz “É hoje”).
+- **O que já pode voltar na noite:** o canudo da diretora, a claquete em cima da geladeira, a palavra “sopa”, o senhor que acena para o telão, a
+  pessoa que promete não gritar.
+- **Nota do MV e contagem:** ficam no save e ainda não têm fala na noite do debut. Vale uma linha da Han Seol para cada faixa.
 - **Popularidade:** `star` já é contado como destaque. Falta dizer na tela o que ele muda, quando mudar alguma coisa.
-- **Compositores:** têm voz para voltar em comeback. Faltam retratos.
-- **Reserva:** ninguém da reserva fala do single em mensagem particular. Vale um gatilho próprio.
+- **Compositores e diretora:** têm voz para voltar em comeback. Faltam retratos.
+- **Reserva:** ninguém da reserva fala do single ou do MV em mensagem particular. Vale um gatilho próprio.

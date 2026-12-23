@@ -1,23 +1,29 @@
 import * as m from "motion/react-m";
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
 import { getDebutCopy } from "../../content/debut-copy";
-import { debutWork, LAUNCH_BUILT, singleStep, theSeven } from "../../debut";
+import { getMvCopy } from "../../content/mv-copy";
+import { debutWork, singleStep, theSeven } from "../../debut";
 import type { GameState } from "../../engine";
 import { faceOf } from "../../face";
 import { debutOf } from "../../final";
 import { IconCheck } from "../../icons";
 import { SPRING } from "../../motion-tokens";
+import { mvOf, mvStep } from "../../mv";
+import { buildFilm } from "../../mv/film";
 import Portrait from "../../portrait";
 import ConceptArt, { CONCEPT_LOOK } from "../../stage/scene/concept-art";
 import { DebutCover } from "../../stage/SingleCover";
+import { countdownOf, PLACES, placeOpen } from "../../teasers";
 import Person from "../road/person";
 import Said from "../road/Said";
 import { coverFaces, dateText, groupOf, single as singleOf } from "./data";
 import type { DebutPlace } from "./DebutRoom";
-import { getDebutExtraCopy } from "./extra-copy";
+import { getDebutExtraCopy, getMvExtraCopy } from "./extra-copy";
+import { range, SceneThumb } from "./mv-parts";
+import MvThumb from "./MvThumb";
 import { Place, ROWS, Seven, useWide } from "./place";
 import { Arrow, Disc, PINK } from "./ui";
 
@@ -26,7 +32,10 @@ export default function Wall({ game, locale, onGo, onRoad }: { game: GameState; 
   const copy = getDebutCopy(locale), c = copy.room, x = getDebutExtraCopy(locale), wide = useWide();
   const step = singleStep(game), { concept, moved } = debutWork(game), debut = debutOf(game), made = singleOf(game, locale), days = Math.max(0, (debut?.date ?? game.day) - game.day);
   const lines = c.mentor[step], left = made ? made.single.readyDay - game.day : 0;
-  const next = step === "concept" ? { go: "concept" as const, text: c.pieces.concept } : step === "free" ? { go: "single" as const, text: c.pieces.single } : step === "ready" ? { go: "rehearsal" as const, text: copy.rehearsal.title } : null;
+  const film = mvStep(game), video = mvOf(game), mv = getMvCopy(locale), y = getMvExtraCopy(locale), { plan, posted } = countdownOf(game), marks = PLACES.map((_, i) => (posted.some((p) => p.place === i) ? "out" : plan[i] && placeOpen(game, i) ? "set" : "free") as Mark), placed = marks.filter((k) => k !== "free").length;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the film only depends on what was filmed
+  const tape = useMemo(() => (film === "ready" ? buildFilm(game, locale) : null), [film, video?.startDay, video?.score, locale]);
+  const next = step === "concept" ? { go: "concept" as const, text: c.pieces.concept } : step === "free" ? { go: "single" as const, text: c.pieces.single } : step === "ready" ? { go: "rehearsal" as const, text: copy.rehearsal.title } : film === "free" ? { go: "video" as const, text: mv.wall.free } : null;
   const said = moved && step !== "ready" ? [c.moved, ...lines] : lines;
   return (
     <>
@@ -41,8 +50,9 @@ export default function Wall({ game, locale, onGo, onRoad }: { game: GameState; 
             <span className="absolute inset-0 grid place-items-center bg-[linear-gradient(#2b1a4c,#4a2a7c)] [container-type:size]"><span className="relative block h-[92cqmin] w-[92cqmin] -translate-x-[8cqmin]"><Disc color={CONCEPT_LOOK[made.concept].hot} className="inset-y-[5%] -right-[20%] h-[90%]" />
               <DebutCover concept={made.concept} title={made.sheet.title} group={groupOf(game)} faces={coverFaces(game)} className={`h-full rounded-sm shadow-[0_0.4rem_1rem_rgba(0,0,0,0.5)] ${step === "recording" ? "brightness-[0.55] saturate-[0.7]" : ""}`} />{step === "recording" ? <Rec /> : null}</span></span>
           ) : <BlankSleeve open={step === "free"} />} />
-        <Piece n={2} id="video" turn={-1.2} title={c.pieces.video} text={c.empty.video} soon={c.soon} art={<Clapper />} />
-        <Piece n={3} id="date" turn={2} title={c.pieces.date} text={debut ? dateText(debut.date, locale) : ""} soon={LAUNCH_BUILT ? undefined : c.soon} lit glow="#ffe9a8" art={<Calendar days={days} text={c.debutIn(days)} />} />
+        <Piece n={2} id="video" turn={-1.2} title={c.pieces.video} text={film === "editing" ? mv.studio.editing(Math.max(0, (video?.readyDay ?? game.day) - game.day)) : film === "single" ? mv.wall.locked : film === "ready" ? mv.wall.ready : `${mv.wall.free}. ${c.empty.video}`} cta={film === "ready" && !video?.watched ? mv.premiere.play : c.go} lit={film === "ready"} busy={film === "editing"} next={film === "free" || (film === "ready" && !video?.watched)} locked={film === "single"} glow={concept ? CONCEPT_LOOK[concept].lamp : "#ffe9a8"} onClick={film === "single" ? undefined : () => onGo(film === "ready" ? "premiere" : "video")}
+          art={concept && video ? <span className="absolute inset-0 block bg-[#160c28]"><SceneThumb game={game} scene={video.scenes[film === "editing" ? game.day % 4 : 1]} concept={concept} live={film === "editing"} face={video.scenes[1].take.expression} className={film === "editing" ? "saturate-[0.55] brightness-[0.75]" : ""} />{tape ? <MvThumb film={tape} /> : null}{film === "editing" ? <Cutting done={1 - Math.max(0, video.readyDay - game.day) / Math.max(1, video.readyDay - video.startDay)} /> : <FilmEdge />}</span> : <Clapper on={film === "free"} />} />
+        <Piece n={3} id="date" turn={2} title={c.pieces.date} text={debut ? `${dateText(debut.date, locale)}. ${posted.length ? y.postedCount(posted.length, PLACES.length) : y.plannedCount(placed, PLACES.length)}` : ""} cta={c.go} lit glow="#ffe9a8" onClick={debut ? () => onGo("countdown") : undefined} art={<Calendar days={days} text={c.debutIn(days)} marks={marks} />} />
       </div>
       <Seven game={game} concept={concept ?? null} rows={wide ? ROWS.wide : ROWS.phone} half={wide ? "min(15cqh, 5.4cqw)" : "min(12.500cqh, 9.6cqw)"} className="inset-x-0 top-[50%] h-[37%] lg:bottom-0 lg:left-[17%] lg:right-[17%] lg:top-auto lg:h-[43%]" />
       <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgba(26,12,56,0.94)_26%)] px-3 pb-[max(0.8rem,env(safe-area-inset-bottom))] pt-12 lg:inset-x-auto lg:right-[1.8%] lg:w-[19%] lg:bg-none lg:p-0 lg:pb-[2.4%]">
@@ -61,11 +71,11 @@ export default function Wall({ game, locale, onGo, onRoad }: { game: GameState; 
 const Mentor = () => <Portrait look="mentor" cutout crop="full" className="ms-breathe absolute bottom-0 left-[4%] h-full w-[92%] !object-contain !object-bottom drop-shadow-[0_0_1.2rem_rgba(20,8,48,0.6)]" />;
 
 /** One piece on the wall: pinned, crooked, and with its own bulb. Dark until it is done. */
-function Piece({ n, id, turn, title, text, cta, soon, lit = false, next = false, locked = false, glow = "#ffe9a8", art, onClick }: { n: number; id: string; turn: number; title: string; text: string; cta?: string; soon?: string; lit?: boolean; next?: boolean; locked?: boolean; glow?: string; art: ReactNode; onClick?: () => void }) {
+function Piece({ n, id, turn, title, text, cta, soon, busy = false, lit = false, next = false, locked = false, glow = "#ffe9a8", art, onClick }: { n: number; id: string; turn: number; title: string; text: string; cta?: string; soon?: string; /** Somebody is working on it: it is not dark. */ busy?: boolean; lit?: boolean; next?: boolean; locked?: boolean; glow?: string; art: ReactNode; onClick?: () => void }) {
   const inside = (
     <>
       <span aria-hidden="true" className={`absolute -inset-[9%] block rounded-[2rem] transition-opacity duration-700 ${lit || next ? "ms-softlight opacity-100" : "opacity-0"}`} style={{ background: `radial-gradient(closest-side, ${glow}b8, transparent)` }} />
-      <span className={`relative flex h-full w-full flex-col overflow-hidden rounded-md border-[3px] border-[#160c28] bg-[#fffaf0] text-left shadow-[0_0.7rem_1.4rem_rgba(20,6,40,0.55)] ${lit || next ? "" : "brightness-[0.72] saturate-[0.75]"}`}>
+      <span className={`relative flex h-full w-full flex-col overflow-hidden rounded-md border-[3px] border-[#160c28] bg-[#fffaf0] text-left shadow-[0_0.7rem_1.4rem_rgba(20,6,40,0.55)] ${lit || next || busy ? "" : "brightness-[0.72] saturate-[0.75]"}`}>
         <span aria-hidden="true" className="relative block min-h-0 flex-1 overflow-hidden border-b-[3px] border-[#160c28]"><span className="absolute inset-0 block transition-transform duration-500 group-hover:scale-105">{art}</span></span>
         <span className="relative block shrink-0 px-2 py-1 text-[#2a1636] lg:px-3 lg:py-1.5">{onClick && cta ? <span className={`absolute -top-4 right-1 inline-flex min-h-7 items-center gap-1 rounded-full border-[3px] border-[#160c28] px-2.5 text-xs font-extrabold lg:-top-5 lg:right-2 lg:min-h-9 lg:px-3.5 lg:text-base ${next ? "ms-badge bg-[#e01b74] text-white" : "bg-white text-[#3a1450]"}`}><span className="[@media(max-width:350px)]:hidden">{cta}</span><Arrow className="h-3.5 w-3.5" /></span> : null}<b className="block font-display text-base font-normal leading-tight lg:text-xl">{title}</b><span className="line-clamp-2 block text-xs font-semibold leading-tight text-[#6a3f66] lg:text-sm">{text}</span></span>
       </span>
@@ -112,11 +122,18 @@ const BlankSleeve = ({ open }: { open: boolean }) => (
     <span className="relative grid h-full place-items-center rounded-sm border-[3px] border-dashed border-[#160c28] bg-[#f6ecff] text-[#d3125f]"><svg viewBox="0 0 80 80" className="w-[56%]" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"><path d="M28 60V20l32-8v40" /><ellipse cx="20" cy="60" rx="9" ry="7" fill="currentColor" /><ellipse cx="52" cy="52" rx="9" ry="7" fill="currentColor" /></svg></span></span></span>
 );
 const Rec = () => <span className="absolute inset-0 grid place-items-center"><i className="ms-reclight block h-[22%] w-[22%] rounded-full border-4 border-white bg-[#ff2638] shadow-[0_0_1.6rem_#ff2638]" /></span>;
-const Clapper = () => (
-  <svg viewBox="0 0 220 150" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" strokeLinejoin="round"><path d="M0 0H220V150H0Z" fill="#7a5fb0" /><path d="M150 0L220 40V0ZM0 60L90 0H40L0 26Z" fill="#fff" opacity="0.14" />
-    <path d="M44 62H182V136H44Z" fill="#241345" stroke="#160c28" strokeWidth="6" /><path d="M44 84H182M92 84V136M136 84V136M56 73H100" stroke="#8a7fc0" strokeWidth="3" /><g className="ms-lampswing" style={{ transformBox: "fill-box", transformOrigin: "4% 90%" }}><path d="M42 58L176 26 181 44 47 76Z" fill="#fff" stroke="#160c28" strokeWidth="6" /><path d="M66 53l12 14 20-5-12-14ZM106 43l12 14 20-5-12-14ZM146 33l12 14 20-5-12-14Z" fill="#160c28" /></g><circle cx="62" cy="110" r="10" fill="#ff5fa2" stroke="#160c28" strokeWidth="4" /></svg>
+const EDGE = "absolute inset-x-0 block h-[9%] bg-[repeating-linear-gradient(90deg,#fff3e0_0_0.5rem,#160c28_0.5rem_1.1rem)] bg-[length:1.1rem_52%] bg-center bg-repeat-x border-[#160c28] bg-[#160c28]";
+const FilmEdge = () => <><i className={`${EDGE} top-0`} /><i className={`${EDGE} bottom-0`} /></>;
+/** The film on the cutting table: how much is ready, and the scissors going over it. */
+const Cutting = ({ done }: { done: number }) => <><FilmEdge /><i className="ms-tv absolute inset-0 bg-[linear-gradient(100deg,transparent_30%,rgba(190,150,255,0.55)_50%,transparent_70%)]" /><svg viewBox="0 0 60 60" className="ms-lampswing absolute inset-0 m-auto h-[46%]" strokeLinejoin="round" strokeLinecap="round" stroke="#160c28" strokeWidth="5"><path d="M18 40L46 8l4 8L24 44ZM42 40L14 8l-4 8L36 44Z" fill="#fff" /><circle cx="16" cy="48" r="8" fill="#ff5f7a" /><circle cx="44" cy="48" r="8" fill="#ff5f7a" /></svg><i className="absolute inset-x-[8%] bottom-[13%] block h-[7%] overflow-hidden rounded-full border-2 border-[#160c28] bg-[#160c28]"><i className="block h-full origin-left bg-[#5dffb0]" style={{ transform: `scaleX(${Math.max(0.05, done)})` }} /></i></>;
+const Clapper = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 220 150" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" strokeLinejoin="round"><path d="M0 0H220V150H0Z" fill="#7a5fb0" /><path d="M150 0L220 40V0ZM0 60L90 0H40L0 26Z" fill="#fff" opacity="0.14" />{on ? <path className="ms-softlight" d="M190 -10L30 150H230Z" fill="#fff3c4" opacity="0.4" /> : null}
+    <path d="M44 62H182V136H44Z" fill="#241345" stroke="#160c28" strokeWidth="6" /><path d="M44 84H182M92 84V136M136 84V136M56 73H100" stroke="#8a7fc0" strokeWidth="3" /><g className={on ? "ms-lampswing" : ""} style={{ transformBox: "fill-box", transformOrigin: "4% 90%" }}><path d="M42 58L176 26 181 44 47 76Z" fill="#fff" stroke="#160c28" strokeWidth="6" /><path d="M66 53l12 14 20-5-12-14ZM106 43l12 14 20-5-12-14ZM146 33l12 14 20-5-12-14Z" fill="#160c28" /></g><circle cx="62" cy="110" r="10" fill="#ff5fa2" stroke="#160c28" strokeWidth="4" /></svg>
 );
-const Calendar = ({ days, text }: { days: number; text: string }) => (
+type Mark = "out" | "set" | "free";
+/** The days that are left, and the seven places of the countdown: out, on the calendar, or free. */
+const Calendar = ({ days, text, marks }: { days: number; text: string; marks: Mark[] }) => (
   <span className="absolute inset-0 flex flex-col bg-white [container-type:size]"><span className="flex h-[22%] shrink-0 items-center justify-evenly border-b-[3px] border-[#160c28] bg-[#d3125f]">{[0, 1, 2].map((i) => <i key={i} className="block h-[60%] w-[7%] rounded-full border-2 border-[#160c28] bg-[#e8d9f2]" />)}</span>
-    <b className="flex flex-1 items-center justify-center font-display font-normal leading-none tabular-nums text-[#d3125f]" style={{ fontSize: "min(52cqh, 46cqw)" }}>{days}</b><span className="block pb-[4%] text-center text-xs font-extrabold leading-tight text-[#2a1636] lg:text-base">{text}</span><i className="absolute bottom-0 right-0 block border-[0.7rem] border-[#d9c6ea] border-l-transparent border-t-transparent" /></span>
+    <span className="block pt-[4%] text-center text-xs font-extrabold leading-tight text-[#2a1636] lg:text-base">{text}</span><span className="hidden justify-center gap-[2%] pt-[4%] lg:flex">{range(7).map((i) => <i key={i} className={`block aspect-square w-[7.5%] max-w-4 rounded-full border-[1.5px] border-[#160c28] ${marks[i] === "out" ? "bg-emerald-500" : marks[i] === "set" ? "ms-twinkle bg-[#ffc83d]" : "bg-[#e8d9f2]"}`} style={{ animationDelay: `${-i * 0.5}s` }} />)}</span>
+    <b className="flex flex-1 items-center pl-[18%] font-display lg:justify-center lg:pl-0 font-normal leading-none tabular-nums text-[#d3125f]" style={{ fontSize: "min(44cqh, 46cqw)" }}>{days}</b><i className="absolute bottom-0 right-0 block border-[0.7rem] border-[#d9c6ea] border-l-transparent border-t-transparent" /></span>
 );

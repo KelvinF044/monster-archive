@@ -9,7 +9,7 @@
 import { clone, dateOf, type Attr, type DayEvent, type GameState, type Rank, type Trainee } from "./engine.ts";
 import { staffPower } from "./facilities.ts";
 import { debutDate, debutOf } from "./final.ts";
-import { mvDay, type MusicVideo } from "./mv.ts";
+import { mvCost, mvDay, mvStep, shootBlock, type MusicVideo } from "./mv.ts";
 import { remember } from "./memories.ts";
 import { stageForm, stageGrade } from "./phase0.ts";
 import { tellConcept, tellDebut, tellVoices } from "./phone.ts";
@@ -19,7 +19,7 @@ import { harmonyOf, stageBoost } from "./routine.ts";
 import type { SongStyle, StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, STAGE_BONUS } from "./stage/judge.ts";
 import { coveredVoices, partStrength } from "./stage/seven.ts";
-import { countdownDay, type Countdown } from "./teasers.ts";
+import { COUNTDOWN_OPEN, countdownDay, countdownOf, countdownStarted, countdownToFill, placeDay, type Countdown } from "./teasers.ts";
 import { M } from "./units.ts";
 
 export const CONCEPTS = ["elegant", "rebel", "colorful", "retro", "dreamy"] as const;
@@ -255,27 +255,38 @@ export const REHEARSALS_KEPT = 6;
 
 /* ---------- What to do next (badge of the button, Goals tab) ---------- */
 
+export type DebutTodo = "concept" | "single" | "premiere" | "shoot" | "countdown" | "rehearsal";
 /** What waits for the player in the room right now, or null. */
-export function debutTodo(s: GameState): "concept" | "single" | "rehearsal" | null {
+export function debutTodo(s: GameState): DebutTodo | null {
   if (!isPhase2(s)) return null;
   const step = singleStep(s);
   if (step === "concept") return "concept";
-  if (step === "free") return s.money >= singleCost(s, "simple") ? "single" : null;
+  if (step === "free" && s.money >= singleCost(s, "simple")) return "single";
+  if (mvStep(s) === "ready" && !debutWork(s).video!.watched) return "premiere";
+  if (shootBlock(s).open && s.money >= mvCost(s, "simple")) return "shoot";
+  // The calendar only calls when it is close, or when it already started.
+  if ((countdownStarted(s) || debutOf(s)!.date - s.day <= COUNTDOWN_OPEN + 1) && countdownToFill(s)) return "countdown";
   return rehearsalGain(s) && rehearsalBlock(s).open ? "rehearsal" : null;
 }
-export const debutGoals = (s: GameState): { id: "concept" | "single" | "rehearsal"; done: boolean }[] => {
-  const { concept, rehearsals, gainDay } = debutWork(s);
-  return [{ id: "concept", done: Boolean(concept) }, { id: "single", done: singleStep(s) === "ready" }, { id: "rehearsal", done: rehearsals.length > 0 || gainDay !== undefined }];
+export type DebutGoal = "concept" | "single" | "video" | "countdown" | "rehearsal";
+export const debutGoals = (s: GameState): { id: DebutGoal; done: boolean }[] => {
+  const { concept, rehearsals, gainDay, video } = debutWork(s), started = countdownStarted(s);
+  return [
+    { id: "concept", done: Boolean(concept) }, { id: "single", done: singleStep(s) === "ready" }, { id: "video", done: mvStep(s) === "ready" && Boolean(video?.watched) },
+    { id: "countdown", done: Boolean(countdownOf(s).closed) || (started && !countdownToFill(s)) }, { id: "rehearsal", done: rehearsals.length > 0 || gainDay !== undefined },
+  ];
 };
 /** The next days, for the strip of the week. */
-export const debutMark = (s: GameState, day: number): ("single" | "debut")[] => {
-  const debut = debutOf(s), { single } = debutWork(s);
-  return debut ? [...(debut.date === day ? ["debut" as const] : []), ...(single?.readyDay === day ? ["single" as const] : [])] : [];
+export const debutMark = (s: GameState, day: number): ("single" | "video" | "teaser" | "debut")[] => {
+  const debut = debutOf(s), { single, video } = debutWork(s), { plan, posted } = countdownOf(s);
+  if (!debut) return [];
+  const teaser = plan.some((t, i) => t && placeDay(s, i) === day && !posted.some((p) => p.place === i));
+  return [...(debut.date === day ? ["debut" as const] : []), ...(single?.readyDay === day ? ["single" as const] : []), ...(video?.readyDay === day ? ["video" as const] : []), ...(teaser ? ["teaser" as const] : [])];
 };
 
 /* ---------- The day ---------- */
 
-/** The night of the debut is package 3: until then the date always moves. */
+/** The night of the debut is package 3: until then the date always moves. After that, only with the single and the MV ready. */
 export const LAUNCH_BUILT = false;
 /** What this package does when a new day starts (in place). Returns the news. */
 export function debutDay(s: GameState): DayEvent[] {
@@ -287,9 +298,11 @@ export function debutDay(s: GameState): DayEvent[] {
     s.log.unshift({ day: s.day, key: "logSingleReady" });
     tellDebut(s, "singleReady", theSeven(s));
   }
-  events.push(...mvDay(s), ...countdownDay(s));
-  if (moveDebut(s)) events.push({ key: "eventDebutMoved", vars: { day: debut.date } });
-  return events;
+  events.push(...mvDay(s));
+  // The date first: the teasers that are left move with it, and one of them may go out today.
+  const moved = moveDebut(s);
+  if (moved) events.push({ key: "eventDebutMoved", vars: { day: debut.date } });
+  return [...events, ...countdownDay(s, moved)];
 }
 /**
  * The night came and they can't debut yet: another Saturday (in place; true when it moved). With nothing prepared (a save
@@ -298,7 +311,7 @@ export function debutDay(s: GameState): DayEvent[] {
  */
 export function moveDebut(s: GameState): boolean {
   const debut = debutOf(s);
-  if (!debut || s.day < debut.date || (s.day === debut.date && LAUNCH_BUILT && singleStep(s) === "ready")) return false;
+  if (!debut || s.day < debut.date || (s.day === debut.date && LAUNCH_BUILT && singleStep(s) === "ready" && mvStep(s) === "ready")) return false;
   const { concept, single } = debutWork(s);
   debut.date = !concept && !single ? debutDate(s.day) : s.day + 14 + ((6 - dateOf(s.day + 14).getUTCDay() + 7) % 7);
   open(s).moved = (debutWork(s).moved ?? 0) + 1;

@@ -11,12 +11,15 @@ type GuideCopy = {
   topicsText: Record<GuideId, GuideText>;
 };
 
-/** Fase 2, package 1. The numbers are {debut} (it exists) and {shareHarmony}, {rehearsalDays}, {rehearsalHarmony}, {rehearsalHype}, {rehearsalEnergy}. */
-type DebutTopic = "debutRoom" | "parts" | "rehearsal";
+/**
+ * Fase 2. Package 1: {debut} (it exists), {shareHarmony}, {rehearsalDays}, {rehearsalHarmony}, {rehearsalHype}, {rehearsalEnergy}.
+ * Package 2: {mvEnergy} (SHOOT.energy), {teaserFirst} (the first of PLACES) and {teaserEvery} (days from one place to the next).
+ */
+type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown";
 const debutPt: Record<DebutTopic, GuideText> = {
   debutRoom: {
     title: "A sala do debut", says: "Toda noite grande começa numa parede em branco. A nossa tem quatro pregos.", when: "Abre quando as sete são escolhidas.",
-    points: ["Conceito, single, MV e data: cada peça acende quando fica pronta. O MV ainda está a caminho.", "O conceito é a cara do grupo, e o encaixe vem de dois atributos das sete. Dá para mudar até a gravação começar.", "Três pessoas trazem uma demo cada. Se a data chegar antes de tudo ficar pronto, o debut muda para outra noite."],
+    points: ["Conceito, single, MV e data: cada peça acende quando fica pronta. O MV abre quando a gravação do single começa.", "O conceito é a cara do grupo, e o encaixe vem de dois atributos das sete. Dá para mudar até a gravação começar.", "Três pessoas trazem uma demo cada. Se a data chegar antes de tudo ficar pronto, o debut muda para outra noite."],
   },
   parts: {
     title: "Quem canta o quê", says: "Não existe parte pequena. Já vi uma frase só ganhar a noite inteira.", when: "Abre quando as sete são escolhidas.",
@@ -26,11 +29,19 @@ const debutPt: Record<DebutTopic, GuideText> = {
     title: "Ensaio geral", says: "Plateia vazia não mente. Se arrepiar a cadeira, está pronto.", when: "Abre quando as sete são escolhidas.",
     points: ["Com o single gravado, as sete sobem ao Palco. As três da frente trocam a cada parte, e quem canta fica no meio.", "A cada {rehearsalDays} dias um ensaio conta: +{rehearsalHarmony} de harmonia, +{rehearsalHype} de Expectativa e −{rehearsalEnergy} de energia para cada uma.", "Repetir por diversão é livre e não gasta nada. Se preferir assistir, deixe no automático."],
   },
+  mv: {
+    title: "O MV", says: "Assisti à filmagem de um cantinho, sem encostar em nada. Derrubei um cabo só.", when: "Abre quando as sete são escolhidas.",
+    points: ["São quatro cenas: escolha o lugar, quem aparece e a câmera. Três lugares têm a cara do conceito. Na nota, o que mais pesa é o treino delas.", "Filmando, aperte quando o rosto estiver no ponto, ou deixe com a equipe. Na montagem, combine a energia da cena com o momento da música.", "Só se paga ao finalizar, com roupas e cenários inclusos, e cada uma gasta {mvEnergy} de energia. O MV nunca fica pronto antes da música."],
+  },
+  countdown: {
+    title: "A contagem", says: "Curiosidade é sopa: fogo baixo, tampa quase fechada e ninguém tira da panela antes.", when: "Abre quando as sete são escolhidas.",
+    points: ["São sete lugares no calendário. O primeiro fica {teaserFirst} dias antes do debut, e os outros vêm de {teaserEvery} em {teaserEvery} dias. O que já saiu, saiu.", "Mostre um pouco mais a cada teaser e a curiosidade sobe. Mostrar tudo cedo gasta a surpresa. Depois do primeiro que você colocar, lugar vazio esfria.", "Trecho e capa precisam do single gravado. Bastidor precisa do MV filmado, e dança, de um ensaio geral."],
+  },
 };
 const debutEn: Record<DebutTopic, GuideText> = {
   debutRoom: {
     title: "The debut room", says: "Every big night starts with a blank wall. Ours has four nails in it.", when: "Opens when the seven are chosen.",
-    points: ["Concept, single, MV and date: each piece lights up when it's ready. The MV is still on its way.", "The concept is the face of the group, and its fit comes from two stats of the seven. You can change it until recording starts.", "Three people bring one demo each. If the date comes before everything is ready, the debut moves to another night."],
+    points: ["Concept, single, MV and date: each piece lights up when it's ready. The MV opens when the single starts recording.", "The concept is the face of the group, and its fit comes from two stats of the seven. You can change it until recording starts.", "Three people bring one demo each. If the date comes before everything is ready, the debut moves to another night."],
   },
   parts: {
     title: "Who sings what", says: "There are no small parts. I've seen a single line win the whole night.", when: "Opens when the seven are chosen.",
@@ -39,6 +50,14 @@ const debutEn: Record<DebutTopic, GuideText> = {
   rehearsal: {
     title: "Full rehearsal", says: "Empty seats don't lie. If you give a chair goosebumps, you're ready.", when: "Opens when the seven are chosen.",
     points: ["Once the single is recorded, all seven go on the Stage. The front three change with every part, and whoever sings stands in the middle.", "Every {rehearsalDays} days a rehearsal counts: +{rehearsalHarmony} harmony, +{rehearsalHype} Hype and −{rehearsalEnergy} energy for each member.", "Replaying it for fun is free and costs nothing. If you'd rather watch, leave it on automatic."],
+  },
+  mv: {
+    title: "The MV", says: "I watched the shoot from a corner and didn't touch a thing. I tripped over one cable. One.", when: "Opens when the seven are chosen.",
+    points: ["There are four scenes: pick the place, who's in it and the camera. Three places look like your concept. What counts most for the score is their training.", "While filming, press when her face is just right, or leave it to the crew. In the edit, match the energy of each scene to its moment of the song.", "You only pay at the end, with clothes and sets included, and each member spends {mvEnergy} energy. The MV is never ready before the song."],
+  },
+  countdown: {
+    title: "The countdown", says: "Curiosity is soup: low heat, lid almost shut, and nobody takes it off the stove early.", when: "Opens when the seven are chosen.",
+    points: ["The calendar has seven places. The first is {teaserFirst} days before the debut, and there's one every {teaserEvery} days. What's out is out.", "Show a little more with each teaser and curiosity goes up. Showing it all early spoils the surprise. Once you place the first one, empty places cool things down.", "The snippet and the cover need the recorded single. Backstage needs the MV shoot, and the dance needs a full rehearsal."],
   },
 };
 

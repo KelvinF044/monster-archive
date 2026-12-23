@@ -11,7 +11,7 @@ import type { SongStyle } from "../stage/contract.ts";
  * counts everything to eight, Bong Taeri is dry and collects noises.
  * What has to be true: nobody says the name of the group, of a member or of the song; `says.passed` is never sad; the
  * numbers of harmony, Hype and energy come from debut.ts; no text says why the date moved.
- * Sizes: labels up to 24 characters, everything else 90. Lists: 3 or 4 versions, any of them fits.
+ * Sizes: labels up to 24 characters, everything else 90. Lists: 3 to 5 versions, any of them fits.
  */
 /** When a composer says something: the demo is playing, it was chosen, or another one was. */
 export type DemoMoment = "played" | "chosen" | "passed";
@@ -53,7 +53,7 @@ const pt: DebutCopy = {
   room: {
     open: "Sala do debut", title: "Sala do debut", hint: "Quatro peças na parede. Cada uma acende quando fica pronta.",
     pieces: { concept: "Conceito", single: "Single", video: "MV", date: "Data" },
-    empty: { concept: "Quem são vocês no palco?", single: "A parede quer uma música", video: "A câmera está a caminho" }, soon: "Em breve",
+    empty: { concept: "Quem são vocês no palco?", single: "A parede quer uma música", video: "Ninguém gritou “ação”" }, soon: "Em breve",
     debutIn: (d) => (d <= 0 ? "É hoje" : d === 1 ? "Falta 1 dia" : `Faltam ${d} dias`), date: (d) => `Debut em ${d}`, moved: "A data mudou. O que já está pronto continua pronto.",
     recording: (d) => (d <= 1 ? "Fica pronto amanhã" : `Fica pronto em ${d} dias`), ready: "Gravado", go: "Abrir", change: "Mudar",
     mentor: {
@@ -74,6 +74,7 @@ const pt: DebutCopy = {
         "Fui só entregar água no estúdio. Fiquei uma hora do lado de fora do vidro.",
         "Gravação não se apressa. Eu tentei uma vez. Gravei um soluço.",
         "Pendurei um “silêncio” na porta. O bilhete range. Já troquei a fita.",
+        "Para filmar o MV basta a guia. A câmera não precisa esperar a gravação acabar.",
       ],
       ready: [
         "Está pronto. Ouvi três vezes no carro, com o motor desligado.",
@@ -199,7 +200,7 @@ const en: DebutCopy = {
   room: {
     open: "Debut room", title: "The debut room", hint: "Four pieces on the wall. Each one lights up when it's ready.",
     pieces: { concept: "Concept", single: "Single", video: "MV", date: "Date" },
-    empty: { concept: "Who are you on stage?", single: "The wall wants a song", video: "The camera isn't here" }, soon: "Coming soon",
+    empty: { concept: "Who are you on stage?", single: "The wall wants a song", video: "No one's yelled “action”" }, soon: "Coming soon",
     debutIn: (d) => (d <= 0 ? "It's today" : d === 1 ? "1 day to go" : `${d} days to go`), date: (d) => `Debut on ${d}`, moved: "The date moved. Everything that's ready stays ready.",
     recording: (d) => (d <= 1 ? "Ready tomorrow" : `Ready in ${d} days`), ready: "Recorded", go: "Open", change: "Change",
     mentor: {
@@ -220,6 +221,7 @@ const en: DebutCopy = {
         "I only went in to drop off some water. I stood at the glass for an hour.",
         "You can't rush a recording. I tried once. I recorded a hiccup.",
         "I hung a “quiet, please” on the studio door. The door is the loud one.",
+        "You can shoot the MV over the guide track. The camera doesn't have to wait for us.",
       ],
       ready: [
         "It's done. I played it three times in the car with the engine off.",

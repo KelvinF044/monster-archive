@@ -59,7 +59,10 @@
  *   Fase 2, package 1 (concept, debut single and full rehearsals, from the day the seven are chosen: use --days 500):
  *   `debut` is the concept ("fit": the suggested one, "taste": any), the budget of the single and how many months of bills
  *   must be left, how many parts the player changes against the house's idea, and how often it looks at the room. The
- *   rehearsals are played with the accuracy of the style. It has its own dice. --no-f2 plays without any of it: it must
+ *   rehearsals are played with the accuracy of the style. It has its own dice. Package 2 (music video and countdown) is
+ *   `mv`: budget and bills like the single, the four scenes of the house or with changes, how the takes go, and what the
+ *   player does with the calendar ("house": the suggestion, "own": any teaser that is ready, "never"). --no-mv plays
+ *   without it: the economy must be the one of package 1. --no-f2 plays without any of it: it must
  *   give the numbers of the commit before the package for any --days.
  *     node scripts/monster-stage-sim.mjs --games 100 --days 500
  *   --phone also prints how many messages and photos a game brings.
@@ -97,6 +100,8 @@ import { finishScene, sceneEffects, seeNews, unseenNews } from "../src/app/games
 import {
   CONCEPTS, PARTS, REHEARSAL_PIECES, SINGLE, chooseConcept, debutWork, isPhase2, rehearsalBlock, rehearsalGain, rehearsalResult, rehearse, singleCost, singleStep, startSingle, suggestVoices, suggestedConcept,
 } from "../src/app/games/monster-stage/debut.ts";
+import { CAMERAS, MV, MV_PIECES, SETS, mvAuto, mvCost, mvOf, mvStep, shootBlock, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
+import { PLACES, TEASERS, countdownOf, countdownResult, countdownToFill, placeDay, placeOpen, planCountdown, planTeaser, suggestCountdown, teaserNeeds } from "../src/app/games/monster-stage/teasers.ts";
 import { FINAL_COMMENTS } from "../src/app/games/monster-stage/content/p5-copy.ts";
 import { PHASE1_EVENTS } from "../src/app/games/monster-stage/content/phase1-events.ts";
 
@@ -121,7 +126,9 @@ const P4 = !args.includes("--no-p4");
 if (!P4) for (const rank of Object.keys(HYPE.job)) HYPE.job[rank] = 0;
 const P5 = !args.includes("--no-p5");
 if (!P5) for (const id of Object.keys(PHASE1_EVENTS)) delete PHASE1_EVENTS[id];
-const F2 = P5 && !args.includes("--no-f2");
+const F2 = P5 && !args.includes("--no-f2"), PACK2 = F2 && !args.includes("--no-mv");
+/** 27 Jan 2024: the first date of the debut when the seven are chosen on 26 Nov. */
+const DEBUT_DAY = FINAL_DAY + 62;
 /** Numbers of another commit (--json): --baseline must be equal, --compare prints both. */
 const BASELINE = args.includes("--baseline") ? args[args.indexOf("--baseline") + 1] : "";
 const COMPARE = args.includes("--compare") ? args[args.indexOf("--compare") + 1] : "";
@@ -136,6 +143,8 @@ for (const pair of ECON.split(",").filter(Boolean)) {
 }
 /** Tuning aid: --single 15,25,40 tries other prices for the debut single (simple, full, grand, in millions). */
 if (args.includes("--single")) args[args.indexOf("--single") + 1].split(",").forEach((n, i) => { SINGLE[["simple", "full", "grand"][i]].cost = Number(n) * 1_000_000; });
+/** The same for the music video: --mv 12,24,40. */
+if (args.includes("--mv")) args[args.indexOf("--mv") + 1].split(",").forEach((n, i) => { MV[["simple", "full", "grand"][i]].cost = Number(n) * 1_000_000; });
 const CHECKPOINTS = [30, 60, 90, 120];
 const TRIGGER_OF = new Map([...PHONE_MESSAGES, ...GROUP_CHATS].map((m) => [m.id, m.trigger]));
 const M = 1_000_000;
@@ -169,6 +178,7 @@ const STYLES = {
     film: { check: 0.12, keep: 60 * M, takes: "auto", match: 0.6 }, song: { budget: "quick", bills: 2.5 }, evalSong: 0.3, studioAfter: ["cafe", "practice-vocal", "dorm"],
     story: { answer: "safe", news: 0.5, trio: "song", swaps: 0 },
     debut: { concept: "fit", budget: "simple", bills: 2.5, swaps: 0, check: 0.2 },
+    mv: { budget: "simple", bills: 2.5, changes: 0, takes: "auto", countdown: "house" },
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -184,6 +194,7 @@ const STYLES = {
     film: { check: 0.15, keep: 30 * M, takes: [0.4, 0.4], match: 0.7 }, song: { budget: "full", bills: 0.9 }, evalSong: 0.6, studioAfter: ["cafe", "dorm"],
     story: { answer: "mixed", news: 0.6, trio: "best", swaps: 1 },
     debut: { concept: "fit", budget: "full", bills: 0.9, swaps: 1, check: 0.35 },
+    mv: { budget: "full", bills: 0.9, changes: 1, takes: [0.4, 0.4], countdown: "house" },
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -198,6 +209,7 @@ const STYLES = {
     film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.2 }, evalSong: 0.8, studioAfter: ["cafe"],
     story: { answer: "generous", news: 0.3, trio: "song", swaps: 2 },
     debut: { concept: "taste", budget: "grand", bills: 0.4, swaps: 3, check: 0.5 },
+    mv: { budget: "grand", bills: 0.4, changes: 3, takes: [0.3, 0.35], countdown: "own" },
   },
 };
 
@@ -425,6 +437,40 @@ function walkDebut(style, g, roll, out) {
   return next;
 }
 
+/** Fase 2, package 2, one day: the music video when there is money for it, its premiere, and the calendar of teasers. */
+function walkMv(style, g, roll, out) {
+  if (!PACK2 || !isPhase2(g) || roll() >= style.debut.check) return g;
+  const d = style.mv, step = mvStep(g);
+  if (step === "ready") g = watchVideo(g);
+  if (step === "free") {
+    const cost = mvCost(g, d.budget), block = shootBlock(g);
+    if (g.money - cost < billsAhead(g, d.bills)) out.mvWait += 1;
+    else if (!block.open) out.mvBlocked += 1;
+    else {
+      const scenes = suggestScenes(g).map((x, i) => {
+        const r = roll();
+        return { ...x, take: d.takes === "auto" ? mvAuto(g, i) : { mark: r < d.takes[0] ? "perfect" : r < d.takes[0] + d.takes[1] ? "good" : "miss", expression: "happy" } };
+      });
+      // Whoever has ideas changes the place or the camera of a scene.
+      for (let i = 0; i < d.changes; i += 1) {
+        const x = scenes[Math.floor(roll() * 4)], set = SETS[Math.floor(roll() * SETS.length)];
+        if (!scenes.some((y) => y.set === set)) x.set = set; else x.camera = CAMERAS[Math.floor(roll() * 3)];
+      }
+      const next = shootVideo(g, { scenes, budget: d.budget }), video = mvOf(next);
+      if (!video) throw new Error("the shoot did not start");
+      Object.assign(out, { mvCost: cost, mvDay: g.day, mvScore: video.score, mvGrade: video.grade, mvPieces: video.pieces });
+      g = next;
+    }
+  }
+  if (d.countdown === "house" && countdownToFill(g) && placeDay(g, 0) - g.day < 12) g = planCountdown(g, suggestCountdown(g));
+  if (d.countdown === "own") PLACES.forEach((_, i) => {
+    if (!placeOpen(g, i) || countdownOf(g).plan[i] || roll() < 0.5) return;
+    const left = TEASERS.filter((t) => !teaserNeeds(g, t, placeDay(g, i)) && !countdownOf(g).plan.includes(t));
+    if (left.length) g = planTeaser(g, i, left[Math.floor(roll() * left.length)]);
+  });
+  return g;
+}
+
 /** The end of the day before package P5: only the monthly evaluation stops the clock. */
 function oldTick(g) {
   const month = dateOf(g.day).toISOString().slice(0, 7);
@@ -465,8 +511,9 @@ function playGame(styleName, seed) {
   Object.assign(out, { song: null, songCost: 0, fandomDay: null, evalSongs: 0, royalties: 0, hypeAt: {}, cash: {}, videosDay: null, videos: 0 });
   Object.assign(out, { finals: [], debut: null, fit: null, postponed: [], scenes: [], news: 0, newsSeen: 0, storyMoney: 0, storyFans: 0 });
   Object.assign(out, { singleCost: 0, singleDay: null, singleFit: null, singleWait: 0, rehearsals: [], rehearsalBlocked: 0, dateMoved: 0, lastCash: 0 });
+  Object.assign(out, { mvCost: 0, mvDay: null, mvScore: null, mvGrade: null, mvPieces: null, mvWait: 0, mvBlocked: 0, canPayDay: null });
   const dice = (state) => () => { state = (state + 0x6d2b79f5) >>> 0; let t = Math.imul(state ^ (state >>> 15), state | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995), room = dice(seed ^ 0x1f83d9ab);
+  const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995), room = dice(seed ^ 0x1f83d9ab), film = dice(seed ^ 0x6a09e667);
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -562,6 +609,7 @@ function playGame(styleName, seed) {
     g = g.day >= memo.planFrom ? followPlan(style, g, memo) : planTraining(g);
     g = walkRoad(style, g, roll, out);
     g = walkDebut(style, g, room, out);
+    g = walkMv(style, g, film, out);
     g = maybeStreet(style, g, out);
     g = takeJobs(style, g);
 
@@ -606,6 +654,7 @@ function playGame(styleName, seed) {
   out.phase1Evals = out.evals.length >= EVAL_GOAL;
   out.news = g.plot?.news.length ?? 0;
   out.dateMoved = debutWork(g).moved ?? 0;
+  { const { posted, cold } = countdownOf(g); Object.assign(out, { teasers: posted.length, rises: posted.filter((p) => p.rises).length, cold: cold?.length ?? 0, teaserHype: posted.reduce((n, p) => n + p.hype, 0), teaserFans: posted.reduce((n, p) => n + p.fans, 0), countdown: countdownResult(g) }); }
   out.photos = (g.memories ?? []).map((m) => m.id);
   return out;
 }
@@ -734,8 +783,20 @@ function debutReport(games) {
     rehearsed: pct(of.filter((r) => r.rehearsals.length).length, of.length), rehearsals: mean(of.map((r) => r.rehearsals.length)), blocked: mean(of.map((r) => r.rehearsalBlocked)), moved: mean(of.map((r) => r.dateMoved)),
     first: three(firsts.map((x) => x.score)), best: three(of.filter((r) => r.rehearsals.length).map((r) => Math.max(...r.rehearsals.map((x) => x.score)))), firstGrades: tally(firsts.map((x) => x.grade)), grades: tally(all.map((x) => x.grade)),
     lost: mean(all.map((x) => x.lost)), auto: mean(all.map((x) => x.auto)), perfect: mean(all.map((x) => x.perfect)), pieces: Object.fromEntries(REHEARSAL_PIECES.map((p) => [p, mean(all.map((x) => x.pieces[p]))])),
+    mv: mvReport(of, three, tally),
     // Broke after the seven were chosen, and not before: what this package could have done.
     brokeAfterPct: pct(of.filter((r) => r.everNegative && r.firstNegativeDay > r.debut).length, of.length),
+  };
+}
+
+function mvReport(of, three, tally) {
+  const shot = of.filter((r) => r.mvDay !== null), early = of.filter((r) => r.debut === FINAL_DAY), began = of.filter((r) => r.teasers > 0);
+  return {
+    pct: pct(shot.length, of.length), wait: three(shot.map((r) => r.mvDay - r.debut)), cost: mean(shot.map((r) => r.mvCost)), score: three(shot.map((r) => r.mvScore)), grades: tally(shot.map((r) => r.mvGrade)), blocked: mean(of.map((r) => r.mvBlocked)),
+    pieces: Object.fromEntries(MV_PIECES.map((p) => [p, mean(shot.map((r) => r.mvPieces[p]))])),
+    // Of the ones that chose the seven on the first night: both paid before the first date of the debut.
+    bothInTime: pct(early.filter((r) => r.singleDay !== null && r.mvDay !== null && r.mvDay < DEBUT_DAY).length, early.length), early: early.length,
+    counted: pct(began.length, of.length), teasers: mean(began.map((r) => r.teasers)), rises: mean(began.map((r) => r.rises)), cold: mean(began.map((r) => r.cold)), hype: mean(began.map((r) => r.teaserHype)), fans: mean(began.map((r) => r.teaserFans)), result: three(began.map((r) => r.countdown)),
   };
 }
 
@@ -797,6 +858,11 @@ function print(report, seconds) {
       const x = r.debut, range = (o) => `${o.p10}/${o.median}/${o.p90}`, list = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(", ") || "-";
       console.log(`  Fase 2: ${x.games} games with the seven | single recorded in ${x.singlePct.toFixed(0)}% (${range(x.wait)} days after the choice, ${(x.cost / M).toFixed(1)}M, fit ${range(x.fit)}) | first below zero after the choice: ${x.brokeAfterPct.toFixed(1)}% | date moved ${x.moved.toFixed(2)} times`);
       console.log(`  rehearsals: ${x.rehearsals.toFixed(1)} a game (${x.rehearsed.toFixed(0)}% had one, ${x.blocked.toFixed(1)} days somebody was away or tired) | score first ${range(x.first)}, best ${range(x.best)} | grades first: ${list(x.firstGrades)}; all: ${list(x.grades)} | same people with every note lost ${x.lost.toFixed(1)}, automatic ${x.auto.toFixed(1)}, perfect ${x.perfect.toFixed(1)}`);
+      if (PACK2) {
+        const v = x.mv;
+        console.log(`  music video: filmed in ${v.pct.toFixed(0)}% (${range(v.wait)} days after the choice, ${(v.cost / M).toFixed(1)}M) | score ${range(v.score)} | grades ${list(v.grades)} | pieces ${Object.entries(v.pieces).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(", ")} | days blocked ${v.blocked.toFixed(1)} | single and video before 27 Jan: ${v.bothInTime.toFixed(0)}% of ${v.early}`);
+        console.log(`  countdown: started in ${v.counted.toFixed(0)}%, ${v.teasers.toFixed(1)} teasers (${v.rises.toFixed(1)} raise the curiosity, ${v.cold.toFixed(1)} empty) | hype +${v.hype.toFixed(1)}, fans +${v.fans.toFixed(0)} | result ${range(v.result)}`);
+      }
       console.log(`  rehearsal pieces: ${Object.entries(x.pieces).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(", ")}`);
     }
     if (r.phone) {

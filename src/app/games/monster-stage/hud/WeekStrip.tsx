@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { dateOf, type GameState } from "../engine";
-import { IconAuditions, IconCalendar, IconMic, IconMoney, IconSparkle, IconTrophy, type IconComponent } from "../icons";
+import { IconAuditions, IconBoard, IconCalendar, IconMic, IconMoney, IconSparkle, IconSpot, IconTrophy, type IconComponent } from "../icons";
 import { upcomingDays, type DayMarkerKind } from "../phase1";
 import { getFacilitiesCopy } from "../content/facilities-copy";
 import { routineOf, weekdayOf } from "../routine";
@@ -20,12 +20,14 @@ const MARK: Record<DayMarkerKind, { Icon: IconComponent; cls: string }> = {
   audition: { Icon: IconAuditions, cls: "bg-emerald-500/20 text-emerald-200" },
   street: { Icon: IconMic, cls: "bg-[#ff2e88]/25 text-pink-100" },
   single: { Icon: IconMic, cls: "bg-amber-300 text-black" },
+  video: { Icon: IconSpot, cls: "bg-amber-300 text-black" },
+  teaser: { Icon: IconBoard, cls: "bg-[#ff2e88]/25 text-pink-100" },
   debut: { Icon: IconSparkle, cls: "bg-amber-300 text-black shadow-[0_0_0.5rem_rgba(252,211,77,0.9)]" },
 };
 
 /**
  * R4 · "Next 7 days": today and the 6 days after it, with the known dates (monthly evaluation, loan
- * installment, story scenes, showcase, audition cooldown ending, street stage opening; Fase 2: single ready and debut). Compact and scrollable on phones.
+ * installment, story scenes, showcase, audition cooldown ending, street stage opening; Fase 2: single and MV ready, teasers and debut). Compact and scrollable on phones.
  */
 export default function WeekStrip({ game, locale }: { game: GameState; locale: Locale }) {
   const t = getR4Copy(locale);
@@ -39,7 +41,7 @@ export default function WeekStrip({ game, locale }: { game: GameState; locale: L
         {days.map((d) => {
           const date = dateOf(d.day);
           const label = d.offset === 0 ? t.weekStripToday : date.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "");
-          const names = d.markers.map((m) => (m.kind === "street" ? getStageCopy(locale).street.name : m.kind === "single" || m.kind === "debut" ? getHudCopy(locale).days[m.kind] : t.weekStrip[m.kind]));
+          const names = d.markers.map((m) => (m.kind === "street" ? getStageCopy(locale).street.name : m.kind === "single" || m.kind === "video" || m.kind === "teaser" || m.kind === "debut" ? getHudCopy(locale).days[m.kind] : t.weekStrip[m.kind]));
           const title = `${date.toLocaleDateString(locale, { day: "2-digit", month: "short", timeZone: "UTC" })}: ${[...names, ...(week ? [blocks[week[weekdayOf(d.day)].kind].name] : [])].join(", ") || x.weekStripNone}`;
           const block = week && !d.markers.length ? week[weekdayOf(d.day)] : null, Plan = block ? blockIcon(block) : null;
           return (

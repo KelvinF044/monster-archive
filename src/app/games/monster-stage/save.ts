@@ -20,6 +20,7 @@ import { CONCEPTS, EXTRAS, PARTS, REHEARSALS_KEPT, REHEARSAL_PIECES, SINGLE_BUDG
 import { EXPRESSIONS } from "./expressions.ts";
 import { WORKS } from "./facilities.ts";
 import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
+import { CAMERAS, CAST_SIZES, MV, MV_BUDGETS, MV_PIECES, SCENES, SETS, mvResult, type MvBudget, type MvScene } from "./mv.ts";
 import { BM_NEWS } from "./content/bm-news.ts";
 import { PHASE1_SCENES, getPhase1Scenes } from "./content/phase1-scenes.ts";
 import { POSITIONS, finalGoals } from "./final.ts";
@@ -29,6 +30,7 @@ import { EVAL_ATTRS, EVAL_TRIO } from "./phase1.ts";
 import { CHAT_KEEP, GROUP_CHAT } from "./phone.ts";
 import { FANDOM_NAME_MAX, FAN_COLORS, GROUP_NAME_MAX, SONG_BUDGETS, SONG_PRIZE, songStep, tidyName } from "./road.ts";
 import { TAKES, TAKE_POINTS } from "./road/filming.ts";
+import { PLACES, TEASERS, type Teaser } from "./teasers.ts";
 import { MOMENT_VERSIONS } from "./routine.ts";
 
 export const SAVE_FORMAT = "monster-stage-save";
@@ -382,10 +384,56 @@ function validRehearsal(v: unknown): Raw | null {
   };
 }
 
+/* Fase 2, package 2. The video is dropped only when one of its scenes lost the place or everybody in it: the rest is
+   mended, because it was paid. A teaser that went out stays out, so its hype and its fans never come twice. */
+
+function validMv(v: unknown, seven: readonly string[], single: Raw, scoreOf: (scenes: MvScene[], budget: MvBudget) => ReturnType<typeof mvResult>): Raw | null {
+  if (!isObj(v) || !Array.isArray(v.scenes) || v.scenes.length !== SCENES) return null;
+  const budget = isOne(MV_BUDGETS, v.budget) ? v.budget as MvBudget : "simple", used = new Set<unknown>();
+  const scenes = v.scenes.flatMap((x): MvScene[] => {
+    if (!isObj(x) || !isOne(SETS, x.set) || used.has(x.set) || !Array.isArray(x.cast)) return [];
+    used.add(x.set);
+    const here = [...new Set(x.cast)].filter((id): id is string => isOne(seven, id)), size = CAST_SIZES.findLast((n) => n <= here.length);
+    const take = isObj(x.take) && Object.hasOwn(TAKE_POINTS, x.take.mark as string) && isOne(EXPRESSIONS, x.take.expression) ? { mark: x.take.mark, expression: x.take.expression } : { mark: "good", expression: "happy" };
+    return size ? [{ set: x.set, cast: here.slice(0, size), camera: isOne(CAMERAS, x.camera) ? x.camera : "track", take } as MvScene] : [];
+  });
+  if (scenes.length !== SCENES) return null;
+  const start = isNum(v.startDay) ? v.startDay : single.startDay as number, ready = isNum(v.readyDay) ? v.readyDay : start + MV[budget].days;
+  // The sum on the screen is always the whole sum: without all the pieces it is counted again.
+  const p = isObj(v.pieces) && MV_PIECES.every((k) => isNum((v.pieces as Raw)[k])) ? v.pieces : null, sum = p ? MV_PIECES.reduce((n, k) => n + (p[k] as number), 0) : NaN;
+  const whole = p && v.score === sum && sum >= 0 && sum <= 100 && isOne(RANKS, v.grade);
+  return {
+    budget, scenes, startDay: start, readyDay: Math.max(start, single.readyDay as number, ready),
+    ...(whole ? { score: sum, grade: v.grade, pieces: Object.fromEntries(MV_PIECES.map((k) => [k, p[k]])) } : scoreOf(scenes, budget)), ...(v.watched === true ? { watched: true } : {}),
+  };
+}
+
+function validCountdown(v: unknown, today: number): Raw | null {
+  if (!isObj(v)) return null;
+  const isPlace = (n: unknown): n is number => isInt(n) && n >= 0 && n < PLACES.length, out = new Set<unknown>(), taken = new Set<unknown>();
+  const posted = (Array.isArray(v.posted) ? v.posted : []).flatMap((p) => {
+    if (!isObj(p) || !isOne(TEASERS, p.teaser) || !isPlace(p.place) || out.has(p.teaser) || taken.has(p.place)) return [];
+    out.add(p.teaser); taken.add(p.place);
+    return [{ teaser: p.teaser as Teaser, place: p.place, day: Math.min(today, isNum(p.day) ? p.day : today), hype: inside(p.hype, 0, 100), fans: Math.round(inside(p.fans, 0, 1e9)), rises: p.rises === true }];
+  });
+  const given = Array.isArray(v.plan) ? v.plan : [];
+  const plan = PLACES.map((_, i) => {
+    const t = given[i], gone = posted.find((p) => p.place === i);
+    if (gone) return gone.teaser;
+    if (!isOne(TEASERS, t) || out.has(t)) return null;
+    out.add(t);
+    return t;
+  });
+  const cold = [...new Set(Array.isArray(v.cold) ? v.cold.filter(isPlace) : [])];
+  return posted.length || cold.length || plan.some(Boolean) ? { plan, posted, ...(cold.length ? { cold } : {}), ...(v.closed === true ? { closed: true } : {}) } : null;
+}
+
 function packageSeven(g: Raw, debut: unknown): Raw {
   const d = g.debutRoom;
   if (!isObj(d) || !isObj(debut)) return {};
   const concept = isOne(CONCEPTS, d.concept) ? d.concept : undefined, single = concept ? validSingle(d.single, new Set((debut.cast as Raw[]).map((p) => p.id))) : null;
+  const cast = (debut.cast as Raw[]).map((p) => p.id as string), now = { ...g, plot: { debut }, debutRoom: { concept, rehearsals: [], ...(single ? { single } : {}) } } as unknown as GameState;
+  const video = single ? validMv(d.video, cast, single, (scenes, budget) => mvResult(now, scenes, budget)) : null, countdown = concept ? validCountdown(d.countdown, g.day as number) : null;
   const rehearsals = (Array.isArray(d.rehearsals) ? d.rehearsals : []).map(validRehearsal).filter((x) => x !== null).slice(0, REHEARSALS_KEPT);
   // The best one is worth something on the night of the debut: never less than what the list can prove.
   const b = validRehearsal(d.best), top = [...(b ? [b] : []), ...rehearsals].reduce<Raw | null>((x, y) => (!x || (y.score as number) > (x.score as number) ? y : x), null);
@@ -394,6 +442,7 @@ function packageSeven(g: Raw, debut: unknown): Raw {
   return { debutRoom: {
     ...(concept ? { concept } : {}), ...(single ? { single } : {}), rehearsals, ...(top ? { best: { day: top.day, score: top.score, grade: top.grade } } : {}),
     ...(isNum(gain) ? { gainDay: Math.min(gain, g.day as number) } : {}), ...(isInt(d.moved) && d.moved > 0 ? { moved: d.moved } : {}),
+    ...(video ? { video } : {}), ...(countdown ? { countdown } : {}),
   } };
 }
 

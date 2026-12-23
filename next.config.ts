@@ -42,7 +42,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // The loose drawings of Monster Stage stay out of image search. The pages of the game are public.
       {
-        source: "/games/monster-stage/:folder(bg|cutouts|expressions|faces|guests|outfits|rooms|staff)/:file*",
+        source: "/games/monster-stage/:folder(bg|cutouts|expressions|faces|guests|mv|outfits|rooms|staff)/:file*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       // The app's service worker must always be re-checked so updates reach installed phones.
