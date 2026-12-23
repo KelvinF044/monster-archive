@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { WRITTEN_LINES, buildSong, lineBars } from "../src/app/games/monster-stage/stage/music/song.ts";
 import { SCALES, fitLine, inScale, mod12, readChords, readLine } from "../src/app/games/monster-stage/stage/music/theory.ts";
 import { COUNT_IN_BEATS, createStagePlayer } from "../src/app/games/monster-stage/stage/music/player.ts";
+import { chorusOf, playDemo } from "../src/app/games/monster-stage/stage/music/demo.ts";
 
 const STYLES = ["ballad", "dance", "hiphop"];
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -148,4 +149,39 @@ test("when the browser never unlocks the sound, the game goes on with the silent
     assert.equal(closed, 1);
     player.stop();
   } finally { delete globalThis.AudioContext; }
+});
+
+/* ------------------------------------------------------------------ demo of the group's song (P4) */
+
+test("a demo is exactly the first chorus, with the filter where it would be", () => {
+  for (const style of ["ballad", "dance", "hiphop"]) for (const seed of [2, 77, 4000, 9001]) {
+    const song = buildSong(style, seed), chorus = song.sections.find((s) => s.id === "chorus"), demo = chorusOf(song);
+    assert.ok(near(demo.duration, chorus.end - chorus.start) && demo.duration > 7 && demo.duration < 12, `${style} ${demo.duration}`);
+    assert.deepEqual(demo.sections.map((s) => s.id), ["chorus"]);
+    assert.equal(demo.score.notes.length, song.score.notes.filter((n) => n.t >= chorus.start - 1e-6 && n.t < chorus.end - 1e-6).length);
+    assert.ok(demo.score.notes.every((n) => n.t >= 0 && n.t < demo.duration && n.dur > 0 && n.t + n.dur < demo.duration + 0.36));
+    assert.ok(demo.score.notes.some((n) => n.inst === "lead"));
+    assert.ok(demo.score.keys.length >= 1 && demo.score.sweeps[0].t === 0 && demo.score.sweeps.every((p) => p.hz > 100));
+  }
+});
+
+test("one demo at a time: a new one stops the other, onEnd only at the real end", async () => {
+  const sleep = (ms) => new Promise((done) => setTimeout(done, ms)), ended = [], real = performance.now.bind(performance);
+  let jump = 0;
+  performance.now = () => real() + jump;
+  try {
+    const a = playDemo("dance", 5, { muted: true, volume: 0.5, onEnd: () => ended.push("a") });
+    await sleep(80);
+    assert.ok(a.progress() > 0 && a.progress() < 0.2, `${a.progress()}`);
+    const b = playDemo("ballad", 6, { muted: true, volume: 0.5, onEnd: () => ended.push("b") });
+    await sleep(80);
+    const stopped = a.progress();
+    await sleep(40);
+    assert.equal(a.progress(), stopped);
+    jump = 60_000;
+    await sleep(150);
+    assert.deepEqual(ended, ["b"]);
+    assert.equal(b.progress(), 1);
+    a.stop(); b.stop(); b.stop();
+  } finally { performance.now = real; }
 });
