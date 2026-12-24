@@ -33,6 +33,10 @@ import type { RoomId } from "./effects";
  * mvScene only from who was alone in one. No text says which places, how a take went, the grade of the MV, which teaser
  * came out or how many are left. The director is Tak Nari: here she is only "the director", with her cardboard tube.
  *
+ * How she writes: like a real message to somebody she trusts. The first bubbles say what happened, the last one what
+ * she feels or asks, and both replies answer that. A joke is fine, but it has to be clear to who reads only this chat:
+ * no object that thinks, no riddle, no image that needs explaining.
+ *
  * Sizes for a phone: 1 to 4 bubbles, up to 90 characters each; replies up to 24.
  */
 
@@ -197,8 +201,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "work-cheerful", trigger: "workTired", traits: ["cheerful"], repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Sorri seis horas seguidas hoje 😄", "Minha bochecha pediu demissão.", "Amanhã posso trabalhar de travesseiro?"] },
-      en: { lines: ["I smiled for six hours straight today 😄", "My cheeks handed in their notice.", "Can I work as a pillow tomorrow?"] },
+      "pt-BR": { lines: ["Sorri seis horas seguidas hoje 😄", "Minha bochecha travou assim. Não volta mais.", "Amanhã posso ficar só treinando? Sem sorrir pra ninguém?"] },
+      en: { lines: ["I smiled for six hours straight today 😄", "My face is stuck like this now.", "Can I just train tomorrow? No smiling at anyone?"] },
     },
   },
   {
@@ -319,17 +323,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { energy: 3, mood: 1 }],
     text: {
       "pt-BR": {
-        lines: ["Último lugar.", "Na minha escola antiga, quem ficava em último ia embora.", "Aqui também é assim?"],
+        lines: ["Fiquei em último lugar.", "Na minha escola antiga, quem ficava em último ia embora.", "Aqui também é assim?"],
         replies: [
-          { label: "Aqui, não. Nunca", after: ["Então eu já posso desfazer essa cara.", "Obrigada. De verdade."] },
+          { label: "Aqui, não. Nunca", after: ["Ufa. Eu tava com medo de perguntar.", "Obrigada. De verdade."] },
           { label: "Aqui a gente treina", after: ["Combinado.", "Amanhã eu começo pelo básico."] },
         ],
       },
       en: {
-        lines: ["Last place.", "At my old academy, whoever came last went home.", "Is it like that here too?"],
+        lines: ["I came in last.", "At my old school, whoever came last had to leave.", "Is it like that here too?"],
         replies: [
-          { label: "Not here. Never", after: ["Then I can stop making this face.", "Thank you. I mean it."] },
-          { label: "Here we practice", after: ["Deal.", "Tomorrow I'm starting with the basics."] },
+          { label: "Not here. Never", after: ["Phew. I was scared to ask.", "Thank you. Really."] },
+          { label: "Here we just train", after: ["Deal.", "Tomorrow I'll start with the basics."] },
         ],
       },
     },
@@ -353,17 +357,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -2 }, { mood: 2 }],
     text: {
       "pt-BR": {
-        lines: ["Li o comentário da banca umas dez vezes.", "Na décima eu achei a parte boa.", "Era pequena, mas tava lá."],
+        lines: ["Li o comentário da banca umas dez vezes.", "Quase tudo era coisa pra melhorar.", "Mas tinha um elogio no fim. Eu quase não vi."],
         replies: [
-          { label: "Lê ela pra mim", after: ["“Ela não desiste no meio.”", "Li em voz alta. Ficou maior."] },
-          { label: "Mês que vem ela cresce", after: ["Vou regar todo dia, então."] },
+          { label: "O que dizia o elogio?", after: ["“Ela não desiste no meio.”", "Vou copiar no meu caderno."] },
+          { label: "Mês que vem tem mais", after: ["Tomara.", "Vou dormir pensando nesse, então."] },
         ],
       },
       en: {
-        lines: ["I read the panel's comment about ten times.", "On the tenth I found the good part.", "It was small, but it was there."],
+        lines: ["I read the panel's comments about ten times.", "Almost all of it was things to improve.", "But there was one compliment at the end. I nearly missed it."],
         replies: [
-          { label: "Read it to me", after: ["“She doesn't quit halfway.”", "I read it out loud. It got bigger."] },
-          { label: "It'll grow next month", after: ["I'll water it every day, then."] },
+          { label: "What did it say?", after: ["“She doesn't quit halfway.”", "I'm copying it into my notebook."] },
+          { label: "More of those next month", after: ["I hope so.", "I'll fall asleep thinking about this one, then."] },
         ],
       },
     },
@@ -375,15 +379,15 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       "pt-BR": {
         lines: ["Treinei mais do que todo mundo e fiquei em último.", "A Han Seol disse que eu treino bem e descanso mal.", "O que eu faço?"],
         replies: [
-          { label: "Hoje, dorme cedo", after: ["Dormir como estratégia...", "Estranho. Vou testar."] },
-          { label: "Confia no seu ritmo", after: ["Confio.", "É que às vezes o ritmo podia confiar em mim também."] },
+          { label: "Hoje, dorme cedo", after: ["Descansar também é treino, né?", "Tá bom. Vou deitar agora."] },
+          { label: "Confia no seu ritmo", after: ["Vou tentar.", "É difícil não me comparar com as outras. Mas vou tentar."] },
         ],
       },
       en: {
-        lines: ["I practiced more than anyone and came last.", "Han Seol says I'm good at training and bad at resting.", "What do I do?"],
+        lines: ["I trained more than anyone and came in last.", "Han Seol says I train well and rest badly.", "What do I do?"],
         replies: [
-          { label: "Sleep early tonight", after: ["Sleep as a strategy...", "Weird. I'll test it."] },
-          { label: "Trust your own pace", after: ["I do.", "I just wish my pace would trust me back sometimes."] },
+          { label: "Go to bed early today", after: ["Resting is training too, right?", "Okay. Going to bed now."] },
+          { label: "Trust your own pace", after: ["I'll try.", "It's hard not to compare myself with the others. But I'll try."] },
         ],
       },
     },
@@ -420,8 +424,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "street-natural", trigger: "firstStreet", traits: ["natural", "cheerful"], repeat: "once",
     text: {
-      "pt-BR": { lines: ["Dá pra fazer isso todo dia?", "Eu comecei a cantar e a rua ficou pequena.", "Me coloca na próxima também!"] },
-      en: { lines: ["Can we do that every day?", "I started singing and the street got small.", "Put me in the next one too!"] },
+      "pt-BR": { lines: ["Dá pra fazer isso todo dia?", "Eu comecei a cantar e foi juntando gente!", "Me coloca na próxima também!"] },
+      en: { lines: ["Can we do this every day?", "I started singing and people kept stopping to listen!", "Put me in the next one too!"] },
     },
   },
   {
@@ -709,17 +713,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -2 }, { mood: 2 }],
     text: {
       "pt-BR": {
-        lines: ["A {o} levou a caneca dela.", "O gancho ficou lá, vazio.", "Eu entendo as contas, {m}. Só queria que você soubesse que a gente sente."],
+        lines: ["A {o} levou a caneca dela quando foi embora.", "O lugar dela na mesa ficou vazio.", "Eu entendo que a gente precisava do dinheiro, {m}. Mas eu tô triste."],
         replies: [
-          { label: "Eu também sinto", after: ["Então vem jantar com a gente hoje.", "Pode trazer a sua caneca."] },
-          { label: "Fiz pela casa toda", after: ["Eu sei.", "Me dá uns dias pra eu saber de verdade."] },
+          { label: "Eu também tô", after: ["Então vem jantar com a gente hoje.", "Vai fazer bem pra todo mundo."] },
+          { label: "Fiz pela casa toda", after: ["Eu sei.", "Só preciso de uns dias pra me acostumar."] },
         ],
       },
       en: {
-        lines: ["{o} took her mug with her.", "The hook's just there, empty.", "I get the math, {m}. I just wanted you to know we feel it."],
+        lines: ["{o} took her mug with her when she left.", "Her place at the table is empty.", "I get that we needed the money, {m}. But I'm sad."],
         replies: [
-          { label: "I feel it too", after: ["Then come have dinner with us tonight.", "You can bring your own mug."] },
-          { label: "It was for all of us", after: ["I know.", "Give me a few days to really know it."] },
+          { label: "I am too", after: ["Then come have dinner with us tonight.", "It'll do everyone good."] },
+          { label: "I did it for everyone", after: ["I know.", "I just need a few days to get used to it."] },
         ],
       },
     },
@@ -822,17 +826,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 6, energy: -2 }, { mood: 3 }],
     text: {
       "pt-BR": {
-        lines: ["escrevi essa mensagem três vezes e apaguei as três", "oi"],
+        lines: ["oi, {m}", "faz dias que eu quero falar com você e fico sem jeito", "escrevi e apaguei esta mensagem três vezes"],
         replies: [
-          { label: "Oi! O que dizia a 1ª?", after: ["que eu aprendi a assobiar", "e não tinha pra quem contar"] },
-          { label: "Que bom que mandou", after: ["era só isso mesmo", "mas agora tô mais feliz"] },
+          { label: "O que você ia dizer?", after: ["que eu aprendi a assobiar!", "queria te contar antes de contar pras outras"] },
+          { label: "Que bom que mandou", after: ["era só saudade de conversar", "agora fiquei feliz. boa noite, {m}"] },
         ],
       },
       en: {
-        lines: ["I wrote this message three times and deleted all three", "hi"],
+        lines: ["hi, {m}", "I've wanted to talk to you for days and I keep getting shy", "I wrote this message and deleted it three times"],
         replies: [
-          { label: "Hi! What did #1 say?", after: ["that I learned how to whistle", "and had nobody to tell"] },
-          { label: "Glad you sent this one", after: ["that was all, really", "but I'm happier now"] },
+          { label: "What's on your mind?", after: ["that I learned how to whistle!", "I wanted to tell you before I told the others"] },
+          { label: "I'm glad you sent it", after: ["I just missed talking to you", "now I'm happy. good night, {m}"] },
         ],
       },
     },
@@ -945,17 +949,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4 }, { mood: 2, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["oi", "assisti ao vídeo atrás da cortina", "não adiantou. era eu do mesmo jeito", "acho que gostei dela"],
+        lines: ["oi", "assisti ao meu vídeo escondida atrás da cortina, de vergonha", "mas no fim eu gostei. acho que eu fui bem"],
         replies: [
-          { label: "Eu também gostei dela", after: ["vou contar pra ela", "contei. ela tá sorrindo"] },
-          { label: "Já pode sair da cortina", after: ["saí", "aqui fora também é bom"] },
+          { label: "Você foi muito bem", after: ["obrigada", "vou assistir de novo. desta vez no sofá"] },
+          { label: "Pode sair da cortina", after: ["saí", "as meninas tavam na sala. todo mundo bateu palma"] },
         ],
       },
       en: {
-        lines: ["hi", "I watched the video from behind the curtain", "it didn't help. it was still me", "I think I liked her"],
+        lines: ["hi", "I watched my video hiding behind the curtain, I was so embarrassed", "but in the end I liked it. I think I did well"],
         replies: [
-          { label: "I liked her too", after: ["I'll let her know", "told her. she's smiling"] },
-          { label: "You can come out now", after: ["I'm out", "it's nice out here too"] },
+          { label: "You did really well", after: ["thank you", "I'm going to watch it again. on the couch this time"] },
+          { label: "You can come out now", after: ["I came out", "the girls were in the living room. everyone clapped"] },
         ],
       },
     },
@@ -1186,17 +1190,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Subi a escada inteira cantando a minha parte da avaliação final.", "No degrau trinta e dois eu lembrei que era pra respirar."],
+        lines: ["Subi a escada inteira cantando a minha parte da avaliação final.", "Cheguei lá em cima quase sem ar. São trinta e dois degraus.", "Agora eu sei onde preciso respirar."],
         replies: [
-          { label: "Respira no dezesseis", after: ["Testei.", "Cheguei lá em cima viva E afinada."] },
-          { label: "Amanhã, de elevador", after: ["Elevador tem eco.", "Você acabou de criar um monstro."] },
+          { label: "Tenta de novo amanhã", after: ["Vou tentar!", "Se eu conseguir na escada, no palco vai ser fácil."] },
+          { label: "Hoje, descansa as pernas", after: ["Boa ideia. Elas agradecem.", "Vou deitar cedo."] },
         ],
       },
       en: {
-        lines: ["I climbed the whole staircase singing my part for the final evaluation.", "On step thirty-two I remembered I was supposed to breathe."],
+        lines: ["I climbed all the stairs singing my part for the final evaluation.", "I got to the top almost out of breath. It's thirty-two steps.", "Now I know where I need to breathe."],
         replies: [
-          { label: "Breathe on sixteen", after: ["Tested it.", "I got to the top alive AND in tune."] },
-          { label: "Take the elevator", after: ["Elevators have echo.", "You've just created a monster."] },
+          { label: "Try again tomorrow", after: ["I will!", "If I can do it on the stairs, the stage will be easy."] },
+          { label: "Rest your legs today", after: ["Good idea. They say thank you.", "I'm going to bed early."] },
         ],
       },
     },
@@ -1220,17 +1224,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { mood: 2, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["ensaiei pra avaliação final na frente da planta do escritório", "ela não desviou o olhar nenhuma vez", "agora só falta fazer isso com pessoas"],
+        lines: ["ensaiei pra avaliação final na frente da planta do escritório", "pra planta eu canto sem vergonha nenhuma", "agora só falta conseguir na frente de gente"],
         replies: [
-          { label: "Começa comigo", after: ["tá", "mas você vai ter que ficar na janela sem piscar, igual a ela"] },
-          { label: "A planta aprovou", after: ["ela mexeu uma folha", "eu vi. vou dormir com isso"] },
+          { label: "Começa comigo", after: ["tá", "amanhã depois do treino? só você, por enquanto"] },
+          { label: "Um passo de cada vez", after: ["é", "hoje a planta, amanhã a {o}. boa noite"] },
         ],
       },
       en: {
-        lines: ["I rehearsed for the final evaluation in front of the office plant", "it never once looked away", "now I just have to do that with people"],
+        lines: ["I rehearsed for the final evaluation in front of the office plant", "I'm not shy at all when I sing to a plant", "now I just need to manage it in front of people"],
         replies: [
-          { label: "Start with me", after: ["okay", "but you have to stand by the window and not blink, like the plant"] },
-          { label: "The plant approves", after: ["it moved a leaf", "I saw it. I'm going to sleep on that"] },
+          { label: "Start with me", after: ["okay", "tomorrow after practice? just you, for now"] },
+          { label: "One step at a time", after: ["yeah", "the plant today, {o} tomorrow. good night"] },
         ],
       },
     },
@@ -1323,17 +1327,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["eu tô entre as sete", "escrevi isso pra ver se parecia verdade", "pareceu um pouquinho"],
+        lines: ["eu tô entre as sete", "li a lista três vezes e ainda não acredito", "fala pra mim que é verdade?"],
         replies: [
-          { label: "É verdade inteira", after: ["eu tô entre as sete", "agora pareceu mais"] },
-          { label: "Dorme e lê amanhã", after: ["tá", "vou deixar aberto no travesseiro"] },
+          { label: "É verdade. Você passou", after: ["agora eu acredito", "tô chorando um pouquinho. mas é de alegria"] },
+          { label: "É, sim. Agora descansa", after: ["tá", "acho que hoje eu durmo sorrindo"] },
         ],
       },
       en: {
-        lines: ["I'm one of the seven", "I typed that to see if it looked true", "it did, a little"],
+        lines: ["I'm one of the seven", "I read the list three times and I still don't believe it", "can you tell me it's true?"],
         replies: [
-          { label: "It's completely true", after: ["I'm one of the seven", "it looks truer now"] },
-          { label: "Sleep, read it again", after: ["okay", "I'll leave it open on my pillow"] },
+          { label: "It's true. You made it", after: ["now I believe it", "I'm crying a little. the happy kind"] },
+          { label: "It is. Now get some rest", after: ["okay", "I think I'll fall asleep smiling tonight"] },
         ],
       },
     },
@@ -1379,17 +1383,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Fui guardar a roupa da apresentação.", "Aí pensei: pra quê? Mês que vem eu uso.", "Ficou pendurada na porta. Toda manhã a gente se cumprimenta."],
+        lines: ["Fui guardar a roupa da apresentação no armário.", "Aí desisti. Mês que vem eu vou usar.", "Deixei pendurada na porta, pra eu lembrar todo dia."],
         replies: [
-          { label: "Dá um nome pra ela", after: ["Falta Pouco.", "Bom dia, Falta Pouco."] },
-          { label: "Descansem, vocês duas", after: ["Ela no cabide, eu na cama.", "Ninguém amassa."] },
+          { label: "Falta pouco", after: ["Falta.", "Vou escrever isso num bilhete e prender no cabide."] },
+          { label: "Hoje, só descansa", after: ["Tá bom.", "A roupa não vai fugir. Boa noite, {m}."] },
         ],
       },
       en: {
-        lines: ["I went to put my stage outfit away.", "Then I thought: why? I'm wearing it next month.", "It's hanging on my door. We greet each other every morning."],
+        lines: ["I went to put my evaluation outfit back in the closet.", "Then I changed my mind. I'm wearing it next month.", "I left it hanging on the door, so I remember every day."],
         replies: [
-          { label: "Give it a name", after: ["Almost There.", "Good morning, Almost There."] },
-          { label: "Get some rest, you two", after: ["It gets the hanger, I get the bed.", "Nobody wrinkles."] },
+          { label: "Not long now", after: ["Not long.", "I'm writing that on a note and pinning it to the hanger."] },
+          { label: "Just rest today", after: ["Okay.", "The outfit isn't going anywhere. Good night, {m}."] },
         ],
       },
     },
@@ -1426,17 +1430,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["posso contar uma coisa?", "eu fiquei um pouquinho aliviada", "a minha coragem tava quase chegando. agora dá tempo dela estacionar"],
+        lines: ["posso contar uma coisa?", "quando adiaram, eu fiquei um pouquinho aliviada", "eu ainda não tava pronta. agora eu tenho um mês"],
         replies: [
-          { label: "Eu guardo a vaga dela", after: ["obrigada", "ela é meio lenta, mas é grande"] },
-          { label: "Ela dorme bem também?", after: ["melhor do que eu", "vou copiar"] },
+          { label: "Que bom que me contou", after: ["achei que ia parecer que eu não ligo", "eu ligo muito. só tava com medo"] },
+          { label: "Usa esse mês com calma", after: ["vou usar", "um pouco de treino e um pouco de sono, todo dia"] },
         ],
       },
       en: {
-        lines: ["can I tell you something?", "I was a little bit relieved", "my courage was almost here. now it has time to park"],
+        lines: ["can I tell you something?", "when it got postponed, I was a little relieved", "I wasn't ready yet. now I have a month"],
         replies: [
-          { label: "I'll save it a spot", after: ["thank you", "it's kind of slow, but it's big"] },
-          { label: "Does it sleep well?", after: ["better than I do", "I'm going to copy it"] },
+          { label: "I'm glad you told me", after: ["I thought it'd sound like I don't care", "I care a lot. I was just scared"] },
+          { label: "Take the month calmly", after: ["I will", "some practice and some sleep, every day"] },
         ],
       },
     },
@@ -1462,17 +1466,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { mood: 3, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["Conferi tudo hoje: mesma cama, mesma caneca, mesmo lugar na mesa.", "Reserva é igualzinho.", "Amanhã tem treino, né?"],
+        lines: ["Eu tava com medo de tudo mudar agora que eu sou reserva.", "Mas continuo no mesmo quarto e no mesmo lugar na mesa.", "Amanhã tem treino pra mim também, né?"],
         replies: [
-          { label: "Tem. Panqueca antes", after: ["ENTÃO NÃO É IGUAL.", "É melhor. Já tô de avental."] },
-          { label: "Às oito, como sempre", after: ["“Como sempre.”", "Gostei dessa parte."] },
+          { label: "Tem. E panqueca antes", after: ["PANQUECA?", "Vou acordar antes de todo mundo."] },
+          { label: "Às oito, como sempre", after: ["“Como sempre.”", "Era isso que eu queria ouvir. Boa noite!"] },
         ],
       },
       en: {
-        lines: ["I checked everything today: same bed, same mug, same seat at the table.", "Being a reserve is exactly the same.", "We've got practice tomorrow, right?"],
+        lines: ["I was scared everything would change now that I'm in reserve.", "But I still have the same room and the same seat at the table.", "There's practice for me tomorrow too, right?"],
         replies: [
-          { label: "Yes. Pancakes first", after: ["THEN IT'S NOT THE SAME.", "It's better. I've got my apron on."] },
-          { label: "At eight, as always", after: ["“As always.”", "I like that part."] },
+          { label: "Yes. And pancakes first", after: ["PANCAKES?", "I'm getting up before everyone else."] },
+          { label: "At eight, like always", after: ["“Like always.”", "That's what I wanted to hear. Good night!"] },
         ],
       },
     },
@@ -1502,17 +1506,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 3, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["segurei a mão da {o} na hora dos nomes", "ela apertou mais forte do que eu", "acho que eu sou boa nisso. em segurar"],
+        lines: ["na hora dos nomes, eu tava de mãos dadas com uma das meninas", "chamaram ela e não me chamaram", "eu fiquei triste e feliz ao mesmo tempo. pode?"],
         replies: [
-          { label: "É a melhor da casa", after: ["vou pôr no meu currículo", "logo abaixo de “canta bem”. porque eu canto"] },
-          { label: "E quem segura a sua?", after: ["três pessoas", "é um problema de logística"] },
+          { label: "Pode. Eu também fiquei", after: ["então a gente tá igual", "obrigada por me contar"] },
+          { label: "Pode. Descansa hoje", after: ["tá", "amanhã eu ajudo as meninas a ensaiar"] },
         ],
       },
       en: {
-        lines: ["I held {o}'s hand while you read the names", "she squeezed harder than I did", "I think I'm good at that. at holding on"],
+        lines: ["when they read the names, I was holding hands with one of the girls", "they called her and they didn't call me", "I was sad and happy at the same time. is that okay?"],
         replies: [
-          { label: "Best in the building", after: ["I'm putting it on my resume", "right under “sings well”. because I do"] },
-          { label: "And who holds yours?", after: ["three people", "it's a logistics problem"] },
+          { label: "It is. So was I", after: ["then we're the same", "thanks for telling me"] },
+          { label: "It is. Rest today", after: ["okay", "tomorrow I'll help the girls rehearse"] },
         ],
       },
     },
@@ -1538,17 +1542,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Experimentei o conceito novo no espelho do banheiro.", "Ainda sem a roupa. Só a cara.", "Alguém bateu na porta e perguntou se eu tava bem."],
+        lines: ["Treinei a cara do conceito novo no espelho do banheiro.", "Era pra ser um olhar misterioso.", "A {o} abriu a porta e perguntou por que eu tava brava com ela."],
         replies: [
-          { label: "E você tava bem?", after: ["Eu tava EM CONCEITO.", "Vou voltar pro espelho. Ele me entende."] },
-          { label: "Deixa a cara descansar", after: ["Descansou.", "Caiu no sofá e levou o resto de mim junto."] },
+          { label: "Quero ver essa cara", after: ["Amanhã eu te mostro!", "Hoje eu preciso ensaiar mais um pouco."] },
+          { label: "Deixa a cara descansar", after: ["Tá bom.", "Vou dormir com a minha cara normal mesmo."] },
         ],
       },
       en: {
-        lines: ["I tried on the new concept in the bathroom mirror.", "No outfit yet. Just the face.", "Somebody knocked and asked if I was okay."],
+        lines: ["I practiced the face for our new concept in the bathroom mirror.", "It was supposed to be a mysterious look.", "{o} opened the door and asked why I was mad at her."],
         replies: [
-          { label: "And were you okay?", after: ["I was IN CONCEPT.", "Going back to the mirror. It gets me."] },
-          { label: "Give the face a rest", after: ["It's resting.", "It fell on the couch and took the rest of me with it."] },
+          { label: "I want to see that face", after: ["I'll show you tomorrow!", "I need a bit more practice tonight."] },
+          { label: "Give your face a rest", after: ["Okay.", "I'll go to sleep with my regular face."] },
         ],
       },
     },
@@ -1556,8 +1560,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "concept-wall", trigger: "concept", repeat: "once",
     text: {
-      "pt-BR": { lines: ["Fui ver a parede da sala do debut antes de dormir.", "A peça do conceito tá acesa.", "Apaguei a luz do corredor pra ela iluminar sozinha. Ela dá conta."] },
-      en: { lines: ["I went to look at the wall in the debut room before bed.", "The concept piece is lit up.", "I turned off the hallway light so it could do it alone. It can."] },
+      "pt-BR": { lines: ["Fui ver a parede da sala do debut antes de dormir.", "A peça do conceito já tá acesa.", "Agora parece que o debut vai acontecer mesmo."] },
+      en: { lines: ["I went to look at the debut room wall before bed.", "The concept piece is lit up already.", "Now it feels like the debut is really happening."] },
     },
   },
   {
@@ -1565,17 +1569,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["a gente tem um conceito agora", "eu falei o nome dele baixinho, três vezes", "posso ensaiar a pose com a porta fechada?"],
+        lines: ["a gente já tem um conceito!", "tentei fazer a pose na frente das meninas e fiquei com vergonha", "posso ensaiar sozinha primeiro, com a porta fechada?"],
         replies: [
-          { label: "Até você querer abrir", after: ["tá", "hoje fica fechada. amanhã eu deixo uma fresta"] },
-          { label: "Pode. E depois, cama", after: ["combinado", "a pose vai dormir comigo. ela também tá cansada"] },
+          { label: "Pode, no seu tempo", after: ["obrigada", "quando ficar boa, eu mostro pra você primeiro"] },
+          { label: "Pode. Mas dorme cedo", after: ["combinado", "só mais três vezes e eu vou deitar"] },
         ],
       },
       en: {
-        lines: ["we have a concept now", "I said its name very quietly, three times", "can I practice the pose with the door closed?"],
+        lines: ["we have a concept!", "I tried the pose in front of the girls and got embarrassed", "can I practice alone first, with the door closed?"],
         replies: [
-          { label: "Till you want it open", after: ["okay", "closed today. tomorrow I'll leave it open a crack"] },
-          { label: "Yes. Then off to bed", after: ["deal", "the pose is sleeping over. it's tired too"] },
+          { label: "Sure, take your time", after: ["thank you", "when it's good, I'll show you first"] },
+          { label: "Sure. But sleep early", after: ["deal", "just three more times and I'm off to bed"] },
         ],
       },
     },
@@ -1656,17 +1660,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Treinei a killing part no ponto de ônibus.", "Um moço perguntou se era com ele.", "Falei que era com o mundo."],
+        lines: ["Treinei a killing part no ponto de ônibus.", "Cantei olhando nos olhos de um moço, sem perceber.", "Ele achou que era com ele e me deu parabéns."],
         replies: [
-          { label: "E o mundo respondeu?", after: ["O ônibus buzinou.", "Eu conto como sim."] },
-          { label: "Guarda pro estúdio", after: ["Guardei.", "Escapou mais uma na catraca. AGORA guardei."] },
+          { label: "Seu primeiro fã!", after: ["Era o que eu tava pensando!", "Ele até perdeu o ônibus."] },
+          { label: "Guarda pro estúdio", after: ["Tá, guardei.", "Vou poupar a voz até a gravação."] },
         ],
       },
       en: {
-        lines: ["I practiced the killing part at the bus stop.", "A man asked if I was talking to him.", "I said I was talking to the world."],
+        lines: ["I practiced the killing part at the bus stop.", "I sang it looking right into some guy's eyes, without noticing.", "He thought it was for him and said congratulations."],
         replies: [
-          { label: "Did the world answer?", after: ["The bus honked.", "I'm taking that as a yes."] },
-          { label: "Save it for the studio", after: ["Saved.", "One more slipped out at the gate. NOW it's saved."] },
+          { label: "Your first fan!", after: ["That's what I was thinking!", "He even missed his bus."] },
+          { label: "Save it for the studio", after: ["Okay, saved.", "I'll rest my voice until we record."] },
         ],
       },
     },
@@ -1674,8 +1678,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "killing-note", trigger: "killingPart", repeat: "once",
     text: {
-      "pt-BR": { lines: ["A killing part é minha.", "É uma linha só. Cabe num bilhete.", "Colei o bilhete no espelho e dei bom dia pra ela."] },
-      en: { lines: ["The killing part is mine.", "It's one line. It fits on a sticky note.", "I put the note on the mirror and told it good morning."] },
+      "pt-BR": { lines: ["A killing part é minha!", "É só uma linha, mas é a que todo mundo vai lembrar.", "Escrevi num bilhete e colei no espelho, pra ler toda manhã."] },
+      en: { lines: ["The killing part is mine!", "It's only one line, but it's the one everybody will remember.", "I wrote it on a note and stuck it on the mirror, to read every morning."] },
     },
   },
   {
@@ -1683,17 +1687,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["a linha mais importante da música ficou comigo", "eu conferi o nome na folha", "depois eu conferi de novo"],
+        lines: ["a killing part ficou comigo", "eu conferi o nome na folha duas vezes, achei que era engano", "por que você me escolheu?"],
         replies: [
-          { label: "Eu escolhi com calma", after: ["então eu vou acreditar com calma também", "acho que até quinta eu consigo"] },
-          { label: "Lê só mais uma vez", after: ["li", "ainda é o meu nome. boa noite, {m}"] },
+          { label: "Porque combina com você", after: ["eu não sabia que dava pra ver isso em mim", "vou ensaiar muito. prometo"] },
+          { label: "Não é engano. Descansa", after: ["tá", "vou dormir. mas antes vou olhar a folha só mais uma vez"] },
         ],
       },
       en: {
-        lines: ["the most important line of the song is mine", "I checked the name on the sheet", "then I checked again"],
+        lines: ["I got the killing part", "I checked the name on the sheet twice, I thought it was a mistake", "why did you pick me?"],
         replies: [
-          { label: "I took my time choosing", after: ["then I'll take my time believing it", "I think I can get there by Thursday"] },
-          { label: "Read it one last time", after: ["I did", "it's still my name. good night, {m}"] },
+          { label: "Because it suits you", after: ["I didn't know people could see that in me", "I'll practice a lot. I promise"] },
+          { label: "It's no mistake. Rest", after: ["okay", "going to sleep. but first I'm checking the sheet one more time"] },
         ],
       },
     },
@@ -1703,17 +1707,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
     text: {
       "pt-BR": {
-        lines: ["Gravei a killing part quarenta vezes no celular, pra treinar.", "A vinte e três ficou perfeita.", "Apaguei a vinte e três sem querer."],
+        lines: ["Gravei a killing part quarenta vezes no celular, pra treinar.", "A vigésima terceira ficou perfeita.", "E eu apaguei ela sem querer."],
         replies: [
-          { label: "A quarenta e uma vem aí", after: ["Veio.", "É melhor que a vinte e três. Não conta pra ela."] },
-          { label: "Descansa a voz hoje", after: ["Tá.", "Vou só pensar nela. Pensar não gasta."] },
+          { label: "Você consegue de novo", after: ["Consegui!", "Na quarenta e uma. E desta vez eu salvei em três lugares."] },
+          { label: "Descansa a voz hoje", after: ["Tá.", "Amanhã eu gravo mais. Com cuidado pra não apagar."] },
         ],
       },
       en: {
-        lines: ["I recorded the killing part forty times on my phone, for practice.", "Number twenty-three was perfect.", "I deleted number twenty-three by accident."],
+        lines: ["I recorded the killing part forty times on my phone, for practice.", "The twenty-third one was perfect.", "And I deleted it by accident."],
         replies: [
-          { label: "Here comes forty-one", after: ["It came.", "It's better than twenty-three. Don't tell her."] },
-          { label: "Rest your voice today", after: ["Okay.", "I'll just think about it. Thinking is free."] },
+          { label: "You can do it again", after: ["I did it!", "On number forty-one. And this time I saved it in three places."] },
+          { label: "Rest your voice today", after: ["Okay.", "I'll record more tomorrow. And I won't delete anything."] },
         ],
       },
     },
@@ -1739,17 +1743,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 3, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["Contei os meus segundos no single.", "São poucos.", "Vou caprichar na moldura."],
+        lines: ["Contei os meus segundos no single.", "São poucos. Fiquei um pouquinho triste.", "Mas eu quero que esses poucos fiquem muito bons."],
         replies: [
-          { label: "Poucos e inesquecíveis", after: ["Escrevi isso na mão.", "Agora eu tenho lema."] },
-          { label: "Quer conversar?", after: ["Quero. Amanhã, com chá.", "Já melhorou só de você perguntar."] },
+          { label: "Poucos e inesquecíveis", after: ["Gostei!", "Vou escrever isso no topo da minha letra."] },
+          { label: "Quer conversar?", after: ["Quero. Amanhã, com chá?", "Já melhorou só de você perguntar."] },
         ],
       },
       en: {
-        lines: ["I counted my seconds in the single.", "There aren't many.", "So I'm going to build them a really nice frame."],
+        lines: ["I counted my seconds in the single.", "There aren't many. It made me a little sad.", "But I want those few to be really good."],
         replies: [
-          { label: "Few and unforgettable", after: ["I wrote that on my hand.", "I have a motto now."] },
-          { label: "Want to talk about it?", after: ["Yes. Tomorrow, with tea.", "It's better already, just because you asked."] },
+          { label: "Few and unforgettable", after: ["I like that!", "I'm writing it at the top of my lyric sheet."] },
+          { label: "Want to talk about it?", after: ["Yes. Tomorrow, with tea?", "It's already better just because you asked."] },
         ],
       },
     },
@@ -1766,17 +1770,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 3, energy: 2 }, { mood: 5, energy: -1 }],
     text: {
       "pt-BR": {
-        lines: ["a minha parte é pequenininha", "primeiro eu fiquei aliviada", "depois eu quis mais. isso é novo"],
+        lines: ["a minha parte é pequenininha", "primeiro eu fiquei aliviada, porque tenho vergonha", "depois eu fiquei com vontade de cantar mais. isso nunca aconteceu"],
         replies: [
-          { label: "Guarda essa vontade", after: ["guardei", "tá do lado do travesseiro"] },
-          { label: "Conta isso pras outras", after: ["contei", "elas gritaram. eu gritei um pouquinho também"] },
+          { label: "Na próxima, canta mais", after: ["posso?", "então eu vou treinar pra isso desde já"] },
+          { label: "Que bom ouvir isso", after: ["é bom sentir também", "boa noite, {m}. vou dormir contente"] },
         ],
       },
       en: {
-        lines: ["my part is tiny", "first I was relieved", "then I wanted more. that's new"],
+        lines: ["my part is tiny", "first I was relieved, because I get shy", "then I felt like singing more. that's never happened before"],
         replies: [
-          { label: "Hold on to that", after: ["I am", "it's right next to my pillow"] },
-          { label: "Tell the others that", after: ["I told them", "they screamed. I screamed a little too"] },
+          { label: "Sing more next time", after: ["can I?", "then I'll start practicing for it now"] },
+          { label: "I'm so glad to hear it", after: ["I'm glad to feel it, too", "good night, {m}. I'm going to bed happy"] },
         ],
       },
     },
@@ -1822,17 +1826,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["Eu apareço mais do que todo mundo nesse single.", "Fiquei feliz por dez minutos.", "Aí lavei a louça da casa inteira. Não sei por quê."],
+        lines: ["Eu sou a que mais canta nesse single.", "Fiquei muito feliz! Aí me senti culpada pelas outras.", "Acabei lavando a louça da casa inteira."],
         replies: [
-          { label: "Pode ficar feliz", after: ["Posso?", "Tá. Vou voltar pros dez minutos."] },
-          { label: "Canta com elas hoje", after: ["Chamei todas pra cantar a minha parte comigo.", "Ficou mais bonita. E eu respirei."] },
+          { label: "Pode ficar feliz", after: ["Posso mesmo?", "A {o} falou a mesma coisa. Então tá: eu tô MUITO feliz."] },
+          { label: "Descansa. Você merece", after: ["Obrigada.", "Amanhã a louça é de outra pessoa, então."] },
         ],
       },
       en: {
-        lines: ["I'm in this single more than anybody else.", "I was happy for ten minutes.", "Then I washed everybody's dishes. I don't know why."],
+        lines: ["I'm the one who sings the most in this single.", "I was so happy! Then I felt guilty about the others.", "I ended up washing the whole house's dishes."],
         replies: [
-          { label: "You can be happy", after: ["I can?", "Okay. Going back to my ten minutes."] },
-          { label: "Sing it with them today", after: ["I got them all to sing my part with me.", "It sounded better. And I could breathe."] },
+          { label: "It's okay to be happy", after: ["Am I really?", "{o} said the same thing. Okay then: I'm SO happy."] },
+          { label: "Rest. You earned it", after: ["Thank you.", "Then someone else can do the dishes tomorrow."] },
         ],
       },
     },
@@ -1840,8 +1844,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "star-page", trigger: "starShare", repeat: "once",
     text: {
-      "pt-BR": { lines: ["A minha folha da letra tem verso.", "Verso do papel, eu digo.", "Verso da música também. É muita coisa. Eu amei."] },
-      en: { lines: ["My lyric sheet has a second page.", "Everybody else's fits on one.", "It's a lot. I love it."] },
+      "pt-BR": { lines: ["A minha letra não coube numa folha só!", "Tenho parte na frente e atrás.", "Nunca tive tanta coisa pra decorar. Tô amando."] },
+      en: { lines: ["My lyrics didn't fit on one page!", "I have parts on the front and the back.", "I've never had so much to memorize. I love it."] },
     },
   },
   {
@@ -1851,15 +1855,15 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       "pt-BR": {
         lines: ["eu canto muito nessa música", "muito mesmo", "e se as pessoas cansarem da minha voz?"],
         replies: [
-          { label: "Eu não cansei ainda", after: ["você escuta a gente todo dia", "então é uma fonte confiável"] },
-          { label: "Dorme. A voz também", after: ["coloquei um cachecol nela", "boa noite de nós duas"] },
+          { label: "Eu ouço e não cansei", after: ["você ouve a gente todo dia", "então eu acredito em você"] },
+          { label: "Não vão. Descansa a voz", after: ["tá", "vou tomar um chá e dormir. boa noite, {m}"] },
         ],
       },
       en: {
         lines: ["I sing a lot in this song", "like, a lot", "what if people get tired of my voice?"],
         replies: [
-          { label: "I'm not tired of it", after: ["you hear us every single day", "so that's a reliable source"] },
-          { label: "Sleep. Your voice too", after: ["I put a scarf on it", "good night from both of us"] },
+          { label: "I hear it and I'm not", after: ["you hear us every single day", "so I believe you"] },
+          { label: "They won't. Rest it now", after: ["okay", "I'll have some tea and sleep. good night, {m}"] },
         ],
       },
     },
@@ -1867,8 +1871,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "star-fridge", trigger: "starShare", traits: ["competitive", "cheerful"], repeat: "once",
     text: {
-      "pt-BR": { lines: ["EU TÔ EM TODO LUGAR DESSA MÚSICA", "Só falta sair cantando de dentro da geladeira.", "Sim, eu divido o microfone. Não, ninguém precisou pedir. Duas vezes."] },
-      en: { lines: ["I'M EVERYWHERE IN THIS SONG", "The only thing left is to pop out of the fridge singing.", "Yes, I'll share the mic. No, nobody had to ask. Twice."] },
+      "pt-BR": { lines: ["EU TÔ EM TODO LUGAR DESSA MÚSICA", "No começo, no refrão e no final!", "Já avisei as meninas que no palco eu divido o microfone. Elas riram."] },
+      en: { lines: ["I'M EVERYWHERE IN THIS SONG", "At the start, in the chorus and at the end!", "I told the girls I'd share the mic on stage. They laughed."] },
     },
   },
   {
@@ -2071,17 +2075,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["No almoço da filmagem, a diretora narrou o meu sanduíche.", "“Interior. Dia. Queijo.”", "Eu mastiguei com mais emoção."],
+        lines: ["No almoço da filmagem, a diretora narrou o meu sanduíche.", "“Cena um. Ela morde. Ela gosta.”", "Eu ri tanto que quase engasguei."],
         replies: [
-          { label: "E qual foi a crítica?", after: ["“Corta. Essa vale.”", "O sanduíche tá insuportável desde então."] },
-          { label: "Come o próximo em paz", after: ["Comi atrás do cenário.", "Sem narração tem outro gosto. Gosto de folga."] },
+          { label: "E valeu a cena?", after: ["“Corta! Ficou ótimo!”", "A equipe inteira bateu palma pro sanduíche."] },
+          { label: "Come com calma, hein", after: ["O segundo eu comi escondida, sem narração.", "Agora vou dormir. Foi um dia cheio."] },
         ],
       },
       en: {
-        lines: ["At lunch on set, the director narrated my sandwich.", "“Interior. Day. Cheese.”", "I started chewing with more feeling."],
+        lines: ["At lunch on set, the director narrated my sandwich.", "“Scene one. She bites. She likes it.”", "I laughed so hard I almost choked."],
         replies: [
-          { label: "How was the review?", after: ["“Cut. We'll use it.”", "The sandwich has been unbearable ever since."] },
-          { label: "Eat the next one alone", after: ["I had it behind the set.", "Without narration it tastes different. Like a day off."] },
+          { label: "Was it a good take?", after: ["“Cut! That was great!”", "The whole crew clapped for the sandwich."] },
+          { label: "Take your time eating", after: ["I ate the second one in hiding, with no narrator.", "Going to sleep now. It was a full day."] },
         ],
       },
     },
@@ -2098,17 +2102,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["tinha muita gente olhando na filmagem", "eu contei todo mundo pra me acalmar", "a número dezenove acenou pra mim"],
+        lines: ["tinha muita gente olhando na filmagem e eu fiquei nervosa", "aí comecei a contar as pessoas pra me acalmar", "a moça da luz percebeu e acenou pra mim"],
         replies: [
-          { label: "Quem era a dezenove?", after: ["a moça da luz", "ela também tava contando"] },
-          { label: "Já passou. Respira", after: ["respirei", "o microfone pegou. ficou bonito, disseram"] },
+          { label: "Contar ajudou?", after: ["ajudou. eram dezenove", "mas o aceno ajudou mais"] },
+          { label: "Já passou. Descansa", after: ["já", "e acho que ninguém percebeu o meu nervoso. boa noite, {m}"] },
         ],
       },
       en: {
-        lines: ["there were so many people watching at the shoot", "I counted everyone to calm down", "number nineteen waved at me"],
+        lines: ["there were so many people watching at the shoot and I got nervous", "so I started counting them to calm down", "the lighting lady noticed and waved at me"],
         replies: [
-          { label: "Who was nineteen?", after: ["the lighting lady", "she was counting too"] },
-          { label: "It's over. Breathe", after: ["I did", "the mic picked it up. they said it sounded nice"] },
+          { label: "Did counting help?", after: ["it did. there were nineteen", "but the wave helped more"] },
+          { label: "It's over now. Rest", after: ["it is", "and I don't think anyone noticed my nerves. good night, {m}"] },
         ],
       },
     },
@@ -2154,17 +2158,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Fiz uma cena só minha hoje.", "Virei pro lado pra rir com alguém e só tinha um tripé.", "Ele levou a sério."],
+        lines: ["Gravei uma cena sozinha hoje!", "Na hora de rir, eu virei pro lado pra rir com alguém.", "Só tinha um tripé."],
         replies: [
-          { label: "E você riu mesmo assim?", after: ["Ri. Ele tremeu um pouquinho.", "Acho que foi a risada dele."] },
-          { label: "Ri com a gente depois", after: ["Guardei a piada no bolso.", "Contei no jantar. O tripé tinha razão, era fraca."] },
+          { label: "E você riu mesmo assim?", after: ["Ri do tripé!", "A diretora riu junto, atrás da câmera."] },
+          { label: "Amanhã ri com a gente", after: ["Combinado.", "Filmar sozinha é legal, mas eu senti falta das meninas."] },
         ],
       },
       en: {
-        lines: ["I had a scene all to myself today.", "I turned to laugh with someone and there was only a tripod.", "It took things very seriously."],
+        lines: ["I shot a scene by myself today!", "When I had to laugh, I turned to laugh with someone.", "There was only a tripod."],
         replies: [
-          { label: "Did you laugh anyway?", after: ["I did. It shook a little.", "I think that's how it laughs."] },
-          { label: "Laugh with us later", after: ["I put the joke in my pocket.", "Told it at dinner. The tripod was right, it's not that good."] },
+          { label: "Did you laugh anyway?", after: ["I laughed at the tripod!", "The director laughed too, behind the camera."] },
+          { label: "Laugh with us tomorrow", after: ["Deal.", "Filming alone is fun, but I missed the girls."] },
         ],
       },
     },
@@ -2172,8 +2176,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "mvscene-second", trigger: "mvScene", repeat: "once",
     text: {
-      "pt-BR": { lines: ["Quando a cena é de uma só, o silêncio antes do “ação” é inteiro seu.", "Peguei um pedacinho e trouxe pra casa.", "Vou usar no dia do debut."] },
-      en: { lines: ["When a scene is just you, the silence before “action” is all yours.", "I took a little piece of it home.", "I'm saving it for debut day."] },
+      "pt-BR": { lines: ["Hoje eu tive uma cena só minha no MV.", "Antes do “ação”, o estúdio inteiro fica em silêncio, olhando pra você.", "Deu um frio na barriga. Eu quero sentir isso de novo no debut."] },
+      en: { lines: ["I had a scene all to myself in the MV today.", "Before “action”, the whole studio goes quiet and looks at you.", "I had butterflies. I want to feel that again at our debut."] },
     },
   },
   {
@@ -2181,17 +2185,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["era uma cena só comigo", "eu pedi pra todo mundo virar de costas", "eles viraram. até a câmera, no começo"],
+        lines: ["a minha cena era só comigo, e todo mundo ia ficar olhando", "pedi pra equipe virar de costas", "eles viraram! aí eu consegui"],
         replies: [
-          { label: "E depois, a câmera?", after: ["depois eu pedi pra ela virar de volta", "eu pedi. eu mesma"] },
-          { label: "Boa. Agora descansa", after: ["tá", "vou dormir virada pra parede. em homenagem à equipe"] },
+          { label: "Que bom que você pediu", after: ["eu nunca peço nada", "foi mais fácil do que eu achava"] },
+          { label: "Boa. Agora descansa", after: ["tá", "tô cansada, mas orgulhosa. boa noite"] },
         ],
       },
       en: {
-        lines: ["it was a scene with only me in it", "I asked everybody to turn around", "they did. even the camera, at first"],
+        lines: ["my scene was just me, and everybody was going to watch", "I asked the crew to turn around", "they did! and then I could do it"],
         replies: [
-          { label: "And then the camera?", after: ["then I asked it to turn back", "I asked. me"] },
-          { label: "Well done. Now rest", after: ["okay", "I'm sleeping facing the wall. in honor of the crew"] },
+          { label: "I'm glad you asked", after: ["I never ask for anything", "it was easier than I thought"] },
+          { label: "Nice. Get some rest now", after: ["okay", "I'm tired, but proud. good night"] },
         ],
       },
     },
@@ -2237,17 +2241,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["O MV FICOU PRONTO", "Fui avisar o prédio inteiro, porta por porta.", "Avisei o armário de vassouras também."],
+        lines: ["O MV FICOU PRONTO!", "Saí batendo de porta em porta pra avisar o prédio inteiro.", "Na pressa, eu avisei até o armário de vassouras."],
         replies: [
-          { label: "E como ele reagiu?", after: ["Caiu um rodo.", "Eu entendo. Eu quase caí também."] },
-          { label: "Senta um pouquinho", after: ["Sentei. No corredor, do lado do rodo.", "A gente precisava desse momento."] },
+          { label: "Vamos ver com todo mundo", after: ["VAMOS", "Já tô guardando os lugares no sofá!"] },
+          { label: "Respira um pouquinho", after: ["Respirei.", "Continuo gritando, mas agora por dentro."] },
         ],
       },
       en: {
-        lines: ["THE MV IS READY", "I went door to door to tell the whole building.", "I told the broom closet too."],
+        lines: ["THE MV IS READY!", "I knocked on every door to tell the whole building.", "I was in such a hurry that I even told the broom closet."],
         replies: [
-          { label: "How did it take it?", after: ["A mop fell over.", "I get it. I nearly did too."] },
-          { label: "Sit down for a second", after: ["I'm sitting. In the hallway, next to the mop.", "We both needed this."] },
+          { label: "Let's all watch it", after: ["YES", "I'm already saving seats on the couch!"] },
+          { label: "Take a little breath", after: ["I did.", "I'm still screaming, but on the inside now."] },
         ],
       },
     },
@@ -2255,8 +2259,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "mvready-chair", trigger: "mvReady", repeat: "once",
     text: {
-      "pt-BR": { lines: ["Perguntei pra Han Seol o que ela achou do MV.", "Ela endireitou uma cadeira que já tava reta.", "Eu conheço essa cadeira. É coisa boa."] },
-      en: { lines: ["I asked Han Seol what she thought of the MV.", "She straightened a chair that was already straight.", "I know that chair. That's good news."] },
+      "pt-BR": { lines: ["Perguntei pra Han Seol o que ela achou do MV.", "Ela não respondeu e foi arrumar uma cadeira que já tava no lugar.", "Ela faz isso quando fica emocionada. Então é coisa boa!"] },
+      en: { lines: ["I asked Han Seol what she thought of the MV.", "She didn't answer and went to straighten a chair that was already straight.", "She does that when she gets emotional. So it's good news!"] },
     },
   },
   {
@@ -2264,17 +2268,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5, energy: -1 }, { mood: 2, energy: 2 }],
     text: {
       "pt-BR": {
-        lines: ["a gente tem um mv", "eu fico andando no corredor e falando isso baixinho", "a gente tem um mv. viu? de novo"],
+        lines: ["a gente tem um mv", "a gente tem um MV", "desculpa, eu tô repetindo isso o dia inteiro. ainda não acredito"],
         replies: [
-          { label: "Fala alto só uma vez", after: ["A GENTE TEM UM MV", "pronto. gastei a voz da semana. valeu a pena"] },
-          { label: "Baixinho também vale", after: ["que bom", "então eu vou falar pro travesseiro. boa noite, {m}"] },
+          { label: "Pode gritar, vai", after: ["A GENTE TEM UM MV!", "pronto. a {o} se assustou, mas valeu a pena"] },
+          { label: "Eu também não acredito", after: ["que bom que não sou só eu", "boa noite, {m}. a gente tem um mv"] },
         ],
       },
       en: {
-        lines: ["we have an mv", "I keep walking down the hallway saying it under my breath", "we have an mv. see? again"],
+        lines: ["we have an mv", "we have an MV", "sorry, I've been repeating that all day. I still can't believe it"],
         replies: [
-          { label: "Say it loud, just once", after: ["WE HAVE AN MV", "there. that was this week's voice. worth it"] },
-          { label: "Quiet counts too", after: ["oh good", "then I'm telling my pillow. good night, {m}"] },
+          { label: "Go on, shout it", after: ["WE HAVE AN MV!", "there. {o} jumped, but it was worth it"] },
+          { label: "Me neither. It's real!", after: ["I'm glad it's not just me", "good night, {m}. we have an mv"] },
         ],
       },
     },
@@ -2282,8 +2286,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "mvready-corner", trigger: "mvReady", traits: ["perfectionist", "competitive"], repeat: "once",
     text: {
-      "pt-BR": { lines: ["Num MV, todo mundo olha o meio da tela.", "Eu olho o canto de cima, à esquerda. É lá que os erros se escondem.", "Se o canto estiver limpo, eu durmo. Já separei o travesseiro."] },
-      en: { lines: ["When people watch an MV, they look at the middle of the screen.", "I look at the top left corner. That's where mistakes hide.", "If the corner is clean, I sleep. My pillow's on standby."] },
+      "pt-BR": { lines: ["Quando a gente assistir ao MV, eu vou olhar cada canto da tela atrás de erro.", "A {o} pediu pra eu só aproveitar.", "Vou tentar. Primeiro eu aproveito, depois eu confiro."] },
+      en: { lines: ["When we watch the MV, I'm going to check every corner of the screen for mistakes.", "{o} told me to just enjoy it.", "I'll try. First I'll enjoy it, then I'll check."] },
     },
   },
   {
@@ -2320,17 +2324,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Li todos os comentários do teaser.", "Um deles só diz “sopa”.", "Não consigo pensar em mais nada."],
+        lines: ["Li todos os comentários do teaser.", "Tem elogio, tem teoria, tem coração.", "E tem um que só diz “sopa”. O que será que quer dizer?"],
         replies: [
-          { label: "Só pode ser elogio", after: ["Também acho.", "A gente já fala assim aqui em casa. “Hoje o ensaio foi sopa.”"] },
-          { label: "Vai tomar uma sopa", after: ["Tomei.", "Entendi o comentário. Ele tem toda a razão."] },
+          { label: "Deve ser elogio", after: ["Vou acreditar nisso!", "Respondi com um coração. E com uma sopa."] },
+          { label: "Será fome? Já jantou?", after: ["Ainda não!", "Vou jantar. Adivinha o quê."] },
         ],
       },
       en: {
-        lines: ["I read every comment on the teaser.", "One of them just says “soup.”", "I can't think about anything else."],
+        lines: ["I read every comment on the teaser.", "There are compliments, theories, hearts.", "And there's one that just says “soup”. What could it mean?"],
         replies: [
-          { label: "It has to be praise", after: ["That's what I think.", "We all say it at home now. “Practice was soup today.”"] },
-          { label: "Go have some soup", after: ["I had some.", "I understand the comment now. They're absolutely right."] },
+          { label: "Must be a compliment", after: ["I'm going with that!", "I replied with a heart. And a bowl of soup."] },
+          { label: "Soup? Have you eaten?", after: ["Not yet!", "I'm going to eat now. Guess what."] },
         ],
       },
     },
@@ -2354,17 +2358,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["li um comentário do teaser em voz alta", "bem baixinho", "o travesseiro pediu pra repetir"],
+        lines: ["li os comentários do teaser antes de dormir", "tem um que diz “eu espero o tempo que for”", "alguém tá esperando a gente, {m}. eu nem conheço essa pessoa"],
         replies: [
-          { label: "Lê pra mim também?", after: ["“eu espero o tempo que for”", "só isso. já sei de cor"] },
-          { label: "Boa noite pros dois", after: ["boa noite, {m}", "ele já dormiu. eu vou logo atrás"] },
+          { label: "E vai valer a espera", after: ["vai", "amanhã eu vou ensaiar pensando nessa pessoa"] },
+          { label: "Dorme com essa, então", after: ["vou, sim", "boa noite, {m}"] },
         ],
       },
       en: {
-        lines: ["I read one of the teaser comments out loud", "very quietly", "my pillow asked me to read it again"],
+        lines: ["I read the teaser comments before bed", "one of them says “I'll wait as long as it takes”", "somebody's waiting for us, {m}. I don't even know them"],
         replies: [
-          { label: "Read it to me too?", after: ["“I'll wait as long as it takes”", "that's all. I know it by heart"] },
-          { label: "Good night, you two", after: ["good night, {m}", "it's already asleep. I'm right behind it"] },
+          { label: "It'll be worth the wait", after: ["it will", "tomorrow I'll rehearse thinking of that person"] },
+          { label: "Dream about that one", after: ["I will", "good night, {m}"] },
         ],
       },
     },
@@ -2374,17 +2378,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Tô anotando as teorias sobre o teaser num caderno.", "Uma delas acertou uma coisa.", "Não vou dizer qual. Nem escrevendo."],
+        lines: ["Tô anotando num caderno as teorias dos fãs sobre o teaser.", "Já são vinte e três.", "Uma delas acertou uma coisa! Não vou contar qual pra ninguém."],
         replies: [
-          { label: "Nem pra mim?", after: ["Nem pra você. Protocolo.", "Tá. Vou piscar quando você passar o dedo em cima."] },
-          { label: "Fecha o caderno agora", after: ["Fechei. E sentei em cima.", "Segurança máxima. Também é confortável."] },
+          { label: "Nem pra mim?", after: ["Tá, pra você eu conto.", "Mas amanhã, pessoalmente. Por escrito é perigoso."] },
+          { label: "Segredo. Agora dorme", after: ["Fechei o caderno.", "Boa noite. Amanhã eu leio as novas."] },
         ],
       },
       en: {
-        lines: ["I'm writing down all the theories about the teaser.", "One of them got something right.", "I'm not saying which. Not even in writing."],
+        lines: ["I'm writing down the fans' theories about the teaser in a notebook.", "I'm up to twenty-three.", "One of them got something right! I'm not telling anyone which."],
         replies: [
-          { label: "Not even to me?", after: ["Not even to you. Protocol.", "Fine. Run your finger down the page and I'll blink."] },
-          { label: "Close the notebook now", after: ["Closed. I'm sitting on it.", "Maximum security. Also pretty comfortable."] },
+          { label: "Not even me?", after: ["Okay, I'll tell you.", "But tomorrow, in person. Writing it down is risky."] },
+          { label: "Keep it secret. Sleep", after: ["Notebook closed.", "Good night. I'll read the new ones tomorrow."] },
         ],
       },
     },
@@ -2392,8 +2396,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "teaser-slow", trigger: "teaserOut", traits: ["competitive", "natural"], repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Tem gente procurando pista no teaser com lupa.", "Entrei na disputa.", "Eu sei todas as respostas e tô perdendo."] },
-      en: { lines: ["People are going over the teaser with a magnifying glass.", "I joined the hunt.", "I know all the answers and I'm losing."] },
+      "pt-BR": { lines: ["Tem gente procurando pista no teaser quadro por quadro.", "Fui olhar também, pra ver se eu achava alguma coisa.", "Eles acharam três detalhes que eu nem sabia. E eu tava LÁ."] },
+      en: { lines: ["People are going through the teaser frame by frame for clues.", "I had a look too, to see if I could find any.", "They found three details I didn't know about. And I was THERE."] },
     },
   },
   {
@@ -2424,16 +2428,16 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{}, { mood: 3, energy: -2 }],
     text: {
       "pt-BR": {
-        lines: ["Bom dia, em tese.", "Você marcou {attr} pra hoje. A cama marcou outra coisa.", "Quem tem prioridade?"],
+        lines: ["Bom dia, {m}...", "Vi que hoje eu tenho {attr}.", "Posso começar daqui a cinco minutinhos? A cama tá muito boa."],
         replies: [
-          { label: "Eu tenho. Levanta!", after: ["Ela disse que não ia desistir de mim fácil assim.", "Tá, levantei."] },
+          { label: "Não pode. Levanta!", after: ["Tá, tá, levantei.", "Tô indo de olho fechado, mas tô indo."] },
           { label: "Corrida até a sala?", after: ["Isso é golpe baixo.", "TÔ GANHANDO"] },
         ],
       },
       en: {
-        lines: ["Good morning, in theory.", "You booked me for {attr} today. My bed booked something else.", "Who has priority?"],
+        lines: ["Good morning, {m}...", "I saw I have {attr} today.", "Can I start in five little minutes? My bed is really comfy."],
         replies: [
-          { label: "Me. Get up!", after: ["The bed said it wouldn't give me up that easily.", "Okay, I'm up."] },
+          { label: "Nope. Get up!", after: ["Fine, fine, I'm up.", "I'm walking with my eyes closed, but I'm coming."] },
           { label: "Race you to the room?", after: ["That's a low blow.", "I'M WINNING"] },
         ],
       },
@@ -2476,8 +2480,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "morning-shy", trigger: "goodMorning", traits: ["shy", "sensitive"], repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["bom dia", "bate um solzinho na escada, no terceiro degrau", "se você passar lá, eu deixei o lugar quente"] },
-      en: { lines: ["good morning", "there's a patch of sun on the stairs, on the third step", "if you walk by, I left it warm for you"] },
+      "pt-BR": { lines: ["bom dia, {m}", "de manhã bate um sol gostoso na escada", "eu tomo o meu chá lá. se quiser, tem lugar pra você"] },
+      en: { lines: ["good morning, {m}", "the stairs get really nice sun in the morning", "I have my tea there. there's room for you, if you want"] },
     },
   },
   {
@@ -2520,8 +2524,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "night-any", trigger: "goodNight", repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Boa noite, {m}.", "Contei os degraus da escada hoje. Trinta e dois.", "Amanhã eu confiro."] },
-      en: { lines: ["Good night, {m}.", "I counted the stairs today. Thirty-two.", "I'll double-check tomorrow."] },
+      "pt-BR": { lines: ["Boa noite, {m}.", "Hoje foi um dia comprido, mas foi bom.", "Obrigada por cuidar da gente. Até amanhã!"] },
+      en: { lines: ["Good night, {m}.", "It was a long day, but a good one.", "Thanks for looking after us. See you tomorrow!"] },
     },
   },
   {
@@ -2561,8 +2565,8 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
   {
     id: "night-three", trigger: "goodNight", repeat: "repeatable",
     text: {
-      "pt-BR": { lines: ["Boa noite! Três coisas boas de hoje:", "Sobrou arroz. Ninguém usou a minha toalha. A {o} riu da minha piada.", "Eu não tinha contado piada nenhuma, mas vou contar essa."] },
-      en: { lines: ["Good night! Three good things about today:", "There was rice left. Nobody used my towel. {o} laughed at my joke.", "I hadn't told a joke, but I'm counting it."] },
+      "pt-BR": { lines: ["Boa noite! Toda noite eu penso em três coisas boas do dia.", "As de hoje: o jantar tava ótimo, a {o} riu da minha piada e sobrou pudim.", "Pensa nas suas também. Ajuda a dormir."] },
+      en: { lines: ["Good night! Every night I think of three good things from the day.", "Today's: dinner was great, {o} laughed at my joke and there's pudding left.", "Think of yours too. It helps you sleep."] },
     },
   },
   {
@@ -2570,17 +2574,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4, energy: -1 }, { energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["Boa noite! Alguém escreveu “não é seu” no meu iogurte.", "Era meu."],
+        lines: ["Boa noite! Fui pegar o meu iogurte e tinha um bilhete nele: “não é seu”.", "Só que ERA meu.", "Alguém nesta casa tá brincando comigo."],
         replies: [
-          { label: "Fui eu. Era um teste", after: ["E EU PASSEI?", "Vou comer com calma, então. Boa noite."] },
-          { label: "Dorme. Eu investigo", after: ["Obrigada, detetive.", "O iogurte fica de prova."] },
+          { label: "Fui eu. Desculpa!", after: ["VOCÊ?", "Tá, foi engraçado. Vou comer rindo."] },
+          { label: "Dorme. Eu investigo", after: ["Obrigada, detetive.", "Eu desconfio da {o}. Boa noite!"] },
         ],
       },
       en: {
-        lines: ["Good night! Somebody wrote “not yours” on my yogurt.", "It was mine."],
+        lines: ["Good night! I went to get my yogurt and there was a note on it: “not yours”.", "Except it WAS mine.", "Somebody in this house is messing with me."],
         replies: [
-          { label: "Me. It was a test", after: ["DID I PASS?", "Then I'm eating it in peace. Good night."] },
-          { label: "Sleep. I'll look into it", after: ["Thank you, detective.", "The yogurt stays as evidence."] },
+          { label: "It was me. Sorry!", after: ["YOU?", "Okay, that was funny. I'm laughing while I eat it."] },
+          { label: "Sleep. I'll investigate", after: ["Thank you, detective.", "I suspect {o}. Good night!"] },
         ],
       },
     },
@@ -2590,17 +2594,17 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     effects: [{ mood: 4 }, { mood: 1, energy: 3 }],
     text: {
       "pt-BR": {
-        lines: ["boa noite", "hoje eu dei bom dia primeiro. pra duas pessoas", "ninguém percebeu, mas eu queria te contar"],
+        lines: ["boa noite", "hoje eu dei bom dia primeiro pra duas pessoas", "ninguém percebeu, mas pra mim foi difícil. queria te contar"],
         replies: [
-          { label: "Amanhã, três pessoas?", after: ["calma", "duas e meia"] },
-          { label: "Dorme com esse orgulho", after: ["tá", "ele é quentinho"] },
+          { label: "Amanhã, três pessoas?", after: ["vou tentar!", "a terceira pode ser você?"] },
+          { label: "Que orgulho de você", after: ["obrigada", "vou dormir feliz"] },
         ],
       },
       en: {
-        lines: ["good night", "today I said good morning first. to two people", "nobody noticed, but I wanted to tell you"],
+        lines: ["good night", "today I said good morning first, to two people", "nobody noticed, but it was hard for me. I wanted to tell you"],
         replies: [
-          { label: "Three people tomorrow?", after: ["easy", "two and a half"] },
-          { label: "Go to sleep proud", after: ["okay", "it's warm in here"] },
+          { label: "Three people tomorrow?", after: ["I'll try!", "can the third one be you?"] },
+          { label: "I'm proud of you", after: ["thank you", "I'm going to sleep happy"] },
         ],
       },
     },

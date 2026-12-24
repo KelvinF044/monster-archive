@@ -382,9 +382,9 @@ function noteTheDay(s: GameState) {
   if (s.trainees.length >= 3 && s.trainees.filter((t) => t.energy < TIRED_ENERGY + 10).length >= s.trainees.length * 0.7) noteGroupChat(s, "everybodyTired");
   for (const [id, thread] of Object.entries(s.phone?.chats ?? {})) {
     if (id === GROUP_CHAT || thread.gone || s.day - lastTime(s, id, "longSilence") < SILENCE.every) continue;
-    // Only the newest question counts, and a "hey, are you there?" is not asked about itself.
-    const asked = thread.entries.findLast((e) => TEXT.get(e.id)?.effects);
-    if (asked && asked.reply === undefined && s.day - asked.day >= SILENCE.after && TEXT.get(asked.id)?.trigger !== "longSilence") notePhone(s, { trigger: "longSilence", traineeId: id });
+    // Only a question at the end of the chat counts, and a "hey, are you there?" is not asked about itself.
+    const asked = thread.entries.at(-1);
+    if (asked && TEXT.get(asked.id)?.effects && asked.reply === undefined && s.day - asked.day >= SILENCE.after && TEXT.get(asked.id)?.trigger !== "longSilence") notePhone(s, { trigger: "longSilence", traineeId: id });
   }
 }
 
@@ -494,6 +494,15 @@ export type ChatMoment = {
   replies: { label: string; index: number }[];
   answered: boolean;
 };
+
+/**
+ * What the player can answer now: only the end of the conversation. A question she asked weeks ago, with other messages
+ * after it, is over: answering it would put today's words in the middle of an old day.
+ */
+export function openMoment(moments: ChatMoment[]): ChatMoment | null {
+  const last = moments.at(-1);
+  return last?.replies.length && !last.answered ? last : null;
+}
 
 /** The thread as ready bubbles, oldest first: language picked, names in, the picked reply and what came after it included. */
 export function chatView(state: GameState, locale: Locale, key: string): ChatMoment[] {
