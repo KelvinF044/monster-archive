@@ -7,13 +7,16 @@
  */
 
 import { DORM_REST, facilitiesDay, fanGain, hasRoom, staffOf, staffPower } from "./facilities.ts";
+import { missesDebut } from "./launch.ts";
 import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
+import { gainFor, reconcile } from "./popularity.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
 import { debutDay } from "./debut.ts";
 import { jobHype, roadDay } from "./road.ts";
 import { comeBack, offToday, plotTraining, restDay, sendToRest, teacherLockDays } from "./plot.ts";
+import { finishSolo, startSolo } from "./solo.ts";
 import { M } from "./units.ts";
 import { settleWeek } from "./weekly.ts";
 
@@ -109,7 +112,11 @@ export type JobOffer = {
   expiresDay: number;
   /** D..SS: higher ranks pay more, bring more fans and ask for stronger trainees. */
   rank?: Rank;
+  /** Fase 2, after the debut: somebody asked for her by name (solo.ts). Nobody else can take it. */
+  solo?: { who: string; type: SoloType };
 };
+export const SOLO_TYPES = ["magazine", "commercial", "variety", "ost", "host"] as const;
+export type SoloType = (typeof SOLO_TYPES)[number];
 
 export type AuditionKind = "local" | "national" | "global";
 
@@ -138,7 +145,10 @@ export type Step =
   | "final-setup"
   | "final-result"
   | "final-lineup"
-  | "phase1-done";
+  | "phase1-done"
+  /** Fase 2 (launch.ts): the night of the debut, from midnight to the first stage, and how it went. */
+  | "debut-night"
+  | "debut-result";
 
 export type Objective = "teacher" | "week" | "job";
 
@@ -731,7 +741,8 @@ export function refreshJobs(state: GameState): GameState {
   const next = clone(state);
   next.jobs = next.jobs.filter((j) => j.expiresDay > next.day);
   const kinds: JobKind[] = ["model", "backing", "dancer", "cover"];
-  while (next.jobs.length < JOB_SLOTS) {
+  // A solo offer is one more, never in the place of a normal one.
+  while (next.jobs.filter((j) => !j.solo).length < JOB_SLOTS) {
     const kind = pick(next, kinds);
     const spec = JOB_SPECS[kind];
     const rank = rollJobRank(next);
@@ -764,6 +775,8 @@ export const jobLevel = (trainee: Trainee, job: JobOffer, state?: GameState) =>
 
 /** How well a trainee fits a job: multiplies the pay (shown in the proposal popup). */
 export function jobFit(trainee: Trainee, job: JobOffer, state?: GameState) {
+  // They asked for her by name: the pay already counts who she is.
+  if (job.solo) return 1;
   const raw = job.need
     ? 1 + Math.min(0.5, Math.max(0, jobLevel(trainee, job, state) - job.need.min) / 60)
     : 1 + Math.min(0.5, (trainee.attrs.charisma + trainee.attrs.variety) / 400);
@@ -794,8 +807,11 @@ export function jobWouldExhaust(trainee: Pick<Trainee, "energy">, job: Pick<JobO
   return trainee.energy - JOB_ENERGY_PER_DAY * job.days < EXHAUST_ENERGY;
 }
 
+/** Always with `state`, where there is one: with it, nobody of the seven leaves for a job that ends after the night of the debut. */
 export function canTakeJob(trainee: Trainee, job: JobOffer, state?: GameState) {
   if (trainee.activity.kind === "job") return false;
+  if (job.solo && job.solo.who !== trainee.id) return false;
+  if (state && missesDebut(state, trainee.id, job)) return false;
   if (trainee.energy < 25) return false;
   return !job.need || jobLevel(trainee, job, state) >= job.need.min;
 }
@@ -809,7 +825,33 @@ export function assignJob(state: GameState, jobId: string, traineeId: string): G
   next.jobs = next.jobs.filter((j) => j.id !== jobId);
   next.activeJobs = [...(next.activeJobs ?? []), { ...job, pay: Math.round(job.pay * jobFit(trainee, job, state)) }];
   if (next.proposal === jobId) next.proposal = null;
+  if (job.solo) startSolo(next, job.solo);
   return next;
+}
+/** A job is over (in place): what it pays, and she is back in the house. Nothing happens to the ones who aren't out. */
+export function finishJob(next: GameState, trainee: Trainee, events: DayEvent[]) {
+  const act = trainee.activity;
+  if (act.kind !== "job") return;
+  const job = (next.activeJobs ?? []).find((j) => j.id === act.jobId);
+  if (job) {
+    next.money += job.pay;
+    next.fame = clamp(next.fame + job.fame, 0, 1000);
+    next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
+    next.objectives.job = true;
+    if (next.week) next.week.jobs += 1;
+    if (job.solo) finishSolo(next, trainee, job, events);
+    else {
+      const jt = traitsOf(trainee), fans = fanGain(next, job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
+      next.fans += fans;
+      gainFor(next, trainee.id, fans);
+      jobHype(next, jobRank(job));
+      events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+      next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
+      remember(next, "firstJob", [trainee], { client: job.client, kind: job.kind });
+      if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "workTired", traineeId: trainee.id, vars: { client: String(job.client) } });
+    }
+  }
+  trainee.activity = { kind: "rest" };
 }
 
 /**
@@ -990,24 +1032,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
       trainee.energy = clamp(trainee.energy - JOB_ENERGY_PER_DAY);
       trainee.mood = clamp(trainee.mood + 0.5);
       act.daysLeft -= 1;
-      if (act.daysLeft <= 0) {
-        const job = (next.activeJobs ?? []).find((j) => j.id === act.jobId);
-        if (job) {
-          next.money += job.pay;
-          next.fame = clamp(next.fame + job.fame, 0, 1000);
-          const jt = traitsOf(trainee);
-          next.fans += fanGain(next, job.fans * (jt.includes("natural") ? 1.5 : 1) * (jt.includes("shy") ? 0.7 : 1));
-          jobHype(next, jobRank(job));
-          next.activeJobs = (next.activeJobs ?? []).filter((j) => j.id !== job.id);
-          next.objectives.job = true;
-          if (next.week) next.week.jobs += 1;
-          events.push({ key: "eventJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
-          next.log.unshift({ day: next.day, key: "logJobDone", vars: { name: trainee.name, pay: job.pay, kind: job.kind } });
-          remember(next, "firstJob", [trainee], { client: job.client, kind: job.kind });
-          if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "workTired", traineeId: trainee.id, vars: { client: String(job.client) } });
-        }
-        trainee.activity = { kind: "rest" };
-      }
+      if (act.daysLeft <= 0) finishJob(next, trainee, events);
     }
     if (trainee.energy < 30) trainee.mood = clamp(trainee.mood - 2);
     if (traitsOf(trainee).includes("cheerful")) trainee.mood = clamp(Math.max(40, trainee.mood + 1));
@@ -1119,6 +1144,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
   // Package P3: photos and messages only look at the day, they change no number of the game.
   memoryDay(next);
   phoneDay(next);
+  reconcile(next);
   return { state: next, events };
 }
 

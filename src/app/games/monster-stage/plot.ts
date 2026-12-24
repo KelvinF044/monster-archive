@@ -9,11 +9,13 @@
 import { BM_NEWS } from "./content/bm-news.ts";
 import type { ChoiceEffect, PersonEffect } from "./content/effects.ts";
 import { NOCTYRA_BY_SONG, PHASE1_SCENES, getPhase1Scenes, type NoctyraCase, type NoctyraEffect, type Phase1SceneId, type PostponedReason } from "./content/phase1-scenes.ts";
-import { ATTRS, clone, dateOf, dayOf, trainedAttr, type Activity, type Attr, type GameState, type Rank, type Teacher, type TeacherRole, type Trainee } from "./engine.ts";
+import { ATTRS, clone, dateOf, dayOf, reserveIds, trainedAttr, type Activity, type Attr, type GameState, type Rank, type Teacher, type TeacherRole, type Trainee } from "./engine.ts";
 import type { DebutPlan, FinalRecord } from "./final.ts";
 import { faceOf } from "./face.ts";
+import { isDebuted, nightIsSure } from "./launch.ts";
 import { remember, type MemoryId, type MemoryPerson } from "./memories.ts";
 import { markVariant, nextVariant } from "./phase0.ts";
+import { reconcile } from "./popularity.ts";
 import { addHype, roadDice, songStep } from "./road.ts";
 import { harmonyOf, keepToday, planOf } from "./routine.ts";
 import { M } from "./units.ts";
@@ -220,6 +222,7 @@ export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?
   s.money += (e.money ?? 0) * M;
   s.fame = clamp(s.fame + (e.fame ?? 0), 1000);
   s.fans = Math.max(0, s.fans + (e.fans ?? 0));
+  reconcile(s);
   if (e.hype) addHype(s, e.hype);
   // Exactly the number on the button: addHarmony makes gains smaller near the top, which is for training together.
   if (e.harmony) s.harmony = Math.round(clamp(harmonyOf(s) + e.harmony) * 100) / 100;
@@ -294,8 +297,14 @@ export function finishScene(state: GameState, choice?: 0 | 1, version = 0): Game
   return next;
 }
 
+/** Who performs for the judges at the end of the month: everybody, and only the reserves once the seven debuted (or on a `day` after the night that is already set). */
+export const judged = (s: GameState, day = s.day): Trainee[] => {
+  if (!isDebuted(s) && !(s.plot?.debut && day > s.plot.debut.date && nightIsSure(s))) return s.trainees;
+  const reserves = reserveIds(s);
+  return s.trainees.filter((t) => reserves.includes(t.id));
+};
 /** The monthly evaluation is still to be done today (a final evaluation held today counts as it). */
-export const evalPending = (s: GameState) => lastDayOfMonth(s.day) && s.trainees.length > 0
+export const evalPending = (s: GameState) => lastDayOfMonth(s.day) && judged(s).length > 0
   && !(s.evals ?? []).some((e) => e.month === dateOf(s.day).toISOString().slice(0, 7)) && !plotOf(s).finals?.some((f) => f.day === s.day);
 
 /* ------------------------------------------------------------------ */

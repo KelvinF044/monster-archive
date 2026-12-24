@@ -41,10 +41,14 @@
  * the days in the editing room, the premiere watched to the end (the picture has to change) and saved as a file with
  * picture and sound; then the countdown filled by the suggestion with one swap by hand, the teasers going out day by day
  * and the date that moves with what was left. --f2p2-stubs plays with the rules the screens that are not there yet.
+ * Fase 2, package 3: the last day before the debut (a job that would keep one of the seven away is refused), the clock that
+ * opens the night, the button at midnight, the numbers, the answer (a reload before it), the first stage played by the robot
+ * (a reload in the middle), the result, the shared picture and the wall; then a solo job, the first of the month and the
+ * evaluation of the reserves.
  * Screenshots at 1440x900 and 390x844; --only 1365 is a laptop with a low window (1365x633), --only 320 the smallest phone. Everything is found by data-testid.
  *
  * Run with the dev server up (npx next dev -p 3101):
- *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390|1365|320] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs] | --p6-only | --f2p1-only [--f2p1-stubs] | --f2p2-only [--f2p2-stubs]]
+ *   node scripts/monster-stage-playtest.mjs [--url http://localhost:3101] [--out <folder>/] [--lang pt|en] [--only 1440|390|1365|320] [--prefix prog-] [--stage-only | --p2-only | --p3-only [--p3-stubs] | --p4-only [--p4-stubs] | --p5-only [--p5-stubs] | --p6-only | --f2p1-only [--f2p1-stubs] | --f2p2-only [--f2p2-stubs] | --f2p3-only]
  * Playwright comes from the machine (NODE_PATH); nothing is added to package.json.
  * Needs Node 22.18 or newer (it imports the .ts rules directly).
  */
@@ -54,21 +58,25 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 
 import {
-  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dayOf, dismissAudition, hireCandidates, loanInstallment, newGame,
+  ATTRS, ECONOMY, LOAN_REPAY_DAY, ROSTER_MAX, acceptSuggestion, advanceDay, auditionLocked, billsCost, closeProposal, dateOf, dayOf, dismissAudition, hireCandidates, loanInstallment, newGame,
   openAudition, rollFirstAudition, setActivity,
 } from "../src/app/games/monster-stage/engine.ts";
-import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer, storyTick } from "../src/app/games/monster-stage/phase0.ts";
-import { bestType, phase1Tick, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
+import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer } from "../src/app/games/monster-stage/phase0.ts";
+import { bestType, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { SONG, VIDEO, demoSeeds, finishVideo, nameFandom, nameGroup, seePremiere, songCost, startSong } from "../src/app/games/monster-stage/road.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
 import { finishScene } from "../src/app/games/monster-stage/plot.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
 import { PHASE1_SCENES, getPhase1Scenes } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { BM_NEWS } from "../src/app/games/monster-stage/content/bm-news.ts";
-import { debutAgency, storyAgency } from "./monster-stage-story-save.mjs";
+import { debutAgency, liveDays, storyAgency } from "./monster-stage-story-save.mjs";
 import { CONCEPTS, EXTRAS, PARTS, REHEARSAL, chooseConcept, debutTodo, debutWork, rehearse, singleCost, singleDemos, startSingle, suggestVoices } from "../src/app/games/monster-stage/debut.ts";
 import { CAMERAS, MOMENTS, MV, mvAuto, mvCost, mvTake, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
 import { PLACES, placeDay, planCountdown, planTeaser, suggestCountdown } from "../src/app/games/monster-stage/teasers.ts";
+import { REPLIES, endOfDay, isDebuted, launchOf, replyEffects } from "../src/app/games/monster-stage/launch.ts";
+import { fansOf, sharedFans } from "../src/app/games/monster-stage/popularity.ts";
+import { wallOf } from "../src/app/games/monster-stage/fanwall.ts";
+import { hypeName } from "../src/app/games/monster-stage/content/launch-copy.ts";
 import { singleSheet } from "../src/app/games/monster-stage/content/debut-songs.ts";
 import { buildSong } from "../src/app/games/monster-stage/stage/music/song.ts";
 import { PART_OF } from "../src/app/games/monster-stage/stage/seven.ts";
@@ -116,6 +124,8 @@ const P5_STUBS = args.includes("--p5-stubs");
 const F2P1_ONLY = args.includes("--f2p1-only"), F2P1_STUBS = args.includes("--f2p1-stubs");
 /** Only Fase 2, package 2. */
 const F2P2_ONLY = args.includes("--f2p2-only"), F2P2_STUBS = args.includes("--f2p2-stubs");
+/** Only Fase 2, package 3. */
+const F2P3_ONLY = args.includes("--f2p3-only");
 /** Only package P6. */
 const P6_ONLY = args.includes("--p6-only");
 
@@ -190,7 +200,7 @@ function fastForward(start, done, playEvals = false, keepMoney = false) {
     // A bigger group makes a better ranking: one local audition when the team is small.
     if (s.trainees.length < 5 && !auditionLocked("local", s)) { s = openAudition(s, "local"); continue; }
     s = keepTraining(s);
-    s = phase1Tick(storyTick(advanceDay(s).state));
+    s = endOfDay(advanceDay(s).state);
   }
   if (!done(s)) throw new Error("fast-forward did not reach its target");
   if (keepMoney) return s;
@@ -231,6 +241,7 @@ const calmDown = (s) => ({
   ...s, step: "hub", event: null, proposal: null, suggestion: null, moment: null, poach: null, jobs: [], activeJobs: [], candidates: [], auditionKind: null, nextEventDay: s.day + 200,
   trainees: s.trainees.map((t) => ({ ...t, energy: 90, mood: 75, activity: { kind: "rest" } })), memories: (s.memories ?? []).map((m) => ({ ...m, seen: true })),
 });
+const dateOfMonth = (day) => dateOf(day).getUTCDate();
 /** Days that pass with nothing else happening. */
 const later = (s, days) => { for (let i = 0; i < days; i += 1) s = calmDown(advanceDay(calmDown(s)).state); return s; };
 
@@ -1686,9 +1697,11 @@ async function run(vp, browser, report) {
       await snap("f22-calendario-no-ar");
       await noScroll("the countdown");
     }
-    // The last two places are emptied, and the night comes: they move with the date.
+    // The last two places are emptied, and the day comes with the video still in the editing room (with everything ready it
+    // would be the night of the debut): they move with the date.
     now = planTeaser(planTeaser(now, 5, null), 6, null);
     const { date } = now.plot.debut;
+    now = { ...now, debutRoom: { ...now.debutRoom, video: { ...now.debutRoom.video, readyDay: date + 2 } } };
     await put(later(now, date - now.day));
     now = await saved();
     const { posted, cold } = debutWork(now).countdown;
@@ -1714,6 +1727,229 @@ async function run(vp, browser, report) {
     report.steps.push("F2P2: teasers out, date moved, the two that were left went out later");
     if (stubbed.length) report.steps.push(`F2P2: NOT CHECKED, played by the rules: ${[...new Set(stubbed)].join(", ")}`);
   };
+  /* 5k. Fase 2, package 3: the night of the debut and the life after it --------- */
+  const debutPackageThree = async () => {
+    const check = (ok, what) => { if (!ok) throw new Error(`F2P3: ${what}`); };
+    const closePopups = async () => { for (let i = 0; i < 8 && (await handlePopups()); i += 1) await sleep(200); };
+    const put = async (game) => {
+      await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, JSON.stringify(game)]);
+      await page.reload();
+      await page.waitForSelector(tid("monster-stage"));
+      if (game.step === "hub") { await toHub(); await sleep(500); }
+    };
+    const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)), `${where} scrolls the page`);
+    const part = (id) => page.waitForSelector(`${tid("debut-night")}[data-part="${id}"]`);
+    const addsUp = (g, where) => check(g.lineup.reduce((n, id) => n + fansOf(g, id), 0) + sharedFans(g) === g.fans, `the fans don't add up ${where}`);
+    const goals = async (name) => { await click("tab-goals"); await page.locator(`${tid("goals-phase2")}:visible`).scrollIntoViewIfNeeded(); await sleep(300); await snap(name); };
+
+    await page.goto(URL);
+    // The first visit writes its own new game: only after it can another save take its place.
+    await page.waitForFunction(() => document.querySelector('[data-testid="monster-stage"]')?.getAttribute("data-step"));
+    await sleep(800);
+    // The day before: eight in the house, and one job that would keep one of the seven away from her own debut.
+    const eve = debutAgency({ at: "eve", team: 8 }), long = { id: "playlong", kind: "model", rank: "C", client: 1, days: 5, pay: 6_000_000, fame: 2, fans: 20, need: null, expiresDay: eve.day + 9 };
+    await put({ ...eve, popups: false, jobs: [long], helpSeen: eve.helpSeen.filter((h) => h !== "fans" && h !== "debutNight") });
+    const lang = `settings-lang-${LANG === "en" ? "en" : "pt"}`;
+    await click("topbar-settings");
+    await page.waitForSelector(tid(lang));
+    if ((await page.getAttribute(tid(lang), "aria-pressed")) !== "true") { await click(lang); await sleep(1200); }
+    await click("settings-close");
+    await click("tab-jobs");
+    check(await visible("job-past-debut"), "the job does not say that it passes the night");
+    await snap("f23-vespera-trabalhos");
+    await page.locator(`${live("job-offer")}:visible`).first().click();
+    await page.waitForSelector(live("proposal-modal"));
+    await sleep(400);
+    check(await visible("proposal-past-debut"), "the proposal does not say why the seven can't go");
+    check((await page.locator(`${live("proposal-trainee")}:visible:enabled`).count()) === 1, "only the reserve can take it");
+    await snap("f23-vespera-proposta");
+    await click("proposal-close");
+    await sleep(400);
+
+    // The clock of the game brings the night.
+    await click("speed-3");
+    await page.waitForFunction(() => document.querySelector('[data-testid="monster-stage"]')?.getAttribute("data-step") === "debut-night", null, { timeout: 60000 });
+    await part("midnight");
+    await closePopups();
+    check(report.hints.includes("debutNight"), "no first-time hint on the night");
+    let g = await saved();
+    const before = g;
+    check(g.day === g.plot.debut.date && !launchOf(g), "the night is not on its day");
+    await sleep(3200);
+    await snap("f23-meia-noite");
+    await noScroll("midnight");
+    await click("launch-press");
+    await part("out");
+    await sleep(2600);
+    await snap("f23-no-ar-subindo");
+    await page.waitForSelector(live("launch-next"), { timeout: 30000 });
+    await sleep(900);
+    await snap("f23-no-ar");
+    await noScroll("the release");
+    g = await saved();
+    const { release } = launchOf(g);
+    check(g.fans - before.fans === release.fans && release.fans > 0, "the fans of the release");
+    // A reload here: nothing is given again.
+    await put(g);
+    await part("out");
+    check((await saved()).fans === g.fans, "a reload gave fans");
+    check((await page.getAttribute(tid("launch-views"), "data-value")) === String(release.views), "other views on the screen");
+    await click("launch-next");
+    await part("reply");
+    await sleep(900);
+    await snap("f23-responder");
+    await noScroll("the reply");
+    for (const r of REPLIES) check(await visible(`launch-reply-${r}`), `no reply ${r}`);
+    const her = g.lineup[2];
+    await click("launch-reply-member");
+    await page.locator(live(`launch-reply-who-${her}`)).first().click();
+    await sleep(400);
+    await snap("f23-responder-quem");
+    await click("launch-reply-send");
+    await sleep(900);
+    const said = await saved(), effect = replyEffects(g, "member", her);
+    check(said.fans - g.fans === effect.fans && fansOf(said, her) - fansOf(g, her) === effect.fans && launchOf(said).release.reply.who === her, "the answer in the save");
+    addsUp(said, "after the answer");
+    await snap("f23-respondido");
+    await click("launch-next");
+    await part("door");
+    await sleep(1200);
+    await snap("f23-cortina");
+    await noScroll("the curtain");
+    report.steps.push(`F2P3: released (${release.score} ${release.grade}, ${release.views} views, no. ${release.chart}, +${release.fans} fans), answered about one of them`);
+
+    // The first stage: a reload in the middle, then the whole song by the robot.
+    const stage = async () => { await click("launch-stage"); await page.waitForSelector(tid("debut-stage")); await stageReady(); };
+    await stage();
+    await snap("f23-palco-pronto");
+    await click("stage-mode-play");
+    await click("stage-level-easy");
+    await click("stage-start");
+    await songAt(3);
+    await page.reload();
+    await part("door");
+    check(JSON.stringify((await saved()).trainees) === JSON.stringify(said.trainees) && !launchOf(await saved()).stage, "a reload in the middle of the stage cost something");
+    await stage();
+    await click("stage-start");
+    await playNotes();
+    await songAt(8);
+    await snap("f23-palco");
+    await songAt(22);
+    await snap("f23-palco-meio");
+    await page.waitForSelector(tid("debut-result"), { timeout: 120000 });
+    await sleep(2600);
+    await snap("f23-resultado");
+    await noScroll("the result");
+    g = await saved();
+    const night = launchOf(g);
+    check(isDebuted(g) && night.stage.performance.mode === "play" && night.stage.performance.accuracy > 0.65, `the robot hit ${night.stage?.performance?.accuracy}`);
+    check((await page.getAttribute(tid("debut-result"), "data-grade")) === night.grade, "another grade on the screen");
+    check(g.fans - said.fans === night.stage.fans && g.fans > before.fans, "the fans of the stage");
+    addsUp(g, "after the stage");
+    // The picture to share. A browser without the share sheet downloads it.
+    await page.waitForSelector(`${tid("debut-result-share")}[data-ready="1"]`, { timeout: 20000 });
+    await page.evaluate(() => { window.__shared = []; Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true }); Object.defineProperty(navigator, "share", { value: async (d) => { window.__shared.push((d.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size }))); }, configurable: true }); });
+    const file = page.waitForEvent("download", { timeout: 8000 }).catch(() => null);
+    await click("debut-result-share");
+    await sleep(1200);
+    const sent = (await page.evaluate(() => window.__shared))[0]?.[0] ?? null, down = sent ? null : await file;
+    check(sent ? sent.size > 20000 && sent.type.startsWith("image/") : down, "no picture to share");
+    await click("debut-result-wall");
+    await page.waitForSelector(live("sheet-fans"));
+    await sleep(1500);
+    await snap("f23-mural-na-noite");
+    await click("sheet-close");
+    await sleep(500);
+    await put(g);
+    await page.waitForSelector(tid("debut-result"));
+    await click("debut-result-done");
+    await toHub();
+    await click("speed-0").catch(() => {});
+    g = await saved();
+    check(g.step === "hub" && g.fans === said.fans + night.stage.fans, "the night gave something twice");
+    report.steps.push(`F2P3: first stage played (accuracy ${night.stage.performance.accuracy}, ${night.stage.score} ${night.stage.grade}), debut ${night.score} ${night.grade}, ${before.fans} -> ${g.fans} fans, picture ${sent ? `shared (${sent.name})` : "downloaded"}`);
+
+    // Back home: the road leads to the fans, and the goals of the Fase are there.
+    await closePopups();
+    check((await page.getAttribute(tid("road-button"), "data-opens")) === "fans" && (await page.getAttribute(tid("road-button"), "data-ready")) === "true", "the door of the fans has no badge");
+    await snap("f23-agencia-depois");
+    await goals("f23-metas-da-fase");
+    check((await page.locator(`${tid("goal-phase2-single")}:visible`).getAttribute("data-done")) === "true" && (await page.locator(`${tid("goal-phase2-stages")}:visible`).getAttribute("data-done")) !== "true", "the goals of the Fase");
+    check((await page.getAttribute(tid("road-button"), "aria-label")).includes(hypeName(LANG, g)), `the badge does not say "${hypeName(LANG, g)}"`);
+    await click("goals-fans-open");
+    await page.waitForSelector(live("sheet-fans"));
+    await closePopups();
+    check(report.hints.includes("fans"), "no first-time hint on the wall");
+    await sleep(1200);
+    await snap("f23-mural");
+    await noScroll("the wall");
+    const shown = await page.locator('[data-testid^="fans-member-"]').evaluateAll((all) => all.map((e) => Number(e.dataset.fans))), shared = Number(await page.getAttribute(tid("fans-shared"), "data-fans"));
+    check(shown.length === 7 && shown.reduce((a, b) => a + b, 0) + shared === g.fans, `the fans on the wall (${shown} + ${shared}) are not ${g.fans}`);
+    check((await page.locator(tid("fans-post")).count()) >= Math.min(6, wallOf(g).length), "the wall is empty");
+    await page.locator(live(`fans-member-${her}`)).first().click();
+    await sleep(700);
+    await snap("f23-mural-dela");
+    await click("fans-room");
+    await page.waitForSelector(live("sheet-debut"));
+    await click("sheet-close");
+    await sleep(500);
+    check((await page.getAttribute(tid("road-button"), "data-ready")) !== "true", "the wall was read and the badge is still there");
+    report.steps.push(`F2P3: wall read (${wallOf(g).length} posts, favourites ${shown.join("/")}, shared ${shared})`);
+
+    // The first solo offer: it opens by itself, names her and only she can go.
+    let s = g;
+    for (let i = 0; i < 90 && !s.jobs.some((j) => j.solo); i += 1) s = liveDays({ ...s, popups: true }, 1, { solo: false });
+    const offer = s.jobs.find((j) => j.solo);
+    check(offer, "no solo offer in ninety days");
+    s = { ...calmDown(s), popups: true, jobs: [offer], proposal: offer.id };
+    await put(s);
+    await page.waitForSelector(live("proposal-modal"));
+    await sleep(600);
+    check((await page.getAttribute(live("proposal-modal"), "data-solo")) !== null, "the solo offer looks like any job");
+    await snap("f23-trabalho-solo");
+    await click("proposal-later");
+    await sleep(400);
+    await click("tab-jobs");
+    check((await page.locator(`${live("job-offer")}[data-solo]:visible`).count()) === 1, "the solo offer is not on the board");
+    await snap("f23-trabalho-solo-na-lista");
+    await page.locator(`${live("job-offer")}[data-solo]:visible`).first().click();
+    await page.waitForSelector(live("proposal-modal"));
+    await sleep(400);
+    await click("proposal-accept");
+    await sleep(500);
+    let gone = await saved();
+    check(gone.trainees.find((t) => t.id === offer.solo.who).activity.jobId === offer.id && !gone.jobs.length, "she did not go");
+    let back = liveDays(gone, offer.days, { solo: false });
+    check(back.money - gone.money > offer.pay * 0.9 || dateOfMonth(back.day) <= offer.days, "the pay of the solo job");
+    addsUp(back, "after the solo job");
+    report.steps.push(`F2P3: solo job (${offer.solo.type}, ${offer.days} days, ${offer.pay / 1e6} M)`);
+
+    // The first of the month, by the clock: the single pays.
+    while (dateOfMonth(back.day + 1) !== 1) back = liveDays(back, 1, { solo: false });
+    back = { ...calmDown(back), popups: false };
+    await put(back);
+    await click("speed-3");
+    await page.waitForFunction(([k, day]) => JSON.parse(localStorage.getItem(k)).day > day, [SAVE_KEY, back.day], { timeout: 60000 });
+    await click("speed-0");
+    await sleep(400);
+    gone = await saved();
+    check(gone.log.some((l) => l.key === "logSingleSales" && l.day > back.day), "the single did not pay on the 1st");
+    await goals("f23-dia-primeiro");
+    report.steps.push(`F2P3: the single paid ${launchOf(gone).sale / 1e6} M on the 1st`);
+
+    // The evaluation of the month: only the reserve, or by itself.
+    await put({ ...calmDown(gone), step: "eval-setup" });
+    await page.waitForSelector(tid("eval-setup"));
+    await sleep(700);
+    check((await page.locator(`${tid("eval-trainee")}:visible`).count()) === 1, "the evaluation is not only for the reserve");
+    await snap("f23-avaliacao-da-reserva");
+    await noScroll("the evaluation");
+    await click("eval-auto");
+    await page.waitForFunction(() => document.querySelector('[data-testid="monster-stage"]')?.getAttribute("data-step") !== "eval-setup");
+    check((await saved()).evals[0].entries.length === 1, "the evaluation of the reserve");
+    report.steps.push("F2P3: evaluation of the reserve in the automatic mode");
+  };
+  if (F2P3_ONLY) { await debutPackageThree(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (F2P2_ONLY) { await debutPackageTwo(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (F2P1_ONLY) { await debutPackage(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
   if (P6_ONLY) { await packageSix(); report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`)); await context.close(); return; }
@@ -2241,6 +2477,7 @@ async function run(vp, browser, report) {
   await packageSix();
   await debutPackage();
   await debutPackageTwo();
+  await debutPackageThree();
 
   report.errors.push(...errors.map((e) => `[${vp.name}] ${e}`));
   await context.close();

@@ -6,6 +6,7 @@
 import type { Attr, GameState, TeacherRole } from "../engine.ts";
 import { roomInWorks, roomSeats } from "../facilities.ts";
 import { daysToEval, isPhase1 } from "../phase1.ts";
+import { judged } from "../plot.ts";
 import { planOf, ROOM_OF, routineOf, weekdayOf, type PlanWarning, type WeekPlan } from "../routine.ts";
 
 /** Most urgent first; one of each kind (one per subject for missing teachers, one per room for lack of space). */
@@ -19,7 +20,7 @@ export function planWarnings(state: GameState): PlanWarning[] {
 
   // The evaluation is on the last day of the month: the day before it should be a rest day.
   const left = daysToEval(state);
-  if (isPhase1(state) && left >= 1 && left <= 7) {
+  if (isPhase1(state) && left >= 1 && left <= 7 && judged(state, state.day + left).length) {
     const day = weekdayOf(state.day + left), eve = (day + 6) % 7;
     if (weeks.some((w) => w[eve].kind !== "rest")) out.push({ id: "evaluation", weekday: day });
   }

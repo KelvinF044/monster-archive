@@ -8,7 +8,11 @@ import { faceOf } from "../face";
 import { sparklePath } from "../icons";
 import Person from "../sheets/road/person";
 import { CONCEPT_LOOK } from "../stage/scene/concept-art";
+import { isDebuted } from "../launch";
 import { mvStep } from "../mv";
+import { fanTones } from "../road";
+import { coverFaces, groupOf, single as singleOf } from "../sheets/debut/data";
+import { DebutCover } from "../stage/SingleCover";
 import { countdownOf } from "../teasers";
 
 /** Only who has a teaser out pays for its drawing. */
@@ -82,12 +86,49 @@ export function FilmLight({ game }: { game: GameState }) {
 export function TeaserSign({ game }: { game: GameState }) {
   const { locale } = useLanguage(), last = countdownOf(game).posted.at(-1), { concept } = debutWork(game);
   if (!isPhase2(game) || !last || !concept) return null;
-  const p = CONCEPT_LOOK[concept];
+  // Once it is out, the screen shows the single itself.
+  const p = CONCEPT_LOOK[concept], out = isDebuted(game) ? singleOf(game, locale) : null;
   return (
     <span aria-hidden="true" data-testid="debut-teaser" data-teaser={last.teaser} className="pointer-events-none absolute bottom-[5.6%] left-[0.5%] z-[12] block h-[23%] w-[9.6%]">
       <i className="ms-softlight absolute -inset-[34%] block" style={{ background: `radial-gradient(closest-side, ${p.lamp}aa, transparent)` }} />
       <i className="absolute bottom-0 left-[18%] block h-[14%] w-[10%] bg-[#160c28]" /><i className="absolute bottom-0 right-[18%] block h-[14%] w-[10%] bg-[#160c28]" />
-      <span className="absolute inset-x-0 bottom-[10%] top-0 block overflow-hidden rounded-[0.5cqw] border-[max(0.4cqw,2px)] border-[#160c28] bg-[#160c28]"><Suspense fallback={null}><TeaserArt game={game} locale={locale} teaser={last.teaser} /></Suspense><i className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.28)_0_18%,transparent_18.5%)]" /></span>
+      <span className="absolute inset-x-0 bottom-[10%] top-0 block overflow-hidden rounded-[0.5cqw] border-[max(0.4cqw,2px)] border-[#160c28] bg-[#160c28]">{out ? <span className="absolute inset-0 grid place-items-center" style={{ background: `radial-gradient(circle, ${p.c}, ${p.a})` }}><span className="block aspect-square h-[94%]"><DebutCover concept={concept} title={out.sheet.title} group={groupOf(game)} faces={coverFaces(game)} className="h-full" /></span></span> : <Suspense fallback={null}><TeaserArt game={game} locale={locale} teaser={last.teaser} /></Suspense>}<i className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.28)_0_18%,transparent_18.5%)]" /></span>
+    </span>
+  );
+}
+
+/** After the debut: the poster of the group on the front, beside the name of the studio, with its own two lamps. */
+export function DebutPoster({ game }: { game: GameState }) {
+  const { locale } = useLanguage(), made = singleOf(game, locale);
+  if (!isDebuted(game) || !made) return null;
+  const p = CONCEPT_LOOK[made.concept], seven = theSeven(game);
+  return (
+    <span aria-hidden="true" data-testid="debut-poster" className="pointer-events-none absolute left-[42.8%] top-[13%] z-[11] block h-[14%] w-[23%] rotate-1 drop-shadow-[0_0.5cqw_0.7cqw_rgba(0,0,0,0.6)]">
+      <i className="ms-softlight absolute -inset-[16%] block" style={{ background: `radial-gradient(closest-side, ${p.lamp}aa, transparent)` }} />
+      <span className="absolute inset-0 block overflow-hidden rounded-[0.5cqw] border-[max(0.4cqw,2px)] border-[#160c28] [container-type:size]" style={{ background: `linear-gradient(100deg, ${p.a}, ${p.b} 50%, ${p.c})` }}>
+        <span className="absolute inset-y-0 left-0 block w-full">{seven.map((t, i) => <Person key={t.id} face={faceOf(t.look)} outfit={made.concept} expression={i % 2 ? "happy" : "excited"} x={9 + i * 13.700} y={i % 2 ? 36 : 42} half="24cqh" loose />)}</span>
+        <i className="absolute inset-x-0 bottom-0 block h-[44%]" style={{ background: `linear-gradient(transparent, ${p.ink}e6 55%)` }} />
+        <b className="absolute inset-x-[2%] bottom-[3%] truncate text-center font-display font-normal leading-none text-white" style={{ fontSize: "25cqh", textShadow: `0 0 0.6cqw ${p.hot}` }}>{groupOf(game)}</b>
+        <i className="absolute inset-0 bg-[linear-gradient(110deg,rgba(255,255,255,0.22)_0_12%,transparent_12.4%)]" />
+      </span>
+      {[16, 84].map((x) => <i key={x} className="absolute top-[-9%] block h-[9%] w-[7%] rounded-t-full border-[max(0.25cqw,1px)] border-[#160c28] bg-[#ffe9a8]" style={{ left: `${x - 3.500}%` }} />)}
+    </span>
+  );
+}
+
+/** Flowers that companies and fans send to the door on the days after a debut. */
+export function DebutFlowers({ game }: { game: GameState }) {
+  if (!isDebuted(game)) return null;
+  const tones = fanTones(game) ?? ["#ff8fc0", "#ffe9a8", "#c9b6ff"];
+  return (
+    <span aria-hidden="true" data-testid="debut-flowers" className="pointer-events-none absolute bottom-[6%] right-[0.8%] z-[12] flex h-[17%] items-end gap-[0.3cqw]">
+      {[0, 1, 2].map((k) => (
+        <svg key={k} viewBox="0 0 60 130" className="h-full" style={{ height: `${[88, 100, 82][k]}%` }} strokeLinejoin="round" strokeLinecap="round" stroke="#160c28" strokeWidth="3">
+          <path d="M22 70L10 126M38 70L50 126M30 70V122" fill="none" stroke="#160c28" strokeWidth="7" /><path d="M22 70L10 126M38 70L50 126M30 70V122" fill="none" stroke="#e8d3a8" strokeWidth="3" />
+          {[[30, 14], [14, 22], [46, 22], [8, 38], [52, 38], [14, 54], [46, 54], [30, 60], [22, 34], [38, 34], [30, 46]].map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="9.500" fill={[tones[0], "#fff", tones[2], "#ff9fc4"][(i + k) % 4]} /><circle cx={x} cy={y} r="3" fill={tones[1]} strokeWidth="1.500" /></g>)}
+          <path d="M8 74H52L48 98H12Z" fill="#fff" /><path d="M30 94C20 87 20 79 26 79 29 79 30 82 30 83 30 82 31 79 34 79 40 79 40 87 30 94Z" fill="#ff3f8e" strokeWidth="2" />
+        </svg>
+      ))}
     </span>
   );
 }

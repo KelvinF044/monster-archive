@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Building from "../building";
 import { debutText } from "../content/debut-news";
+import { getLaunchCopy } from "../content/launch-copy";
 import { p2Text } from "../content/p2-copy";
 import { p4Text } from "../content/p4-news";
 import { getRoadWindows } from "../content/road-copy";
@@ -32,9 +33,11 @@ import TraineePanel from "../panels/TraineePanel";
 import { debutOf, nextFinalDay } from "../final";
 import { finalCountdown } from "../stage/p5-stage-copy";
 import { GUIDE_HINT_DAY } from "../guide";
-import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
-import { daysToEval, isPhase1, phase1Tick } from "../phase1";
+import { PHASE2, endOfDay, isDebuted } from "../launch";
+import { INVITE_DAY, TEAM_GOAL, resolveEvent } from "../phase0";
+import { daysToEval, isPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { judged } from "../plot";
 import { freshClimb, roadOf } from "../road";
 import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
@@ -91,7 +94,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
   // One-time hints of the short tutorial, when nothing else is on screen (first match wins).
   const mentorWarns = game.trainees.some((x) => x.energy < 25 && trainedAttr(x.activity))
-    || game.jobs.some((j) => j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
+    || game.jobs.some((j) => !j.solo && j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
   const hintWhen: [HintId, boolean][] = [
     // R4: Han Seol's line when national auditions open (after the YG news), once per save.
     ["nationalOpen", nationalOpen(game)],
@@ -157,7 +160,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       const before = gameRef.current;
       const ticked = advanceDay(before);
       const events = ticked.events;
-      const state = phase1Tick(storyTick(ticked.state));
+      const state = endOfDay(ticked.state);
       gameRef.current = state;
       setGame(state);
       pushToasts(events);
@@ -216,7 +219,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
-  const nextGoalText = isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
+  // After the debut only the reserves are judged: without them, the next thing is the goal of the Fase.
+  const debuted = isDebuted(game), reserves = debuted && judged(game).length > 0, launch = getLaunchCopy(locale);
+  const nextGoalText = debuted ? (reserves ? launch.reserves.inDays(daysToEval(game)) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
@@ -232,7 +237,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
-          <MentorTip game={game} copy={copy} locale={locale} onGuide={() => setSheet({ id: "guide" })} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
+          <MentorTip game={game} copy={copy} locale={locale} onGuide={() => setSheet({ id: "guide" })} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={debuted ? null : isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
           {/* `relative`: texts only for screen readers are absolute, and without it they made the whole game slide up. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3">

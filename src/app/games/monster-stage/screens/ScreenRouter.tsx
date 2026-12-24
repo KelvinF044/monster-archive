@@ -10,6 +10,8 @@ import { FirstTimeHint } from "../tutorial";
 import { getTutorialCopy } from "../tutorial-copy";
 import type { Copy } from "../ui/shared";
 import AuditionScreen from "./AuditionScreen";
+import DebutNightScreen from "./debut/DebutNightScreen";
+import DebutResultScreen from "./debut/DebutResultScreen";
 import FinalLineupScreen from "./final/FinalLineupScreen";
 import FinalResultScreen from "./final/FinalResultScreen";
 import FinalSetupScreen from "./final/FinalSetupScreen";
@@ -37,7 +39,7 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
   const known = game.helpSeen ?? [];
   const evalHint = !known.includes("evaluation") ? "evaluation" : (game.evals?.length ?? 0) > 0 && evalStageOpen(game) && !known.includes("evalStage") ? "evalStage" : null;
   /** P5: the final night and the lineup explain themselves once. */
-  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : null;
+  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : game.step === "debut-night" ? "debutNight" : null;
   const hint = storyHint && !known.includes(storyHint) ? (
     <FirstTimeHint id={storyHint} text={getTutorialCopy(locale).hints[storyHint]} copy={copy} onClose={() => setGame({ ...game, helpSeen: [...known, storyHint] })} />
   ) : null;
@@ -93,6 +95,10 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
       return <><FinalLineupScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "phase1-done":
       return <Phase1DoneScreen game={game} setGame={setGame} locale={locale} reset={reset} openFeedback={openFeedback} />;
+    case "debut-night":
+      return <><DebutNightScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
+    case "debut-result":
+      return <DebutResultScreen game={game} setGame={setGame} locale={locale} />;
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} openFeedback={openFeedback} />;
     default:

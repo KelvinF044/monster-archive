@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, type PointerEvent as Pointer } from "react
 
 import type { Locale } from "@/lib/i18n/config";
 
-import { getDebutCopy } from "../../content/debut-copy";
 import { getTeaserCopy, teaserCaption } from "../../content/teaser-copy";
-import { debutWork, LAUNCH_BUILT } from "../../debut";
+import { debutWork } from "../../debut";
 import type { GameState } from "../../engine";
 import { debutOf } from "../../final";
 import { prefersReducedMotion } from "../../fx/reduced";
@@ -165,8 +164,8 @@ export default function CountdownWall({ game, setGame, locale, onGo, onClose }: 
     </div>
   );
   const count = <b className="flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-white/25 bg-black/60 px-3 py-1 text-sm font-extrabold tabular-nums text-[#ffe27a] lg:px-4 lg:text-lg">{over ? c.over : posted.length ? x.postedCount(posted.length, PLACES.length) : x.plannedCount(filled, PLACES.length)}</b>;
-  /** The night itself still has to come (package 3). */
-  const night = <span data-testid="teaser-night" className="flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#160c28] bg-[#ffe27a] px-3 py-0.5 text-xs font-extrabold leading-5 text-[#3a2400] lg:px-4 lg:py-1 lg:text-base"><svg viewBox="-12 -12 24 24" aria-hidden="true" className="h-4 w-4 lg:h-5 lg:w-5"><path d={sparklePath(0, 0, 11, 0.42)} fill="#e01b74" stroke="#160c28" strokeWidth="2" /></svg>{x.night}: {dateText(debutOf(game)?.date ?? game.day, locale)}{LAUNCH_BUILT ? "" : ` · ${getDebutCopy(locale).room.soon}`}</span>;
+  /** The night itself. */
+  const night = <span data-testid="teaser-night" className="flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#160c28] bg-[#ffe27a] px-3 py-0.5 text-xs font-extrabold leading-5 text-[#3a2400] lg:px-4 lg:py-1 lg:text-base"><svg viewBox="-12 -12 24 24" aria-hidden="true" className="h-4 w-4 lg:h-5 lg:w-5"><path d={sparklePath(0, 0, 11, 0.42)} fill="#e01b74" stroke="#160c28" strokeWidth="2" /></svg>{x.night}: {dateText(debutOf(game)?.date ?? game.day, locale)}</span>;
   const head = (
     <SheetHead title={c.title} onClose={onClose} className="!items-center">
       {wide ? <>{night}{count}</> : null}

@@ -9,8 +9,10 @@ import {
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
 import { fanGain, hasRoom } from "./facilities.ts";
+import { pinStreet } from "./fanwall.ts";
 import { remember, rememberStage } from "./memories.ts";
 import { tellBirthday, tellGoodbye, tellRefusal, tellStage } from "./phone.ts";
+import { reconcile } from "./popularity.ts";
 import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
@@ -204,6 +206,7 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
     EVENT_CHOICES[id as Phase0EventId][choice](next, t, o);
     storyMark(next, id as Phase0EventId, choice, t);
   }
+  reconcile(next);
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];
   return markVariant(next, `${ev.id}:${choice}`, variant, variants);
@@ -385,6 +388,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   const money = Math.round(prize.money * M);
   next.money += money;
   next.fans += prize.fans;
+  reconcile(next);
   for (const t of members) { add(t, "energy", -STREET_ENERGY); add(t, "mood", prize.mood); }
   const hype = streetHype(next, grade);
   next.street = {
@@ -393,6 +397,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   };
   next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });
   rememberStage(next, "street", members, grade, song);
+  pinStreet(next, members);
   tellStage(next, "street", members, RANKS.indexOf(grade) >= 2, next.street.times === 1);
   return next;
 }

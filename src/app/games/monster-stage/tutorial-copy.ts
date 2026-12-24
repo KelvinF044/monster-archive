@@ -21,6 +21,8 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   "phone", "album", "daily",
   // P4, the road to the debut.
   "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup", "debut",
+  // Fase 2, package 3.
+  "debutNight", "fans",
   // P6.
   "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
@@ -58,7 +60,7 @@ const pt: TutorialCopy = {
     staff: "Cada pessoa da equipe cuida de uma área e recebe todo mês. Quem fica com a gente sobe de nível.",
     cafe: "Já dá para reformar o refeitório! O café anima todas, todo dia, e junta o grupo uma vez por semana.",
     // P3: the same two uses.
-    phone: "Seu celular! As meninas escrevem quando algo acontece. Responda quando puder: ninguém perde nada por esperar.",
+    phone: "Seu celular! As meninas escrevem quando algo acontece. Só dá para responder a última mensagem de cada conversa.",
     album: "O que marca a agência vira foto aqui. Os quadros vazios dão uma dica do que ainda vem.",
     daily: "Um quebra-cabeça por dia, igual para todo mundo. É só diversão: não muda nada na agência.",
     road: "Este é o caminho até o debut: o público, os vídeos, a música e os nomes. Um passo de cada vez.",
@@ -72,6 +74,8 @@ const pt: TutorialCopy = {
     finalLineup: "Sete lugares, sete posições. A banca sugere, você decide, e o encaixe vira nota. Contrariar pode.",
     fandom: "Olhe pela janela: essa gente volta todo dia. Já merece um nome e uma cor.",
     groupName: "Diga o nome em voz alta antes de escolher. Ele vai na capa, e dá para mudar até o lançamento.",
+    debutNight: "É hoje! À meia-noite você lança o single. Depois, as sete fazem o primeiro palco. O tempo fica parado.",
+    fans: "Os fãs escrevem aqui sobre o que você fez. Toque em uma integrante para ver quantos têm ela como favorita.",
     guide: "Anotei num guia tudo o que existe na agência. Ele fica no botão ao lado do meu conselho, em cima dos painéis.",
     evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
   },
@@ -106,7 +110,7 @@ const en: TutorialCopy = {
     staff: "Each person on the team looks after one area and gets paid every month. Whoever stays with us levels up.",
     cafe: "We can renovate the cafeteria now! The café cheers everyone up daily and gathers the group once a week.",
     // P3: the same two uses.
-    phone: "Your phone! The girls text when something happens. Reply when you can: nobody loses anything by waiting.",
+    phone: "Your phone! The girls text when something happens. You can only answer the last message in each chat.",
     album: "The big moments turn into photos here. The empty frames hint at what's still to come.",
     daily: "One puzzle a day, the same for everyone. It's just for fun: it changes nothing at the agency.",
     road: "This is the road to the debut: the crowd, the videos, the song and the names. One step at a time.",
@@ -120,6 +124,8 @@ const en: TutorialCopy = {
     finalLineup: "Seven spots, seven positions. The panel suggests, you decide, and the fit gets a grade. You may disagree.",
     fandom: "Look out the window: those people come back every day. They've earned a name and a color.",
     groupName: "Say the name out loud before you pick it. It goes on the cover, and you can change it until the release.",
+    debutNight: "It's today! At midnight you release the single. Then the seven do their first stage. Time stays paused.",
+    fans: "Fans write here about what you did. Tap a member to see how many have her as their favorite.",
     guide: "I wrote a guide to everything in the agency. It's the button next to my advice, above the panels.",
     evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",
   },

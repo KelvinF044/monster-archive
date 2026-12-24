@@ -22,7 +22,9 @@ import { NEWS_DAY, dateOf, trainedAttr, traitsOf, traitsRevealed, type Attr, typ
 import { faceOf } from "./face.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { SHOWCASE_DAY } from "./phase0.ts";
+import { isDebuted } from "./launch.ts";
 import { nextFinalDay } from "./plot.ts";
+import { newFavourite } from "./popularity.ts";
 
 /** Key of the group chat in `chats`; every other key is a trainee id. */
 export const GROUP_CHAT = "group";
@@ -103,6 +105,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   finalPassed: 5, finalPostponed: 5, finalSoon: 4, reserve: 4,
   concept: 4, killingPart: 4, starShare: 4, shortPart: 3, singleReady: 4, rehearsal: 3, conceptGroup: 5, singleReadyGroup: 5, rehearsalGroup: 3,
   mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
+  debutEve: 5, debutEveGroup: 5, released: 4, releasedGroup: 5, firstStage: 4, firstStageGroup: 5, favourite: 3, solo: 3, wallGroup: 2,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -227,7 +230,8 @@ export function tellStage(s: GameState, stage: "street" | "showcase", lineup: Tr
 export function tellEvaluation(s: GameState, order: Trainee[]) {
   tell(s, "traineeOfMonth", order[0]);
   if (order.length >= 3) tell(s, "lastPlace", order[order.length - 1]);
-  noteGroupChat(s, "evalDone", order.map((t) => t.id));
+  // After the debut only the reserves are judged: the house doesn't wait up for it any more.
+  if (!isDebuted(s)) noteGroupChat(s, "evalDone", order.map((t) => t.id));
 }
 
 /**
@@ -276,6 +280,24 @@ export function tellMvShoot(s: GameState, seven: Trainee[], alone: string[]) {
   const star = one(dice(s, "mvScene"), seven.filter((t) => alone.includes(t.id)));
   if (star) tellSeven(s, "mvScene", [star]);
   tellSeven(s, "mvShoot", seven.filter((t) => t !== star));
+}
+
+/** The night of the debut: the group first, then one of the seven, on the days after each other. */
+export function tellEve(s: GameState, seven: Trainee[]) {
+  noteGroupChat(s, "debutEveGroup");
+  tellSeven(s, "debutEve", seven);
+}
+/** The release and the stage are on the same night, and only one conversation a day goes out: what is about the stage waits a day more, so nothing is lost. */
+export function tellLaunch(s: GameState, trigger: "released" | "firstStage", seven: Trainee[]) {
+  const before = s.phone?.queue?.length ?? 0;
+  noteGroupChat(s, `${trigger}Group`);
+  tellSeven(s, trigger, seven);
+  if (trigger === "firstStage") for (const q of s.phone?.queue?.slice(before) ?? []) q.day += 1;
+}
+/** Her own fans grew: she noticed (popularity.ts says who and when). */
+export function tellFavourite(s: GameState) {
+  const who = newFavourite(s);
+  if (who) notePhone(s, { trigger: "favourite", traineeId: who });
 }
 
 /** A room opened today. */
@@ -375,7 +397,7 @@ function noteTheDay(s: GameState) {
   if (month === 0 && monthDay === 1) noteGroupChat(s, "newYear");
   if (s.day === NEWS_DAY) noteGroupChat(s, "ygNews");
   if (s.day === SHOWCASE_DAY - 3 && s.seen.includes("invite")) noteGroupChat(s, "showcaseWait");
-  if ((s.phase ?? 0) >= 1 && dateOf(s.day + 3).getUTCDate() === 1) noteGroupChat(s, "evalWait");
+  if ((s.phase ?? 0) >= 1 && !isDebuted(s) && dateOf(s.day + 3).getUTCDate() === 1) noteGroupChat(s, "evalWait");
   // A week before the night, once per attempt (they are always more than a month apart).
   if ((s.phase ?? 0) >= 1 && !s.plot?.debut && nextFinalDay(s) - s.day === FINAL_SOON_DAYS && s.day - lastTime(s, GROUP_CHAT, "finalSoon") >= FINAL_SOON_EVERY) tellFinal(s, "finalSoon");
   if (month === 6 && dice(s, "rain")() < 1 / 7) noteGroupChat(s, "rain");

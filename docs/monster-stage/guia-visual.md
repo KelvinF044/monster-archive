@@ -325,3 +325,30 @@ Duas faixas longas na fachada, com três e quatro integrantes; cabide com as rou
 
 ### 17.5 Laboratório
 `/games/monster-stage/lab/fase-2-2` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `budget=`, `long=1`, `tall=1` e `t=` para o vídeo.
+
+## 18. Fase 2, pacote 3: a noite do debut e o mural
+
+### 18.1 A noite (`screens/debut/`)
+- `DebutNightScreen` só escolhe a parte pelo save. Cada parte é um arquivo: `Midnight`, `Released`, `ReplyDesk`, `Curtain`. As peças comuns (moldura, pintura, neve, papel, cartão de nota, botões) ficam em `night-parts.tsx`.
+- `Painting` põe a pintura como fundo e aceita camadas presas a ela (`Glow` e janelas usam os pontos da própria imagem). Trocar a imagem pede medir esses pontos de novo.
+- Fundos em `public/games/monster-stage/bg/`: `midnight`, `backstage` e `backstage-tall`, `offstage`, `fanwall-wide`, `fanwall-mid` e `fanwall-tall`.
+- Nunca raios em volta de um centro nem sol com raios. Festa é papel picado, brilho ou anel. Feixe que desce do teto do palco pode.
+- O relógio nunca trava a noite: apertar antes, depois ou não apertar dá no mesmo. Com movimento reduzido, tudo aparece já no lugar.
+
+### 18.2 O resultado e a imagem (`DebutResultScreen.tsx`, `debut-card.ts`)
+- Notebook: as sete à esquerda e as notas à direita. Celular: as notas rolam, e os botões ficam sempre à vista.
+- Barra roxa listrada é peça que tira pontos. Não usar vermelho.
+- A imagem tem 1080 x 1350: grupo, música, nota, visualizações, parada, data e endereço. Nunca o nome da pessoa que joga nem o da agência.
+
+### 18.3 O mural (`sheets/fans/FanWall.tsx`)
+- A pintura e a cortiça usam as mesmas medidas (`--w` e `--h` em `.ms-fanwall`). Os recados rolam só dentro da cortiça.
+- Recado de papel, foto instantânea ou pedido, conforme o assunto. Ao tocar em uma integrante, a foto grande dela abre a lista.
+- As sete aparecem na ordem do grupo. Não há última, seta para baixo nem vermelho.
+
+### 18.4 Depois do debut
+- Prédio: pôster das sete ao lado do nome do estúdio, a capa no telão da calçada, flores na porta e uma segunda fila de pessoas (`agency/debut-touches.tsx`, `agency/street.tsx`).
+- Sala do debut: a peça da data vira a nota da noite, e o botão principal abre o mural.
+- Fotos `midnight` e `firstStage` no álbum. Os cinco trabalhos solo têm cena própria em `modals/JobArt.tsx` (`solo`).
+
+### 18.5 Laboratório
+`/games/monster-stage/lab/fase-2-3` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `grade=D..SS`, `long=1`, `reply=song|member|group`, `days=` e `read=`.

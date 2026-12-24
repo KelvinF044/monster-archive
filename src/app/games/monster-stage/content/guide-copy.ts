@@ -14,11 +14,12 @@ type GuideCopy = {
 /**
  * Fase 2. Package 1: {debut} (it exists), {shareHarmony}, {rehearsalDays}, {rehearsalHarmony}, {rehearsalHype}, {rehearsalEnergy}.
  * Package 2: {mvEnergy} (SHOOT.energy), {teaserFirst} (the first of PLACES) and {teaserEvery} (days from one place to the next).
+ * Package 3: {sharedFans} (SHARED, as a percent), {soloEvery}, {soloLow}, {soloHigh} (SOLO), {soloHarmony} (SAME_AGAIN), {momentumCold} (MOMENTUM), {goalStages} and {goalFans} (PHASE2).
  */
-type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown";
+type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum";
 const debutPt: Record<DebutTopic, GuideText> = {
   debutRoom: {
-    title: "A sala do debut", says: "Toda noite grande começa numa parede em branco. A nossa tem quatro pregos.", when: "Abre quando as sete são escolhidas.",
+    title: "A sala do debut", says: "Aqui você vê o que falta para o debut. São quatro coisas, e a gente faz uma de cada vez.", when: "Abre quando as sete são escolhidas.",
     points: ["Conceito, single, MV e data: cada peça acende quando fica pronta. O MV abre quando a gravação do single começa.", "O conceito é a cara do grupo, e o encaixe vem de dois atributos das sete. Dá para mudar até a gravação começar.", "Três pessoas trazem uma demo cada. Se a data chegar antes de tudo ficar pronto, o debut muda para outra noite."],
   },
   parts: {
@@ -37,10 +38,26 @@ const debutPt: Record<DebutTopic, GuideText> = {
     title: "A contagem", says: "Curiosidade é sopa: fogo baixo, tampa quase fechada e ninguém tira da panela antes.", when: "Abre quando as sete são escolhidas.",
     points: ["São sete lugares no calendário. O primeiro fica {teaserFirst} dias antes do debut, e os outros vêm de {teaserEvery} em {teaserEvery} dias. O que já saiu, saiu.", "Mostre um pouco mais a cada teaser e a curiosidade sobe. Mostrar tudo cedo gasta a surpresa. Depois do primeiro que você colocar, lugar vazio esfria.", "Trecho e capa precisam do single gravado. Bastidor precisa do MV filmado, e dança, de um ensaio geral."],
   },
+  debutNight: {
+    title: "A noite do debut", says: "Eu já vivi uma noite dessas. Dá medo, e depois você quer viver tudo de novo.", when: "Abre quando as sete são escolhidas.",
+    points: ["No dia do debut, com single e MV prontos, o tempo para. À meia-noite você lança a música. Não dá para apertar errado: se ninguém apertar, ela sai sozinha.", "A nota do lançamento vem da música, do MV, da contagem, da Expectativa e dos fãs. Depois, você responde um comentário: cada resposta dá uma coisa e custa outra.", "O primeiro palco vem em seguida, para tocar ou deixar no automático. As metas da Fase 2 incluem {goalStages} apresentações e {goalFans} fãs."],
+  },
+  fans: {
+    title: "Mural e fãs", says: "Leia o mural com elas. Os pedidos também são carinho: quem pede quer ver mais.", when: "Abre depois do debut.",
+    points: ["No mural, os fãs escrevem sobre o que você fez: a divisão das vozes, as cenas do MV, os teasers e o palco. Chega recado novo de tempos em tempos.", "Muitos fãs têm uma favorita. Pelo menos {sharedFans} gostam das sete igual. As duas partes juntas dão o total de fãs do grupo.", "Uma integrante ganha fãs quando aparece: cantando, no MV, no palco e em trabalhos. Nenhuma precisa ter o mesmo número das outras."],
+  },
+  solo: {
+    title: "Trabalho solo", says: "Quando chamam uma pelo nome, é bom sinal. Mas veja antes se ela está descansada.", when: "Abre depois do debut.",
+    points: ["Empresas pedem uma integrante pelo nome, no máximo uma vez a cada {soloEvery} dias. A proposta aparece na aba Trabalhos, e só ela pode ir.", "Paga de {soloLow} a {soloHigh}, conforme os fãs que ela tem, e traz mais fãs para ela. Em troca, ela passa uns dias fora e volta cansada.", "Se a mesma for duas vezes seguidas, a harmonia cai {soloHarmony}, e cai mais na terceira. Recusar não custa nada: outra proposta aparece depois."],
+  },
+  momentum: {
+    title: "Embalo", says: "Depois da estreia, todo dia tem um grupo novo. É preciso dar notícia mais vezes.", when: "Abre depois do debut.",
+    points: ["Depois do debut, a Expectativa passa a se chamar Embalo. Ele mostra o quanto o público está falando do grupo.", "Com mais de {momentumCold} dias sem novidade, o Embalo começa a cair um pouco por dia. É mais rápido do que antes do debut.", "Palco de rua, trabalhos e novidades do grupo fazem o Embalo subir. Quanto mais alto, mais fãs chegam."],
+  },
 };
 const debutEn: Record<DebutTopic, GuideText> = {
   debutRoom: {
-    title: "The debut room", says: "Every big night starts with a blank wall. Ours has four nails in it.", when: "Opens when the seven are chosen.",
+    title: "The debut room", says: "This is where you see what the debut still needs. It's four things, and we'll do them one at a time.", when: "Opens when the seven are chosen.",
     points: ["Concept, single, MV and date: each piece lights up when it's ready. The MV opens when the single starts recording.", "The concept is the face of the group, and its fit comes from two stats of the seven. You can change it until recording starts.", "Three people bring one demo each. If the date comes before everything is ready, the debut moves to another night."],
   },
   parts: {
@@ -58,6 +75,22 @@ const debutEn: Record<DebutTopic, GuideText> = {
   countdown: {
     title: "The countdown", says: "Curiosity is soup: low heat, lid almost shut, and nobody takes it off the stove early.", when: "Opens when the seven are chosen.",
     points: ["The calendar has seven places. The first is {teaserFirst} days before the debut, and there's one every {teaserEvery} days. What's out is out.", "Show a little more with each teaser and curiosity goes up. Showing it all early spoils the surprise. Once you place the first one, empty places cool things down.", "The snippet and the cover need the recorded single. Backstage needs the MV shoot, and the dance needs a full rehearsal."],
+  },
+  debutNight: {
+    title: "The debut night", says: "I've lived through a night like that. It's scary, and then you want to do it all over again.", when: "Opens when the seven are chosen.",
+    points: ["On debut day, with the single and the MV ready, time stops. At midnight you release the song. You can't get it wrong: if nobody presses, it comes out by itself.", "The release grade comes from the song, the MV, the countdown, the Hype and the fans. Then you answer one comment: each answer gives something and costs something.", "The first stage comes next, and you can play it or leave it on automatic. The goals of Phase 2 include {goalStages} stages and {goalFans} fans."],
+  },
+  fans: {
+    title: "Fan wall and fans", says: "Read the wall with them. Requests are love too: people ask because they want to see more.", when: "Opens after the debut.",
+    points: ["On the wall, fans write about what you did: who sings what, the MV scenes, the teasers and the stage. New notes come in from time to time.", "Many fans have a favorite. At least {sharedFans} like all seven the same. Both groups together make the total number of fans.", "A member gains fans when people see her: singing, in the MV, on stage and in jobs. They don't all need to have the same number."],
+  },
+  solo: {
+    title: "Solo jobs", says: "When a company asks for one by name, that's a good sign. Just check that she's rested first.", when: "Opens after the debut.",
+    points: ["Companies ask for one member by name, at most once every {soloEvery} days. The offer shows up in the Jobs tab, and only she can take it.", "It pays {soloLow} to {soloHigh}, depending on how many fans she has, and brings her more. In return, she's away for a few days and comes back tired.", "Send the same one twice in a row and harmony drops by {soloHarmony}, and by more the third time. Declining costs nothing: another offer comes along later."],
+  },
+  momentum: {
+    title: "Momentum", says: "After a debut, there's a new group every day. You have to give people news more often.", when: "Opens after the debut.",
+    points: ["After the debut, Hype is called Momentum. It shows how much people are talking about the group.", "After more than {momentumCold} days without news, Momentum drops a little each day. That's faster than before the debut.", "Street stages, jobs and news about the group make Momentum go up. The higher it is, the more fans arrive."],
   },
 };
 
@@ -123,7 +156,7 @@ const pt: GuideCopy = {
     },
     evaluation: {
       title: "Avaliação mensal", says: "A nota não diz quem você é. Diz o que treinar no mês que vem.", when: "Abre em janeiro de 2023.",
-      points: ["No último dia do mês, cada uma se apresenta para a banca. Escolha o ponto forte dela.", "A nota usa 2 atributos, mais a energia e o humor do dia. Descansem na véspera.", "A primeira colocada fica feliz, e quem fica atrás às vezes volta com mais vontade."],
+      points: ["No último dia do mês, cada uma se apresenta para a banca. Escolha o ponto forte dela.", "A nota usa 2 atributos, mais a energia e o humor do dia. Descansem na véspera.", "A primeira colocada fica feliz, e quem fica atrás às vezes volta com mais vontade. Depois do debut, só as reservas são avaliadas."],
     },
     hype: {
       title: "Expectativa", says: "O público não esquece por maldade. Esquece porque ninguém contou nada.", when: "Abre em 12 de janeiro de 2023.",
@@ -146,8 +179,8 @@ const pt: GuideCopy = {
       points: ["Na noite de 26 de novembro de 2023. Antes: {debut} trainees, {evals} avaliações, {videos} vídeos e a música lançada.", "Os solos valem {solo} e a música, {song}. Com média B, você escolhe as sete e as posições.", "Não deu? Tem outra noite no mês seguinte, e a banca exige {barStep} pontos a menos."],
     },
     phone: {
-      title: "O celular", says: "Responda com calma. Elas lembram do que você disse, não da hora em que disse.",
-      points: ["As trainees escrevem quando algo acontece com elas.", "Suas respostas mudam o humor e ficam na memória da conversa.", "Ninguém perde nada por esperar. O grupo da casa é só para rir junto."],
+      title: "O celular", says: "Leia com calma. Elas lembram do que você respondeu.",
+      points: ["As trainees escrevem quando algo acontece com elas.", "Suas respostas mudam o humor e ficam na memória da conversa.", "Só dá para responder a última mensagem de cada conversa. Se chegar outra, a pergunta antiga fica sem resposta, e tudo bem."],
     },
     diary: {
       title: "O diário", says: "Escrevo para não esquecer. E para você ver o quanto já andou.", when: "Abre em janeiro de 2023.",
@@ -231,7 +264,7 @@ const en: GuideCopy = {
     },
     evaluation: {
       title: "Monthly evaluation", says: "The score doesn't say who you are. It says what to train next month.", when: "Opens in January 2023.",
-      points: ["On the last day of the month each one performs for the judges. Pick her strong point.", "The score uses 2 stats, plus the energy and mood of the day. Rest the day before.", "First place goes home happy, and those behind sometimes come back hungrier."],
+      points: ["On the last day of the month each one performs for the judges. Pick her strong point.", "The score uses 2 stats, plus the energy and mood of the day. Rest the day before.", "First place goes home happy, and those behind sometimes come back hungrier. After the debut, only the reserves are evaluated."],
     },
     hype: {
       title: "Hype", says: "People don't forget you out of spite. They forget because nobody told them anything.", when: "Opens on January 12, 2023.",
@@ -254,8 +287,8 @@ const en: GuideCopy = {
       points: ["On the night of November 26, 2023. Before it: {debut} trainees, {evals} evaluations, {videos} videos and the song released.", "The solos are worth {solo} and the song {song}. With a B average, you choose the seven and their positions.", "Not this time? There's another night the next month, and the judges ask for {barStep} points less."],
     },
     phone: {
-      title: "The phone", says: "Take your time to answer. They remember what you said, not when you said it.",
-      points: ["The trainees text when something happens to them.", "Your answers change their mood and stay in the chat.", "Nobody loses anything by waiting. The house group chat is just for laughs."],
+      title: "The phone", says: "Read them carefully. They remember what you answered.",
+      points: ["The trainees text when something happens to them.", "Your answers change their mood and stay in the chat.", "You can only answer the last message in each chat. If a new one comes, the old question stays unanswered, and that's okay."],
     },
     diary: {
       title: "The diary", says: "I write so I don't forget. And so you can see how far you've come.", when: "Opens in January 2023.",

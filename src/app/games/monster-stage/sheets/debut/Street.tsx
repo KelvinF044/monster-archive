@@ -17,9 +17,10 @@ function layOn(w: number, h: number, [p0, p1, p2, p3]: [number, number][]) {
 
 /**
  * The snowy crossing with the big screen. The screen stays at `at` (parts of the window) and is as wide as `width` allows;
- * what is inside it follows the picture in any window. `glow`: colour that the screen throws on the snow.
+ * what is inside it follows the picture in any window. `glow`: colour that the screen throws on the snow. `over`: more things
+ * drawn on the picture, in its own pixels (1344 x 768).
  */
-export default function Street({ at, width, height, glow, screen, children, className = "", crowd = true }: { at: [number, number]; /** Most of the window that the screen may take. */ width: number; height: number; glow: string; screen: ReactNode; children?: ReactNode; className?: string; crowd?: boolean }) {
+export default function Street({ at, width, height, glow, screen, over, children, className = "", crowd = true }: { at: [number, number]; /** Most of the window that the screen may take. */ width: number; height: number; glow: string; screen: ReactNode; over?: ReactNode; children?: ReactNode; className?: string; crowd?: boolean }) {
   const box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null);
   useEffect(() => { const el = box.current; if (!el) return; const fit = () => setSize([el.clientWidth, el.clientHeight]), watch = new ResizeObserver(fit); watch.observe(el); fit(); return () => watch.disconnect(); }, []);
   const [ax, ay] = at, view = useMemo(() => {
@@ -41,6 +42,7 @@ export default function Street({ at, width, height, glow, screen, children, clas
           <i className="ms-softlight absolute left-[14%] top-[-2%] block h-[96%] w-[74%] mix-blend-screen" style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${glow} 50%, transparent), transparent)` }} />
           <i className="ms-softlight absolute bottom-0 left-[10%] block h-[17%] w-[78%] mix-blend-color-dodge" style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${glow} 55%, transparent), transparent)` }} />
           <svg viewBox={`0 0 ${PW} ${PH}`} className="absolute inset-0 h-full w-full" fill="none" stroke={INK} strokeWidth="2.500"><path d="M120 236C300 330 470 346 640 332S1040 300 1262 90" opacity="0.4" /></svg>
+          {over}
           {crowd ? <Crowd glow={glow} /> : null}
           {range(34).map((i) => <i key={i} className="ms-snowfall absolute top-[-3%] block rounded-full bg-white" style={{ left: `${(i * 61.8) % 100}%`, width: `${3 + (i % 4) * 1.6}px`, height: `${3 + (i % 4) * 1.6}px`, opacity: 0.55 + (i % 4) * 0.14, "--drift": `${((i * 37) % 90) - 30}px`, animationDuration: `${9 + ((i * 7) % 9)}s`, animationDelay: `${-((i * 3.7) % 17)}s` } as CSSProperties} />)}
         </div>

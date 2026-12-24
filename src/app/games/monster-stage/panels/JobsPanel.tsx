@@ -1,25 +1,32 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { getLaunchCopy } from "../content/launch-copy";
+import { theSeven } from "../debut";
 import { IconLock, IconMic } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
+import { missesDebut } from "../launch";
 import { canStreet, streetDay, streetOpen } from "../phase0";
+import { shortName } from "../phone";
+import Portrait from "../portrait";
 import { RankTag } from "../proposal";
 import { getStageCopy } from "../stage/stage-copy";
 import type { Copy, MoneyFn } from "../ui/shared";
 import PanelFade from "../ui/PanelFade";
 
-/** Jobs tab: the street stage, open offers (best rank first), jobs in progress and locked job kinds. */
+/** Jobs tab: the street stage, an offer for one of the seven by name, open offers (best rank first), jobs in progress and locked job kinds. */
 export default function JobsPanel({ game, copy, locale, money, onPick, onStreet }: {
   game: GameState; copy: Copy; locale: Locale; money: MoneyFn; onPick: (j: JobOffer) => void; onStreet: () => void;
 }) {
+  const solo = game.jobs.find((j) => j.solo), past = getLaunchCopy(locale).pastDebut, lead = theSeven(game)[0]?.id;
   const active = game.trainees.filter((t) => t.activity.kind === "job");
   return (
     <PanelFade>
       <StreetCard game={game} locale={locale} onStreet={onStreet} />
+      {solo ? <SoloOffer job={solo} game={game} copy={copy} locale={locale} money={money} onPick={onPick} /> : null}
       <p className="mb-3 text-xs text-zinc-400">{copy.jobsIntro}</p>
-      {game.jobs.length === 0 ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
+      {game.jobs.every((j) => j.solo) ? <p className="text-sm text-zinc-500">{copy.noJobs}</p> : null}
       <ul className="space-y-2">
-        {[...game.jobs].sort((a, b) => RANKS.indexOf(jobRank(b)) - RANKS.indexOf(jobRank(a))).map((job) => (
+        {game.jobs.filter((j) => !j.solo).sort((a, b) => RANKS.indexOf(jobRank(b)) - RANKS.indexOf(jobRank(a))).map((job) => (
           <li key={job.id}>
             <button type="button" data-testid="job-offer" data-job-id={job.id} onClick={() => onPick(job)} className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-violet-400/70">
               <span className="flex items-baseline justify-between gap-2">
@@ -32,6 +39,7 @@ export default function JobsPanel({ game, copy, locale, money, onPick, onStreet 
                 {job.fans ? ` · +${job.fans} ${copy.fans.toLowerCase()}` : ""}
               </span>
               <span className="block text-[0.65rem] text-zinc-500">{copy.jobExpires(job.expiresDay - game.day)}</span>
+              {lead && missesDebut(game, lead, job) ? <span data-testid="job-past-debut" title={past.hint} className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{past.short}</span> : null}
             </button>
           </li>
         ))}
@@ -49,6 +57,23 @@ export default function JobsPanel({ game, copy, locale, money, onPick, onStreet 
         <p className="mt-1">{copy.lockedJobList}</p>
       </div>
     </PanelFade>
+  );
+}
+
+/** One of the seven, asked for by name: her face is on the card, so nobody has to open it to know who. */
+function SoloOffer({ job, game, copy, locale, money, onPick }: { job: JobOffer; game: GameState; copy: Copy; locale: Locale; money: MoneyFn; onPick: (j: JobOffer) => void }) {
+  const c = getLaunchCopy(locale).solo, her = game.trainees.find((t) => t.id === job.solo!.who), { name, client } = c.list[job.solo!.type];
+  if (!her) return null;
+  return (
+    <button type="button" data-testid="job-offer" data-job-id={job.id} data-solo={job.solo!.type} onClick={() => onPick(job)}
+      className="mb-3 flex w-full gap-3 overflow-hidden rounded-xl border border-[#ff7ab8]/60 bg-gradient-to-br from-[#ff2e88]/25 to-violet-600/25 p-2.5 text-left hover:border-[#ff9cc9]">
+      <Portrait look={her.look} expression="happy" title={her.name} className="h-20 w-16 shrink-0 rounded-lg bg-violet-500/25" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2"><span className="text-xs font-semibold text-[#ff9cc9]">{c.tag} · {name}</span><span className="shrink-0 font-bold text-amber-200">{money(job.pay)}</span></span>
+        <span className="mt-0.5 block text-pretty text-sm font-semibold leading-snug text-white">{c.asked(shortName(her.name), client)}</span>
+        <span className="mt-0.5 block text-xs text-zinc-200">{c.days(job.days)} · {copy.jobExpires(job.expiresDay - game.day)}</span>
+      </span>
+    </button>
   );
 }
 

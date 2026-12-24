@@ -255,7 +255,8 @@ test("goals and guide: three steps of package 1, and the pages that open with th
   assert.deepEqual(done(ready), [true, true, false]);
   assert.deepEqual(done(D.rehearse(ready)), [true, true, true]);
   const later = G.GUIDE.filter((t) => !t.open(storyAgency()) && t.open(ready));
-  assert.equal(later.length, 5);
+  // Five for the room and one for the night (package 3); the other three of the package wait for the debut.
+  assert.equal(later.length, 6);
   assert.ok(later.every((t) => t.chapter === "road"));
 });
 

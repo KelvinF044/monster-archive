@@ -4,8 +4,15 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { getLaunchCopy } from "./content/launch-copy";
+import { theSeven } from "./debut";
 import { ATTRS, JOB_ENERGY_PER_DAY, canTakeJob, jobFit, jobRank, jobWouldExhaust, type Attr, type GameState, type JobOffer, type Rank } from "./engine";
 import type { getCopy } from "./copy";
+import { getHudCopy } from "./hud/hud-copy";
+import { missesDebut } from "./launch";
+import { shortName } from "./phone";
+import { fansOf } from "./popularity";
+import { soloHarmony } from "./solo";
 import { IconClipboard, IconClose, IconEnergy, IconSparkle } from "./icons";
 import Portrait from "./portrait";
 import { getR4Copy } from "./r4-copy";
@@ -18,7 +25,10 @@ type Copy = ReturnType<typeof getCopy>;
  * A company reaching out to the agency: an illustrated card with the terms on the right and the
  * trainee picker below, like a real business proposal. Original layout and art.
  */
-export default function ProposalModal({ job, game, copy, money, proactive, onAccept, onDecline, onLater }: {
+export default function ProposalModal(props: ProposalProps) {
+  return props.job.solo ? <SoloModal {...props} solo={props.job.solo} /> : <OfferModal {...props} />;
+}
+type ProposalProps = {
   job: JobOffer;
   game: GameState;
   copy: Copy;
@@ -28,13 +38,60 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
   onAccept: (traineeId: string) => void;
   onDecline: () => void;
   onLater: () => void;
-}) {
+};
+
+/** After the debut: a company asks for one of the seven by name, so there is nobody to pick. What it gives and what it costs come before the buttons. */
+function SoloModal({ job, solo, game, money, copy, proactive, onAccept, onDecline, onLater }: ProposalProps & { solo: NonNullable<JobOffer["solo"]> }) {
+  const { locale } = useLanguage(), c = getLaunchCopy(locale).solo, her = game.trainees.find((t) => t.id === solo.who), offer = c.list[solo.type];
+  if (!her) return null;
+  const name = shortName(her.name), lost = Math.round(soloHarmony(game, her.id) * 10) / 10, ok = canTakeJob(her, job, game), after = Math.max(0, Math.round(her.energy - JOB_ENERGY_PER_DAY * job.days));
+  return (
+    <ModalFrame label={c.tag} testId="proposal-modal" data={{ "job-id": job.id, solo: solo.type }} cardClass="flex max-h-full w-full max-w-[46rem]">
+      <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[#ff7ab8]/40 bg-[#15101f] shadow-2xl">
+        <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#ff2e88] to-violet-600 px-4 py-2">
+          <p className="min-w-0 text-pretty font-display text-lg leading-tight tracking-wider text-white">{c.tag} · {offer.name}</p>
+          {!proactive ? <button type="button" data-testid="proposal-close" onClick={onLater} aria-label={copy.cancel} title={copy.cancel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/90 hover:bg-white/20"><IconClose size={20} duo={false} /></button> : null}
+        </header>
+        <div className="block min-h-0 flex-1 overflow-y-auto p-4 sm:grid sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-4">
+          <JobArt kind={job.kind} solo={solo.type} client={offer.client} who={her} />
+          <div className="min-w-0">
+            <p className="text-pretty text-lg font-semibold leading-snug text-white">{c.asked(name, offer.client)}</p>
+            <p className="mt-1 text-sm text-zinc-200">{offer.pitch}</p>
+            <p className="mt-1 text-sm text-pink-200">{c.why(fansOf(game, her.id).toLocaleString(locale))}</p>
+            <dl className="clear-both grid grid-cols-2 gap-2 pt-3 text-sm lg:grid-cols-3">
+              <Term label={copy.proposalPay} value={money(job.pay)} accent />
+              <Term label={copy.proposalFans} value={`+${job.fans}`} />
+              <Term label={copy.proposalFame} value={`+${job.fame}`} />
+              <Term label={copy.proposalDays} value={c.days(job.days)} />
+              <Term label={copy.energy} value={`${Math.round(her.energy)} → ${after}`} />
+              {lost ? <Term label={getHudCopy(locale).harmony} value={`−${lost.toLocaleString(locale)}`} /> : null}
+            </dl>
+            <ul className="mt-3 space-y-1 text-sm text-zinc-200">
+              <li className="flex gap-1.5"><IconSparkle size={15} duo={false} className="mt-0.5 shrink-0 text-emerald-300" />{c.gives}</li>
+              <li className="flex gap-1.5"><IconEnergy size={15} duo={false} className="mt-0.5 shrink-0 text-amber-300" />{c.costs}</li>
+            </ul>
+            {lost ? <p data-testid="solo-same" className="mt-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{c.same(name, lost)}</p> : null}
+          </div>
+        </div>
+        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
+          <p className="w-full text-xs text-zinc-300 sm:w-auto sm:flex-1">{ok ? c.refuseHint : copy.cantNow}</p>
+          <button type="button" data-testid="proposal-decline" onClick={onDecline} className="rounded-full border border-white/25 px-4 py-2 text-sm text-zinc-100 hover:bg-white/10">{c.refuse}</button>
+          {proactive ? <button type="button" data-testid="proposal-later" onClick={onLater} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10">{copy.later}</button> : null}
+          <button type="button" data-testid="proposal-accept" disabled={!ok} onClick={() => onAccept(her.id)} className="rounded-full bg-violet-600 px-6 py-2 text-sm font-semibold enabled:hover:bg-violet-500 disabled:opacity-40">{c.accept}</button>
+        </footer>
+      </div>
+    </ModalFrame>
+  );
+}
+
+function OfferModal({ job, game, copy, money, proactive, onAccept, onDecline, onLater }: ProposalProps) {
   const [pick, setPick] = useState<string | null>(null);
   const client = copy.clients[job.client % copy.clients.length];
   const chosen = game.trainees.find((t) => t.id === pick);
   const fit = chosen ? jobFit(chosen, job, game) : 1;
   const { locale } = useLanguage();
   const r4 = getR4Copy(locale);
+  const past = getLaunchCopy(locale).pastDebut, blocked = theSeven(game).some((t) => missesDebut(game, t.id, job));
   const exhaust = chosen ? jobWouldExhaust(chosen, job) : false;
 
   return (
@@ -64,6 +121,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
             </dl>
 
             <p className="clear-both mb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-[#ff7ab8]">{copy.proposalPick}</p>
+            {blocked ? <p data-testid="proposal-past-debut" className="mb-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{past.hint}</p> : null}
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {game.trainees.map((t) => {
                 const ok = canTakeJob(t, job, game);
@@ -77,7 +135,7 @@ export default function ProposalModal({ job, game, copy, money, proactive, onAcc
                       <span className="min-w-0 flex-1 text-xs">
                         <span className="block truncate font-semibold text-zinc-100">{t.name}</span>
                         <span className="block text-zinc-400">
-                          {ok ? `${copy.proposalFit} ×${jobFit(t, job, game)}` : copy.cantNow}
+                          {ok ? `${copy.proposalFit} ×${jobFit(t, job, game)}` : missesDebut(game, t.id, job) ? past.short : copy.cantNow}
                           {job.need ? ` · ${Math.floor(t.attrs[job.need.attr])}` : ""}
                         </span>
                         {tiring ? <span className="mt-0.5 flex items-center gap-0.5 text-[0.65rem] font-semibold text-orange-300"><IconEnergy size={11} duo={false} />{Math.round(t.energy)} → {Math.max(0, Math.round(t.energy - JOB_ENERGY_PER_DAY * job.days))}</span> : null}

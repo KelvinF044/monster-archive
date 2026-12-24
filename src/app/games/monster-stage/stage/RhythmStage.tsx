@@ -640,7 +640,7 @@ export default function RhythmStage({ performers, style, seed, venue, killing, l
         <div data-testid="stage-ready" className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/85 via-black/35 to-transparent sm:items-center sm:bg-black/55 sm:p-4">
           <div className="flex max-h-full w-full max-w-[30rem] flex-col overflow-hidden rounded-t-2xl border border-white/15 bg-[#15101f]/95 shadow-2xl sm:rounded-2xl">
             <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-violet-600/30 to-[#ff2e88]/20 px-4 py-2.5">
-              <p className="text-xs font-semibold text-[#ff7ab8]">{seven?.empty ? getSevenCopy(locale).venue : t.venues[venue]}</p>
+              <p className="text-xs font-semibold text-[#ff7ab8]">{seven ? getSevenCopy(locale)[seven.empty ? "venue" : "full"] : t.venues[venue]}</p>
               <h2 className="font-display text-xl tracking-wide text-violet-100">{title}</h2>
               {seven || own ? <p className="text-xs text-zinc-300">{seven?.mood ?? own?.mood}</p> : null}
             </div>

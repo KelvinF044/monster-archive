@@ -1,6 +1,6 @@
 # Monster Stage · Fase 2 · Textos
 
-Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md` e `fase-2-pacote-2.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
+Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md`, `fase-2-pacote-2.md` e `fase-2-pacote-3.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
 português e em inglês, cada um escrito para si.
 
 ## 1. Onde mora cada texto
@@ -9,14 +9,16 @@ português e em inglês, cada um escrito para si.
 |---|---|---|
 | `content/debut-copy.ts` | Sala, conceitos, compositores, partes, orçamento, ensaio | `getDebutCopy(locale)` |
 | `content/debut-songs.ts` | 15 músicas (5 conceitos x 3 estilos) | `singleSheet(locale, conceito, estilo)` |
-| `content/debut-news.ts` | Avisos do dia e diário de bordo, 14 chaves (7 do pacote 2); o que se repete tem 3 ou 4 versões | `debutText(locale, linha, money)` |
+| `content/debut-news.ts` | Avisos do dia e diário de bordo, 22 chaves (7 do pacote 2, 8 do pacote 3); o que se repete tem 2 ou mais versões | `debutText(locale, linha, money)` |
 | `content/mv-copy.ts` | MV: diretora, lugares, câmeras, momentos, orçamento, estreia, parede | `getMvCopy(locale)` |
 | `content/teaser-copy.ts` | Contagem: sete teasers, Han Seol, curiosidade | `getTeaserCopy(locale)` e `teaserCaption(locale, teaser, conceito, semente)` |
-| `content/messages.ts` | `concept` (11, sendo 1 por conceito), `killingPart`, `shortPart`, `starShare`, `singleReady`, `rehearsal` (6 cada); pacote 2: `mvShoot`, `mvScene`, `mvReady` (6 cada), `teaserOut` (7) | gatilho no `phone.ts` |
-| `content/group-chats.ts` | `conceptGroup`, `singleReadyGroup`, `rehearsalGroup`; pacote 2: `mvShootGroup`, `mvReadyGroup`, `teaserGroup` (4 cada) | gatilho no `phone.ts` |
-| `content/memories-copy.ts` | Fotos `concept`, `firstRehearsal`, `mvSet` e `countdown` | `getMemoryText(locale, id, vars)` |
-| `content/guide-copy.ts` | Assuntos `debutRoom`, `parts`, `rehearsal`, `mv` e `countdown` | `getGuideCopy(locale)` |
-| `tutorial-copy.ts` | Dica `debut` | `hints.debut` |
+| `content/launch-copy.ts` | Noite do debut, comentários, apelidos, trabalhos solo, metas da Fase 2, avaliação das reservas | `getLaunchCopy(locale)`, `launchComments(locale, jogo)`, `hypeName(locale, jogo)`, `debutBand(nota)` |
+| `content/fan-wall.ts` | Mural dos fãs e por que gostam de cada uma | `getWallCopy(locale)`, `postText(locale, recado)`, `whyFans(locale, jogo, id)` |
+| `content/messages.ts` | `concept` (11, sendo 1 por conceito), `killingPart`, `shortPart`, `starShare`, `singleReady`, `rehearsal` (6 cada); pacote 2: `mvShoot`, `mvScene`, `mvReady` (6 cada), `teaserOut` (7); pacote 3: `debutEve`, `released`, `firstStage`, `solo` (7 cada), `favourite` (6) | gatilho no `phone.ts` |
+| `content/group-chats.ts` | `conceptGroup`, `singleReadyGroup`, `rehearsalGroup`; pacote 2: `mvShootGroup`, `mvReadyGroup`, `teaserGroup` (4 cada); pacote 3: `debutEveGroup`, `releasedGroup`, `firstStageGroup`, `wallGroup` (4 cada) | gatilho no `phone.ts` |
+| `content/memories-copy.ts` | Fotos `concept`, `firstRehearsal`, `mvSet`, `countdown`, `midnight` e `firstStage` | `getMemoryText(locale, id, vars)` |
+| `content/guide-copy.ts` | Assuntos `debutRoom`, `parts`, `rehearsal`, `mv`, `countdown`, `debutNight`, `fans`, `solo` e `momentum` | `getGuideCopy(locale)` |
+| `tutorial-copy.ts` | Dicas `debut`, `debutNight`, `fans` e `phone` | `hints.debut` |
 
 ## 2. Compositores
 
@@ -149,13 +151,45 @@ parada”, porque vale para quem mostrou menos e para quem mostrou demais de uma
 - Nenhum texto diz qual teaser veio antes, quantos faltam ou se a pessoa acertou a teoria.
 - O recado é descrito só como “escrito à mão”: nenhum texto fala de assinatura, cor da tinta ou do que está escrito.
 
-## 8. Para o pacote 3 e depois
+## 8. Pacote 3: a noite do debut
 
-- **Noite do debut:** avisos e guia falam só em “outra noite”. Quando `LAUNCH_BUILT` virar verdadeiro, rever `eventDebutMoved` (e tirar
-  `NOT_YET`), `room.moved` e o guia, e escrever a versão para o dia zero (`debutIn(0)` já diz “É hoje”).
-- **O que já pode voltar na noite:** o canudo da diretora, a claquete em cima da geladeira, a palavra “sopa”, o senhor que acena para o telão, a
-  pessoa que promete não gritar.
-- **Nota do MV e contagem:** ficam no save e ainda não têm fala na noite do debut. Vale uma linha da Han Seol para cada faixa.
-- **Popularidade:** `star` já é contado como destaque. Falta dizer na tela o que ele muda, quando mudar alguma coisa.
+**A regra que manda.** Todo texto faz sentido para quem só vê aquela tela: o que aconteceu, o que a pessoa sente ou pergunta, e respostas que
+respondem de verdade. Sem enigma, sem frase poética solta, sem objeto que pensa. A graça vem depois da clareza.
+
+**Celular.** Sai uma conversa por dia e uma mensagem pode esperar três dias. Por isso nenhuma fala de `debutEve`, `released` ou dos grupos
+delas diz “hoje”, “amanhã” ou a hora. Cada mensagem diz na primeira ou na segunda fala de que assunto se trata (o debut, o single, o palco).
+Só dá para responder a última mensagem: a dica `phone` e o guia agora dizem isso.
+
+**Han Seol.** Ela debutou uma vez, com o Moonveil, e já esqueceu a letra ao vivo. Conta isso sem rodeio. Nota baixa ainda é uma primeira
+noite linda.
+
+**Comentários da noite (`launchComments`).** De 11 a 17, sempre os mesmos para o mesmo save. Cada um sai de um fato: conceito, título, killing
+part, partes, uma cena do MV, um teaser que saiu, o lado B, a faixa da nota. São de antes do primeiro palco: ninguém fala dele como passado.
+Só dizem que alguém está sozinha na cena quando o elenco da cena é de uma pessoa.
+
+**Mural (`postText`).** `love` elogia e `note` pede. O pedido é sobre a música, o MV, os teasers ou o palco, nunca sobre a pessoa. Texto que
+precisa de um dado que o recado não trouxe fica de fora; todo assunto tem textos que não precisam de nada. Quem assina são 38 apelidos
+inventados por idioma.
+
+**Uma resposta.** `gives(e)` e `costs(e)` recebem o resultado inteiro de `replyEffects()` e cada um escreve só o seu lado. Os números nunca
+são escritos à mão.
+
+**Expectativa e Embalo.** Antes do primeiro palco a barra se chama Expectativa (EN Hype); depois, Embalo (EN Momentum). Usar `hypeName`.
+
+| Trabalho solo | PT | EN |
+|---|---|---|
+| `magazine` | Revista Nabiran | Nabiran Magazine |
+| `commercial` | Chá Sollami | Sollami Tea |
+| `variety` | Quarto Andar, Sem Elevador | Fourth Floor, No Elevator |
+| `ost` | Último Ônibus para Mapo | Last Bus to Mapo |
+| `host` | Sábado às Seis e Dez | Saturday at Ten Past Six |
+
+**Busca dos nomes.** Em 24/12/2026, “Nabiran” e “Sollami” foram buscados em inglês e em coreano; os três programas, em inglês (o último só como
+“Ten Past Six”). Nenhum resultado tinha o mesmo nome. Os nomes em português e os apelidos não foram buscados. A busca diminui o risco, mas não
+prova que o nome é livre. “The Borrowed Umbrella” foi descartado por lembrar uma série que existe.
+
+## 9. Para o pacote 4 e depois
+
+- **Promoção e encontro com o fã-clube:** `result.next` e `phase2.soon` dizem que chegam em outra atualização. Rever quando chegarem.
 - **Compositores e diretora:** têm voz para voltar em comeback. Faltam retratos.
 - **Reserva:** ninguém da reserva fala do single ou do MV em mensagem particular. Vale um gatilho próprio.

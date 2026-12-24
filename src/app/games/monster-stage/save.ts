@@ -15,20 +15,24 @@ import { STAFF_CANDIDATES } from "./content/facilities-copy.ts";
 import { GROUP_CHATS } from "./content/group-chats.ts";
 import { PHONE_MESSAGES } from "./content/messages.ts";
 import { KILLING_STYLES, SONG_THEMES } from "./content/road-copy.ts";
-import { ATTRS, DEBUT_SIZE, FACE_COUNT, RANKS, SAVE_VERSION, type GameState } from "./engine.ts";
+import { ATTRS, DEBUT_SIZE, FACE_COUNT, RANKS, SAVE_VERSION, SOLO_TYPES, type GameState } from "./engine.ts";
 import { CONCEPTS, EXTRAS, PARTS, REHEARSALS_KEPT, REHEARSAL_PIECES, SINGLE_BUDGETS, moveDebut } from "./debut.ts";
 import { EXPRESSIONS } from "./expressions.ts";
 import { WORKS } from "./facilities.ts";
+import { POST_TOPICS, WALL_KEPT } from "./fanwall.ts";
+import { RELEASE_PIECES, REPLIES, STAGE_PIECES, debutTonight, isDebuted, openDebutNight, releaseResult, saleOf, type Reply } from "./launch.ts";
 import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
 import { CAMERAS, CAST_SIZES, MV, MV_BUDGETS, MV_PIECES, SCENES, SETS, mvResult, type MvBudget, type MvScene } from "./mv.ts";
 import { BM_NEWS } from "./content/bm-news.ts";
 import { PHASE1_SCENES, getPhase1Scenes } from "./content/phase1-scenes.ts";
 import { POSITIONS, finalGoals } from "./final.ts";
 import { sceneEffects, type SceneNow } from "./plot.ts";
-import { SONG_ATTRS } from "./phase0.ts";
+import { SONG_ATTRS, stageGrade } from "./phase0.ts";
 import { EVAL_ATTRS, EVAL_TRIO } from "./phase1.ts";
 import { CHAT_KEEP, GROUP_CHAT } from "./phone.ts";
+import { readPopularity } from "./popularity.ts";
 import { FANDOM_NAME_MAX, FAN_COLORS, GROUP_NAME_MAX, SONG_BUDGETS, SONG_PRIZE, songStep, tidyName } from "./road.ts";
+import { SOLOS_KEPT } from "./solo.ts";
 import { TAKES, TAKE_POINTS } from "./road/filming.ts";
 import { PLACES, TEASERS, type Teaser } from "./teasers.ts";
 import { MOMENT_VERSIONS } from "./routine.ts";
@@ -428,6 +432,56 @@ function validCountdown(v: unknown, today: number): Raw | null {
   return posted.length || cold.length || plan.some(Boolean) ? { plan, posted, ...(cold.length ? { cold } : {}), ...(v.closed === true ? { closed: true } : {}) } : null;
 }
 
+/* Fase 2, package 3. The night happens once: what already came out stays out, also when a number of it was lost (it is
+   counted again, without giving its fans twice). Without the song or the MV there is no night to go back to. */
+
+const some = (n: unknown, max = 1e12) => Math.round(inside(n, 0, max));
+/** The pieces when they are all there and add up to the score, or null. */
+const wholeSum = (v: Raw, keys: readonly string[]) => { const p = isObj(v.pieces) ? v.pieces : null; return p && keys.every((k) => isNum(p[k])) && keys.reduce((n, k) => n + (p[k] as number), 0) === v.score ? Object.fromEntries(keys.map((k) => [k, p[k]])) : null; };
+
+function validLaunch(v: unknown, seven: readonly string[], now: GameState): Raw | null {
+  if (!isObj(v)) return null;
+  const r = isObj(v.release) ? v.release : {}, pieces = wholeSum(r, RELEASE_PIECES), result = pieces ? { score: r.score as number, grade: stageGrade(r.score as number), pieces } : releaseResult(now);
+  const said = isObj(r.reply) && isOne(REPLIES, r.reply.topic) && (r.reply.topic !== "member" || isOne(seven, r.reply.who)) ? { topic: r.reply.topic as Reply, ...(r.reply.topic === "member" ? { who: r.reply.who } : {}) } : null;
+  const st = isObj(v.stage) ? v.stage : null, performance = st && validPerformance(st.performance), stageScore = st ? some(st.score, 100) : 0, score = Math.round((result.score + stageScore) / 2), parts = st && wholeSum(st, STAGE_PIECES);
+  if (!st && !(debutRoomOf(now).single && debutRoomOf(now).video)) return null;
+  return {
+    day: Math.min(now.day, isNum(v.day) ? v.day : now.day),
+    release: { ...result, views: some(r.views), chart: Math.max(1, some(r.chart, 100)), fans: some(r.fans), hype: inside(r.hype, 0, 100), ...(said ? { reply: said } : {}) },
+    ...(st ? { stage: { score: stageScore, grade: stageGrade(stageScore), pieces: parts ?? {}, ...(performance ? { performance } : {}), fans: some(st.fans), fame: some(st.fame, 1000), hype: inside(st.hype, 0, 100) }, score, grade: stageGrade(score), sale: saleOf(score, said?.topic) } : {}),
+  };
+}
+const debutRoomOf = (g: GameState) => g.debutRoom ?? { rehearsals: [] };
+
+function validWall(v: unknown, today: number): Raw[] {
+  let before = Infinity;
+  return (Array.isArray(v) ? v : []).flatMap((p) => {
+    if (!isObj(p) || !isInt(p.n) || p.n < 1 || p.n >= before || !isOne(POST_TOPICS, p.topic) || (p.tone !== "love" && p.tone !== "note")) return [];
+    before = p.n;
+    const who = oneFace(p.who), vars = isObj(p.vars) ? Object.fromEntries(Object.entries(p.vars).filter(([, x]) => isStr(x) || isNum(x))) : {};
+    return [{ n: p.n, day: Math.min(today, isNum(p.day) ? p.day : today), topic: p.topic, tone: p.tone, ...(who ? { who } : {}), ...(Object.keys(vars).length ? { vars } : {}), likes: some(p.likes) }];
+  }).slice(0, WALL_KEPT);
+}
+
+function packageEight(g: Raw, now: GameState, seven: readonly string[]): Raw {
+  const d = g.debutRoom as Raw, today = g.day as number, launch = validLaunch(d.launch, seven, now);
+  if (!launch) return {};
+  const wall = validWall(d.wall, today), solos = (Array.isArray(d.solos) ? d.solos : []).filter((x): x is Raw => isObj(x) && isOne(seven, x.who) && isOne(SOLO_TYPES, x.type) && isNum(x.day)).slice(0, SOLOS_KEPT).map(({ who, type, day }) => ({ who, type, day }));
+  return {
+    launch, popularity: readPopularity(d.popularity, [...seven], isNum(g.fans) ? Math.max(0, g.fans) : 0), ...(wall.length ? { wall } : {}), ...(isInt(d.wallSeen) && d.wallSeen > 0 ? { wallSeen: Math.min(d.wallSeen, (wall[0]?.n as number) ?? 0) } : {}),
+    ...(solos.length ? { solos } : {}), ...(isNum(d.soloDay) ? { soloDay: Math.min(d.soloDay, today) } : {}),
+  };
+}
+/** A solo offer is for one of the seven, after the debut, and one at a time. A job already started goes on as a normal one when it lost its name. */
+function soloJobs(game: GameState): GameState {
+  if (![...game.jobs, ...(game.activeJobs ?? [])].some((j) => isObj(j) && "solo" in j)) return game;
+  const seven = game.plot?.debut?.cast.map((p) => p.id) ?? [], good = (x: unknown): boolean => isObj(x) && isObj(x.solo) && isDebuted(game) && isOne(seven, x.solo.who) && isOne(SOLO_TYPES, x.solo.type) && isNum(x.pay) && isNum(x.days) && isNum(x.expiresDay);
+  let one = false;
+  const jobs = game.jobs.filter((j) => !("solo" in j) || (good(j) && !one && (one = true)));
+  const activeJobs = game.activeJobs?.map((j) => { if (!("solo" in j) || good(j)) return j; const { solo, ...rest } = j; void solo; return rest; });
+  return { ...game, jobs, ...(activeJobs ? { activeJobs } : {}) };
+}
+
 function packageSeven(g: Raw, debut: unknown): Raw {
   const d = g.debutRoom;
   if (!isObj(d) || !isObj(debut)) return {};
@@ -439,11 +493,12 @@ function packageSeven(g: Raw, debut: unknown): Raw {
   const b = validRehearsal(d.best), top = [...(b ? [b] : []), ...rehearsals].reduce<Raw | null>((x, y) => (!x || (y.score as number) > (x.score as number) ? y : x), null);
   // Without the day of the last one that counted, the newest that says so: nothing is gained twice on the same day.
   const gain = isNum(d.gainDay) ? d.gainDay : rehearsals.find((x) => x.counted)?.day;
-  return { debutRoom: {
+  const room = {
     ...(concept ? { concept } : {}), ...(single ? { single } : {}), rehearsals, ...(top ? { best: { day: top.day, score: top.score, grade: top.grade } } : {}),
     ...(isNum(gain) ? { gainDay: Math.min(gain, g.day as number) } : {}), ...(isInt(d.moved) && d.moved > 0 ? { moved: d.moved } : {}),
     ...(video ? { video } : {}), ...(countdown ? { countdown } : {}),
-  } };
+  };
+  return { debutRoom: { ...room, ...packageEight(g, { ...now, debutRoom: room } as unknown as GameState, cast) } };
 }
 
 /** The screens of P5 that lost what they were going to show. */
@@ -459,7 +514,8 @@ function lostStory(game: GameState): boolean {
 /** A screen that lost what it was going to show goes back to the agency. */
 function safeStep(game: GameState): GameState {
   const lost = lostStory(game) ? true : game.step === "song-stage" ? songStep(game) !== "ready" || !game.road?.groupName
-    : game.step === "song-result" ? songStep(game) !== "out" : game.step === "eval-result" ? !game.evals?.length : false;
+    : game.step === "song-result" ? songStep(game) !== "out" : game.step === "eval-result" ? !game.evals?.length
+    : game.step === "debut-night" ? !debutTonight(game) : game.step === "debut-result" ? !isDebuted(game) : false;
   return lost ? { ...game, step: "hub" } : game;
 }
 
@@ -507,7 +563,9 @@ function normalize(g: Raw): GameState | null {
   } as GameState);
   // A save from before Fase 2 may be past the night of the debut: the date moves now, and the clock never counts backwards.
   if (game.plot?.debut) moveDebut(game);
-  return game;
+  // The night waits for nothing but the agency: a save that lost its place goes to the start of the half that is missing.
+  openDebutNight(game);
+  return soloJobs(game);
 }
 
 /** Brings any known save version up to SAVE_VERSION and checks it. */

@@ -8,7 +8,7 @@ import { SETS, type MvSet } from "../mv";
 import * as P from "./props";
 
 /**
- * The 40 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
+ * The 42 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
  * memories/draw.ts paints them, on the page and in the saved image. Everything is measured in a picture 1000
  * wide and `h` high.
  */
@@ -41,7 +41,7 @@ const LAMPS = { colour: "#ffdcc0", a: 0.7, rim: "rgba(255,206,140,0.95)" };
 const STAGE = { colour: "#e4c9ff", a: 0.65, rim: "rgba(255,130,210,0.95)" };
 
 /** Skin of each illustration, taken from the cheek: only for the photo where hands are drawn. */
-const SKIN = "f2c4b6f7ccbdfce3d3fedbd0f7d3c2f8d3c9fbddd0f7e7dafad4caefc9b9fae0d8ecc1aef6baaef0ac96e9b088d5926ddf9e72e9a18efad0caf9e0cff6ccc1f2d4ccf8c6c7fcd6c3f5dfdcf8d5cce99372d38d77e2896ecf958bde967edca5a6fdc9b6".match(/.{6}/g)!.map((c) => `#${c}`);
+export const SKIN = "f2c4b6f7ccbdfce3d3fedbd0f7d3c2f8d3c9fbddd0f7e7dafad4caefc9b9fae0d8ecc1aef6baaef0ac96e9b088d5926ddf9e72e9a18efad0caf9e0cff6ccc1f2d4ccf8c6c7fcd6c3f5dfdcf8d5cce99372d38d77e2896ecf958bde967edca5a6fdc9b6".match(/.{6}/g)!.map((c) => `#${c}`);
 
 const all = (e: Expression) => () => e;
 const cycle = (...list: Expression[]) => (i: number) => list[i % list.length];
@@ -359,6 +359,26 @@ const MAKE: Record<MemoryId, Make> = {
       light: P.snow(61, 90, h, 9) + P.leak(h, "#ff6fd0", false, 0.4) + P.twinkles(23, 8, 300, "#fff6d8"), film: COLD,
     };
   },
+  midnight: (m, cast) => {
+    // One lamp, one screen, and a clock that has just turned.
+    const h = 960, ink = CONCEPT_INK[conceptOf(m) ?? "dreamy"];
+    return {
+      h, bg: bg("rooms/rest-night", 0.5, 0.36, 1.06, 0.4), air: { colour: "#241a6a", a: 0.34 }, back: P.lights(64, 74) + P.glow(500, h * 0.5, 620, "#ffd9a0", 0.35, 380) + P.clock(846, 196, 1.08),
+      people: arrange(cast, cycle("excited", "happy", "excited", "excited", "happy", "excited", "happy"), { h, y: h * 0.45, size: 0.92 }), tone: { colour: "#b7b6f6", a: 0.6, rim: "rgba(170,220,255,1)" },
+      front: (p) => P.laptop(h) + P.confetti(91, 38, h * 0.8, [ink[1], ink[2], ink[3], ink[4]], p) + P.mug(118, h - 74, 0.95, "#ff8fc0"),
+      light: P.glow(500, h - 60, 520, "#bfe4ff", 0.7, 330) + P.dust(67, 34, h * 0.6) + P.leak(h, "#ff9a5c", false, 0.35), film: [{ colour: "#6f8bff", mode: "soft-light", a: 0.3 }, { colour: "#1a1240", mode: "screen", a: 0.2 }],
+    };
+  },
+  firstStage: (m, cast) => {
+    // Han Seol's place that night: the side of the stage, between the cases and the light.
+    const h = 960, concept = conceptOf(m), ink = CONCEPT_INK[concept ?? "dreamy"];
+    return {
+      h, bg: bg("bg/offstage", 0.62, 0.42, 1.12, 0.3), back: P.glow(640, 330, 560, ink[4], 0.55, 420),
+      people: arrange(dressed(cast, concept), cycle("happy", "excited", "happy", "excited", "happy", "excited", "happy"), { h, y: h * 0.58, size: 0.88 }), tone: { colour: "#d6c0ff", a: 0.55, rim: "rgba(255,214,244,1)" },
+      front: (p) => P.confetti(97, 46, h, [ink[1], ink[2], ink[3], "#fff"], p) + P.star(82, h - 84, 40, ink[3]) + P.star(912, h - 160, 30, "#fff"),
+      light: P.beam(300, -40, 380, 460, h, ink[4], 0.26) + P.beam(780, -40, 640, 460, h, ink[2], 0.3) + P.leak(h, "#ff6fd0", true, 0.4) + P.dust(71, 50, h * 0.7) + P.twinkles(59, 10, h * 0.4, "#fff6d8"), film: CANDY,
+    };
+  },
 };
 
 export function sceneOf(m: Memory): Scene {
@@ -378,5 +398,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   firstVideo: { h: TALL, people: 1, tint: "#ffc2dc" }, allVideos: { h: 860, people: 7, tint: "#d9c4ff" }, recording: { h: SQUARE, people: 3, tint: "#cfc0ff" }, songOut: { h: SQUARE, people: 3, tint: "#ffe6a0" }, fandom: { h: 900, people: 7, tint: "#ffc4e4" },
   blossoms: { h: 880, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: 860, people: 7, tint: "#d9c4ff" }, ourSeven: { h: 900, people: 7, tint: "#ffe6a0" },
   concept: { h: 960, people: 7, tint: "#d9c4ff" }, firstRehearsal: { h: 880, people: 7, tint: "#ffc4e4" },
-  mvSet: { h: 960, people: 7, tint: "#ffe6a0" }, countdown: { h: 960, people: 7, tint: "#d9c4ff" },
+  mvSet: { h: 960, people: 7, tint: "#ffe6a0" }, countdown: { h: 960, people: 7, tint: "#d9c4ff" }, midnight: { h: 960, people: 7, tint: "#b9c4f5" }, firstStage: { h: 960, people: 7, tint: "#ffc4e4" },
 };

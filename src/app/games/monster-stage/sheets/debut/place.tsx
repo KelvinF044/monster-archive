@@ -108,7 +108,7 @@ export const dressReady = (faces: number[], concept: Concept) => Promise.race([
  * The seven, four behind and three in front. When `concept` changes they change clothes one after the other. `singing`: who has
  * the voice now (the others look at the floor of the light). Everything is measured by the head, whatever the picture.
  */
-export function Seven({ game, concept, rows = ROWS.wide, half = "min(13.5cqh, 5.4cqw)", expression, loose = false, className = "" }: { game: GameState; concept: Concept | null; rows?: Rows; half?: string; expression?: Expression; /** The four behind are tall enough to end behind the shoulders of the front row. */ loose?: boolean; className?: string }) {
+export function Seven({ game, concept, rows = ROWS.wide, half = "min(13.5cqh, 5.4cqw)", expression, loose = false, className = "" }: { game: GameState; concept: Concept | null; rows?: Rows; half?: string; expression?: Expression; /** The four behind are tall enough to end behind the shoulders of the front row. "all": something else hides the feet of the picture. */ loose?: boolean | "all"; className?: string }) {
   const seven = theSeven(game);
   return (
     <div aria-hidden="true" data-testid="debut-seven" data-concept={concept ?? ""} className={`pointer-events-none absolute [container-type:size] ${className}`}>
@@ -118,7 +118,7 @@ export function Seven({ game, concept, rows = ROWS.wide, half = "min(13.5cqh, 5.
           <span key={t.id} className={`absolute inset-0 block ${front ? "" : "brightness-[0.86]"}`}>
             <AnimatePresence initial={false}>
               <m.span key={concept ?? "daily"} className="absolute inset-0 block" initial={{ opacity: 0, y: "2.500%" }} animate={{ opacity: 1, y: 0, transition: { duration: 0.32, delay: i * 0.05 } }} exit={{ opacity: 0, transition: { duration: 0.12, delay: 0.3 + i * 0.05 } }}>
-                <Person face={faceOf(t.look)} outfit={concept ?? undefined} expression={expression ?? (mood === "normal" ? "happy" : mood)} loose={loose && !front} x={x} y={y} half={`calc(${half} * ${size})`} move={i % 2 ? "ms-breathe" : "ms-live-idle"} style={loose && !front ? { maskImage: "linear-gradient(to top, transparent 2%, #000 24%)" } : undefined} />
+                <Person face={faceOf(t.look)} outfit={concept ?? undefined} expression={expression ?? (mood === "normal" ? "happy" : mood)} loose={loose === "all" || (loose && !front)} x={x} y={y} half={`calc(${half} * ${size})`} move={i % 2 ? "ms-breathe" : "ms-live-idle"} style={loose && (!front || loose === "all") ? { maskImage: `linear-gradient(to top, transparent 2%, #000 ${front ? 20 : 24}%)` } : undefined} />
               </m.span>
             </AnimatePresence>
           </span>

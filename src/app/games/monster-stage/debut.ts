@@ -10,6 +10,7 @@ import { clone, dateOf, type Attr, type DayEvent, type GameState, type Rank, typ
 import { staffPower } from "./facilities.ts";
 import { debutDate, debutOf } from "./final.ts";
 import { mvCost, mvDay, mvStep, shootBlock, type MusicVideo } from "./mv.ts";
+import { launchDay } from "./launch.ts";
 import { remember } from "./memories.ts";
 import { stageForm, stageGrade } from "./phase0.ts";
 import { tellConcept, tellDebut, tellVoices } from "./phone.ts";
@@ -84,6 +85,14 @@ export type DebutWork = {
   /** Package 2: the music video (mv.ts) and the two weeks of teasers (teasers.ts). */
   video?: MusicVideo;
   countdown?: Countdown;
+  /** Package 3: the night of the debut (launch.ts), the favourites of the fans (popularity.ts) and their wall (fanwall.ts). */
+  launch?: import("./launch.ts").Launch;
+  popularity?: import("./popularity.ts").Popularity;
+  wall?: import("./fanwall.ts").WallPost[];
+  wallSeen?: number;
+  /** Package 3: the last solo jobs, newest first, and the day of the last offer (solo.ts). */
+  solos?: import("./solo.ts").SoloJob[];
+  soloDay?: number;
 };
 
 export const NO_DEBUT: DebutWork = { rehearsals: [] };
@@ -214,20 +223,28 @@ const share = (n: number, from: number, to: number) => Math.max(0, Math.min(1, (
  * (and the style of the song), as she is today. What happens on stage only adds, up to about a fifth of the training;
  * the automatic mode adds half of that. Each piece is what it really added, so whoever does the sum gets the score.
  */
-export function rehearsalResult(s: GameState, accuracy = AUTO_ACCURACY): { score: number; grade: Rank; pieces: Record<RehearsalPiece, number> } {
+export const rehearsalResult = (s: GameState, accuracy = AUTO_ACCURACY) => singleOnStage(s, accuracy, REHEARSAL_BAR);
+/** How well each one does her own part today, on average (0..100): the base of every score of the single. */
+export function voicePower(s: GameState) {
+  const { single } = debutWork(s);
+  if (!single) return 0;
+  const { parts } = coveredVoices(s, single.voices);
+  return PARTS.reduce((sum, p) => { const t = s.trainees.find((x) => x.id === parts[p]); return sum + (t ? partStrength(t, p, single.style) * stageForm(t) : 0); }, 0) / PARTS.length;
+}
+/** The same sum in the practice room and on the first stage (launch.ts): only the bar changes, and `more` is what the place adds. */
+export function singleOnStage(s: GameState, accuracy: number, bar: number, more = 0): { score: number; grade: Rank; pieces: Record<RehearsalPiece, number> } {
   const { concept, single } = debutWork(s), pieces = Object.fromEntries(REHEARSAL_PIECES.map((p) => [p, 0])) as Record<RehearsalPiece, number>;
   if (!concept || !single) return { score: 0, grade: "D", pieces };
-  const { parts } = coveredVoices(s, single.voices), boost = stageBoost(s, single.style);
-  const power = PARTS.reduce((sum, p) => { const t = s.trainees.find((x) => x.id === parts[p]); return sum + (t ? partStrength(t, p, single.style) * stageForm(t) : 0); }, 0) / PARTS.length;
+  const boost = stageBoost(s, single.style), power = voicePower(s);
   const best = conceptFit(s, suggestedConcept(s));
   const raw: Record<RehearsalPiece, number> = {
-    training: power * STAGE_BASE, panel: -REHEARSAL_BAR, harmony: power * STAGE_BASE * (boost.factor - 1), team: boost.points,
+    training: power * STAGE_BASE, panel: -bar, harmony: power * STAGE_BASE * (boost.factor - 1), team: boost.points,
     parts: PARTS_POINTS * share(single.fit, 70, 100), concept: CONCEPT_POINTS * share(conceptFit(s, concept) / Math.max(1, best), 0.75, 1),
     budget: SINGLE[single.budget].points, positions: formationPoints(s, theSeven(s).map((t) => t.id)), stage: power * STAGE_BONUS * Math.max(0, Math.min(1, accuracy)),
   };
   // Each piece is rounded by itself: the numbers on the screen are the whole sum.
   for (const p of REHEARSAL_PIECES) pieces[p] = Math.round(raw[p]);
-  const sum = REHEARSAL_PIECES.reduce((n, p) => n + pieces[p], 0), score = Math.max(0, Math.min(100, sum));
+  const sum = REHEARSAL_PIECES.reduce((n, p) => n + pieces[p], more), score = Math.max(0, Math.min(100, sum));
   // Past the ends of the scale the difference stays in the bar.
   pieces.panel += score - sum;
   return { score, grade: stageGrade(score), pieces };
@@ -240,7 +257,8 @@ export function rehearse(state: GameState, performance?: StagePerformance): Game
   if (counted) {
     work.gainDay = next.day;
     giveHarmony(next, REHEARSAL.harmony);
-    addHype(next, REHEARSAL.hype);
+    // After the debut it is still work in the house, but not news.
+    addHype(next, REHEARSAL.hype, !work.launch);
     for (const t of seven) t.energy = Math.max(0, t.energy - REHEARSAL.energy);
     next.log.unshift({ day: next.day, key: "logRehearsal", vars: { grade, score } });
     const star = seven.find((t) => t.id === work.single!.voices.parts.killing);
@@ -286,8 +304,8 @@ export const debutMark = (s: GameState, day: number): ("single" | "video" | "tea
 
 /* ---------- The day ---------- */
 
-/** The night of the debut is package 3: until then the date always moves. After that, only with the single and the MV ready. */
-export const LAUNCH_BUILT = false;
+/** The night of the debut (launch.ts) is in the game: the date only moves without the single or the MV. */
+export const LAUNCH_BUILT = true;
 /** What this package does when a new day starts (in place). Returns the news. */
 export function debutDay(s: GameState): DayEvent[] {
   const debut = debutOf(s);
@@ -302,7 +320,9 @@ export function debutDay(s: GameState): DayEvent[] {
   // The date first: the teasers that are left move with it, and one of them may go out today.
   const moved = moveDebut(s);
   if (moved) events.push({ key: "eventDebutMoved", vars: { day: debut.date } });
-  return [...events, ...countdownDay(s, moved)];
+  events.push(...countdownDay(s, moved));
+  // The night, or life after it, comes before anything else.
+  return [...launchDay(s), ...events];
 }
 /**
  * The night came and they can't debut yet: another Saturday (in place; true when it moved). With nothing prepared (a save
@@ -311,7 +331,7 @@ export function debutDay(s: GameState): DayEvent[] {
  */
 export function moveDebut(s: GameState): boolean {
   const debut = debutOf(s);
-  if (!debut || s.day < debut.date || (s.day === debut.date && LAUNCH_BUILT && singleStep(s) === "ready" && mvStep(s) === "ready")) return false;
+  if (!debut || debutWork(s).launch || s.day < debut.date || (s.day === debut.date && LAUNCH_BUILT && singleStep(s) === "ready" && mvStep(s) === "ready")) return false;
   const { concept, single } = debutWork(s);
   debut.date = !concept && !single ? debutDate(s.day) : s.day + 14 + ((6 - dateOf(s.day + 14).getUTCDay() + 7) % 7);
   open(s).moved = (debutWork(s).moved ?? 0) + 1;

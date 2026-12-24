@@ -27,7 +27,7 @@ export default function Audience({ game, concept, rows, happy = false, className
     </div>
   );
 }
-function Back({ face, concept }: { face: number; concept: Concept }) {
+export function Back({ face, concept }: { face: number; concept: Concept }) {
   const ref = useRef<HTMLCanvasElement>(null), [fx, fy, chin] = FACE_BOX[face] ?? FACE_BOX[0], k = 17 / (chin - fy);
   useEffect(() => { let gone = false; if (ref.current) void paintBack(ref.current, face, concept, () => gone); return () => { gone = true; }; }, [face, concept]);
   // Everybody by the size of the head, never by the size of the picture.

@@ -3,9 +3,10 @@
  * online, a song out and six evaluations behind them, on the day asked. Nothing waits for an answer.
  */
 
-import { ATTRS, advanceDay, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
+import { ATTRS, advanceDay, assignJob, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
 import { SINGLE, chooseConcept, startSingle, suggestVoices, suggestedConcept } from "../src/app/games/monster-stage/debut.ts";
 import { MV, mvAuto, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
+import { answerFans, closeDebut, endOfDay, firstStage, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
 import { COUNTDOWN_OPEN, planCountdown, suggestCountdown } from "../src/app/games/monster-stage/teasers.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
 import { finishScene } from "../src/app/games/monster-stage/plot.ts";
@@ -55,9 +56,12 @@ const AUTO = { mode: "auto", level: "easy", accuracy: 0.5, maxCombo: 0, perfect:
  * Fase 2: the same agency right after the seven are chosen (26 Nov 2023), back at home. `team`: eight or more leave somebody
  * in the reserve. `at`: "chosen" (nothing done), "concept", "recording" or "ready" (the single recorded today); then
  * "filmed" (the video went to the editing room today), "mv" (it is ready today, nobody watched it) and "countdown" (fifteen
- * days before the debut, with the video watched and the calendar filled by the suggestion).
+ * days before the debut, with the video watched and the calendar filled by the suggestion). Package 3: "eve" (the day
+ * before, everything ready), "midnight" (the clock stopped, nobody pressed the button), "out" (one comment to answer),
+ * "door" (answered: behind the curtain), "result" (the first stage is over) and "debuted" (back at home that same night).
+ * `reply`: [topic, who]. `accuracy`: how the stage was played (the automatic mode without it).
  */
-export function debutAgency({ at = "chosen", team = 7, level = 95, concept, style = "dance", budget = "simple", voices = (v) => v, mv = "simple", money = 300_000_000, ...more } = {}) {
+export function debutAgency({ at = "chosen", team = 7, level = 95, concept, style = "dance", budget = "simple", voices = (v) => v, mv = "simple", money = 300_000_000, reply = ["song"], accuracy, ...more } = {}) {
   let s = { ...storyAgency({ day: FINAL_DAY, team, level, money, ...more }), step: "final-setup" };
   s = afterFinal(runFinal(s, { types: {}, trio: s.trainees.slice(0, 3).map((t) => t.id), performance: AUTO }, 6));
   s = confirmDebut(s, suggestPositions(panelSeven(s).map((id) => s.trainees.find((t) => t.id === id))));
@@ -76,5 +80,30 @@ export function debutAgency({ at = "chosen", team = 7, level = 95, concept, styl
   s = passDays(s, MV[mv].days);
   if (at === "mv") return clone(s);
   s = passDays(watchVideo(s), s.plot.debut.date - COUNTDOWN_OPEN - s.day);
-  return clone(planCountdown(s, suggestCountdown(s)));
+  s = planCountdown(s, suggestCountdown(s));
+  if (at === "countdown") return clone(s);
+  s = passDays(s, s.plot.debut.date - 1 - s.day);
+  if (at === "eve") return clone(s);
+  s = endOfDay(advanceDay(s).state);
+  if (at === "midnight") return clone(s);
+  s = releaseSingle(s);
+  if (at === "out") return clone(s);
+  s = answerFans(s, reply[0], reply[1] ?? s.plot.debut.cast[0].id);
+  if (at === "door") return clone(s);
+  s = firstStage(s, accuracy === undefined ? undefined : { ...AUTO, mode: "play", accuracy });
+  return clone(at === "result" ? s : closeDebut(s));
+}
+/** Days of the agency as the player lives them after the debut: what stops the clock is answered at once (`solo`: whether she goes). */
+export function liveDays(s, days, { solo = true, each = () => {} } = {}) {
+  for (let i = 0; i < days; i += 1) {
+    const day = advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null });
+    s = endOfDay(day.state);
+    if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
+    if (s.step === "scene") s = finishScene(s, 0);
+    each(s, day.events);
+    const offer = s.jobs.find((j) => j.solo);
+    if (offer && solo) s = assignJob(s, offer.id, offer.solo.who);
+    s = { ...s, proposal: null };
+  }
+  return s;
 }

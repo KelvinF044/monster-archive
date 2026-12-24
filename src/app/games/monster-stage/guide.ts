@@ -3,12 +3,16 @@ import { REHEARSAL, SHARE_HARMONY, isPhase2 } from "./debut.ts";
 import { DEBUT_SIZE, ECONOMY, JOB_ENERGY_PER_DAY, JOB_REFRESH_DAYS, LOAN_LATE_FAME, LOAN_LATE_FINE, LOAN_MONTHS, ROSTER_MAX, TRAIT_REVEAL_DAYS, type GameState } from "./engine.ts";
 import { CAFE_FIRST_DAY, ROOM_SEATS, STAFF_GROWS } from "./facilities.ts";
 import { FINAL_BAR_STEP, FINAL_WEIGHT } from "./final.ts";
+import { PHASE2, isDebuted } from "./launch.ts";
 import { SHOOT } from "./mv.ts";
 import { STREET_ENERGY, STREET_EVERY, STREET_FIRST_DAY, STREET_MAX } from "./phase0.ts";
 import { EVAL_GOAL, isPhase1 } from "./phase1.ts";
-import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
+import { SHARED } from "./popularity.ts";
+import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, MOMENTUM, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
 import { GROUP_MIN, HARMONY, plannerOpen } from "./routine.ts";
+import { SAME_AGAIN, SOLO } from "./solo.ts";
 import { PLACES } from "./teasers.ts";
+import { M } from "./units.ts";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -20,10 +24,10 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "phone" | "diary" | "news" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
-export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
+export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
 export type GuideTopic = { id: GuideId; chapter: GuideChapter; /** Under public/games/monster-stage. */ picture: string; open: (s: GameState) => boolean; go?: GuideGo };
 
 const always = () => true;
@@ -50,6 +54,10 @@ export const GUIDE: GuideTopic[] = [
   { id: "rehearsal", chapter: "road", picture: "bg/showcase", open: isPhase2, go: { sheet: "debut" } },
   { id: "mv", chapter: "road", picture: "mv/rooftop", open: isPhase2, go: { sheet: "debut" } },
   { id: "countdown", chapter: "road", picture: "bg/city", open: isPhase2, go: { sheet: "debut" } },
+  { id: "debutNight", chapter: "road", picture: "bg/midnight", open: isPhase2, go: { sheet: "debut" } },
+  { id: "fans", chapter: "road", picture: "bg/fanwall-wide", open: isDebuted, go: { sheet: "fans" } },
+  { id: "solo", chapter: "road", picture: "bg/backstage", open: isDebuted, go: { tab: "jobs" } },
+  { id: "momentum", chapter: "road", picture: "rooms/street-night", open: isDebuted, go: { sheet: "road" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
@@ -82,5 +90,6 @@ export function guideVars(locale: Locale): Record<string, string> {
     solo: percent(FINAL_WEIGHT.solo), song: percent(FINAL_WEIGHT.song), barStep: FINAL_BAR_STEP,
     shareHarmony: SHARE_HARMONY, rehearsalDays: REHEARSAL.every, rehearsalHarmony: REHEARSAL.harmony, rehearsalHype: REHEARSAL.hype, rehearsalEnergy: REHEARSAL.energy,
     mvEnergy: SHOOT.energy, teaserFirst: PLACES[0], teaserEvery: PLACES[0] - PLACES[1],
+    momentumCold: MOMENTUM.coldAfter, sharedFans: percent(SHARED), soloEvery: SOLO.every, soloLow: won(SOLO.pay[0] * M), soloHigh: won(SOLO.pay[1] * M), soloHarmony: SAME_AGAIN.harmony, goalFans: PHASE2.fans.toLocaleString(locale), goalStages: PHASE2.stages,
   }).map(([k, v]) => [k, String(v)]));
 }

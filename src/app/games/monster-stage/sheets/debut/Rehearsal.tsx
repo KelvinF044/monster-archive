@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "../../backdrops";
 import { getDebutCopy } from "../../content/debut-copy";
+import { hypeName } from "../../content/launch-copy";
 import { PARTS, REHEARSAL, REHEARSAL_PIECES, debutWork, rehearsalBlock, rehearsalGain, rehearsalWait, rehearse, type Rehearsal as RehearsalRecord } from "../../debut";
 import type { GameState, Rank } from "../../engine";
 import { expressionOf } from "../../expressions";
@@ -237,7 +238,7 @@ function Result({ game, locale, show, record, before, onAgain, onDone }: { game:
                 {played ? <p className="mt-1.5 text-zinc-200">{t.accuracy}: <b className="tabular-nums">{Math.round(played.accuracy * 100)}%</b> · {t.maxCombo}: <b className="tabular-nums">{played.maxCombo}</b> · {t.performanceLine[accuracyBand(played.accuracy)]}</p> : null}
                 <p className="mt-1 text-zinc-400">{x.piecesHint} {x.panelHint}</p>
               </section>
-              <p data-testid="rehearsal-gains" className={`rounded-xl px-3 py-2 text-center text-sm font-semibold ${record.counted ? "bg-emerald-400/15 text-emerald-100" : "bg-white/5 text-zinc-200"}`}>{record.counted ? x.counted(REHEARSAL.harmony, REHEARSAL.hype) : x.free}</p>
+              <p data-testid="rehearsal-gains" className={`rounded-xl px-3 py-2 text-center text-sm font-semibold ${record.counted ? "bg-emerald-400/15 text-emerald-100" : "bg-white/5 text-zinc-200"}`}>{record.counted ? x.counted(REHEARSAL.harmony, REHEARSAL.hype, hypeName(locale, game)) : x.free}</p>
               <div className="flex items-center gap-2.5 text-sm">
                 <Portrait look="mentor" title="Han Seol" className="h-10 w-10 shrink-0 rounded-full border border-white/40 bg-violet-300" />
                 <p className="min-w-0 rounded-2xl rounded-bl-sm bg-white px-3 py-2 leading-snug text-violet-950">{lines[(game.day + rehearsals.length) % lines.length]}</p>

@@ -258,8 +258,9 @@ test("countdown: a teaser that was not ready on its day goes back to the drawer"
   assert.ok(T.planTeaser(D.rehearse(after), 6, "dance") !== after);
 });
 
+// Since package 3 the date only moves when something is not ready: here, the MV.
 test("countdown: the date moves with what did not go out, and nothing is gained twice", () => {
-  const s = D.rehearse(counting), house = T.planCountdown(s, T.suggestCountdown(s)), short = edit(house, (g) => { g.debutRoom.countdown.plan[3] = null; g.debutRoom.countdown.plan[6] = null; });
+  const s = D.rehearse(counting), house = T.planCountdown(s, T.suggestCountdown(s)), short = edit(house, (g) => { g.debutRoom.countdown.plan[3] = null; g.debutRoom.countdown.plan[6] = null; g.debutRoom.video.readyDay = g.plot.debut.date + 2; });
   const before = toDebut(short, -1), moved = toDebut(short), out = before.debutRoom.countdown.posted;
   assert.ok(moved.plot.debut.date > before.plot.debut.date && dateOf(moved.plot.debut.date).getUTCDay() === 6);
   assert.deepEqual(moved.debutRoom.countdown.posted, out, "nothing goes out again on the day it moves");

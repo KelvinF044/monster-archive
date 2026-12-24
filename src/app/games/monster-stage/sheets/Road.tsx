@@ -4,6 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import { Fans } from "../agency/fans";
+import { getWallCopy } from "../content/fan-wall";
+import { hypeName } from "../content/launch-copy";
 import { getP4Copy } from "../content/p4-copy";
 import { getRoadWindows, songSheet } from "../content/road-copy";
 import type { GameState } from "../engine";
@@ -11,8 +13,10 @@ import { faceOf } from "../face";
 import { IconCheck, IconLock, IconSparkle } from "../icons";
 import { SPRING } from "../motion-tokens";
 import { daysToEval, EVAL_GOAL } from "../phase1";
+import { isDebuted } from "../launch";
 import { shortName } from "../phone";
-import { fandomReady, fanTones, groupNameFixed, HYPE, HYPE_STEPS, hypeOf, hypeStep, roadOf, songStep, VIDEO_GOAL, videoBlocked, videoInEdit, videosOut } from "../road";
+import { judged } from "../plot";
+import { fandomReady, fanTones, groupNameFixed, HYPE_STEPS, hypeOf, hypeStep, isCooling, roadOf, songStep, VIDEO_GOAL, videoBlocked, videoInEdit, videosOut } from "../road";
 import type { Copy } from "../ui/shared";
 import { getP4ExtraCopy } from "./p4-extra-copy";
 import { AgencyFacade, HallFacade, KioskFacade, RecordFacade, ScreensFacade, Van } from "./road/facades";
@@ -30,25 +34,25 @@ export default function Road({ game, locale, onClose, onOpen }: {
   game: GameState; setGame: (g: GameState) => void; copy: Copy; locale: Locale; onClose: () => void; onOpen: (s: Sheet | null) => void;
 }) {
   const p = getP4Copy(locale).road, x = getP4ExtraCopy(locale).road, road = roadOf(game), song = road.song, step = hypeStep(game), hype = hypeOf(game), tones = fanTones(game);
-  const edit = videoInEdit(game), made = songStep(game), next = HYPE_STEPS[step + 1], cold = game.day - road.newsDay > HYPE.coldAfter && hype > road.peak / 2;
+  const edit = videoInEdit(game), made = songStep(game), next = HYPE_STEPS[step + 1], cold = isCooling(game);
   const canFilm = game.trainees.some((t) => videoBlocked(game, t) === null), out = videosOut(game), evals = game.evals ?? [], days = daysToEval(game);
   // Who still has no video, for the dark screens.
   const videos = [...road.videos].sort((a, b) => Number(Boolean(b.out)) - Number(Boolean(a.out))), waiting = game.trainees.filter((t) => !road.videos.some((v) => v.who.id === t.id)).map((t) => faceOf(t.look));
-  const readyFans = fandomReady(game);
+  const readyFans = fandomReady(game), title = isDebuted(game) ? getWallCopy(locale).road : p.title;
   const stops: StopProps[] = [
     { id: "road-group", title: p.group, text: road.groupName ?? p.groupEmpty, cta: road.groupName ? p.change : p.go, ready: !road.groupName, done: groupNameFixed(game), onClick: groupNameFixed(game) ? undefined : () => onOpen({ id: "groupName" }), art: <AgencyFacade name={road.groupName} empty="? ? ?" />, tall: 0.86, size: 1 },
     { id: "road-video", title: p.videos, text: edit ? p.editing(shortName(edit.who.name), edit.outDay - game.day) : p.videosCount(Math.min(out, 99), VIDEO_GOAL), extra: edit ? p.videosCount(out, VIDEO_GOAL) : undefined, cta: p.go, ready: canFilm && out < VIDEO_GOAL, done: out >= VIDEO_GOAL, onClick: () => onOpen({ id: "film" }), art: <ScreensFacade videos={videos.slice(0, 7)} faces={waiting} />, tall: 0.94, size: 1.55 },
     { id: "road-song", title: p.song, text: song && made !== "free" ? `${p.songSteps[made]}${made === "recording" ? ` · ${getP4Copy(locale).studio.recording(song.readyDay - game.day)}` : ""}` : p.songSteps[made], extra: song ? `“${songSheet(locale, song.genre, song.theme, song.killing).title}”` : undefined, cta: p.go, ready: made === "ready" || made === "free", done: made === "out", onClick: () => onOpen(made === "studio" ? { id: "works", work: "studio" } : { id: "studio" }), art: <RecordFacade song={song} group={road.groupName ?? "?"} locale={locale} open={made !== "studio"} />, tall: 1, size: 1.1 },
     { id: "road-fandom", title: p.fandom, text: road.fandom?.name ?? (readyFans ? p.fandomReady : p.fandomEmpty), cta: p.go, ready: readyFans, done: Boolean(road.fandom), locked: !road.fandom && !readyFans, onClick: readyFans ? () => onOpen({ id: "fandom" }) : undefined, art: <KioskFacade tones={tones} open={Boolean(road.fandom) || readyFans} />, tall: 0.8, size: 1 },
-    { id: "road-evals", title: p.evaluations, text: x.evals(Math.min(evals.length, 99), EVAL_GOAL), extra: evals.length ? x.nextEval(days) : x.evalsNone, done: evals.length >= EVAL_GOAL, art: <HallFacade done={evals.length} goal={EVAL_GOAL} grade={evals.at(-1)?.grade} />, tall: 0.92, size: 1 },
+    { id: "road-evals", title: p.evaluations, text: x.evals(Math.min(evals.length, 99), EVAL_GOAL), extra: !judged(game, game.day + days).length ? undefined : evals.length ? x.nextEval(days) : x.evalsNone, done: evals.length >= EVAL_GOAL, art: <HallFacade done={evals.length} goal={EVAL_GOAL} grade={evals.at(-1)?.grade} />, tall: 0.92, size: 1 },
   ];
   return (
-    <SheetFrame id="road" label={p.title} onClose={onClose} className="bg-[#160c30]">
+    <SheetFrame id="road" label={title} onClose={onClose} className="bg-[#160c30]">
       <Night />
-      <SheetHead title={p.title} hint={<span className="hidden lg:inline">{p.hint}</span>} onClose={onClose}><Meter className="hidden lg:flex" hype={hype} step={step} p={p} next={next} cold={cold} /></SheetHead>
+      <SheetHead title={title} hint={isDebuted(game) ? undefined : <span className="hidden lg:inline">{p.hint}</span>} onClose={onClose}><Meter name={hypeName(locale, game)} className="hidden lg:flex" hype={hype} step={step} p={p} next={next} cold={cold} /></SheetHead>
       {/* PC: the houses stand on the street. Phone: the street is on top and the houses come down the road. */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        <Meter className="mx-3 mt-1.5 lg:hidden" hype={hype} step={step} p={p} next={next} cold={cold} />
+        <Meter name={hypeName(locale, game)} className="mx-3 mt-1.5 lg:hidden" hype={hype} step={step} p={p} next={next} cold={cold} />
         <div className="relative order-1 h-[10.4rem] shrink-0 lg:order-2 lg:h-[25dvh]">
           <Street game={game} said={getRoadWindows(locale).street[step]} step={step} hype={hype} names={p.steps} here={x.here} tones={tones} group={road.groupName} />
         </div>
@@ -92,13 +96,13 @@ function Stop({ id, title, text, extra, cta, ready, done, locked, onClick, art, 
 }
 
 /** How many people talk about them: the number, the name of the step and what is missing for the next one. */
-function Meter({ hype, step, p, next, cold, className }: { hype: number; step: number; p: ReturnType<typeof getP4Copy>["road"]; next?: number; cold: boolean; className: string }) {
+function Meter({ name, hype, step, p, next, cold, className }: { /** What it is called now: it changes with the debut. */ name: string; hype: number; step: number; p: ReturnType<typeof getP4Copy>["road"]; next?: number; cold: boolean; className: string }) {
   const far = 138.2;
   return (
     <div data-testid="road-hype" className={`items-center gap-3 rounded-2xl border-2 border-white/25 bg-[#1b0d36]/90 p-2 pr-3 lg:gap-4 lg:p-2.5 lg:pr-5 ${className.includes("flex") ? "" : "flex"} ${className}`}>
       <span className="relative block h-14 w-14 shrink-0 lg:h-[4.6rem] lg:w-[4.6rem]"><svg viewBox="0 0 52 52" aria-hidden="true" className="h-full w-full -rotate-90"><circle cx="26" cy="26" r="22" fill="none" stroke="#ffffff33" strokeWidth="6" /><circle cx="26" cy="26" r="22" fill="none" stroke="#ff5fa2" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(hype / 100) * far} ${far}`} /></svg><b className="absolute inset-0 grid place-items-center font-display text-xl font-normal text-white lg:text-3xl">{Math.floor(hype)}</b></span>
       <span className="min-w-0 lg:max-w-[27rem]">
-        <span className="block text-[0.72rem] font-bold leading-tight text-[#ffb8d8] lg:text-sm">{p.hype}</span>
+        <span className="block text-[0.72rem] font-bold leading-tight text-[#ffb8d8] lg:text-sm">{name}</span>
         <b className="block font-display text-xl font-normal leading-tight text-white lg:text-2xl">{p.steps[step]}</b>
         <span className={`block text-xs leading-snug lg:text-sm ${cold ? "font-semibold text-[#ffd86b]" : "text-zinc-100"}`}>{cold ? p.cold : `${p.stepLines[step]} ${next ? `${p.next(Math.ceil(next - hype))}.` : `${p.full}.`}`}</span>
       </span>

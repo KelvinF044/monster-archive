@@ -42,7 +42,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
   ballad: {
     // Last Light on the Floor: one lamp in an empty dance room.
     night: (p) => (<>
-      <path d="M0 268H400V400H0Z" fill={p.ink} /><path d="M0 268H400" stroke={p.c} strokeWidth="3" /><g stroke={p.b} strokeWidth="3" opacity="0.55">{range(9).map((i) => <path key={i} d={`M200 268L${-300 + i * 125} 400`} />)}</g>
+      <path d="M0 268H400V400H0Z" fill={p.ink} /><path d="M0 268H400" stroke={p.c} strokeWidth="3" /><g stroke={p.b} strokeWidth="3" opacity="0.55">{range(9).map((i) => <path key={i} d={`M${40 + i * 40} 268L${-300 + i * 125} 400`} />)}</g>
       <g fill="none" stroke={p.c} strokeWidth="3" opacity="0.4">{range(4).map((i) => <path key={i} d={`M${i * 118 - 18} 40V268H${i * 118 + 100}V40Z`} />)}<path d="M0 214H400" strokeWidth="6" /></g>
       <path d="M192 0H208L372 400H28Z" fill={p.hot} opacity="0.32" /><path d="M196 0H204L300 400H100Z" fill={p.pale} opacity="0.35" /><ellipse cx="200" cy="352" rx="168" ry="38" fill={p.hot} opacity="0.45" />
       <path d="M200 0V34" stroke={p.ink} strokeWidth="6" /><path d="M164 60C164 38 180 30 200 30s36 8 36 30Z" fill={p.ink} stroke={p.hot} strokeWidth="4" /><ellipse cx="200" cy="62" rx="25" ry="8" fill={p.pale} />
@@ -50,7 +50,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
     // Two Time Zones: one sky, morning on one side and moon on the other.
     home: (p) => (<>
       <path d="M200 0H400V400H200Z" fill={p.c} /><path d="M0 0H200V400H0Z" fill={p.a} />{stars(26, 210, p.pale).slice(0, 26).map((s, i) => <g key={i} transform="scale(0.5 1)">{s}</g>)}
-      <circle cx="98" cy="96" r="44" fill={p.pale} /><circle cx="116" cy="86" r="38" fill={p.a} /><circle cx="304" cy="118" r="50" fill={p.hot} /><g stroke={p.hot} strokeWidth="9" strokeLinecap="round">{range(12).map((i) => <path key={i} d="M304 50V34" transform={`rotate(${i * 30} 304 118)`} />)}</g>
+      <circle cx="98" cy="96" r="44" fill={p.pale} /><circle cx="116" cy="86" r="38" fill={p.a} /><circle cx="304" cy="118" r="50" fill={p.hot} /><circle cx="304" cy="118" r="64" fill="none" stroke={p.hot} strokeWidth="5" opacity="0.5" /><g fill={p.pale}><path d="M318 160H386A14 14 0 0 0 372 140 20 20 0 0 0 336 138 15 15 0 0 0 318 160Z" /><path d="M222 92H276A11 11 0 0 0 264 77 16 16 0 0 0 236 76 12 12 0 0 0 222 92Z" /></g>
       <path d="M0 262L36 232V206H56V214L92 184 148 230V262H200V400H0Z" fill={p.ink} /><path d="M200 262H238V220L292 178 346 220V262H400V400H200Z" fill={p.b} /><g fill={p.hot}><path d="M78 222H106V252H78Z" /><path d="M20 288H44V314H20Z" /></g><path d="M278 224H306V254H278Z" fill={p.pale} />
       <path d="M92 252C150 330 250 330 292 254" fill="none" stroke={p.pale} strokeWidth="4" strokeDasharray="3 11" strokeLinecap="round" /><path d="M200 0V400" stroke={p.pale} strokeWidth="5" />
     </>),

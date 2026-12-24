@@ -13,7 +13,7 @@ const { getFeedbackCopy } = await at("content/feedback-copy");
 const { runStreetStage } = await at("phase0");
 const { exportCode, importSave } = await at("save");
 
-const LOCALES = ["pt-BR", "en"], PHASE2_PAGES = ["debutRoom", "parts", "rehearsal", "mv", "countdown"];
+const LOCALES = ["pt-BR", "en"], PHASE2_PAGES = ["debutRoom", "parts", "rehearsal", "mv", "countdown", "debutNight", "fans", "solo", "momentum"];
 /** A quiet agency with `n` people. */
 function agency(n = 7, more = {}) {
   let g = { ...E.newGame(), seed: 5, step: "hub", agencyName: "Zafira", managerName: "Kel", popups: false, tutorial: "done" };
@@ -50,7 +50,7 @@ test("every topic has its page in both languages, with its numbers filled in and
 test("a topic that starts closed says when it opens, and everything is open once the road is", () => {
   const first = agency(3, { day: 0, phase: undefined, phaseDone: false, objectives: { teacher: false, week: false, job: false } });
   for (const t of G.GUIDE) for (const locale of LOCALES) assert.equal(Boolean(getGuideCopy(locale).topicsText[t.id].when), !t.open(first), t.id);
-  // Fase 2 opens five more, with the seven (monster-stage-debut.test.mjs).
+  // Fase 2 opens six more with the seven (monster-stage-debut.test.mjs), and three after the debut (monster-stage-noite.test.mjs).
   assert.deepEqual(G.GUIDE.filter((t) => !t.open(agency())).map((t) => t.id), PHASE2_PAGES);
 });
 

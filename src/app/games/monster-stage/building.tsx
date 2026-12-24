@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 
 import { useLanguage } from "@/components/LanguageProvider";
 
-import { ClothesRack, DebutBanners, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
+import { ClothesRack, DebutBanners, DebutFlowers, DebutPoster, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
@@ -244,7 +244,9 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
       </div>
 
       <DebutBanners game={game} />
+      <DebutPoster game={game} />
       <TeaserSign game={game} />
+      <DebutFlowers game={game} />
       <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}
@@ -364,7 +366,7 @@ function Room({ label, img, month, children, plan, lit = false }: { label: strin
 
 /** A tiny sun: "days left", without a word. */
 function IconDay() {
-  return <svg viewBox="0 0 16 16" aria-hidden="true" className="h-[max(1.4cqw,0.62rem)] w-[max(1.4cqw,0.62rem)]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="8" cy="8" r="3" fill="currentColor" /><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.2 1.2M11.8 11.8 13 13M13 3l-1.2 1.2M4.2 11.8 3 13" /></svg>;
+  return <svg viewBox="0 0 16 16" aria-hidden="true" className="h-[max(1.4cqw,0.62rem)] w-[max(1.4cqw,0.62rem)]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 4h12v10H2zM2 7.500h12M5 1.500v3M11 1.500v3" strokeLinejoin="round" /></svg>;
 }
 
 /** How each activity moves (classes in game.css). */

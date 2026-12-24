@@ -1,21 +1,23 @@
 import type { Locale } from "@/lib/i18n/config";
 
-import { CONCEPTS, LAUNCH_BUILT, type Concept } from "../debut.ts";
-import { dateOf } from "../engine.ts";
+import { CONCEPTS, type Concept } from "../debut.ts";
+import { SOLO_TYPES, dateOf, type SoloType } from "../engine.ts";
 import { TEASERS, type Teaser } from "../teasers.ts";
 import { getDebutCopy } from "./debut-copy.ts";
+import { getLaunchCopy } from "./launch-copy.ts";
 import { pick } from "./p2-copy.ts";
 import { getTeaserCopy } from "./teaser-copy.ts";
 
 /**
- * News of the day and lines of the log of Fase 2, packages 1 and 2. Used like p4Text: null when the key belongs to somebody
+ * News of the day and lines of the log of Fase 2, packages 1 to 3. Used like p4Text: null when the key belongs to somebody
  * else, and the same line always reads the same. `day` in vars is a day of the game and comes out as a date; `concept`
- * is the id and comes out as its name, and so does `teaser`; `hype` comes out with its sign. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
+ * is the id and comes out as its name, and so do `teaser` and `solo` (kind of the solo job); `pay` and `cost` are money; `hype` comes out with its sign. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
  * News up to 120 characters, log up to 140. No text says why the date moved: it may be the song or the hall.
  */
 type Line = { key: string; vars?: Record<string, string | number>; day?: number };
 type News = Record<"eventSingleReady" | "eventDebutMoved" | "logConcept" | "logSingleStart" | "logSingleReady" | "logRehearsal" | "logDebutMoved"
-  | "eventMvReady" | "eventTeaser" | "eventCountdownOpen" | "logMvShoot" | "logMvReady" | "logTeaser" | "logCountdownDone", string[]>;
+  | "eventMvReady" | "eventTeaser" | "eventCountdownOpen" | "logMvShoot" | "logMvReady" | "logTeaser" | "logCountdownDone"
+  | "eventDebutToday" | "eventSingleSales" | "eventSolo" | "eventSoloDone" | "logRelease" | "logFirstStage" | "logSingleSales" | "logSoloDone", string[]>;
 
 const PT: News = {
   eventSingleReady: ["O single de debut está gravado! Agora são sete pessoas e um palco vazio."],
@@ -32,6 +34,14 @@ const PT: News = {
   logMvReady: ["O MV voltou da ilha de edição com nota {grade}. A Tak Nari mandou junto um canudo de papelão."],
   logTeaser: ["Teaser no ar: {teaser} ({hype} de Expectativa).", "Colamos o teaser no calendário e no telão: {teaser} ({hype} de Expectativa).", "A cidade viu o nosso teaser: {teaser} ({hype} de Expectativa).", "Saiu o teaser: {teaser}. Lemos os comentários em voz alta."],
   logCountdownDone: ["A contagem terminou. O calendário está todo riscado, e os alfinetes voltaram para a caixinha."],
+  eventDebutToday: ["É hoje! O single sai à meia-noite, e as sete sobem no primeiro palco delas."],
+  eventSingleSales: ["Dia 1º: o single de debut rendeu {pay} este mês.", "O single continua vendendo: {pay} entraram no caixa.", "Chegou o pagamento do single de debut: {pay}."],
+  eventSolo: ["Uma empresa quer {name} para um trabalho solo: {solo}. Veja a proposta na aba Trabalhos.", "Pediram {name} pelo nome! Trabalho solo: {solo}. A proposta está na aba Trabalhos.", "{name} recebeu um convite para um trabalho solo: {solo}. Aceitar ou não é escolha sua."],
+  eventSoloDone: ["{name} voltou do trabalho solo ({solo}): {pay} no caixa e +{fans} fãs.", "{name} terminou o trabalho solo ({solo}) e trouxe {pay} e +{fans} fãs.", "Trabalho solo de {name} concluído ({solo}): {pay} e +{fans} fãs."],
+  logRelease: ["À meia-noite, lançamos o single de debut. Nota {grade} e {chart}º lugar na parada da semana."],
+  logFirstStage: ["As sete fizeram o primeiro palco delas. Nota {grade}, {score} pontos. Agora elas são um grupo de verdade."],
+  logSingleSales: ["O single de debut rendeu {pay} este mês.", "Recebemos {pay} pelas vendas do single de debut.", "Entraram {pay} do single de debut."],
+  logSoloDone: ["{name} fez um trabalho solo ({solo}): {pay} no caixa e +{fans} fãs.", "{name} voltou de um trabalho solo ({solo}) com {pay} e +{fans} fãs.", "Trabalho solo de {name} ({solo}): rendeu {pay} e +{fans} fãs."],
 };
 const EN: News = {
   eventSingleReady: ["The debut single is recorded! Now it's seven people and an empty stage."],
@@ -48,20 +58,24 @@ const EN: News = {
   logMvReady: ["The MV came back from the editing room with a grade {grade}. Tak Nari sent a cardboard tube along with it."],
   logTeaser: ["Teaser out: {teaser} ({hype} Hype).", "We put the teaser on the calendar and on the big screen: {teaser} ({hype} Hype).", "The city saw our teaser: {teaser} ({hype} Hype).", "The teaser is out: {teaser}. We read the comments out loud."],
   logCountdownDone: ["The countdown is over. Every day on the calendar is crossed out, and the pins are back in their box."],
-};
-
-const NOT_YET = {
-  pt: "Nova data do debut: {day}. A noite do debut ainda está sendo criada e chega em uma próxima atualização.",
-  en: "New debut date: {day}. The debut night is still being made and arrives in a coming update.",
+  eventDebutToday: ["It's today! The single comes out at midnight, and the seven go on their first stage."],
+  eventSingleSales: ["1st of the month: the debut single brought in {pay}.", "The single keeps selling: {pay} came in.", "The payment for the debut single is here: {pay}."],
+  eventSolo: ["A company wants {name} for a solo job: {solo}. See the offer in the Jobs tab.", "They asked for {name} by name! Solo job: {solo}. The offer is in the Jobs tab.", "{name} was invited to do a solo job: {solo}. Taking it or not is up to you."],
+  eventSoloDone: ["{name} is back from her solo job ({solo}): {pay} and +{fans} fans.", "{name} finished her solo job ({solo}) and brought in {pay} and +{fans} fans.", "{name}'s solo job is done ({solo}): {pay} and +{fans} fans."],
+  logRelease: ["We released the debut single at midnight. Grade {grade} and No. {chart} on the weekly chart."],
+  logFirstStage: ["The seven did their first stage. Grade {grade}, {score} points. They're a real group now."],
+  logSingleSales: ["The debut single brought in {pay} this month.", "We got {pay} from sales of the debut single.", "{pay} came in from the debut single."],
+  logSoloDone: ["{name} did a solo job ({solo}): {pay} and +{fans} fans.", "{name} came back from a solo job ({solo}) with {pay} and +{fans} fans.", "Solo job for {name} ({solo}): it brought in {pay} and +{fans} fans."],
 };
 
 export function debutText(locale: Locale, line: Line, money: (n: number) => string): string | null {
   const all = locale === "pt-BR" ? PT : EN, { key, vars = {} } = line;
   if (!Object.hasOwn(all, key)) return null;
-  // Until the night of the debut is in the game, the news says so: the player did nothing wrong.
-  const lines = key === "eventDebutMoved" && !LAUNCH_BUILT ? [NOT_YET[locale === "pt-BR" ? "pt" : "en"]] : all[key as keyof News];
+  const lines = all[key as keyof News];
   const say = (k: string, value: string | number) => {
-    if (k === "cost") return money(Number(value));
+    if (k === "cost" || k === "pay") return money(Number(value));
+    if (k === "fans") return Number(value).toLocaleString(locale);
+    if (k === "solo" && (SOLO_TYPES as readonly string[]).includes(String(value))) return getLaunchCopy(locale).solo.list[value as SoloType].name.toLowerCase();
     if (k === "day") return dateOf(Number(value)).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     if (k === "concept" && (CONCEPTS as readonly string[]).includes(String(value))) return getDebutCopy(locale).concept.list[value as Concept].name;
     if (k === "teaser" && (TEASERS as readonly string[]).includes(String(value))) return getTeaserCopy(locale).list[value as Teaser].name;
