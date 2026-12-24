@@ -23,6 +23,8 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   "road", "film", "studio", "fandom", "groupName", "evalStage", "news", "diary", "scene", "finalSetup", "finalLineup", "debut",
   // Fase 2, package 3.
   "debutNight", "fans",
+  // Fase 2, package 4.
+  "promo", "show", "signing",
   // P6.
   "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
@@ -76,6 +78,9 @@ const pt: TutorialCopy = {
     groupName: "Diga o nome em voz alta antes de escolher. Ele vai na capa, e dá para mudar até o lançamento.",
     debutNight: "É hoje! À meia-noite você lança o single. Depois, as sete fazem o primeiro palco. O tempo fica parado.",
     fans: "Os fãs escrevem aqui sobre o que você fez. Toque em uma integrante para ver quantos têm ela como favorita.",
+    promo: "Começou a promoção! Em cada dia, o grupo vai ao programa, ensaia ou descansa. Eu já deixei uma sugestão.",
+    show: "Veja quem canta hoje e quantos pontos fazer. Depois do palco vem a pose final. O tempo fica parado.",
+    signing: "Cinco fãs vão passar pela mesa. Leia o pedido e escolha a resposta que combina com o jeito de cada uma.",
     guide: "Anotei num guia tudo o que existe na agência. Ele fica no botão ao lado do meu conselho, em cima dos painéis.",
     evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
   },
@@ -126,6 +131,9 @@ const en: TutorialCopy = {
     groupName: "Say the name out loud before you pick it. It goes on the cover, and you can change it until the release.",
     debutNight: "It's today! At midnight you release the single. Then the seven do their first stage. Time stays paused.",
     fans: "Fans write here about what you did. Tap a member to see how many have her as their favorite.",
+    promo: "The promotion begins! Each day the group goes to the show, rehearses or rests. I left you a suggestion.",
+    show: "See who else sings today and how many points you need. After the stage comes the final pose. Time is paused.",
+    signing: "Five fans will come to the table. Read each request and pick the answer that suits her personality.",
     guide: "I wrote a guide to everything in the agency. It's the button next to my advice, above the panels.",
     evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",
   },

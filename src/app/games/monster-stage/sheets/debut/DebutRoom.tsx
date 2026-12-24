@@ -8,6 +8,7 @@ import { getDebutCopy } from "../../content/debut-copy";
 import { singleStep } from "../../debut";
 import type { GameState } from "../../engine";
 import { DUR, EASE } from "../../motion-tokens";
+import { promoStarted } from "../../promo";
 import { useSfx } from "../../sfx/useSfx";
 import type { Copy } from "../../ui/shared";
 import SheetFrame, { SheetHead } from "../SheetFrame";
@@ -36,7 +37,7 @@ export default function DebutRoom({ game, setGame, copy, locale, at = "wall", on
     <SheetFrame id="debut" label={c.room.title} onClose={place === "wall" ? onClose : back} className="bg-[#1a0f33]">
       <AnimatePresence mode="wait" initial={false}>
         <m.div key={place} data-testid={`debut-place-${place}`} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: DUR.panel, ease: EASE.out } }} exit={{ opacity: 0, transition: { duration: DUR.exit } }} className="absolute inset-0 flex flex-col">
-          {place === "wall" ? <><SheetHead title={c.room.title} hint={<span className="[@media(max-height:700px)]:hidden lg:!inline">{c.room.hint}</span>} onClose={onClose} /><Wall game={game} locale={locale} onGo={go} onRoad={() => onOpen({ id: "road" })} onFans={() => { play("click"); onOpen({ id: "fans" }); }} /></> : null}
+          {place === "wall" ? <><SheetHead title={c.room.title} hint={<span className="[@media(max-height:700px)]:hidden lg:!inline">{c.room.hint}</span>} onClose={onClose} /><Wall game={game} locale={locale} onGo={go} onRoad={() => onOpen({ id: "road" })} onFans={() => { play("click"); onOpen({ id: "fans" }); }} onWeek={promoStarted(game) ? () => { play("click"); onOpen({ id: "promo" }); } : undefined} /></> : null}
           {place === "concept" ? <ConceptChooser game={game} setGame={setGame} copy={copy} locale={locale} onBack={() => go("wall")} onClose={onClose} /> : null}
           {place === "single" ? (step === "free" ? <SingleDesk game={game} setGame={setGame} locale={locale} onBack={() => go("wall")} onClose={onClose} /> : step === "concept" ? null : <SingleMade game={game} locale={locale} onGo={go} onClose={onClose} />) : null}
           {place === "video" ? <MvStudio game={game} setGame={setGame} copy={copy} locale={locale} onGo={go} onClose={onClose} /> : null}

@@ -6,6 +6,7 @@ import { createLed, type Led, type LedState } from "./led.ts";
 import { LANE_COLORS } from "./notes.ts";
 import { CONCEPT_PALETTES, PALETTES, mix, type Palette } from "./palette.ts";
 import { createActor, dressActor, drawActor, drawGlitter, lightActor, poseActor, react, type Actor } from "./performers.ts";
+import { SHOW_LAMPS, showImage, showOf, showPalette } from "./shows.ts";
 import { MARGIN, buildRiser, buildSet, floorPool, headLamp, type StageSet } from "./set.ts";
 import { beam, canvas, clearShelf, flare, glow, haze, loadImage, ring, seeded, shelve, type Shelf, type Sprite } from "./sprites.ts";
 
@@ -61,13 +62,15 @@ let settled = 0;
 /** The player asked for the full picture: try it again, whatever happened before. */
 export const tryFull = () => { settled = 0; };
 
-export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time" | "light" | "sticks" | "fronts" | "concept" | "empty">, calm: boolean, from?: ShowPoint) {
+export function createStage(target: HTMLCanvasElement, props: Pick<StageSceneProps, "venue" | "style" | "beat" | "performers" | "laneOf" | "killing" | "time" | "light" | "sticks" | "fronts" | "concept" | "empty"> & { /** Fase 2: up to four reserves who dance far behind the seven. */ backup?: Performer[] }, calm: boolean, from?: ShowPoint) {
   const x = target.getContext("2d", { alpha: false })!;
   /** Everything painted for this show, and what depends on the size of the screen. */
   const mine: Shelf = new Set(), place: Shelf = new Set();
   const shelved = shelve(mine);
   // With a fan club of our own, the whole audience brings its colour.
-  const own: Palette = props.concept ? { ...CONCEPT_PALETTES[props.concept], style: props.style } : PALETTES[props.style];
+  const plain: Palette = props.concept ? { ...CONCEPT_PALETTES[props.concept], style: props.style } : PALETTES[props.style];
+  // A music show is a hall with a painting instead of the LED wall.
+  const show = showOf(props.venue), venue = show ? "hall" as const : props.venue, own = show ? showPalette(plain, show) : plain;
   const pal: Palette = props.sticks ? { ...own, sticks: props.sticks } : own;
   const count = Math.max(1, props.performers.length);
   /** Seven on stage: places that change with each part of the song. Null with up to three, where nothing below applies. */
@@ -82,6 +85,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   let dpr = 1, quality = STAGE_LAB.quality || (STAGE_LAB.lockQuality ? 0 : Math.max(modest ? 1 : 0, props.light ? 2 : 0, settled - 1, from?.quality ?? 0)), ready = false, dead = false, street: HTMLImageElement | null = null;
   let light!: Sprite, lx!: Ctx, ls = 0.34, mirror!: Sprite, mrx!: Ctx, mirrorMask!: Sprite;
   const actors: Actor[] = [];
+  /** The reserves: always at the back, darker, and lit once in a while. */
+  const extras: Actor[] = [], dancers = seven ? (props.backup ?? []).slice(0, 4) : [];
 
   // Shared stamps.
   const beams = pal.beams.map((c) => beam(c, 128, 384, 0.6));
@@ -97,6 +102,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   const smoke = [haze(pal.haze[0], 71), haze(pal.haze[1], 83)];
   const lamp = headLamp(pal, 22);
   const ember = props.concept === "rebel" ? glow("#ff6a2b", 48, 0.8) : null, bubble = props.concept === "dreamy" || props.concept === "retro" ? ring(pal.beams[0]) : null;
+  const shine = show ? SHOW_LAMPS[show].map(([, , , c]) => c).map((c, i, all) => (all.indexOf(c) === i ? glow(c, 96, 0.12) : null)) : [], shineOf = (i: number) => shine[show ? SHOW_LAMPS[show].findIndex(([, , , c]) => c === SHOW_LAMPS[show][i][3]) : 0];
   const wash = [glow(pal.haze[0], 96, 0), glow(pal.haze[1], 96, 0)];
   const rand = seeded(1234);
 
@@ -121,8 +127,9 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
 
   /* --------------------------------- setup -------------------------------- */
   // Seven pictures instead of three: on a phone they are painted at the size they are seen, which is less than half of the memory.
-  const tallest = seven ? Math.min(608, Math.max(400, Math.round(makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), props.venue, count).ph * Math.min(window.devicePixelRatio || 1, 1.5)))) : 608;
+  const tallest = seven ? Math.min(608, Math.max(400, Math.round(makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), venue, count).ph * Math.min(window.devicePixelRatio || 1, 1.5)))) : 608;
   props.performers.forEach((p, i) => actors.push(createActor(p, i, tallest)));
+  dancers.forEach((p, i) => extras.push(createActor(p, i, Math.min(tallest, 380))));
   shelved();
 
   /** Size of the picture for the current quality. Cheap: the painted set is kept. */
@@ -143,12 +150,12 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
 
   function build() {
     clearShelf(place);
-    L = makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), props.venue, count);
+    L = makeLayout(Math.max(1, target.clientWidth), Math.max(1, target.clientHeight), venue, count);
     measure();
     const done = shelve(place);
     dpr0 = dpr;
-    set = buildSet(pal, L, Math.min(dpr, 1.6), street);
-    crowd = props.empty ? createSeats(pal, L, dpr) : createCrowd(props.venue, pal, L, dpr);
+    set = buildSet(pal, L, Math.min(dpr, 1.6), street, show);
+    crowd = props.empty ? createSeats(pal, L, dpr) : createCrowd(venue, pal, L, dpr);
     if (seven) riser = buildRiser(pal, L, Math.min(dpr, 1.6));
     const lw = L.portrait ? 300 : 460;
     led = createLed(pal, lw, Math.max(60, Math.round((lw * L.wall.h) / L.wall.w)));
@@ -165,8 +172,10 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
   }
 
   async function load() {
-    const jobs: Promise<unknown>[] = props.performers.map((p: Performer, i) => dressActor(actors[i], p, pal, props.venue !== "street" && i === star0, mine, () => dead, Boolean(seven)));
-    if (props.venue === "street") jobs.push(loadImage("/games/monster-stage/rooms/street.webp").then((img) => { street = img; }));
+    const jobs: Promise<unknown>[] = props.performers.map((p: Performer, i) => dressActor(actors[i], p, pal, venue !== "street" && !show && i === star0, mine, () => dead, Boolean(seven)));
+    if (show) jobs.push(loadImage(showImage(show)).then((img) => { street = img; }));
+    dancers.forEach((p, i) => jobs.push(dressActor(extras[i], p, pal, false, mine, () => dead, true)));
+    if (venue === "street") jobs.push(loadImage("/games/monster-stage/rooms/street.webp").then((img) => { street = img; }));
     await Promise.all(jobs);
     if (dead) return;
     const t0 = performance.now();
@@ -246,7 +255,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     const lift = section === "chorus" || section === "killing" || ended ? 1 : 0.7;
     for (let i = 0; i < 3; i++) {
       const w = W * (L.portrait ? 2.1 : 1.35), px = ((drift * (1 + i * 0.6) + i * w * 0.37) % w) - w;
-      lx.globalAlpha = (props.venue === "street" ? 0.09 : 0.2) * lift;
+      lx.globalAlpha = (venue === "street" ? 0.09 : 0.2) * lift;
       const hh = H * (0.26 + i * 0.05), py = L.horizon - H * (0.17 - i * 0.05);
       lx.drawImage(smoke[i % 2], px, py, w, hh); lx.drawImage(smoke[i % 2], px + w, py, w, hh);
     }
@@ -268,7 +277,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       lx.drawImage(beams[color], -w / 2, 0, w, len);
     }
     lx.setTransform(ls, 0, 0, ls, 0, 0);
-    if (props.venue === "street") {
+    if (venue === "street") {
       for (let i = 0; i < set.lamps.length; i++) {
         const [px, py, s] = set.lamps[i], h = 520 * s;
         lx.globalAlpha = 0.34; lx.drawImage(warm, px - h * 0.42 - cam.x * 0.35, py, h * 0.84, h);
@@ -351,7 +360,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       if (props.concept === "retro" && every(12 * thin * more)) puff(6, rand() * W, L.truss + rand() * (L.base - L.truss) * 0.9, (rand() - 0.5) * 10 * unit, 14 * unit, 2 + rand() * 2, unit * (7 + rand() * 12), 3);
       if (props.concept === "dreamy" && every(9 * thin * (more + 0.3))) puff(6, rand() * W, L.base - rand() * L.ph * 0.4, (rand() - 0.5) * 14 * unit, -H * (0.025 + rand() * 0.05), 5 + rand() * 2.5, unit * (9 + rand() * 20), 1 + Math.floor(rand() * 3));
     }
-    if (props.venue === "hall" && ((section === "killing" && hype > 0.45) || (ended && endGood && end < 0.98)) && every(quality > 1 ? 10 : 26)) {
+    if (venue === "hall" && ((section === "killing" && hype > 0.45) || (ended && endGood && end < 0.98)) && every(quality > 1 ? 10 : 26)) {
       for (let s = -1; s <= 1; s += 2) puff(1, W / 2 + s * L.ph * (L.portrait ? 0.62 : 1.18) + (rand() - 0.5) * 8 - cam.x * 0.8, L.base - L.ph * 0.12, (rand() - 0.5) * 60 * unit, -H * (0.42 + rand() * 0.24), 0.75 + rand() * 0.4, unit * (7 + rand() * 11), 9);
     }
   }
@@ -389,6 +398,14 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       // On the way: quick steps, and the body leans to where it goes.
       if (w.busy > 0.02) { a.y -= Math.abs(Math.sin(b * Math.PI * 2)) * 0.022 * L.ph * w.busy; a.rot += clamp(w.toX - w.fromX, -1, 1) * 0.045 * w.busy; }
     }
+    // The reserves fill the windows between the four at the back, half a beat of light behind them.
+    for (let i = 0; i < extras.length; i++) {
+      const a = extras[i], n = extras.length, half = L.portrait ? [0.74, 1.3] : [1.02, 2.12], where = n === 1 ? 0 : (i % 2 ? 1 : -1) * (n === 3 && i === 2 ? 0 : half[i >> 1]), d = 1.42, up = d * lift;
+      a.px = L.W / 2 + where * gap; a.py = L.base - up * L.ph; a.ps = 1 - d * (L.portrait ? 0.2 : 0.24); a.under = up; a.strips = 8;
+      a.mid = clamp(where / 1.1, -1.3, 1.3); a.dim += ((ended && !endGood ? 0.4 : kill ? 0.62 : 0.4) - a.dim) * Math.min(1, dt * 4);
+      poseActor(a, i, count, b - 0.09, dt, props.style, section, (chorus ? 1.15 : 0.85) * (0.86 + hype * 0.22), L.ph, end, endGood, calm, t);
+      if (frames < 8 || (frames + i * 9) % 36 === 0) lightActor(a, 0.6, 0.6, 0, a.dim, pal);
+    }
     order.sort((p, q) => f.walkers[q].d - f.walkers[p].d || (f.lane(p) === 1 ? -1 : f.lane(q) === 1 ? 1 : 0));
   }
   /** Far ones first, then the platform they stand behind, then the three in front. */
@@ -407,6 +424,8 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
       x.drawImage(wash[0], px, py - rh * 0.16, rw, rh * 0.36);
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     };
+    x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    for (const a of extras) drawActor(x, a, (ox + (a.x - ox - cam.x) * cam.z) * dpr, (L.base + (a.y - L.base) * cam.z + cam.y) * dpr, cam.z * dpr, L.ph);
     for (const i of order) {
       const a = actors[i], lane = f.lane(i), far = f.walkers[i].d > 0.5;
       if (!far && !panel) step();
@@ -476,7 +495,17 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     const mx = W * MARGIN, my = H * MARGIN;
     x.drawImage(set.back, X(-mx), Y(-my), (W + mx * 2) * zb, (H + my * 2) * zb);
 
-    if (props.venue !== "street") {
+    if (show) {
+      // The lamps of the painting breathe with the beat, one group after the other.
+      const beatNow = calm ? 0.35 : Math.exp(-2.4 * (b - Math.floor(b))), lift = section === "chorus" || kill || ended ? 1 : 0.62;
+      x.globalCompositeOperation = "lighter";
+      for (let i = 0; i < set.glows.length; i += quality > 2 ? 2 : 1) {
+        const [gx, gy, size, k] = set.glows[i], z = size * 2 * zb, turn = i % 4 === Math.floor(b) % 4 ? 1 : 0.35;
+        x.globalAlpha = clamp((0.26 + 0.5 * beatNow * turn) * lift * (0.6 + hype * 0.6), 0, 0.9);
+        x.drawImage(shineOf(k)!, X(gx) - z / 2, Y(gy) - z / 2, z, z);
+      }
+      x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+    } else if (venue !== "street") {
       if (wallTurn && (quality < 2 || frames % 4 === 0)) {
         ledState.t = t; ledState.b = b; ledState.section = section; ledState.since = since; ledState.hype = hype; ledState.end = ended ? soft(end) : 0;
         const star = actors[star0];
@@ -539,7 +568,7 @@ export function createStage(target: HTMLCanvasElement, props: Pick<StageScenePro
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.globalCompositeOperation = "lighter";
     for (let i = 0; i < set.bulbs.length; i += 2) {
-      const tw = calm ? 0.8 : 0.62 + 0.38 * Math.sin(b * Math.PI * 0.5 + i * 1.9), z = H * (props.venue === "street" ? 0.03 : 0.02) * zb;
+      const tw = calm ? 0.8 : 0.62 + 0.38 * Math.sin(b * Math.PI * 0.5 + i * 1.9), z = H * (venue === "street" ? 0.03 : 0.02) * zb;
       x.globalAlpha = tw; x.drawImage(bulb, X(set.bulbs[i]) - z / 2, Y(set.bulbs[i + 1]) - z / 2, z, z);
     }
 

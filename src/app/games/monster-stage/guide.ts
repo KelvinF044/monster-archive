@@ -8,6 +8,7 @@ import { SHOOT } from "./mv.ts";
 import { STREET_ENERGY, STREET_EVERY, STREET_FIRST_DAY, STREET_MAX } from "./phase0.ts";
 import { EVAL_GOAL, isPhase1 } from "./phase1.ts";
 import { SHARED } from "./popularity.ts";
+import { BACKUP, GRAND_AFTER, POSE, PRACTICE_DAYS, PROMO_WEEKS, REST, SHOW, SHOW_MAX, SIGNING, SIGNING_FANS, promoStarted } from "./promo.ts";
 import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, MOMENTUM, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
 import { GROUP_MIN, HARMONY, plannerOpen } from "./routine.ts";
 import { SAME_AGAIN, SOLO } from "./solo.ts";
@@ -24,10 +25,10 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "phone" | "diary" | "news" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
-export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
+export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "promo" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
 export type GuideTopic = { id: GuideId; chapter: GuideChapter; /** Under public/games/monster-stage. */ picture: string; open: (s: GameState) => boolean; go?: GuideGo };
 
 const always = () => true;
@@ -58,6 +59,11 @@ export const GUIDE: GuideTopic[] = [
   { id: "fans", chapter: "road", picture: "bg/fanwall-wide", open: isDebuted, go: { sheet: "fans" } },
   { id: "solo", chapter: "road", picture: "bg/backstage", open: isDebuted, go: { tab: "jobs" } },
   { id: "momentum", chapter: "road", picture: "rooms/street-night", open: isDebuted, go: { sheet: "road" } },
+  { id: "promo", chapter: "road", picture: "bg/dressing", open: promoStarted, go: { sheet: "promo" } },
+  { id: "shows", chapter: "stage", picture: "bg/show-votes", open: promoStarted, go: { sheet: "promo" } },
+  { id: "finalPose", chapter: "stage", picture: "bg/show-plays", open: promoStarted },
+  { id: "signing", chapter: "stage", picture: "bg/signing", open: promoStarted, go: { sheet: "promo" } },
+  { id: "rivals", chapter: "stage", picture: "bg/show-grand", open: promoStarted, go: { sheet: "promo" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
@@ -91,5 +97,8 @@ export function guideVars(locale: Locale): Record<string, string> {
     shareHarmony: SHARE_HARMONY, rehearsalDays: REHEARSAL.every, rehearsalHarmony: REHEARSAL.harmony, rehearsalHype: REHEARSAL.hype, rehearsalEnergy: REHEARSAL.energy,
     mvEnergy: SHOOT.energy, teaserFirst: PLACES[0], teaserEvery: PLACES[0] - PLACES[1],
     momentumCold: MOMENTUM.coldAfter, sharedFans: percent(SHARED), soloEvery: SOLO.every, soloLow: won(SOLO.pay[0] * M), soloHigh: won(SOLO.pay[1] * M), soloHarmony: SAME_AGAIN.harmony, goalFans: PHASE2.fans.toLocaleString(locale), goalStages: PHASE2.stages,
+    showEnergy: SHOW.energy, showPay: won(SHOW.pay), promoWeeks: PROMO_WEEKS, grandAfter: GRAND_AFTER, practicePoints: SHOW_MAX.practice, practiceDays: PRACTICE_DAYS, restEnergy: REST.energy, restMood: REST.mood, restHarmony: REST.harmony,
+    backupEnergy: BACKUP.energy, backupPoints: SHOW_MAX.team, backupDance: BACKUP.dance, posePoints: SHOW_MAX.pose, poseAgain: POSE.again, poseFans: POSE.viralFans, tasteMax: SHOW_MAX.taste, stageMax: SHOW_MAX.stage,
+    signingEnergy: SIGNING.energy, signingFans: SIGNING_FANS, signingFit: SIGNING.fit.fans, signingOther: SIGNING.other.fans,
   }).map(([k, v]) => [k, String(v)]));
 }

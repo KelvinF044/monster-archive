@@ -1,6 +1,6 @@
 # Monster Stage · Fase 2 · Textos
 
-Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md`, `fase-2-pacote-2.md` e `fase-2-pacote-3.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
+Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md` a `fase-2-pacote-4.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
 português e em inglês, cada um escrito para si.
 
 ## 1. Onde mora cada texto
@@ -188,8 +188,70 @@ são escritos à mão.
 “Ten Past Six”). Nenhum resultado tinha o mesmo nome. Os nomes em português e os apelidos não foram buscados. A busca diminui o risco, mas não
 prova que o nome é livre. “The Borrowed Umbrella” foi descartado por lembrar uma série que existe.
 
-## 9. Para o pacote 4 e depois
+## 9. Pacote 4: as semanas de promoção
 
-- **Promoção e encontro com o fã-clube:** `result.next` e `phase2.soon` dizem que chegam em outra atualização. Rever quando chegarem.
+**Onde mora.** Tudo o que é da agenda, dos programas, da pose, do placar e dos autógrafos está em `content/promo-copy.ts`
+(`getPromoCopy(locale)`). O resto entrou nos arquivos de sempre:
+
+| O que | Onde |
+|---|---|
+| 8 avisos e linhas do diário (`eventPromoWeek` a `logPromoWeek`) | `content/debut-news.ts` (`show` sai como nome, `place` como “2º” ou “2nd”) |
+| Mural: `show`, `trophy`, `pose`, `signing` (7 de carinho e 3 ou 4 pedidos cada), mais uma frase por programa, por expressão e para 8 cartas | `content/fan-wall.ts` |
+| `firstShow`, `trophy`, `pose`, `signing`, `backup` (6 cada) | `content/messages.ts` |
+| `showGroup`, `trophyGroup`, `noctyraDebutGroup`, `weekGroup` (4 cada) | `content/group-chats.ts` |
+| Fotos `firstShow`, `trophy`, `signing` | `content/memories-copy.ts` |
+| Assuntos `promo`, `shows`, `finalPose`, `signing`, `rivals` | `content/guide-copy.ts` (números de `guideVars`) |
+| Dicas `promo`, `show`, `signing` | `tutorial-copy.ts` |
+| Faixa de 7 dias e botão da estrada | `hud/hud-copy.ts` (`days`, `agenda`, `agendaNew`) |
+
+**Funções.** `agendaMentor(locale, jogo)` escolhe a fala da Han Seol pela semana (`weekMood`: primeira, cansadas, convite de domingo, Embalo
+baixo, perto das 8, extra, depois de uma vitória, normal, terminou). `showMentor` faz o mesmo nos bastidores. `signingText(locale, jogo,
+carta, quem)` devolve a carta com o fato já escrito. `herWords(locale, jogo, vez, combinou)` é o que ela conta depois de responder.
+
+**Programas** (o mesmo nome nos dois idiomas).
+
+| Dia | Nome | O que olha |
+|---|---|---|
+| Terça | Lantern Vote | Fãs e Embalo |
+| Quinta | Replay Box | Single e MV |
+| Sexta | Red Brick Live | Treino e palco |
+| Domingo | Sunday Stairs | Um pouco de tudo |
+
+**Quem mais canta.** Sempre bons no que fazem e gentis nos bastidores. Nenhum texto diz “último lugar” nem que alguém perdeu.
+
+| Id | Nome | O que é | Por que é bom |
+|---|---|---|---|
+| `noctyra` | NOCTYRA | Grupo da Vanta, cinco integrantes | Dançam como se fossem uma só |
+| `act1` | SIXLANE | Seis rapazes | Saltam alto e caem juntos |
+| `act2` | Noh Dallae | Cantora solo | Baladas que calam a plateia |
+| `act3` | Slow Elevator | Banda de quatro | Tocam tudo ao vivo |
+| `act4` | Paper Comet | Quatro meninas | Música alegre que todo mundo canta |
+| `act5` | Pyo Sanho | Cantor de trot | Conversa com cada fileira |
+
+**Busca dos nomes.** Em 24/12/2026 cada nome foi buscado na web entre aspas, junto com “K-pop” e o que ele é (programa, grupo, banda, cantor).
+Nenhum resultado trouxe um programa, grupo ou artista com o mesmo nome. `NOCTYRA` foi conferido de novo: nada. A busca mostra títulos e endereços:
+diminui o risco, mas não prova que o nome é livre. Descartados:
+
+- “Byeolha”: existe uma cantora com esse nome.
+- “Nam Dori”: existe um cantor chamado dori.
+- “Geum Sanho”: sobrenome raro, igual ao de uma cantora de trot conhecida (Geum Jandi).
+- “Two Umbrellas”: lembra uma dupla real que cantou “Umbrella”.
+- “Rooftop Laundry”: perto de Rooftop Moonlight, uma dupla real.
+- “Tangerine Parade”: existe uma banda Tangerine.
+- “Replay Thursday”: difícil de falar em português, e “Replay” sozinho é nome de um programa real. `Replay Box` é o menos distante dos quatro.
+
+A livraria dos autógrafos não tem nome.
+
+**Autógrafos.** São 22 cartas. Cada uma diz quem é o fã, o que pede, uma resposta para cada tom e um agradecimento para a resposta que
+combina e outro para a que não combina. O agradecimento serve para qualquer uma das quatro respostas: quem mudar uma resposta confere os dois.
+`CARD_NEEDS` diz quais lembram um fato do save: `set`, `concept`, `teaser`, `part`, `street` e `show`. Sem o fato, a carta não sai
+(`cardFits` em `promo.ts`; o teste confere que os dois concordam). Ninguém pede contato, presente ou segredo.
+
+**O celular.** Toda conversa que se pode responder termina com uma pergunta (o teste confere). `firstShow` vale na véspera ou no dia. Só
+`trophy` diz que o grupo ganhou. `backup` é a única mensagem escrita por uma trainee da reserva sobre o palco das sete.
+
+## 10. Para o pacote 5 e depois
+
+- **Encontro com o fã-clube:** é a única coisa que ainda aparece como “Próxima atualização” (`phase2.soon` e `phase2.later`).
 - **Compositores e diretora:** têm voz para voltar em comeback. Faltam retratos.
-- **Reserva:** ninguém da reserva fala do single ou do MV em mensagem particular. Vale um gatilho próprio.
+- **Os outros artistas:** têm um cumprimento (`hello`) e um elogio (`cheers`). Servem para uma cena nos bastidores.

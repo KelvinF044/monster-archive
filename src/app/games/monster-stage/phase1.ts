@@ -17,6 +17,7 @@ import { tellEvaluation } from "./phone.ts";
 import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
 import { dueScene, evalPending, formationPoints, judged, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
 import { reconcile } from "./popularity.ts";
+import { promoMark } from "./promo.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, phase1Event, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
@@ -230,7 +231,9 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
 
 export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street"
   /** Fase 2: the debut single and the music video are ready, a teaser goes out, and the night of the debut. */
-  | "single" | "video" | "teaser" | "debut";
+  | "single" | "video" | "teaser" | "debut"
+  /** Package 4: the shows and the autographs of this week, and the debut of NOCTYRA. */
+  | "show" | "signing" | "noctyra";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -252,7 +255,7 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
     // A final evaluation takes the place of the monthly one; when it is going to be postponed, the monthly one still happens.
     if (isPhase1(state) && isLastDayOfMonth(day) && (judged(state, day).length > 0 || !state.trainees.length) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
     if (final) markers.unshift({ kind: "final" });
-    for (const kind of debutMark(state, day)) markers.unshift({ kind });
+    for (const kind of [...debutMark(state, day), ...promoMark(state, day)]) markers.unshift({ kind });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

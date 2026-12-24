@@ -37,6 +37,10 @@ import type { RoomId } from "./effects";
  * never say today, tomorrow nor how many hours; released and firstStage are true for any grade. favourite never says a number nor
  * compares her with another member. solo fits the five kinds of job. In favourite and solo {o} is anybody of the house.
  *
+ * firstShow (the eve or the day of the first show), trophy, pose and signing: one of the seven. backup: the reserve who danced behind
+ * them. No text says which show it was, the place on the scoreboard (only trophy says that they won) nor who else sang. pose,
+ * signing and backup come back.
+ *
  * How she writes: like a real message to somebody she trusts. The first bubbles say what happened, the last one what
  * she feels or asks, and both replies answer that. A joke is fine, but it has to be clear to who reads only this chat:
  * no object that thinks, no riddle, no image that needs explaining.
@@ -55,7 +59,9 @@ export type MessageTrigger =
   /** Fase 2, package 2: the day of the MV shoot, who had a scene all to herself, the MV is ready, and a teaser came out. */
   | "mvShoot" | "mvScene" | "mvReady" | "teaserOut"
   /** Fase 2, package 3: just before the debut, the single is out, after the first stage, more fans have her as their favorite, back from a solo job. */
-  | "debutEve" | "released" | "firstStage" | "favourite" | "solo";
+  | "debutEve" | "released" | "firstStage" | "favourite" | "solo"
+  /** Fase 2, package 4: just before the first music show, they won a trophy, her final pose went viral, after the autographs, and a reserve who danced behind the seven. */
+  | "firstShow" | "trophy" | "pose" | "signing" | "backup";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {
@@ -2882,6 +2888,436 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
       en: { lines: ["I fell asleep in the car on the way back from my solo job.", "The driver woke me up at our door and said I'd been singing in my sleep.", "I asked if it was any good. He said it was the whole chorus."] },
     },
   },
+
+  // <package 4>
+  /* ---------------- Fase 2, package 4: just before their first music show. It may arrive on the eve or on the day, so no text says when ---------------- */
+  {
+    id: "show-grandma", trigger: "firstShow", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["A gente vai cantar no nosso primeiro programa de música!", "Quando eu era pequena, assistia a esses programas com a minha avó.", "Você acha que a gente vai bem?"],
+        replies: [
+          { label: "Vão! Vocês treinaram", after: ["Treinamos MESMO. A minha avó já sentou na frente da TV.", "E olha que ainda falta muito pra começar!"] },
+          { label: "Vão. Agora descansa", after: ["Tá bom, já apaguei a luz.", "Obrigada, {m}. Fiquei mais calma."] },
+        ],
+      },
+      en: {
+        lines: ["We're going to sing on our first music show!", "When I was little, I used to watch these shows with my grandma.", "Do you think we'll do well?"],
+        replies: [
+          { label: "Yes! You worked for it", after: ["We REALLY did. My grandma is already sitting by the TV.", "And there's a long time to go before it starts!"] },
+          { label: "You will. Now rest", after: ["Okay, the light is off.", "Thanks, {m}. I feel calmer now."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "show-red-light", trigger: "firstShow", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Aprendi um truque pro nosso primeiro programa de música.", "A câmera que tá filmando tem uma luzinha vermelha acesa.", "Treinei olhando pra luzinha da geladeira. Agora sou amiga da geladeira."] },
+      en: { lines: ["I learned a trick for our first music show.", "The camera that's filming has a little red light on.", "I practiced with the light on the fridge. The fridge and I are friends now."] },
+    },
+  },
+  {
+    id: "show-scoreboard", trigger: "firstShow", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["no programa de música aparece um placar no fim", "eu canto sem problema, mas tenho medo de olhar pros números", "posso fechar os olhos nessa hora?"],
+        replies: [
+          { label: "Pode. Eu te conto", after: ["combinado. mas conta com calma", "se for bom, pode contar gritando"] },
+          { label: "Olha junto com as outras", after: ["é verdade, a gente vai estar de mãos dadas", "assim eu consigo. boa noite, {m}"] },
+        ],
+      },
+      en: {
+        lines: ["at the end of the music show they put up a scoreboard", "I'm fine with singing, but I'm scared to look at the numbers", "can I close my eyes for that part?"],
+        replies: [
+          { label: "Yes. I'll tell you", after: ["deal. but tell me gently", "if it's good, you can yell it"] },
+          { label: "Look with the others", after: ["that's true, we'll be holding hands", "I can do it like that. good night, {m}"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "show-half-hour", trigger: "firstShow", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Vi vários programas de música pra me preparar pro nosso primeiro.", "Quem vai bem sempre sabe a hora de olhar pra câmera.", "Posso treinar isso agora na sala de ensaio?"],
+        replies: [
+          { label: "Pode, por meia hora", after: ["Meia hora! Já tô descendo.", "Pronto. Agora eu acho a câmera até de costas."] },
+          { label: "Hoje não. Dorme bem", after: ["Tá bom. Vou treinar no sonho, então.", "Brincadeira. Vou dormir de verdade."] },
+        ],
+      },
+      en: {
+        lines: ["I watched a lot of music shows to get ready for our first one.", "The good ones always know when to look at the camera.", "Can I go practice that in the practice room right now?"],
+        replies: [
+          { label: "Yes, for half an hour", after: ["Half an hour! I'm on my way down.", "Done. Now I can find the camera with my back turned."] },
+          { label: "Not tonight. Sleep well", after: ["Okay. I'll practice in my dreams, then.", "Kidding. I'm really going to sleep."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "show-volume", trigger: "firstShow", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["NOSSO PRIMEIRO PROGRAMA DE MÚSICA!", "Avisei a família inteira, até o primo que mora longe.", "A minha mãe já testou o volume da TV. Os vizinhos também já sabem."] },
+      en: { lines: ["OUR FIRST MUSIC SHOW!", "I told my whole family, even the cousin who lives far away.", "My mom already tested the TV volume. Now the neighbors know too."] },
+    },
+  },
+  {
+    id: "show-six-am", trigger: "firstShow", traits: ["lazy", "natural"], repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Descobri uma coisa sobre o nosso primeiro programa de música.", "O ensaio no palco começa às seis da manhã.", "Como é que alguém canta a essa hora?"],
+        replies: [
+          { label: "Com café. Eu levo", after: ["Se tiver pão também, eu canto até ópera.", "Obrigada, {m}. Você salvou o programa."] },
+          { label: "Dormindo cedo hoje", after: ["Faz sentido. Já tô de pijama.", "Eu tava de pijama antes também. Boa noite!"] },
+        ],
+      },
+      en: {
+        lines: ["I found out something about our first music show.", "The rehearsal on stage starts at six in the morning.", "How does anybody sing at that hour?"],
+        replies: [
+          { label: "I'll bring you coffee", after: ["If there's bread too, I'll even sing opera.", "Thanks, {m}. You just saved the show."] },
+          { label: "By going to bed early", after: ["Makes sense. I'm in my pajamas.", "I was already in my pajamas. Good night!"] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- They won a music show: the trophy is at the reception. No text says which show, nor that it was the first or the last ---------------- */
+  {
+    id: "trophy-reception", trigger: "trophy", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Passei na recepção três vezes só pra ver o nosso troféu.", "Ele é menor do que eu imaginava e bem mais pesado.", "Você também parou pra olhar?"],
+        replies: [
+          { label: "Umas cinco vezes", after: ["KKKK então a gente se desencontrou!", "Vamos marcar: amanhã, depois do café, a gente olha junto."] },
+          { label: "Parei. Agora descansa", after: ["Só mais uma olhadinha e eu vou.", "Olhei. Boa noite, {m}. Boa noite, troféu."] },
+        ],
+      },
+      en: {
+        lines: ["I've walked by reception three times just to see our trophy.", "It's smaller than I imagined, and a lot heavier.", "Did you stop to look at it too?"],
+        replies: [
+          { label: "About five times", after: ["LOL so we kept missing each other!", "Let's make a plan: tomorrow, after coffee, we look at it together."] },
+          { label: "I did. Now get some rest", after: ["One more little look and I'll go.", "Looked. Good night, {m}. Good night, trophy."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-mistake", trigger: "trophy", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Quando falaram o nome do nosso grupo no programa, eu achei que era engano.", "Aí as meninas me abraçaram todas de uma vez.", "A gente ganhou mesmo. Ainda fico feliz toda vez que lembro."] },
+      en: { lines: ["When they said our group's name on the show, I thought it was a mistake.", "Then the girls all hugged me at once.", "We really won. I get happy every time I remember it."] },
+    },
+  },
+  {
+    id: "trophy-tears", trigger: "trophy", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["eu chorei quando a gente ganhou o troféu", "aí não consegui terminar o agradecimento no microfone", "será que os fãs entenderam o que eu queria dizer?"],
+        replies: [
+          { label: "Entenderam cada palavra", after: ["então tá bom", "da próxima vez eu levo escrito. e um lenço"] },
+          { label: "Sim. Dorme tranquila", after: ["vou dormir, então", "obrigada por estar lá, {m}"] },
+        ],
+      },
+      en: {
+        lines: ["I cried when we won the trophy", "then I couldn't finish my thank-you at the microphone", "do you think the fans got what I wanted to say?"],
+        replies: [
+          { label: "Every single word", after: ["then I'm glad", "next time I'll write it down. and bring a tissue"] },
+          { label: "Yes. Sleep well tonight", after: ["I'll go to sleep, then", "thank you for being there, {m}"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-arm", trigger: "trophy", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["A gente ganhou um troféu, e eu já revi a apresentação duas vezes.", "No segundo verso, o meu braço subiu atrasado.", "Eu treino isso agora ou vou comemorar?"],
+        replies: [
+          { label: "Dez minutos de treino", after: ["Dez minutos, combinado.", "Pronto, o braço chegou na hora. AGORA eu comemoro."] },
+          { label: "Vai comemorar!", after: ["Tá bom! Tem bolo na cozinha.", "O braço pode esperar até segunda."] },
+        ],
+      },
+      en: {
+        lines: ["We won a trophy, and I've already watched the performance twice.", "In the second verse, my arm goes up late.", "Should I practice that now or go celebrate?"],
+        replies: [
+          { label: "Ten minutes of practice", after: ["Ten minutes, deal.", "Done, the arm is on time. NOW I'll celebrate."] },
+          { label: "Go celebrate!", after: ["Okay! There's cake in the kitchen.", "The arm can wait until Monday."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-seatbelt", trigger: "trophy", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A GENTE GANHOU!", "Eu trouxe o troféu no colo o caminho inteiro.", "Coloquei até o cinto de segurança nele."] },
+      en: { lines: ["WE WON!", "I held the trophy on my lap the whole way home.", "I even put a seat belt on it."] },
+    },
+  },
+  {
+    id: "trophy-nap", trigger: "trophy", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Ganhar um programa cansa: depois da nota ainda tem o bis!", "Dormi na van abraçada no troféu.", "Quando acordei, ele ainda tava lá. Não foi sonho."] },
+      en: { lines: ["Winning a show is tiring: after the score there's still the encore!", "I fell asleep in the van hugging the trophy.", "When I woke up, it was still there. It wasn't a dream."] },
+    },
+  },
+
+  /* ---------------- The camera stopped on her at the end of a show and the picture went viral. It may come back ---------------- */
+  {
+    id: "pose-bakery", trigger: "pose", repeat: "repeatable",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["A minha pose no fim do programa viralizou!", "A moça da padaria fez a mesma pose quando me viu.", "Será que eu ensino o jeito certo pra ela?"],
+        replies: [
+          { label: "Ensina! Vai ser legal", after: ["Ensinei. Agora a padaria inteira sabe fazer.", "Ganhei um pãozinho de presente."] },
+          { label: "Outro dia. Descansa hoje", after: ["Tá bom. Amanhã eu passo lá de novo.", "Eu ia passar de qualquer jeito. É a padaria."] },
+        ],
+      },
+      en: {
+        lines: ["My final pose on the show went viral!", "The lady at the bakery did the same pose when she saw me.", "Should I teach her the right way to do it?"],
+        replies: [
+          { label: "Yes! That'll be fun", after: ["I did. Now the whole bakery can do it.", "They gave me a free bun."] },
+          { label: "Another day. Rest first", after: ["Okay. I'll stop by again tomorrow.", "I was going to anyway. It's the bakery."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "pose-cape", trigger: "pose", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Um monte de gente desenhou a minha pose do fim do programa.", "Em um dos desenhos, eu tô com uma capa de heroína.", "Mostrei pras meninas. Agora todas querem uma capa."] },
+      en: { lines: ["So many people drew my final pose from the show.", "In one of the drawings I'm wearing a superhero cape.", "I showed the girls. Now everybody wants a cape."] },
+    },
+  },
+  {
+    id: "pose-pillow", trigger: "pose", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["a minha pose no fim do programa viralizou, e eu não esperava", "tem tanto comentário legal que eu fiquei com vergonha", "eu preciso responder todo mundo?"],
+        replies: [
+          { label: "Um recado pra todos", after: ["isso eu consigo", "mandei um “obrigada” com sete corações"] },
+          { label: "Não. Só quando quiser", after: ["ufa", "então hoje eu só vou ler e sorrir. boa noite"] },
+        ],
+      },
+      en: {
+        lines: ["my final pose on the show went viral and I didn't expect that", "there are so many nice comments that I got shy", "do I have to answer everyone?"],
+        replies: [
+          { label: "One message for everyone", after: ["I can do that", "I sent one “thank you” with seven hearts"] },
+          { label: "No. Only if you want to", after: ["phew", "then tonight I'll just read and smile. good night"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "pose-mirror", trigger: "pose", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["A minha pose no fim do programa viralizou.", "Todo mundo diz que saiu na hora, sem pensar.", "Eu treinei no espelho a semana toda. Conto a verdade?"],
+        replies: [
+          { label: "Conta! Treino é bonito", after: ["Contei! Um fã respondeu que agora vai treinar mais também.", "Fiquei mais feliz com isso do que com a pose."] },
+          { label: "Guarda esse segredo", after: ["Tá bom, fica entre a gente.", "E entre o espelho. Ele viu tudo."] },
+        ],
+      },
+      en: {
+        lines: ["My final pose on the show went viral.", "Everybody says it just came to me on the spot.", "I practiced it in the mirror all week. Should I tell the truth?"],
+        replies: [
+          { label: "Yes! Practice is lovely", after: ["I did! A fan wrote back that they'll practice more now too.", "That made me happier than the pose did."] },
+          { label: "Keep it our secret", after: ["Okay, just between us.", "And the mirror. The mirror saw everything."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "pose-salt", trigger: "pose", traits: ["cheerful", "competitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["A MINHA POSE NO FIM DO PROGRAMA VIRALIZOU!", "As meninas pedem pra eu fazer a pose toda hora, até pra passar o sal.", "E eu faço. Todas as vezes."] },
+      en: { lines: ["MY FINAL POSE ON THE SHOW WENT VIRAL!", "The girls ask me to do it all the time, even to pass the salt.", "And I do it. Every single time."] },
+    },
+  },
+  {
+    id: "pose-stopped", trigger: "pose", traits: ["lazy", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["A minha pose no fim do programa viralizou, e eu nem planejei.", "A música parou, e eu parei também.", "Tem gente dizendo que foi genial. Eu só tava prestando atenção."] },
+      en: { lines: ["My final pose on the show went viral, and I didn't even plan it.", "The music stopped, so I stopped too.", "People are calling it genius. I was just paying attention."] },
+    },
+  },
+
+  /* ---------------- After the autograph session. It comes back, so no text says how many fans there were ---------------- */
+  {
+    id: "signing-early", trigger: "signing", repeat: "repeatable",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Um fã chegou cedo pra ser o primeiro da fila dos autógrafos.", "Ele trouxe até um banquinho de casa.", "Como é que a gente agradece uma coisa dessas?"],
+        replies: [
+          { label: "Com atenção de verdade", after: ["Foi o que eu fiz! Perguntei o nome dele e do banquinho.", "O banquinho se chama Osvaldo."] },
+          { label: "Você já agradeceu, viu?", after: ["Você acha? Então eu fico tranquila.", "Vou descansar a mão. Ela assinou bastante."] },
+        ],
+      },
+      en: {
+        lines: ["One fan came early to be the first in line for our autographs.", "He even brought a little stool from home.", "How do we thank somebody for that?"],
+        replies: [
+          { label: "Give him your attention", after: ["That's what I did! I asked his name, and the stool's.", "The stool is called Gerald."] },
+          { label: "You already did", after: ["You think so? Then I feel better.", "I'm going to rest my hand. It signed a lot."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "signing-notebook", trigger: "signing", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Na tarde de autógrafos, uma menina me mostrou o caderno dela.", "Ela copiou a letra do nosso single inteira, com desenhos em volta.", "Ficou tão bonito que EU pedi um autógrafo pra ela."] },
+      en: { lines: ["At the autograph session a girl showed me her notebook.", "She'd copied out all the lyrics to our single, with drawings around them.", "It was so beautiful that I asked HER for an autograph."] },
+    },
+  },
+  {
+    id: "signing-quiet", trigger: "signing", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["na tarde de autógrafos veio uma fã tão tímida quanto eu", "a gente quase não falou, só ficou sorrindo uma pra outra", "isso conta como conversa?"],
+        replies: [
+          { label: "Conta, e das melhores", after: ["também achei", "ela acenou pra mim lá da porta. eu acenei de volta"] },
+          { label: "Conta. Agora descansa", after: ["tô descansando", "falar pouco também cansa um pouco"] },
+        ],
+      },
+      en: {
+        lines: ["a fan as shy as me came to the autograph session", "we hardly said a word, we just kept smiling at each other", "does that count as a conversation?"],
+        replies: [
+          { label: "Yes, one of the best", after: ["I thought so too", "she waved at me from the door. I waved back"] },
+          { label: "It does. Now rest", after: ["I'm resting", "even talking a little is a bit tiring"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "signing-signature", trigger: "signing", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Treinei a minha assinatura antes da tarde de autógrafos.", "Mesmo assim, cada uma saiu um pouco diferente da outra.", "Será que os fãs vão achar ruim?"],
+        replies: [
+          { label: "Não! Cada uma é única", after: ["Única... Gostei. Vou parar de comparar.", "Só vou treinar mais uma folha, por diversão."] },
+          { label: "Não. Solta essa caneta", after: ["Soltei. Ela tava na minha mão até agora.", "Boa noite, {m}. Assinado: eu."] },
+        ],
+      },
+      en: {
+        lines: ["I practiced my signature before the autograph session.", "Every one still came out a little different.", "Do you think the fans will mind?"],
+        replies: [
+          { label: "No! Each one is unique", after: ["Unique... I like that. I'll stop comparing.", "I'm just going to fill one more page, for fun."] },
+          { label: "No. Put the pen down", after: ["It's down. I was still holding it.", "Good night, {m}. Signed, me."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "signing-smudge", trigger: "signing", traits: ["cheerful", "competitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["EU RI TANTO NA TARDE DE AUTÓGRAFOS QUE BORREI UM PAPEL!", "Pedi desculpa e quis fazer outro, mas a fã não deixou.", "Ela disse que o dela é o único com borrão. Saiu toda feliz!"] },
+      en: { lines: ["I LAUGHED SO HARD AT THE AUTOGRAPHS THAT I SMUDGED ONE!", "I said sorry and tried to make a new one, but the fan wouldn't let me.", "She said hers is the only one with a smudge. She left so happy!"] },
+    },
+  },
+  {
+    id: "signing-cookies", trigger: "signing", traits: ["lazy", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Descobri que dar autógrafo é o melhor trabalho que existe.", "A gente fica sentada, conversa com gente legal e ganha biscoito.", "Pode marcar mais vezes, {m}. Eu vou em todas."] },
+      en: { lines: ["I've found out that signing autographs is the best job there is.", "You sit down, talk to nice people and get cookies.", "Book it more often, {m}. I'll go every time."] },
+    },
+  },
+
+  /* ---------------- A reserve danced behind the seven in a show. She writes; it comes back, for any place on the scoreboard ---------------- */
+  {
+    id: "backup-hands", trigger: "backup", repeat: "repeatable",
+    effects: [{ mood: 5, energy: -1 }, { mood: 1, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Dancei no programa, atrás das sete!", "Lá de trás eu vi uma coisa que a plateia não vê: elas dão as mãos antes de começar.", "Posso dançar com elas de novo?"],
+        replies: [
+          { label: "Claro! Você foi ótima", after: ["ISSO! Vou treinar o começo mais uma vez.", "Quero dar as mãos também."] },
+          { label: "Pode. Descansa primeiro", after: ["Tá bom, vou dormir cedo.", "Já deixei o tênis do lado da porta."] },
+        ],
+      },
+      en: {
+        lines: ["I danced on the show, behind the seven!", "From back there I saw what the crowd can't: they hold hands before they start.", "Can I dance with them again?"],
+        replies: [
+          { label: "Yes! You were great", after: ["YES! I'm going to practice the start one more time.", "I want to hold hands too."] },
+          { label: "Yes. Rest first, though", after: ["Okay, early night for me.", "My sneakers are already by the door."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "backup-left", trigger: "backup", repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["A minha mãe me achou na TV, dançando atrás das sete!", "Ela tirou uma foto da tela e mandou pra família toda.", "Só aparece o meu braço. Todo mundo elogiou o braço."] },
+      en: { lines: ["My mom found me on TV, dancing behind the seven!", "She took a picture of the screen and sent it to the whole family.", "You can only see my arm. Everyone said it was a great arm."] },
+    },
+  },
+  {
+    id: "backup-someday", trigger: "backup", traits: ["shy", "sensitive"], repeat: "repeatable",
+    effects: [{ mood: 5 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["dancei no programa com as sete e tremi até a música começar", "depois foi a melhor coisa do meu mês", "você acha que um dia eu também vou debutar?"],
+        replies: [
+          { label: "Você tá no caminho", after: ["vou guardar essa mensagem", "amanhã eu treino com mais vontade ainda"] },
+          { label: "Um passo de cada vez", after: ["um passo de cada vez", "no programa foram uns duzentos. vou descansar"] },
+        ],
+      },
+      en: {
+        lines: ["I danced on the show with the seven and I was shaking until the music started", "after that it was the best part of my month", "do you think I'll debut one day too?"],
+        replies: [
+          { label: "You're on your way", after: ["I'm going to keep this message", "tomorrow I'll practice even harder"] },
+          { label: "One step at a time", after: ["one step at a time", "on the show it was about two hundred. time to rest"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "backup-steps", trigger: "backup", traits: ["perfectionist", "hardworking"], repeat: "repeatable",
+    effects: [{ mood: 4, energy: -2 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Dancei atrás das sete no programa e prestei atenção em tudo.", "Achei um jeito mais fácil de trocar de lugar no refrão.", "Posso mostrar pra elas?"],
+        replies: [
+          { label: "Pode! Elas vão gostar", after: ["Mostrei! Elas querem usar no próximo ensaio.", "Vou anotar no caderno que a ideia foi minha."] },
+          { label: "Amanhã. Agora descansa", after: ["Amanhã, então. Já desenhei no caderno.", "Boa noite, {m}."] },
+        ],
+      },
+      en: {
+        lines: ["I danced behind the seven on the show and paid attention to everything.", "I found an easier way to change places in the chorus.", "Can I show them?"],
+        replies: [
+          { label: "Yes! They'll love it", after: ["I showed them! They want to use it at the next rehearsal.", "I'm writing in my notebook that it was my idea."] },
+          { label: "Tomorrow. Rest for now", after: ["Tomorrow, then. I already drew it in my notebook.", "Good night, {m}."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "backup-second", trigger: "backup", traits: ["cheerful", "competitive"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["EU DANCEI NA TV COM AS SETE!", "Fiquei atrás, depois do lado, na frente por um segundo e atrás de novo.", "Aquele segundo na frente foi MARAVILHOSO."] },
+      en: { lines: ["I DANCED ON TV WITH THE SEVEN!", "I was in the back, then on the side, up front for one second and in the back again.", "That second up front was AMAZING."] },
+    },
+  },
+  {
+    id: "backup-buttons", trigger: "backup", traits: ["lazy", "natural"], repeat: "repeatable",
+    text: {
+      "pt-BR": { lines: ["Dancei de apoio no programa das sete. Gostei!", "O único problema foi a roupa: tinha dezoito botões.", "Demorei mais nos botões do que dançando."] },
+      en: { lines: ["I was a backup dancer for the seven on the show. I liked it!", "The only problem was the outfit: it had eighteen buttons.", "The buttons took longer than the dancing."] },
+    },
+  },
+  // </package 4>
 
   /* ---------------- Good morning ---------------- */
   {

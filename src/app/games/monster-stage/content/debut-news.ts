@@ -2,22 +2,25 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { CONCEPTS, type Concept } from "../debut.ts";
 import { SOLO_TYPES, dateOf, type SoloType } from "../engine.ts";
+import { SHOWS, type ShowId } from "../promo.ts";
 import { TEASERS, type Teaser } from "../teasers.ts";
 import { getDebutCopy } from "./debut-copy.ts";
 import { getLaunchCopy } from "./launch-copy.ts";
 import { pick } from "./p2-copy.ts";
+import { getPromoCopy, placeName } from "./promo-copy.ts";
 import { getTeaserCopy } from "./teaser-copy.ts";
 
 /**
- * News of the day and lines of the log of Fase 2, packages 1 to 3. Used like p4Text: null when the key belongs to somebody
+ * News of the day and lines of the log of Fase 2, packages 1 to 4. Used like p4Text: null when the key belongs to somebody
  * else, and the same line always reads the same. `day` in vars is a day of the game and comes out as a date; `concept`
- * is the id and comes out as its name, and so do `teaser` and `solo` (kind of the solo job); `pay` and `cost` are money; `hype` comes out with its sign. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
+ * is the id and comes out as its name, and so do `teaser`, `solo` (kind of the solo job) and `show` (a music show); `place` comes out as "2º" or "2nd"; `pay` and `cost` are money; `hype` comes out with its sign. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
  * News up to 120 characters, log up to 140. No text says why the date moved: it may be the song or the hall.
  */
 type Line = { key: string; vars?: Record<string, string | number>; day?: number };
 type News = Record<"eventSingleReady" | "eventDebutMoved" | "logConcept" | "logSingleStart" | "logSingleReady" | "logRehearsal" | "logDebutMoved"
   | "eventMvReady" | "eventTeaser" | "eventCountdownOpen" | "logMvShoot" | "logMvReady" | "logTeaser" | "logCountdownDone"
-  | "eventDebutToday" | "eventSingleSales" | "eventSolo" | "eventSoloDone" | "logRelease" | "logFirstStage" | "logSingleSales" | "logSoloDone", string[]>;
+  | "eventDebutToday" | "eventSingleSales" | "eventSolo" | "eventSoloDone" | "logRelease" | "logFirstStage" | "logSingleSales" | "logSoloDone"
+  | "eventPromoWeek" | "eventNoctyraDebut" | "eventPractice" | "eventPromoRest" | "logShow" | "logTrophy" | "logSigning" | "logPromoWeek", string[]>;
 
 const PT: News = {
   eventSingleReady: ["O single de debut está gravado! Agora são sete pessoas e um palco vazio."],
@@ -42,6 +45,14 @@ const PT: News = {
   logFirstStage: ["As sete fizeram o primeiro palco delas. Nota {grade}, {score} pontos. Agora elas são um grupo de verdade."],
   logSingleSales: ["O single de debut rendeu {pay} este mês.", "Recebemos {pay} pelas vendas do single de debut.", "Entraram {pay} do single de debut."],
   logSoloDone: ["{name} fez um trabalho solo ({solo}): {pay} no caixa e +{fans} fãs.", "{name} voltou de um trabalho solo ({solo}) com {pay} e +{fans} fãs.", "Trabalho solo de {name} ({solo}): rendeu {pay} e +{fans} fãs."],
+  eventPromoWeek: ["Semana {week} de promoção: a agenda está aberta. Veja a sugestão da Han Seol.", "Começou a semana {week} de promoção. Escolha os programas e os dias de descanso na agenda.", "Segunda-feira, semana {week} de promoção: a Han Seol já deixou uma sugestão na agenda."],
+  eventNoctyraDebut: ["A NOCTYRA, grupo da Vanta, debutou hoje! A partir de agora, elas também cantam nos programas."],
+  eventPractice: ["As sete ensaiaram o single juntas hoje, como estava na agenda. A harmonia subiu.", "Dia de ensaio na agenda: o grupo passou o single inteiro várias vezes. A harmonia subiu.", "Hoje a agenda pedia ensaio, e as sete saíram da sala mais afinadas."],
+  eventPromoRest: ["Folga na agenda: as sete descansaram e recuperaram energia.", "Hoje o grupo ficou em casa, como estava na agenda. Todas dormiram até tarde.", "Dia de descanso para as sete: nada de programa, só sofá e sopa."],
+  logShow: ["O grupo cantou no {show}: {place} lugar, com {score} pontos.", "Fomos ao {show}. Resultado: {score} pontos e {place} lugar.", "Dia de {show}: as sete fizeram {score} pontos e ficaram em {place} lugar."],
+  logTrophy: ["Primeiro lugar no {show}! O troféu foi para a estante da recepção.", "O grupo ganhou o {show} e cantou o bis. A recepção tem um troféu novo.", "Trouxemos um troféu do {show} para casa. A Han Seol abriu espaço na estante."],
+  logSigning: ["Tarde de autógrafos na livraria: +{fans} fãs.", "As sete deram autógrafos e conversaram com os fãs na livraria: +{fans} fãs.", "Sábado de autógrafos: muitas canetas, muitas histórias e +{fans} fãs."],
+  logPromoWeek: ["Começou a semana {week} de promoção do single.", "Semana {week} de promoção: abrimos a agenda e escolhemos os dias.", "Mais uma segunda-feira: é a semana {week} de promoção."],
 };
 const EN: News = {
   eventSingleReady: ["The debut single is recorded! Now it's seven people and an empty stage."],
@@ -66,6 +77,14 @@ const EN: News = {
   logFirstStage: ["The seven did their first stage. Grade {grade}, {score} points. They're a real group now."],
   logSingleSales: ["The debut single brought in {pay} this month.", "We got {pay} from sales of the debut single.", "{pay} came in from the debut single."],
   logSoloDone: ["{name} did a solo job ({solo}): {pay} and +{fans} fans.", "{name} came back from a solo job ({solo}) with {pay} and +{fans} fans.", "Solo job for {name} ({solo}): it brought in {pay} and +{fans} fans."],
+  eventPromoWeek: ["Promotion week {week}: the agenda is open. Take a look at Han Seol's suggestion.", "Promotion week {week} has started. Choose the shows and the days off on the agenda.", "It's Monday, promotion week {week}: Han Seol has left a suggestion on the agenda."],
+  eventNoctyraDebut: ["NOCTYRA, Vanta's group, debuted today! From now on they'll be singing on the music shows too."],
+  eventPractice: ["The seven rehearsed the single together today, just as planned. Harmony went up.", "Rehearsal day on the agenda: the group ran the whole single several times. Harmony went up.", "Today's agenda said rehearsal, and the seven left the room sounding even better together."],
+  eventPromoRest: ["Day off on the agenda: the seven rested and got their energy back.", "The group stayed home today, just as planned. Everybody slept in.", "A day of rest for the seven: no show, just the couch and some soup."],
+  logShow: ["The group sang on {show}: {place} place, with {score} points.", "We went to {show}. The result: {score} points and {place} place.", "{show} day: the seven got {score} points and came in {place}."],
+  logTrophy: ["First place on {show}! The trophy went to the shelf at reception.", "The group won {show} and sang the encore. There's a new trophy at reception.", "We brought home a trophy from {show}. Han Seol made room for it on the shelf."],
+  logSigning: ["Autograph session at the bookstore: +{fans} fans.", "The seven signed autographs and talked to fans at the bookstore: +{fans} fans.", "Autograph Saturday: lots of pens, lots of stories and +{fans} fans."],
+  logPromoWeek: ["Week {week} of the single's promotion has started.", "Promotion week {week}: we opened the agenda and chose the days.", "Another Monday: it's promotion week {week}."],
 };
 
 export function debutText(locale: Locale, line: Line, money: (n: number) => string): string | null {
@@ -79,6 +98,8 @@ export function debutText(locale: Locale, line: Line, money: (n: number) => stri
     if (k === "day") return dateOf(Number(value)).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     if (k === "concept" && (CONCEPTS as readonly string[]).includes(String(value))) return getDebutCopy(locale).concept.list[value as Concept].name;
     if (k === "teaser" && (TEASERS as readonly string[]).includes(String(value))) return getTeaserCopy(locale).list[value as Teaser].name;
+    if (k === "show" && (SHOWS as readonly string[]).includes(String(value))) return getPromoCopy(locale).shows[value as ShowId].name;
+    if (k === "place") return placeName(locale, Number(value));
     if (k === "hype") return `${Number(value) < 0 ? "−" : "+"}${Math.abs(Number(value)).toLocaleString(locale)}`;
     return String(value);
   };

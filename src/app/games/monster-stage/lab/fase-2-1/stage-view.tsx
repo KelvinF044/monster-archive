@@ -21,13 +21,14 @@ const FACES = [16, 8, 24, 12, 1, 28, 18];
 const FRONTS: Fronts = { intro: [6, 0, 1], verse: [0, 1, 2], rap: [1, 2, 3], pre: [2, 3, 4], chorus: [3, 4, 5], bridge: [4, 5, 6], killing: [5, 6, 4], outro: [4, 3, 6] };
 const SECTIONS: SectionId[] = ["intro", "verse", "rap", "pre", "chorus", "bridge", "killing", "outro"];
 
-export default function StageView({ concept }: { concept: Concept | null }) {
+export default function StageView({ concept, place, backup = 0 }: { concept: Concept | null; /** Package 4: the set of a show, and how many reserves dance behind. */ place?: string; backup?: number }) {
   const [q] = useState(() => new URLSearchParams(window.location.search));
-  const n = Number(q.get("n") ?? 7), style = (q.get("style") ?? "dance") as SongStyle, venue = (q.get("venue") ?? "hall") as Venue;
+  const n = Number(q.get("n") ?? 7), style = (q.get("style") ?? "dance") as SongStyle, venue = (place ?? q.get("venue") ?? "hall") as Venue;
   const still = q.get("still") === "1", bare = q.get("bare") === "1", notes = q.get("notes") !== "0", hold = q.get("section") as SectionId | null;
   const [round, setRound] = useState(0);
   const faces = useMemo(() => (q.get("cast")?.split(",").map(Number) ?? FACES).slice(0, n), [q, n]);
   const performers = useMemo<Performer[]>(() => faces.map((face, i) => ({ id: `lab-${i}-${face}`, name: `Lab ${i + 1}`, look: { ...LOOK, face }, energy: 80, mood: 70 })), [faces]);
+  const [behind] = useState<Performer[]>(() => [21, 5, 30, 10].slice(0, backup).map((face, i) => ({ id: `lab-b-${i}`, name: `Reserve ${i + 1}`, look: { ...LOOK, face }, energy: 80, mood: 70 })));
   const song = useMemo(() => (n > 3 ? buildSong(style, 5, "single", concept ?? undefined) : buildSong(style, 5)), [style, n, concept]);
   const scene = useRef<StageSceneHandle>(null), over = useRef<HTMLCanvasElement>(null);
   const clock = useRef<{ from: number; held: number | null }>({ from: 0, held: 0 });
@@ -74,7 +75,7 @@ export default function StageView({ concept }: { concept: Concept | null }) {
   return (
     <div className="absolute inset-0 overflow-hidden" data-testid="lab-stage">
       <StageScene key={round} ref={scene} venue={venue} style={style} beat={song.beat} performers={performers} laneOf={n > 3 ? FRONTS.intro! : [0, 1, 2]} killing={n > 3 ? 6 : 1} time={time} paused={false}
-        {...(n > 3 ? { fronts: FRONTS } : {})} {...(concept ? { concept } : {})} light={q.get("light") === "1"} empty={q.get("empty") === "1"} />
+        {...(n > 3 ? { fronts: FRONTS } : {})} {...(concept ? { concept } : {})} light={q.get("light") === "1"} empty={q.get("empty") === "1"} backup={behind} />
       <canvas ref={over} className="pointer-events-none absolute inset-0 h-full w-full" />
       {bare ? null : (
         <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap gap-1.5 bg-gradient-to-b from-black/80 to-transparent p-2">

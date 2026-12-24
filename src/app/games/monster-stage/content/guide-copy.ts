@@ -15,8 +15,9 @@ type GuideCopy = {
  * Fase 2. Package 1: {debut} (it exists), {shareHarmony}, {rehearsalDays}, {rehearsalHarmony}, {rehearsalHype}, {rehearsalEnergy}.
  * Package 2: {mvEnergy} (SHOOT.energy), {teaserFirst} (the first of PLACES) and {teaserEvery} (days from one place to the next).
  * Package 3: {sharedFans} (SHARED, as a percent), {soloEvery}, {soloLow}, {soloHigh} (SOLO), {soloHarmony} (SAME_AGAIN), {momentumCold} (MOMENTUM), {goalStages} and {goalFans} (PHASE2).
+ * Package 4: the numbers of promo.ts: {promoWeeks} {showEnergy} {showPay} {grandAfter} {practicePoints} {practiceDays} {restEnergy} {restMood} {restHarmony} {stageMax} {tasteMax} {backupPoints} {backupEnergy} {backupDance} {posePoints} {poseAgain} {poseFans} {signingFans} {signingFit} {signingOther} {signingEnergy}.
  */
-type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum";
+type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals";
 const debutPt: Record<DebutTopic, GuideText> = {
   debutRoom: {
     title: "A sala do debut", says: "Aqui você vê o que falta para o debut. São quatro coisas, e a gente faz uma de cada vez.", when: "Abre quando as sete são escolhidas.",
@@ -48,11 +49,31 @@ const debutPt: Record<DebutTopic, GuideText> = {
   },
   solo: {
     title: "Trabalho solo", says: "Quando chamam uma pelo nome, é bom sinal. Mas veja antes se ela está descansada.", when: "Abre depois do debut.",
-    points: ["Empresas pedem uma integrante pelo nome, no máximo uma vez a cada {soloEvery} dias. A proposta aparece na aba Trabalhos, e só ela pode ir.", "Paga de {soloLow} a {soloHigh}, conforme os fãs que ela tem, e traz mais fãs para ela. Em troca, ela passa uns dias fora e volta cansada.", "Se a mesma for duas vezes seguidas, a harmonia cai {soloHarmony}, e cai mais na terceira. Recusar não custa nada: outra proposta aparece depois."],
+    points: ["Empresas pedem uma integrante pelo nome, no máximo uma vez a cada {soloEvery} dias. Veja na aba Trabalhos. Só ela pode ir, e não em dias marcados como “ir” na agenda.", "Paga de {soloLow} a {soloHigh}, conforme os fãs que ela tem, e traz mais fãs para ela. Em troca, ela passa uns dias fora e volta cansada.", "Se a mesma for duas vezes seguidas, a harmonia cai {soloHarmony}, e cai mais na terceira. Recusar não custa nada: outra proposta aparece depois."],
   },
   momentum: {
     title: "Embalo", says: "Depois da estreia, todo dia tem um grupo novo. É preciso dar notícia mais vezes.", when: "Abre depois do debut.",
-    points: ["Depois do debut, a Expectativa passa a se chamar Embalo. Ele mostra o quanto o público está falando do grupo.", "Com mais de {momentumCold} dias sem novidade, o Embalo começa a cair um pouco por dia. É mais rápido do que antes do debut.", "Palco de rua, trabalhos e novidades do grupo fazem o Embalo subir. Quanto mais alto, mais fãs chegam."],
+    points: ["Depois do debut, a Expectativa passa a se chamar Embalo. Ele mostra o quanto o público está falando do grupo.", "Com mais de {momentumCold} dias sem novidade, o Embalo começa a cair um pouco por dia. É mais rápido do que antes do debut.", "Programas de música, autógrafos, palco de rua e trabalhos fazem o Embalo subir. Quanto mais alto, mais fãs chegam."],
+  },
+  promo: {
+    title: "A agenda da promoção", says: "Dois ou três compromissos por semana já é bastante. O resto do tempo é para ensaiar e dormir.", when: "Abre na segunda-feira depois do debut.",
+    points: ["Terça, quinta, sexta e domingo têm programa de música; sábado tem autógrafos. Em cada dia, escolha ir, ensaiar ou descansar. Eu já deixo uma sugestão.", "Um programa gasta {showEnergy} de energia e paga {showPay}. Um dia de folga dá +{restEnergy} de energia, +{restMood} de humor e +{restHarmony} de harmonia.", "A promoção dura {promoWeeks} semanas, ou mais, se faltarem apresentações ou fãs para as metas. O Sunday Stairs só convida quem já fez {grandAfter} apresentações."],
+  },
+  shows: {
+    title: "Os programas de música", says: "Cada programa gosta de uma coisa. Leia antes de escolher: isso eu demorei para aprender.", when: "Abre na segunda-feira depois do debut.",
+    points: ["Lantern Vote (terça) conta os fãs. Replay Box (quinta), a música e o MV. Red Brick Live (sexta), o treino e o palco. Sunday Stairs (domingo), tudo junto.", "O palco vale até {stageMax} pontos, e o que o programa olha, até {tasteMax}. Um ensaio nos últimos {practiceDays} dias dá mais {practicePoints}.", "Trainees da reserva podem dançar atrás. Cada uma gasta {backupEnergy} de energia e dá 1 ponto, ou 2 se tiver dança {backupDance}. O máximo é {backupPoints}."],
+  },
+  finalPose: {
+    title: "A pose final", says: "A última imagem é a que as pessoas guardam. Eu ainda me lembro da minha.", when: "Abre na segunda-feira depois do debut.",
+    points: ["No fim da música, a câmera para em uma integrante. Escolha quem, a expressão e a hora da foto. Vale até {posePoints} pontos.", "Olhe a personalidade dela e o conceito do grupo: a expressão que combina vale mais. Repetir a mesma pessoa ou a mesma expressão tira {poseAgain} pontos.", "Uma pose muito boa pode viralizar e trazer até {poseFans} fãs extras para ela. Se preferir, deixe com a equipe: a foto sai boa."],
+  },
+  signing: {
+    title: "A tarde de autógrafos", says: "Um minuto de atenção vale mais do que cem assinaturas.", when: "Abre na segunda-feira depois do debut.",
+    points: ["Aos sábados, se a agenda disser “ir”, {signingFans} fãs passam pela mesa. Cada um faz um pedido ou conta uma lembrança para uma das sete.", "Escolha a resposta que combina com a personalidade dela: +{signingFit} fãs. As outras também agradam: +{signingOther}.", "A tarde gasta {signingEnergy} de energia, bem menos do que um programa. Isso ajuda, porque elas fazem menos pontos quando estão cansadas."],
+  },
+  rivals: {
+    title: "Quem mais canta", says: "Os outros grupos não são inimigos. São as únicas pessoas que entendem a sua semana.", when: "Abre na segunda-feira depois do debut.",
+    points: ["Em cada programa há dois concorrentes. A agenda mostra quem são e quantos pontos vão fazer: esse número não muda.", "Todos são bons e melhoram um pouco por semana. A NOCTYRA, da Vanta, entra nos programas em 15 de fevereiro de 2024.", "Primeiro lugar dá um troféu para a recepção, mas não é obrigatório. Segundo e terceiro lugar também trazem fãs."],
   },
 };
 const debutEn: Record<DebutTopic, GuideText> = {
@@ -86,11 +107,31 @@ const debutEn: Record<DebutTopic, GuideText> = {
   },
   solo: {
     title: "Solo jobs", says: "When a company asks for one by name, that's a good sign. Just check that she's rested first.", when: "Opens after the debut.",
-    points: ["Companies ask for one member by name, at most once every {soloEvery} days. The offer shows up in the Jobs tab, and only she can take it.", "It pays {soloLow} to {soloHigh}, depending on how many fans she has, and brings her more. In return, she's away for a few days and comes back tired.", "Send the same one twice in a row and harmony drops by {soloHarmony}, and by more the third time. Declining costs nothing: another offer comes along later."],
+    points: ["Companies ask for one member by name, at most once every {soloEvery} days. See the Jobs tab. Only she can take it, and not on days marked “go” on the agenda.", "It pays {soloLow} to {soloHigh}, depending on how many fans she has, and brings her more. In return, she's away for a few days and comes back tired.", "Send the same one twice in a row and harmony drops by {soloHarmony}, and by more the third time. Declining costs nothing: another offer comes along later."],
   },
   momentum: {
     title: "Momentum", says: "After a debut, there's a new group every day. You have to give people news more often.", when: "Opens after the debut.",
-    points: ["After the debut, Hype is called Momentum. It shows how much people are talking about the group.", "After more than {momentumCold} days without news, Momentum drops a little each day. That's faster than before the debut.", "Street stages, jobs and news about the group make Momentum go up. The higher it is, the more fans arrive."],
+    points: ["After the debut, Hype is called Momentum. It shows how much people are talking about the group.", "After more than {momentumCold} days without news, Momentum drops a little each day. That's faster than before the debut.", "Music shows, autographs, street stages and jobs make Momentum go up. The higher it is, the more fans arrive."],
+  },
+  promo: {
+    title: "Promotion agenda", says: "Two or three commitments a week is plenty. The rest of the time is for rehearsing and sleeping.", when: "Opens on the Monday after the debut.",
+    points: ["Tuesday, Thursday, Friday and Sunday have a music show, and Saturday has autographs. For each day choose to go, rehearse or rest. I always leave a suggestion.", "A show costs {showEnergy} energy and pays {showPay}. A day off gives +{restEnergy} energy, +{restMood} mood and +{restHarmony} harmony.", "The promotion lasts {promoWeeks} weeks, or more if you still need stages or fans for the goals. Sunday Stairs only invites groups with {grandAfter} stages behind them."],
+  },
+  shows: {
+    title: "The music shows", says: "Every show likes something different. Read before you choose: it took me a while to learn that.", when: "Opens on the Monday after the debut.",
+    points: ["Lantern Vote (Tuesday) counts fans. Replay Box (Thursday), the song and the MV. Red Brick Live (Friday), training and the stage. Sunday Stairs, all of it.", "The stage is worth up to {stageMax} points, and what the show looks at, up to {tasteMax}. A rehearsal in the last {practiceDays} days adds {practicePoints}.", "Reserve trainees can dance along. Each one spends {backupEnergy} energy and adds 1 point, or 2 if her dance is {backupDance}. The maximum is {backupPoints}."],
+  },
+  finalPose: {
+    title: "The final pose", says: "The last image is the one people keep. I still remember mine.", when: "Opens on the Monday after the debut.",
+    points: ["At the end of the song the camera stops on one member. Choose who, her expression and when to click. It's worth up to {posePoints} points.", "Look at her personality and the group's concept: a good match is worth more. Repeating the same member or the same expression takes away {poseAgain} points.", "A very good pose can go viral and bring her up to {poseFans} extra fans. If you'd rather, leave it to the crew: the photo turns out fine."],
+  },
+  signing: {
+    title: "The autograph session", says: "One minute of attention is worth more than a hundred signatures.", when: "Opens on the Monday after the debut.",
+    points: ["On Saturdays, if the agenda says “go,” {signingFans} fans come to the table. Each one has a request or a memory for one of the seven.", "Pick the answer that suits her personality: +{signingFit} fans. The others go down well too: +{signingOther}.", "The afternoon costs {signingEnergy} energy, much less than a show. That helps, because they score lower when they're tired."],
+  },
+  rivals: {
+    title: "Who else is singing", says: "The other groups aren't enemies. They're the only people who understand what your week was like.", when: "Opens on the Monday after the debut.",
+    points: ["Every show has two other acts. The agenda tells you who they are and how many points they'll get: that number doesn't change.", "They're all good, and they get a little better every week. NOCTYRA, from Vanta, joins the shows on February 15, 2024.", "First place brings a trophy to reception, but you never have to win. Second and third place bring fans too."],
   },
 };
 

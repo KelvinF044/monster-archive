@@ -5,6 +5,7 @@ import { EvalResult, EvalSetup } from "../evaluation";
 import { runShowcase, startVantaOffer } from "../phase0";
 import { evalStageOpen, runEvaluation } from "../phase1";
 import { COMMENT_VERSIONS, getPhase1Copy } from "../phase1-copy";
+import { promoOf } from "../promo";
 import { getScene } from "../story";
 import { FirstTimeHint } from "../tutorial";
 import { getTutorialCopy } from "../tutorial-copy";
@@ -19,6 +20,9 @@ import Phase1DoneScreen from "./final/Phase1DoneScreen";
 import HubScreen from "./HubScreen";
 import Phase1Scene from "./Phase1Scene";
 import PhaseDoneScreen from "./PhaseDoneScreen";
+import ShowResultScreen from "./promo/ShowResultScreen";
+import ShowScreen from "./promo/ShowScreen";
+import SigningScreen from "./promo/SigningScreen";
 import SetupScreen from "./SetupScreen";
 import ShowcaseResultScreen from "./ShowcaseResultScreen";
 import ShowcaseSetupScreen from "./ShowcaseSetupScreen";
@@ -39,7 +43,7 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
   const known = game.helpSeen ?? [];
   const evalHint = !known.includes("evaluation") ? "evaluation" : (game.evals?.length ?? 0) > 0 && evalStageOpen(game) && !known.includes("evalStage") ? "evalStage" : null;
   /** P5: the final night and the lineup explain themselves once. */
-  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : game.step === "debut-night" ? "debutNight" : null;
+  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : game.step === "debut-night" ? "debutNight" : game.step === "show" && !promoOf(game)?.now ? "show" : game.step === "signing" ? "signing" : null;
   const hint = storyHint && !known.includes(storyHint) ? (
     <FirstTimeHint id={storyHint} text={getTutorialCopy(locale).hints[storyHint]} copy={copy} onClose={() => setGame({ ...game, helpSeen: [...known, storyHint] })} />
   ) : null;
@@ -99,6 +103,13 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
       return <><DebutNightScreen game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "debut-result":
       return <DebutResultScreen game={game} setGame={setGame} locale={locale} />;
+    case "show":
+      return <><ShowScreen key={game.day} game={game} setGame={setGame} locale={locale} />{hint}</>;
+    case "show-result":
+      return <ShowResultScreen game={game} setGame={setGame} locale={locale} />;
+    case "signing":
+    case "signing-result":
+      return <><SigningScreen key={game.day} game={game} setGame={setGame} locale={locale} />{hint}</>;
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} openFeedback={openFeedback} />;
     default:

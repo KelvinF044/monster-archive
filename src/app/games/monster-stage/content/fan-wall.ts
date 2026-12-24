@@ -6,10 +6,12 @@ import { wallOf, type PostTopic, type WallPost } from "../fanwall.ts";
 import type { Reply } from "../launch.ts";
 import { SETS, mvOf, type Camera, type MvSet } from "../mv.ts";
 import { shortName } from "../phone.ts";
+import { EXPRESSIONS, SHOWS, type Expression, type ShowId, type SigningCard } from "../promo.ts";
 import { TEASERS, type Teaser } from "../teasers.ts";
 import { getDebutCopy } from "./debut-copy.ts";
 import { NICKNAMES, fillText } from "./launch-copy.ts";
 import { getMvCopy } from "./mv-copy.ts";
+import { getPromoCopy, placeName } from "./promo-copy.ts";
 import { getTeaserCopy } from "./teaser-copy.ts";
 
 /**
@@ -18,7 +20,8 @@ import { getTeaserCopy } from "./teaser-copy.ts";
  * A post is read alone, so it says what it is about (the song, the MV, the teaser, the stage) in the sentence itself.
  * "note" asks for something better, kindly, about the music, the MV or the stage: never about a person, her voice, her
  * looks or her life. `who` in a scene may not be alone in it, so no text of the wall says that she is.
- * Placeholders: {n} who it is about, and the names of the rest of the game: {part} {set} {teaser} {concept} {solo}.
+ * Placeholders: {n} who it is about, and the names of the rest of the game: {part} {set} {teaser} {concept} {solo} {show} {place}.
+ * Package 4: "show" is for a second or a third place (a win is "trophy"), and no text ever calls a place the last one.
  * A text whose placeholders didn't come is left out, and every topic has some that need nothing.
  * Sizes: posts up to 120 characters, labels 24, hints 90.
  */
@@ -42,6 +45,8 @@ export const getWallCopy = (locale: Locale): WallCopy => (locale === "pt-BR" ? P
 type Bank = {
   love: Record<PostTopic, string[]>; note: Record<PostTopic, string[]>;
   part: Record<Part, string[]>; set: Record<MvSet, { any: string; who: string }>; camera: Record<Camera, string>; teaser: Record<Teaser, string>; concept: Record<Concept, string>; reply: Record<Reply, string[]>; solo: Record<SoloType, string[]>;
+  /** Package 4: which show it was, the expression of the pose, and who wrote after sitting at the table (promo.ts, SIGNING_CARDS). */
+  show: Record<ShowId, string>; expression: Record<Expression, string>; card: Partial<Record<SigningCard, string>>;
   /** Only for a grade S or SS. */
   top: string[];
   /** Why the fans like her: {n} is not needed, her name is right above it. */
@@ -59,6 +64,10 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       solo: ["conheci a {n} em um trabalho solo e hoje gosto do grupo inteiro", "a {n} foi sozinha e representou as sete muito bem", "que bom ver a {n} em outro lugar também!", "toda vez que a {n} aparece em algum lugar, eu aviso a minha irmã", "vi uma delas em um trabalho solo e procurei o grupo na mesma hora", "torço pelas sete, mesmo quando só uma vai trabalhar"],
       street: ["passei na rua e elas estavam cantando ali, bem de pertinho. que sorte!", "parei no palco de rua pra ver uma música e fiquei até o fim", "um grupo que canta na rua mesmo depois do debut. gosto ainda mais delas", "o moço da barraquinha parou de vender pra assistir ao palco de rua. eu vi!", "filmei o palco de rua inteiro. ficou tremido, porque eu dancei junto", "a {n} agradeceu a cada pessoa que parou pra ver o palco de rua"],
       quiet: ["semana sem novidade, então eu assisti ao MV de novo. continua ótimo", "sem pressa, meninas. eu continuo aqui esperando a próxima música", "não saiu nada novo hoje, mas eu ouvi o single no caminho pra escola", "aproveitei os dias calmos pra mostrar o grupo pra minha tia. ela gostou", "enquanto não sai novidade, eu tô aprendendo a dança do single", "fiz um desenho das sete enquanto espero a próxima novidade"],
+      show: ["ver as sete em um programa de música foi a melhor parte da minha semana", "o programa acabou e eu assisti à apresentação delas de novo, do começo", "cada programa tem um cenário diferente, e elas combinam com todos", "eu fico de pé na sala toda vez que elas entram no palco de um programa", "a minha família inteira para o jantar quando elas aparecem na TV", "{place} lugar no {show}! fiquei muito feliz por elas", "elas aplaudiram os outros artistas no {show}. gosto demais desse grupo"],
+      trophy: ["ELAS GANHARAM! eu gritei tanto que o meu gato saiu correndo", "chorei quando falaram o nome delas em primeiro lugar", "primeiro lugar no {show}! eu torci, eu gritei, agora preciso de uma soneca", "o bis foi a melhor parte: elas mal conseguiam cantar de tanto rir", "acompanho o grupo desde o debut. ver esse troféu foi lindo", "liguei pra minha irmã só pra gritar com ela: GANHAMOS", "Vi a entrega do troféu com a minha esposa. Ficamos de pé, aplaudindo a TV."],
+      pose: ["a {n} no fim da apresentação é o fundo de tela do meu celular agora", "tentei imitar a pose final da {n} no espelho. preciso treinar mais", "a câmera parou na {n} e eu parei de respirar por um segundo", "eu nem conhecia o grupo. vi a pose final da {n} e vim atrás da música", "a última imagem do {show} foi a {n}. que jeito de terminar!", "que pose final! já desenhei no meu caderno", "voltei o vídeo três vezes só pra ver a pose final"],
+      signing: ["fui à tarde de autógrafos e ainda estou sorrindo", "esperei na fila com a minha mãe, e ela saiu mais fã do que eu", "guardei o meu autógrafo dentro do meu livro favorito", "elas olham pra gente quando a gente fala. isso vale mais do que a assinatura", "a {n} foi tão simpática na mesa de autógrafos que eu esqueci o que ia dizer", "a {n} escreveu o meu nome certo de primeira. e o meu nome é difícil!", "a fila dos autógrafos virou uma festa: fiz dois amigos lá"],
     },
     note: {
       song: ["a música acaba rápido demais! queria uma versão mais comprida", "eu adoraria ouvir uma versão do single só com piano e as vozes", "no refrão, o som do fundo quase cobre as vozes. dá pra ajustar na próxima?", "queria que a próxima música tivesse uma parte com as sete cantando juntas"],
@@ -70,6 +79,10 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       solo: ["gostei do trabalho solo da {n}, mas quero ver as sete juntas logo", "a {n} apareceu pouco! da próxima vez, escolham um trabalho com mais tempo pra ela", "queria um vídeo dos bastidores do trabalho solo da {n}", "gosto dos trabalhos solo, mas prefiro quando saem músicas novas do grupo"],
       street: ["no palco de rua quase não dava pra ouvir as vozes. uma caixa de som maior ajudaria", "avisem antes onde vai ser o próximo palco de rua! cheguei no fim", "o palco de rua foi curto. na próxima, cantem mais uma música"],
       quiet: ["faz tempo que não sai novidade do grupo. vocês estão preparando alguma coisa?", "tô com saudade do grupo. pode ser só um vídeo do ensaio", "olho o mural todo dia pra ver se tem novidade. hoje não tinha"],
+      show: ["a câmera do programa mudou rápido demais no refrão. queria ver a dança inteira", "o som do microfone tava baixo no começo do programa. dá pra pedir pra aumentar?", "queria ver uma roupa diferente em cada programa", "podiam mudar um passo da dança a cada programa. ia ser uma surpresa boa"],
+      trophy: ["parabéns pelo troféu! agora queria um vídeo do bis inteiro, sem cortes", "adorei a vitória! só queria que o agradecimento fosse mais longo", "depois desse troféu, podiam lançar a versão completa da dança"],
+      pose: ["a câmera ficou pouco tempo na pose final. queria mais dois segundos", "na próxima vez, quero ver a pose final com uma expressão diferente", "a luz apagou cedo demais na pose final. quase não deu pra ver"],
+      signing: ["cheguei tarde e a fila dos autógrafos já tinha acabado. façam mais uma, por favor!", "podiam avisar a hora da tarde de autógrafos com mais antecedência", "queria uma tarde de autógrafos com as sete cantando uma música no fim"],
     },
     part: {
       opening: ["a primeira voz da música é a da {n}. que jeito bom de começar!", "a música começa com a {n} e eu já sei que vou ouvir até o fim"],
@@ -110,6 +123,9 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       ost: ["a música da {n} tocou no fim da série e eu chorei com a cena", "a voz da {n} combinou demais com aquela série"],
       host: ["a {n} apresentou o programa como se fizesse isso toda semana", "a {n} apresentando ao vivo foi uma graça. chamem ela de novo!"],
     },
+    show: { votes: "votei nelas no Lantern Vote e fiz a minha tia votar também", plays: "deixei o MV tocando o dia todo por causa do Replay Box. a casa inteira já sabe a letra", live: "no Red Brick Live dá pra ouvir bem as vozes. elas cantam muito!", grand: "elas descendo a escadaria do Sunday Stairs foi lindo demais" },
+    expression: { smile: "o sorriso da {n} no fim da apresentação salvou a minha semana", wink: "a {n} piscou pra câmera no último segundo e a sala inteira gritou", serious: "a {n} terminou a música com um olhar sério e eu bati palma sem perceber", heart: "a {n} fez um coração no fim da música. fiz um de volta pra TV" },
+    card: { drawing: "o meu filho mostrou um desenho pra {n} na mesa de autógrafos. ele não fala de outra coisa", grandma: "a minha avó dançou pra {n} na tarde de autógrafos. filmei tudo", dictionary: "Fui comprar um dicionário e voltei com um autógrafo da {n}. Boa música, aliás.", train: "peguei quatro horas de trem pra conhecer a {n}. pegaria oito", badDay: "agradeci à {n} na mesa de autógrafos pela música, e ela me agradeceu de volta", singer: "minha irmã quer ser cantora e ganhou um conselho da {n}. já começou a treinar", note: "tenho vergonha de falar, então entreguei um bilhete pra {n}. ela entendeu tudo", sister: "minha irmã trabalhou no dia dos autógrafos, e a {n} mandou um recado pra ela" },
     top: ["já vi muitos grupos no palco. esse foi um dos melhores do ano", "as sete dançaram tão juntas no palco que eu voltei o vídeo pra conferir", "que palco! a dança e a voz, tudo no lugar certo"],
     why: {
       part: { opening: "É dela a primeira voz do single.", verse: "Canta o verso do single, que conta a história da música.", rap: "Faz o rap do single.", pre: "Canta o pré-refrão do single.", chorus: "Canta o refrão do single.", bridge: "Canta a ponte, a parte mais calma do single.", killing: "Tem a killing part, a frase mais lembrada do single." },
@@ -127,6 +143,10 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       solo: ["I found {n} through a solo job and now I like the whole group", "{n} went on her own and made all seven look good", "it's so nice to see {n} in other places too!", "every time {n} shows up somewhere, I text my sister", "I saw one of them in a solo job and looked up the group right away", "I cheer for all seven, even when only one of them is working"],
       street: ["I was walking by and they were singing right there on the street. lucky me!", "I stopped at the street stage for one song and stayed until the end", "a group that still sings on the street after their debut. I like them even more", "the food stall guy stopped selling to watch the street stage. I saw it!", "I filmed the whole street stage. it's shaky because I was dancing too", "{n} thanked every single person who stopped to watch the street stage"],
       quiet: ["no news this week, so I watched the MV again. still great", "take your time, girls. I'm still here waiting for the next song", "nothing new came out today, but I played the single on the way to school", "I used these quiet days to show my aunt the group. she likes them", "while there's no news, I'm learning the dance to the single", "I drew all seven of them while I wait for the next bit of news"],
+      show: ["seeing all seven on a music show was the best part of my week", "the show ended and I watched their performance again from the top", "every show has a different set, and they look right at home on all of them", "I stand up in my living room every time they walk on stage", "my whole family stops eating dinner when they come on TV", "{place} place on {show}! I'm so happy for them", "they clapped for all the other acts on {show}. I love this group"],
+      trophy: ["THEY WON! I screamed so loud that my cat ran away", "I cried when they called their name for first place", "first place on {show}! I cheered, I screamed, now I need a nap", "the encore was the best part: they were laughing too hard to sing", "I've been here since the debut. seeing that trophy was beautiful", "I called my sister just to scream WE WON at her", "I watched the trophy moment with my wife. We stood up and clapped at the TV."],
+      pose: ["{n} at the end of the performance is my phone wallpaper now", "I tried {n}'s final pose in the mirror. I need more practice", "the camera stopped on {n} and I stopped breathing for a second", "I didn't even know the group. I saw {n}'s final pose and went looking for the song", "the last thing we saw on {show} was {n}. what a way to finish!", "what a final pose! I've already drawn it in my notebook", "I rewound the video three times just for the final pose"],
+      signing: ["I went to the autograph session and I'm still smiling", "I waited in line with my mom, and she came out a bigger fan than me", "I keep my autograph inside my favorite book", "they look at you when you talk. that's worth more than the signature", "{n} was so nice at the autograph table that I forgot what I wanted to say", "{n} spelled my name right the first time. and my name is hard!", "the autograph line turned into a party: I made two friends there"],
     },
     note: {
       song: ["the song ends too soon! I'd love a longer version", "I would love to hear the single with just a piano and their voices", "in the chorus the music almost covers the voices. could you fix that next time?", "I hope the next song has a part where all seven sing together"],
@@ -138,6 +158,10 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       solo: ["I liked {n}'s solo job, but I want to see all seven together again soon", "we barely got to see {n}! next time, pick a job that gives her more time", "I'd love a behind-the-scenes video of {n}'s solo job", "I like the solo jobs, but I like it even more when the group has new songs"],
       street: ["I could hardly hear their voices at the street stage. a bigger speaker would help", "tell us where the next street stage is ahead of time! I got there at the end", "the street stage was short. sing one more song next time"],
       quiet: ["it's been a while since the group had any news. are you working on something?", "I miss the group. even a short rehearsal video would be nice", "I check this wall every day for news. there wasn't any today"],
+      show: ["the show's camera cut too fast in the chorus. I wanted to see the whole dance", "the mic was quiet at the start of the show. could you ask them to turn it up?", "I'd love to see a different outfit on each show", "you could change one dance move on every show. that would be a fun surprise"],
+      trophy: ["congratulations on the trophy! now I'd love a video of the full encore, no cuts", "I loved the win! I just wish the thank-you speech had been longer", "after that trophy, please release the full dance version"],
+      pose: ["the camera didn't stay long on the final pose. two more seconds, please", "next time I'd like to see the final pose with a different expression", "the lights went out too early on the final pose. I could hardly see it"],
+      signing: ["I got there late and the autograph line was already over. please do another one!", "it would help to know the time of the autograph session further ahead", "I'd love an autograph session where the seven sing a song at the end"],
     },
     part: {
       opening: ["{n}'s voice is the first one you hear in the song. what a way to start!", "the song opens with {n} and I already know I'll listen to the end"],
@@ -178,6 +202,9 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       ost: ["{n}'s song played at the end of the drama and that scene made me cry", "{n}'s voice was such a good match for that drama"],
       host: ["{n} hosted that show like she does it every week", "{n} was so charming as a live host. have her back again!"],
     },
+    show: { votes: "I voted for them on Lantern Vote and made my aunt vote too", plays: "I played the MV all day for Replay Box. now the whole house knows the lyrics", live: "you can really hear their voices on Red Brick Live. they can sing!", grand: "the seven coming down that staircase on Sunday Stairs was so beautiful" },
+    expression: { smile: "{n}'s smile at the end of the performance saved my week", wink: "{n} winked at the camera in the last second and everyone in the room screamed", serious: "{n} ended the song with a serious look and I was clapping before I knew it", heart: "{n} made a heart at the end of the song. I made one back at my TV" },
+    card: { drawing: "my son showed {n} his drawing at the autograph table. he can't talk about anything else", grandma: "my grandma danced for {n} at the autograph session. I filmed all of it", dictionary: "I went to buy a dictionary and came home with {n}'s autograph. Nice song, by the way.", train: "I took a four-hour train to meet {n}. I'd do eight", badDay: "I thanked {n} for the song at the autograph table, and she thanked me back", singer: "my sister wants to be a singer and got advice from {n}. she's already practicing", note: "I'm too shy to talk, so I gave {n} a note. she understood everything", sister: "my sister had to work on autograph day, so {n} wrote her a message" },
     top: ["I've seen a lot of groups on stage. that was one of the best this year", "all seven danced so in sync on stage that I rewound the video to check", "what a stage! the dancing and the singing were both right on"],
     why: {
       part: { opening: "Hers is the first voice in the single.", verse: "She sings the verse, which tells the story of the single.", rap: "She does the rap in the single.", pre: "She sings the pre-chorus of the single.", chorus: "She sings the chorus of the single.", bridge: "She sings the bridge, the quietest part of the single.", killing: "She has the killing part, the line everyone remembers from the single." },
@@ -190,10 +217,11 @@ const known = <T extends string>(list: readonly T[], value: unknown): T | null =
 /** Every text that is true for this post: the ones about this very fact first. */
 export function postChoices(locale: Locale, { topic, tone, who, vars = {} }: Pick<WallPost, "topic" | "tone" | "who" | "vars">): string[] {
   const bank = WALL_POSTS[locale], own: string[] = [];
-  const part = known(PARTS, vars.part), set = known(SETS, vars.set), teaser = known(TEASERS, vars.teaser), solo = known(SOLO_TYPES, vars.solo), concept = known(CONCEPTS, vars.concept);
+  const part = known(PARTS, vars.part), set = known(SETS, vars.set), teaser = known(TEASERS, vars.teaser), solo = known(SOLO_TYPES, vars.solo), concept = known(CONCEPTS, vars.concept), show = known(SHOWS, vars.show), expression = known(EXPRESSIONS, vars.expression), card = String(vars.card ?? "");
   const words: Record<string, string | undefined> = {
     n: who && shortName(who.name), part: part ? getDebutCopy(locale).single.parts[part].name : undefined, set: set ? getMvCopy(locale).sets[set].name : undefined,
     teaser: teaser ? getTeaserCopy(locale).list[teaser].name : undefined, concept: concept ? getDebutCopy(locale).concept.list[concept].name.toLowerCase() : undefined,
+    show: show ? getPromoCopy(locale).shows[show].name : undefined, place: Number(vars.place) > 0 ? placeName(locale, Number(vars.place)) : undefined,
   };
   if (tone === "love") {
     if (topic === "part" && part) own.push(...bank.part[part]);
@@ -204,6 +232,9 @@ export function postChoices(locale: Locale, { topic, tone, who, vars = {} }: Pic
     if (topic === "reply" && vars.reply && Object.hasOwn(bank.reply, vars.reply)) own.push(...bank.reply[vars.reply as Reply]);
     if (topic === "solo" && solo) own.push(...bank.solo[solo]);
     if (topic === "stage" && (vars.grade === "S" || vars.grade === "SS")) own.push(...bank.top);
+    if (topic === "show" && show) own.push(bank.show[show]);
+    if (topic === "pose" && expression) own.push(bank.expression[expression]);
+    if (topic === "signing" && Object.hasOwn(bank.card, card)) own.push(bank.card[card as SigningCard]!);
   }
   return [...new Set([...own, ...bank[tone][topic]])].filter((text) => [...text.matchAll(/\{(\w+)\}/g)].every(([, k]) => words[k])).map((text) => fillText(text, words));
 }

@@ -15,6 +15,7 @@ import { gainFor, reconcile } from "./popularity.ts";
 import { applyPlan, groupSessions, harmonyDay, harmonyNews, harmonyOf, keepToday, pairMoment, ROOM_OF, routineOf, traineeLeft, trainingDay } from "./routine.ts";
 import { debutDay } from "./debut.ts";
 import { jobHype, roadDay } from "./road.ts";
+import { missesShow, promoMorning, workedToday } from "./promo.ts";
 import { comeBack, offToday, plotTraining, restDay, sendToRest, teacherLockDays } from "./plot.ts";
 import { finishSolo, startSolo } from "./solo.ts";
 import { M } from "./units.ts";
@@ -148,7 +149,12 @@ export type Step =
   | "phase1-done"
   /** Fase 2 (launch.ts): the night of the debut, from midnight to the first stage, and how it went. */
   | "debut-night"
-  | "debut-result";
+  | "debut-result"
+  /** Fase 2, package 4 (promo.ts): a music show, its scoreboard, an autograph session and how it went. */
+  | "show"
+  | "show-result"
+  | "signing"
+  | "signing-result";
 
 export type Objective = "teacher" | "week" | "job";
 
@@ -807,11 +813,11 @@ export function jobWouldExhaust(trainee: Pick<Trainee, "energy">, job: Pick<JobO
   return trainee.energy - JOB_ENERGY_PER_DAY * job.days < EXHAUST_ENERGY;
 }
 
-/** Always with `state`, where there is one: with it, nobody of the seven leaves for a job that ends after the night of the debut. */
+/** Always with `state`, where there is one: with it, nobody of the seven leaves for a job that ends after the night of the debut or crosses a day of the group (promo.ts). */
 export function canTakeJob(trainee: Trainee, job: JobOffer, state?: GameState) {
   if (trainee.activity.kind === "job") return false;
   if (job.solo && job.solo.who !== trainee.id) return false;
-  if (state && missesDebut(state, trainee.id, job)) return false;
+  if (state && (missesDebut(state, trainee.id, job) || missesShow(state, trainee.id, job))) return false;
   if (trainee.energy < 25) return false;
   return !job.need || jobLevel(trainee, job, state) >= job.need.min;
 }
@@ -998,7 +1004,8 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
 
   for (const trainee of next.trainees) {
     const act = trainee.activity;
-    if (act.kind === "rest") {
+    if (act.kind === "rest" && workedToday(next, trainee.id, next.day - 1)) trainee.mood = clamp(trainee.mood + 3);
+    else if (act.kind === "rest") {
       if (trainee.energy < TIRED_ENERGY) notePhone(next, { trigger: "restAfterTired", traineeId: trainee.id });
       trainee.energy = clamp(trainee.energy + 25 * (hasRoom(next, "dorm") ? DORM_REST : 1));
       trainee.mood = clamp(trainee.mood + 3);
@@ -1084,6 +1091,7 @@ export function advanceDay(state: GameState): { state: GameState; events: DayEve
     applyPlan(next, next.day);
   }
   if (next.plot?.restBack) comeBack(next);
+  promoMorning(next);
 
   // Monthly bills on the 1st, then the loan installment (from month 12).
   if (today.getUTCDate() === 1) {

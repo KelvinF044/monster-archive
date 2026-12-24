@@ -7,6 +7,7 @@ import { getDebutCopy } from "../../content/debut-copy";
 import { getWallCopy } from "../../content/fan-wall";
 import { debutBand, getLaunchCopy } from "../../content/launch-copy";
 import { getMvCopy } from "../../content/mv-copy";
+import { getPromoCopy } from "../../content/promo-copy";
 import { debutWork, singleStep, theSeven } from "../../debut";
 import type { GameState } from "../../engine";
 import { faceOf } from "../../face";
@@ -17,6 +18,7 @@ import { SPRING } from "../../motion-tokens";
 import { mvOf, mvStep } from "../../mv";
 import { buildFilm } from "../../mv/film";
 import Portrait from "../../portrait";
+import { PlanIcon } from "../../screens/promo/promo-parts";
 import ConceptArt, { CONCEPT_LOOK } from "../../stage/scene/concept-art";
 import { DebutCover } from "../../stage/SingleCover";
 import { countdownOf, PLACES, placeOpen } from "../../teasers";
@@ -31,7 +33,7 @@ import { Place, ROWS, Seven, useWide } from "./place";
 import { Arrow, Disc, PINK } from "./ui";
 
 /** The wall: four pieces, one for each thing a debut needs. A piece gets its light when it is done, and the seven live in front of it. */
-export default function Wall({ game, locale, onGo, onRoad, onFans }: { game: GameState; locale: Locale; onGo: (p: DebutPlace) => void; onRoad: () => void; /** After the debut: the wall of the fans. */ onFans: () => void }) {
+export default function Wall({ game, locale, onGo, onRoad, onFans, onWeek }: { /** The weeks of the promotion: the agenda of the group. */ onWeek?: () => void; game: GameState; locale: Locale; onGo: (p: DebutPlace) => void; onRoad: () => void; /** After the debut: the wall of the fans. */ onFans: () => void }) {
   const copy = getDebutCopy(locale), c = copy.room, x = getDebutExtraCopy(locale), wide = useWide();
   const step = singleStep(game), { concept, moved } = debutWork(game), debut = debutOf(game), made = singleOf(game, locale), days = Math.max(0, (debut?.date ?? game.day) - game.day);
   // After the first stage the last piece of the wall is the night itself.
@@ -61,9 +63,10 @@ export default function Wall({ game, locale, onGo, onRoad, onFans }: { game: Gam
       </div>
       <Seven game={game} concept={concept ?? null} expression={night ? "excited" : undefined} rows={wide ? ROWS.wide : ROWS.phone} half={wide ? "min(15cqh, 5.4cqw)" : "min(12.500cqh, 9.6cqw)"} className="inset-x-0 top-[50%] h-[37%] lg:bottom-0 lg:left-[17%] lg:right-[17%] lg:top-auto lg:h-[43%]" />
       <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgba(26,12,56,0.94)_26%)] px-3 pb-[max(0.8rem,env(safe-area-inset-bottom))] pt-12 lg:inset-x-auto lg:right-[1.8%] lg:w-[19%] lg:bg-none lg:p-0 lg:pb-[2.4%]">
-        {wide ? null : <div className="flex items-end gap-2"><Portrait look="mentor" className="h-12 w-12 shrink-0 rounded-full border-2 border-white/80 bg-violet-300" title="Han Seol" /><Said key={step} testId="debut-said" lines={said.map((l) => ["Han Seol", l] as const)} start={game.day} className="flex min-h-[4rem] min-w-0 flex-1 items-end" /></div>}
-        <div className="mt-2.5 flex gap-2 lg:mt-0 lg:flex-col lg:gap-3">
+        {wide ? null : <div className={`flex items-end gap-2 ${night && onWeek ? "[@media(max-height:700px)]:hidden" : ""}`}><Portrait look="mentor" className="h-12 w-12 shrink-0 rounded-full border-2 border-white/80 bg-violet-300" title="Han Seol" /><Said key={step} testId="debut-said" lines={said.map((l) => ["Han Seol", l] as const)} start={game.day} className="flex min-h-[4rem] min-w-0 flex-1 items-end" /></div>}
+        <div className="mt-2.5 flex flex-wrap gap-2 lg:mt-0 lg:flex-col lg:flex-nowrap lg:gap-2.5">
           {next ? <button type="button" data-testid={next.go === "rehearsal" ? "debut-rehearse" : "debut-go"} onClick={() => onGo(next.go)} className={night ? "hidden min-h-12 items-center justify-center gap-2 rounded-full border-[3px] border-[#160c28] bg-[#8f5bff] px-3 text-white hover:bg-[#a678ff] lg:order-2 lg:flex" : `${PINK} min-w-0 flex-1 lg:order-1 lg:flex-none lg:!px-4`}><span className={`min-w-0 text-balance text-center leading-tight ${night ? "text-base font-extrabold" : "text-base lg:text-xl"}`}>{next.text}</span><Arrow /></button> : null}
+          {night && onWeek ? <button type="button" data-testid="debut-week" onClick={onWeek} className="order-first flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-[3px] border-[#160c28] bg-[#8b5bff] px-4 text-base font-extrabold leading-tight text-white shadow-[0_0.25rem_0_#160c28] hover:bg-[#9d73ff] lg:order-none"><PlanIcon plan="go" className="h-6 w-6 shrink-0" />{getPromoCopy(locale).week.kicker}</button> : null}
           {night ? <button type="button" data-testid="debut-fans" onClick={onFans} className={`${PINK} min-w-0 flex-1 text-base leading-tight lg:order-1 lg:flex-none lg:!px-4 lg:text-xl`}><IconHeart size={22} duo={false} className="shrink-0" /><span className="min-w-0">{getWallCopy(locale).title}</span></button> : null}
           <button type="button" data-testid="debut-road" onClick={onRoad} className={`flex min-h-14 items-center justify-center gap-2 rounded-full border-[3px] border-[#160c28] bg-[#ffe27a] px-4 text-sm font-extrabold leading-tight text-[#3a2400] hover:bg-[#fff0b0] lg:min-h-12 lg:text-base ${next || night ? "max-w-[44%] lg:max-w-none" : "flex-1"}`}><svg viewBox="0 0 32 32" aria-hidden="true" className="h-6 w-6 shrink-0" strokeLinejoin="round"><path d="M5 5h17l6 6-6 6H5Z" fill="#fff" stroke="#160c28" strokeWidth="3.500" /><path d="M14 17v13" stroke="#160c28" strokeWidth="4" strokeLinecap="round" /></svg><span className="min-w-0">{x.road}</span></button>
         </div>

@@ -13,12 +13,13 @@ import { pinPost } from "./fanwall.ts";
 import { isDebuted, personOf } from "./launch.ts";
 import { notePhone } from "./phone.ts";
 import { fansOf, gainFor, popularityOf } from "./popularity.ts";
+import { promoOpen } from "./promo.ts";
 import { addHype, roadDice } from "./road.ts";
 import { harmonyOf } from "./routine.ts";
 import { M } from "./units.ts";
 
-/** `first`: days after the debut. `every`: at least this many between two offers. `full`: her fans for the biggest pay. */
-export const SOLO = { first: 3, every: 7, chance: 0.35, stay: 5, pay: [5, 20], full: 12_000, days: [2, 3], fame: 4, fans: { from: 60, share: 0.025 }, hype: 2 } as const;
+/** `first`: days after the debut. `every`: at least this many between two offers. `full`: her fans for the biggest pay. `busy`: days of a job while the group is promoting. */
+export const SOLO = { first: 3, every: 7, chance: 0.35, stay: 5, pay: [5, 20], full: 12_000, days: [2, 3], busy: [1, 2], fame: 4, fans: { from: 60, share: 0.025 }, hype: 2 } as const;
 /** Taken from the group for each solo job in a row that already went to her, up to a limit. */
 export const SAME_AGAIN = { harmony: 3, max: 6 } as const;
 export type SoloJob = { who: string; type: SoloType; day: number };
@@ -52,7 +53,7 @@ export function soloDay(s: GameState, debut: number): DayEvent[] {
   let at = roll() * weights.reduce((a, b) => a + b, 0), i = 0;
   while (i < home.length - 1 && (at -= weights[i]) > 0) i += 1;
   const her = home[i], liking = SOLO_TYPES.map((type) => ({ type, value: TASTE[type](her) + roll() * 25 - (last?.type === type ? 20 : 0) })), { type } = liking.reduce((a, b) => (b.value > a.value ? b : a));
-  const pay = soloPay(fansOf(s, her.id), roll()), days = SOLO.days[Math.floor(roll() * SOLO.days.length)];
+  const pay = soloPay(fansOf(s, her.id), roll()), stay = promoOpen(s) ? SOLO.busy : SOLO.days, days = stay[Math.floor(roll() * stay.length)];
   const job: JobOffer = {
     id: `solo${s.day}`, kind: KIND[type], rank: rankOf(pay), client: 0, days, pay, fame: SOLO.fame, fans: Math.round(SOLO.fans.from + fansOf(s, her.id) * SOLO.fans.share), need: null,
     expiresDay: s.day + SOLO.stay, solo: { who: her.id, type },

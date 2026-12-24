@@ -1,12 +1,14 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import { getLaunchCopy } from "../content/launch-copy";
+import { getPromoCopy } from "../content/promo-copy";
 import { theSeven } from "../debut";
 import { IconLock, IconMic } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
 import { missesDebut } from "../launch";
 import { canStreet, streetDay, streetOpen } from "../phase0";
 import { shortName } from "../phone";
+import { missesShow } from "../promo";
 import Portrait from "../portrait";
 import { RankTag } from "../proposal";
 import { getStageCopy } from "../stage/stage-copy";
@@ -39,7 +41,7 @@ export default function JobsPanel({ game, copy, locale, money, onPick, onStreet 
                 {job.fans ? ` · +${job.fans} ${copy.fans.toLowerCase()}` : ""}
               </span>
               <span className="block text-[0.65rem] text-zinc-500">{copy.jobExpires(job.expiresDay - game.day)}</span>
-              {lead && missesDebut(game, lead, job) ? <span data-testid="job-past-debut" title={past.hint} className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{past.short}</span> : null}
+              {lead && missesDebut(game, lead, job) ? <span data-testid="job-past-debut" title={past.hint} className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{past.short}</span> : lead && missesShow(game, lead, job) ? <span data-testid="job-clash" className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{getPromoCopy(locale).jobClash.short}</span> : null}
             </button>
           </li>
         ))}

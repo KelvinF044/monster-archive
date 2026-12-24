@@ -15,6 +15,7 @@ import { CHEMISTRY, HARMONY_LEVELS, chemistryOf, harmonyLevel, type ChemistryId,
 import { hasRoom, roomInWorks, roomSeats, staffPower } from "./facilities.ts";
 import { remember } from "./memories.ts";
 import { offToday, restDay } from "./plot.ts";
+import { promoDay7 } from "./promo.ts";
 
 /* ------------------------------------------------------------------ */
 /* Weekly planner                                                      */
@@ -91,6 +92,8 @@ export type PlanWarning = { id: "noRest" | "allRest" } | { id: "evaluation"; wee
 const activityOf = (s: GameState, t: Trainee, block: PlanBlock, day: number): Activity | { kind: "offer"; job: JobOffer } => {
   // P5: a day off of the story, or the two days to breathe after a postponed final evaluation.
   if ("attr" in block && offToday(s, t.id, day)) return { kind: "rest" };
+  // The agenda of the promotion comes before the week on the fridge, jobs included.
+  if (promoDay7(s, t.id, day)) return { kind: "rest" };
   if (block.kind === "job") {
     // The offer that is waiting in a popup is the player's to give, and so is every solo job (the plan would repeat the same star).
     const perDay = (j: JobOffer) => (j.pay * jobFit(t, j, s)) / j.days;

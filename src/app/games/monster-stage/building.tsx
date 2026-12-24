@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { ClothesRack, DebutBanners, DebutFlowers, DebutPoster, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
+import { ShowVan, TrophyShelf } from "./agency/promo-touches";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
@@ -18,6 +19,7 @@ import { CAFE, hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } 
 import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
+import { promoStarted } from "./promo";
 import { roadOpen } from "./road";
 import { groupSessions, ROOM_OF, weekdayOf } from "./routine";
 import { fill } from "./sheets/scene-lines";
@@ -196,6 +198,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
     };
   };
 
+  const week = onOpen ? () => onOpen({ id: "promo" }) : undefined;
   const dance = roomPeople("dance"), rap = roomPeople("rap"), vocal = roomPeople("vocal");
 
   return (
@@ -227,9 +230,10 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
 
         <Room label={labels.office} img="office" month={month} lit>{people(office)}</Room>
         <Room label={labels.entrance} img="lobby" month={month} lit={away.length > 0 || lobby.length > 0}>
+          <TrophyShelf game={game} onOpen={week} />
           {people(lobby)}
           {away.length ? (
-            <div className={`absolute inset-x-[6%] ${lobby.length ? "top-[22%]" : "bottom-[8%]"} z-[14] flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]`}>
+            <div className={`absolute ${promoStarted(game) ? "left-[4%] right-[42%]" : "inset-x-[6%]"} ${lobby.length ? "top-[22%]" : "bottom-[8%]"} z-[14] flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]`}>
               <span className="flex items-center gap-[0.4cqw] text-[1.1cqw] font-semibold text-amber-200"><IconVan size="1.6cqw" duo={false} />{labels.away}</span>
               {away.map((t) => (
                 <button key={t.id} type="button" onClick={() => onSelect(t.id)} title={t.name} aria-label={t.name} data-walk={t.id}
@@ -247,6 +251,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
       <DebutPoster game={game} />
       <TeaserSign game={game} />
       <DebutFlowers game={game} />
+      <ShowVan game={game} onOpen={week} />
       <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}

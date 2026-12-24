@@ -80,7 +80,8 @@ export type StagePerformance = {
   miss: number;
 };
 
-export type Venue = "street" | "showcase" | "hall";
+/** The last four: the music shows of the promotion weeks (promo.ts, SHOWS). */
+export type Venue = "street" | "showcase" | "hall" | "votes" | "plays" | "live" | "grand";
 
 /** P4: the group's own song on stage. The words of the chorus show up as they are sung; the fourth line is the killing part. */
 export type OwnSong = { title: string; mood: string; chorus: [string, string, string, string] };
@@ -107,6 +108,8 @@ export type StageSceneProps = {
   concept?: import("../debut.ts").Concept;
   /** Fase 2: a rehearsal, with nobody in the seats. */
   empty?: boolean;
+  /** Fase 2: up to four reserves who dance behind the seven. They have no lane and no name on screen. */
+  backup?: Performer[];
   /** Fewer lights and a simpler picture from the start, for computers and phones that stutter. */
   light?: boolean;
 };

@@ -24,6 +24,8 @@ export const MEMORY_IDS = [
   "blossoms", "fair", "radio", "finalNight", "ourSeven",
   // Fase 2 (debut.ts)
   "concept", "firstRehearsal", "mvSet", "countdown", "midnight", "firstStage",
+  // The promotion weeks (promo.ts)
+  "firstShow", "trophy", "signing",
 ] as const;
 export type MemoryId = (typeof MEMORY_IDS)[number];
 

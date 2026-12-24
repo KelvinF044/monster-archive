@@ -33,11 +33,12 @@ import TraineePanel from "../panels/TraineePanel";
 import { debutOf, nextFinalDay } from "../final";
 import { finalCountdown } from "../stage/p5-stage-copy";
 import { GUIDE_HINT_DAY } from "../guide";
-import { PHASE2, endOfDay, isDebuted } from "../launch";
+import { PHASE2, endOfDay, isDebuted, phase2Goals } from "../launch";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent } from "../phase0";
 import { daysToEval, isPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
 import { judged } from "../plot";
+import { promoOf, promoOpen } from "../promo";
 import { freshClimb, roadOf } from "../road";
 import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
@@ -120,6 +121,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const mentorHint: HintId | null = sheetHint ?? contextHint;
+  // The first agenda of the promotion opens by itself, once: when it opens, it writes in the save that it was seen.
+  if (quiet && !contextHint && !street && !frozen && promoOpen(game) && promoOf(game)?.week === 1 && promoOf(game)?.seen === false) setSheet({ id: "promo" });
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : mentorHint;
   const showHelp = help !== null;
   const paused = frozen || street || sheet !== null || waiting || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
@@ -219,9 +222,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
-  // After the debut only the reserves are judged: without them, the next thing is the goal of the Fase.
-  const debuted = isDebuted(game), reserves = debuted && judged(game).length > 0, launch = getLaunchCopy(locale);
-  const nextGoalText = debuted ? (reserves ? launch.reserves.inDays(daysToEval(game)) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
+  // After the debut only the reserves are judged: without them, the next thing is the goal of the Fase: the stages first, then the fans.
+  const debuted = isDebuted(game), reserves = debuted && judged(game).length > 0, launch = getLaunchCopy(locale), stages = debuted ? phase2Goals(game).find((g) => g.id === "stages") : undefined;
+  const nextGoalText = debuted ? (reserves ? launch.reserves.inDays(daysToEval(game)) : stages && !stages.done && promoOpen(game) ? launch.phase2.goals.stages(stages.current, stages.target) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
@@ -269,7 +272,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         <ProposalModal key={modalJob.id} job={modalJob} game={game} copy={copy} money={money} proactive={proposal !== null}
           onAccept={(traineeId) => { setGame(assignJob(game, modalJob.id, traineeId)); setOpenJob(null); }}
           onDecline={() => { setGame(declineJob(game, modalJob.id)); setOpenJob(null); }}
-          onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
+          onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }}
+          onAgenda={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); setSheet({ id: "promo" }); }} />
       ) : null}
 
       {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c, v, n) => setGame(resolveEvent(game, c, v, n))} /> : null}

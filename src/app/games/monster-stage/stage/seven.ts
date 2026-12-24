@@ -8,7 +8,7 @@ import { EXTRAS, PARTS, debutWork, partScore, theSeven, voiceSeconds, type Conce
 import type { GameState, Trainee } from "../engine.ts";
 import { songStrength } from "../phase0.ts";
 import { givenName, type StagePerformer } from "./cast.ts";
-import type { Fronts, Lane, SectionId, SongData, SongStyle, StageNote } from "./contract.ts";
+import type { Fronts, Lane, Performer, SectionId, SongData, SongStyle, StageNote } from "./contract.ts";
 import { LANES } from "./contract.ts";
 import { hitWindow, type HitWindow } from "./judge.ts";
 import { wordsOf, type LyricLine } from "./lyrics.ts";
@@ -80,6 +80,8 @@ export type SevenShow = {
   parts: Record<Part, string>;
   /** Nobody in the seats: a rehearsal. */
   empty?: boolean;
+  /** The reserves behind them, on a music show. */
+  backup?: Performer[];
 };
 
 export const sectionAt = (song: Pick<SongData, "sections">, t: number) => song.sections.find((x) => t >= x.start - 1e-6 && t < x.end - 1e-6);

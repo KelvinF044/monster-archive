@@ -5,10 +5,12 @@ import { arrange, crownOf, type Figure, type Who } from "./arrange";
 import { FAN_COLORS, FAN_TONES, type FanColor } from "../road";
 import { CONCEPTS, type Concept } from "../debut";
 import { SETS, type MvSet } from "../mv";
+import { SHOWS, type ShowId } from "../promo";
+import { trophyArt } from "../screens/promo/trophy-art";
 import * as P from "./props";
 
 /**
- * The 42 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
+ * The 45 photos, as data: a place, things behind, people, things in front, light and the colour of the film.
  * memories/draw.ts paints them, on the page and in the saved image. Everything is measured in a picture 1000
  * wide and `h` high.
  */
@@ -64,6 +66,13 @@ const SET_TONE: Record<MvSet, { colour: string; rim: string; lamp: string }> = {
 };
 const conceptOf = (m: Memory) => CONCEPTS.find((c) => c === m.vars?.concept);
 const dressed = (cast: Who[], outfit: Concept | undefined) => cast.map((w): Who => (w.kind === "trainee" ? { ...w, outfit } : w));
+
+/** Package 4: the light of the four music shows on a photo. */
+const SHOW_TONE: Record<ShowId, { colour: string; rim: string; lamp: string; two: string; y: number }> = {
+  votes: { colour: "#f2b8dc", rim: "rgba(255,190,225,1)", lamp: "#ffb0d6", two: "#ff6fae", y: 0.4 }, plays: { colour: "#b4b4fa", rim: "rgba(120,225,255,1)", lamp: "#8fe4ff", two: "#7a6bff", y: 0.5 },
+  live: { colour: "#f0c0a0", rim: "rgba(255,200,130,1)", lamp: "#ffc48a", two: "#ff7a4a", y: 0.42 }, grand: { colour: "#d6c4fa", rim: "rgba(255,232,170,1)", lamp: "#ffe9b0", two: "#b48bff", y: 0.42 },
+};
+const showOf = (m: Memory) => SHOWS.find((x) => x === m.vars?.show) ?? "votes";
 
 /** `front` may ask where everybody stands. */
 type Make = (m: Memory, cast: Who[]) => Omit<Scene, "front"> & { front?: string | ((people: Figure[]) => string) };
@@ -379,7 +388,40 @@ const MAKE: Record<MemoryId, Make> = {
       light: P.beam(300, -40, 380, 460, h, ink[4], 0.26) + P.beam(780, -40, 640, 460, h, ink[2], 0.3) + P.leak(h, "#ff6fd0", true, 0.4) + P.dust(71, 50, h * 0.7) + P.twinkles(59, 10, h * 0.4, "#fff6d8"), film: CANDY,
     };
   },
+  firstShow: (m, cast) => {
+    // On the set, before the lights go off: a camera of the show came into the picture too.
+    const h = 960, concept = conceptOf(m), ink = CONCEPT_INK[concept ?? "dreamy"], show = showOf(m), t = SHOW_TONE[show];
+    return {
+      h, bg: bg(`bg/show-${show}`, 0.5, t.y, 1.06, 0.3), back: P.glow(500, 360, 600, t.lamp, 0.4, 420),
+      people: arrange(dressed(cast, concept), cycle("excited", "happy", "happy", "excited", "happy", "excited", "happy"), { h, y: h * 0.56, size: 0.88 }), tone: { colour: t.colour, a: 0.5, rim: t.rim },
+      front: (p) => P.confetti(103, 34, h, [ink[1], ink[2], t.two, "#fff"], p) + CAMERA(842, h - 128) + P.star(84, h - 96, 38, t.lamp),
+      light: P.beam(210, -40, 330, 420, h, t.lamp, 0.26) + P.beam(790, -40, 670, 420, h, t.two, 0.26) + P.leak(h, t.two, false, 0.35) + P.dust(73, 46, h * 0.7), film: CANDY,
+    };
+  },
+  trophy: (m, cast) => {
+    // It is heavier than it looks, and everybody wants to be close to it.
+    const h = 1040, concept = conceptOf(m), ink = CONCEPT_INK[concept ?? "dreamy"], show = showOf(m), t = SHOW_TONE[show];
+    return {
+      h, bg: bg(`bg/show-${show}`, 0.5, t.y, 1.16, 0.5), back: P.glow(500, 420, 640, t.lamp, 0.55, 480),
+      people: arrange(dressed(cast, concept), cycle("excited", "excited", "happy", "excited", "happy", "excited", "excited"), { h, y: h * 0.45, size: 0.88 }), tone: { colour: t.colour, a: 0.45, rim: t.rim },
+      front: (p) => P.glow(500, h - 170, 300, "#fff0b8", 0.75, 230) + P.confetti(107, 60, h, ["#ffd45c", ink[1], ink[2], "#fff"], p) + `<g transform="translate(${500 - 60 * 2.05} ${h - 372}) scale(2.050)">${trophyArt(show, "memory-trophy")}</g>` + P.star(150, h - 120, 42, "#ffe27a") + P.star(868, h - 150, 34, "#fff"),
+      light: P.beam(260, -40, 360, 460, h, "#fff0c4", 0.26) + P.beam(740, -40, 640, 460, h, t.lamp, 0.26) + P.leak(h, "#ffc46a", true, 0.4) + P.dust(79, 50, h * 0.7) + P.twinkles(61, 12, h * 0.5, "#fff6d8"), film: WARM,
+    };
+  },
+  signing: (m, cast) => {
+    // The bookstore after the last fan: flowers, pens without ink and the albums that are left.
+    const h = 900, concept = conceptOf(m);
+    return {
+      h, bg: bg("bg/signing", 0.56, 0.38, 1.1, 0.35), back: P.glow(560, 300, 560, "#ffe2b0", 0.4, 380),
+      people: arrange(dressed(cast, concept), cycle("happy", "excited", "happy", "happy", "excited", "happy", "excited"), { h, y: h * 0.47, size: 0.9 }), tone: { colour: "#ffe0c4", a: 0.55, rim: "rgba(255,226,170,1)" },
+      front: TABLE(h), light: P.dust(83, 40, h * 0.6) + P.leak(h, "#ffb46b", false, 0.4) + P.twinkles(67, 7, h * 0.35, "#fff6d8"), film: WARM,
+    };
+  },
 };
+/** The camera of the show, from the side, with its red light. */
+const CAMERA = (x: number, y: number) => `<g transform="translate(${x} ${y}) rotate(-7)" stroke="${P.INK}" stroke-width="9" stroke-linejoin="round"><path d="M-10 60L-60 190M20 60L70 190M5 60V190" stroke-width="16"/><rect x="-92" y="-62" width="168" height="124" rx="16" fill="#3a2c5c"/><path d="M-92 -36L-150 -62V62L-92 36Z" fill="#241a40"/><rect x="-40" y="-100" width="86" height="38" rx="9" fill="#5a478a"/><circle cx="46" cy="-28" r="13" fill="#ff3f5a"/><path d="M-64 24H30" stroke="#8f7fc0"/></g>`;
+/** The end of the table: a cloth, albums signed on the cover, pens and small flowers. */
+const TABLE = (h: number) => `<g stroke="${P.INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"><path d="M-20 ${h - 150}H1020V${h + 20}H-20Z" fill="#fff3e2"/><path d="M-20 ${h - 106}H1020" stroke="#e8c9a4" stroke-width="10"/>${[[170, -8, "#ff8fc0"], [372, 6, "#8f7bff"], [640, -5, "#46c8b0"], [846, 9, "#ffb648"]].map(([x, r, c]) => `<g transform="translate(${x} ${h - 128}) rotate(${r})"><path d="M-78 -28H70L92 40H-96Z" fill="${c}"/><path d="M-52 18C-30 -20 -20 -14 -18 6S8 14 24 -8 46 8 60 -2" fill="none" stroke="#fff" stroke-width="7"/></g>`).join("")}<path d="M494 ${h - 92}L566 ${h - 132}" stroke-width="20"/><path d="M494 ${h - 92}L566 ${h - 132}" stroke="#ff5fa2" stroke-width="9"/></g>`;
 
 export function sceneOf(m: Memory): Scene {
   const { front, ...scene } = MAKE[m.id](m, m.cast.slice(0, 7).map((p): Who => ({ kind: "trainee", face: p.face })));
@@ -399,4 +441,5 @@ export const FRAME: Record<MemoryId, { h: number; people: number; tint: string }
   blossoms: { h: 880, people: 5, tint: "#ffd0e4" }, fair: { h: SQUARE, people: 4, tint: "#ffe0a0" }, radio: { h: SQUARE, people: 3, tint: "#ffd2b0" }, finalNight: { h: 860, people: 7, tint: "#d9c4ff" }, ourSeven: { h: 900, people: 7, tint: "#ffe6a0" },
   concept: { h: 960, people: 7, tint: "#d9c4ff" }, firstRehearsal: { h: 880, people: 7, tint: "#ffc4e4" },
   mvSet: { h: 960, people: 7, tint: "#ffe6a0" }, countdown: { h: 960, people: 7, tint: "#d9c4ff" }, midnight: { h: 960, people: 7, tint: "#b9c4f5" }, firstStage: { h: 960, people: 7, tint: "#ffc4e4" },
+  firstShow: { h: 960, people: 7, tint: "#c9c4ff" }, trophy: { h: 1040, people: 7, tint: "#ffe6a0" }, signing: { h: 900, people: 7, tint: "#ffdcb0" },
 };

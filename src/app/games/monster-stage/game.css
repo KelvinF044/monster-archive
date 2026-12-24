@@ -742,3 +742,37 @@
   .ms-fanwindow { display: none; }
   .ms-fansticks { left: 67%; height: 12%; bottom: 10%; }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Fase 2, package 4: the promotion weeks (screens/promo/, sheets/promo/). The paintings are the ones of .ms-paint.
+   ------------------------------------------------------------------------------------------------ */
+.ms-paint[data-place="dressing"] { background-image: url(/games/monster-stage/bg/dressing.webp); }
+.ms-paint[data-place="signing"] { background-image: url(/games/monster-stage/bg/signing.webp); }
+.ms-paint[data-place="noctyra"] { background-image: url(/games/monster-stage/bg/noctyra.webp); }
+.ms-paint[data-place="show-votes"] { background-image: url(/games/monster-stage/bg/show-votes.webp); }
+.ms-paint[data-place="show-plays"] { background-image: url(/games/monster-stage/bg/show-plays.webp); }
+.ms-paint[data-place="show-live"] { background-image: url(/games/monster-stage/bg/show-live.webp); }
+.ms-paint[data-place="show-grand"] { background-image: url(/games/monster-stage/bg/show-grand.webp); }
+/* The planner of the agency: a white board with a frame of wood, a grid that somebody rubbed out many times, and the tray of the pens. */
+.ms-planner { border: 0.55rem solid #8a4a2c; border-radius: 1rem; background-color: #f7f1ff; background-image: linear-gradient(118deg, rgba(255, 255, 255, 0.95) 0 14%, transparent 14.4% 20%, rgba(255, 255, 255, 0.7) 20.4% 24%, transparent 24.4%), repeating-linear-gradient(90deg, rgba(122, 79, 224, 0.1) 0 1px, transparent 1px 2.2rem), repeating-linear-gradient(rgba(122, 79, 224, 0.1) 0 1px, transparent 1px 2.2rem); box-shadow: 0 0 0 3px #160c28, inset 0 0 0 3px #160c28, 0 1.4rem 2.6rem rgba(16, 4, 36, 0.6); }
+/* A light that falls from the ceiling and moves slowly: never more than a few, always from above. */
+@keyframes ms-showbeam { from { rotate: calc(var(--tilt) - 5deg); opacity: 0.5; } to { rotate: calc(var(--tilt) + 5deg); opacity: 0.95; } }
+.ms-showbeam { transform-origin: 50% 0; rotate: var(--tilt); animation: ms-showbeam 4.6s ease-in-out infinite alternate; }
+/* The ring that the camera closes over her face. The size is a property, so the click knows where it was. */
+@keyframes ms-shutter { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.ms-shutter { animation: ms-shutter 0.7s ease-out both; }
+@keyframes ms-flashout { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ms-heartup { 0% { transform: translate3d(0, 0, 0) scale(0.4); opacity: 0; } 14% { opacity: 1; } 100% { transform: translate3d(var(--drift, 1rem), var(--rise, -11rem), 0) scale(1); opacity: 0; } }
+.ms-heartup { opacity: 0; animation: ms-heartup 2.6s ease-out infinite; }
+/* The trophy: it goes up once and then floats; its shine crosses it from time to time. */
+@keyframes ms-trophyup { 0% { transform: translateY(120%) scale(0.6); opacity: 0; } 55% { opacity: 1; } 78% { transform: translateY(-5%) scale(1.05); } 100% { transform: none; opacity: 1; } }
+.ms-trophyup { animation: ms-trophyup 1.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ms-shine { 0%, 62% { transform: translateX(-130%) skewX(-18deg); } 86%, 100% { transform: translateX(230%) skewX(-18deg); } }
+.ms-shine { animation: ms-shine 4.2s ease-in-out infinite; }
+/* The pen signs the album. */
+@keyframes ms-sign { from { stroke-dashoffset: var(--len, 260); } to { stroke-dashoffset: 0; } }
+.ms-sign { stroke-dasharray: var(--len, 260); animation: ms-sign 1.1s 0.15s ease-out both; }
+/* The number that is about to come: the board holds its breath. */
+@keyframes ms-hush { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.ms-hush { animation: ms-hush 0.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ms-showbeam, .ms-trophyup, .ms-shine, .ms-sign, .ms-hush { animation: none; } .ms-sign { stroke-dashoffset: 0; } .ms-shutter, .ms-heartup { animation: none; opacity: 0; } }

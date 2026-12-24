@@ -20,6 +20,7 @@ import { stageGrade, storyTick } from "./phase0.ts";
 import { phase1Tick } from "./phase1.ts";
 import { tellEve, tellFavourite, tellLaunch } from "./phone.ts";
 import { gainFor, gainOnStage, reconcile, startPopularity } from "./popularity.ts";
+import { openPromoDay, promoDay, stagesDone } from "./promo.ts";
 import { addHype, hypeOf } from "./road.ts";
 import { harmonyOf } from "./routine.ts";
 import { soloDay } from "./solo.ts";
@@ -72,7 +73,7 @@ export function openDebutNight(s: GameState): boolean {
   return true;
 }
 /** The end of each day in the agency: the night of the debut comes first; the scenes, the events and the evaluation of the same day wait for it (closeDebut). */
-export const endOfDay = (s: GameState): GameState => (openDebutNight(s) ? s : phase1Tick(storyTick(s)));
+export const endOfDay = (s: GameState): GameState => (openDebutNight(s) || openPromoDay(s) ? s : phase1Tick(storyTick(s)));
 
 /** The night is going to happen on its date with what is in the works today. Without it the date moves, and nobody has to wait at home. */
 export const nightIsSure = (s: GameState) => { const debut = debutOf(s), { single, video } = debutWork(s); return Boolean(debut && !isDebuted(s) && debut.date >= s.day && single && video && single.readyDay <= debut.date && video.readyDay <= debut.date); };
@@ -210,6 +211,9 @@ export const saleOf = (score: number, reply?: Reply) => score * (M / 10) + (repl
 /** Back to the agency: what waited for the night to end comes now (a scene, an event, the evaluation of the month). */
 export const closeDebut = (state: GameState): GameState => (state.step === "debut-result" ? endOfDay({ ...state, step: "hub" }) : state);
 
+/** Back to the agency after a show or an autograph session: like closeDebut. */
+export const closePromo = (state: GameState): GameState => (state.step === "show-result" || state.step === "signing-result" ? endOfDay({ ...state, step: "hub" }) : state);
+
 /* ---------- The day ---------- */
 
 /** The eve, the day itself, and life after it (in place). Called by debutDay. Returns the news. */
@@ -231,7 +235,7 @@ export function launchDay(s: GameState): DayEvent[] {
     events.push({ key: "eventSingleSales", vars: { pay: launch.sale } });
     s.log.unshift({ day: s.day, key: "logSingleSales", vars: { pay: launch.sale } });
   }
-  events.push(...soloDay(s, launch.day));
+  events.push(...promoDay(s), ...soloDay(s, launch.day));
   wallDay(s, launch.day);
   tellFavourite(s);
   return events;
@@ -240,13 +244,13 @@ export function launchDay(s: GameState): DayEvent[] {
 /** Who to show with a post or a result. */
 export const personOf = (t: Trainee) => ({ id: t.id, name: t.name, face: faceOf(t.look) });
 
-/** The goals of Fase 2. The promotion weeks (the other stages and the meeting with the fan club) arrive in a coming update. */
+/** The goals of Fase 2. The meeting with the fan club arrives in a coming update. */
 export const PHASE2 = { stages: 8, fans: 50_000 } as const;
 export type Phase2Goal = "single" | "stages" | "fans" | "meeting";
 export const phase2Goals = (s: GameState): { id: Phase2Goal; done: boolean; current: number; target: number }[] => {
-  const out = Number(Boolean(launchOf(s))), stages = Number(isDebuted(s));
+  const out = Number(Boolean(launchOf(s))), stages = stagesDone(s);
   return [
-    { id: "single", done: out === 1, current: out, target: 1 }, { id: "stages", done: stages >= PHASE2.stages, current: stages, target: PHASE2.stages },
+    { id: "single", done: out === 1, current: out, target: 1 }, { id: "stages", done: stages >= PHASE2.stages, current: Math.min(stages, PHASE2.stages), target: PHASE2.stages },
     { id: "fans", done: s.fans >= PHASE2.fans, current: Math.min(s.fans, PHASE2.fans), target: PHASE2.fans }, { id: "meeting", done: false, current: 0, target: 1 },
   ];
 };

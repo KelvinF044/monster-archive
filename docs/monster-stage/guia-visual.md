@@ -352,3 +352,41 @@ Duas faixas longas na fachada, com três e quatro integrantes; cabide com as rou
 
 ### 18.5 Laboratório
 `/games/monster-stage/lab/fase-2-3` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `grade=D..SS`, `long=1`, `reply=song|member|group`, `days=` e `read=`.
+
+## 19. Fase 2, pacote 4: a promoção
+
+### 19.1 A agenda (`sheets/promo/Agenda.tsx`)
+- A semana é o quadro branco da agência: cinco cartões com moldura de madeira. A cena de cada dia muda na hora com o plano: palco do programa, sala de ensaio ou folga à noite.
+- A bateria do dia mostra a energia das sete no fim dele. As contas são só para o desenho: quem manda é `promo.ts`.
+- Dia que passou fica escuro com carimbo ou medalha. Com a promoção terminada, o quadro vira um painel de fotos.
+- Na semana em que a NOCTYRA debuta, a foto do grupo aparece ao lado da Han Seol.
+
+### 19.2 Os cenários dos programas (`stage/scene/shows.ts`)
+- Pinturas em `bg/`: `show-votes`, `show-plays`, `show-live`, `show-grand`, `signing`, `dressing` e `noctyra`. As versões pequenas de `bg/s/` servem para cartões e fotos.
+- No Palco, a pintura é o fundo (`venue`), com os brilhos de `SHOW_LAMPS` presos a ela. O escuro (`shade`) fica atrás das sete, e as três colunas de notas continuam as mesmas.
+- As reservas (`backup`) dançam nas pontas, menores e mais escuras, sempre atrás das sete.
+- Feixe só desce do teto. Nunca raios em volta de um centro, também em troféu, emblema e papel picado.
+
+### 19.3 O dia de programa (`screens/promo/`)
+- `ShowScreen` só escolhe a parte: `Backstage`, `ShowStage` (da Programação) e `FinalPose`. As peças comuns ficam em `promo-parts.tsx`: cores de cada dia (`SLOT_LOOK`), ícones, emblemas, medalha, troféu e `PosePerson`.
+- As expressões da pose são feitas com as que cada retrato já tem. A piscadinha é um olho de "feliz" sobre o rosto "animado". O coração são duas mãos desenhadas.
+- O anel da câmera nunca trava a tela: fecha de novo a cada volta, e o botão "Deixar com a equipe" fica ao lado. Com movimento reduzido, a luz da câmera avisa.
+- O placar sobe peça por peça, e cada peça tem uma cor. "Pular" leva ao fim. Primeiro, segundo e terceiro lugar têm as sete felizes e a plateia. Nunca "última" nem vermelho.
+- O bis (`Encore.tsx`) usa o mesmo Palco, só com o refrão e sem pontos.
+
+### 19.4 Os outros grupos
+- NOCTYRA: sempre a mesma foto (`bg/noctyra`), inteira ou recortada nos rostos, nunca com cara de vilã.
+- Os outros têm só emblema (`ActEmblem`), sem rosto.
+
+### 19.5 A tarde de autógrafos (`SigningScreen.tsx`, `signing-parts.tsx`)
+- As pessoas da fila são figuras que o jogo já tinha, com outro cabelo e outra roupa (`scripts/monster-stage-fans.py`). Criança vem sempre com um adulto. `castLine` evita repetir rosto na mesma fila.
+- `WHO` diz quem pode levar cada pedido, e `THING` é o objeto que vai para a mesa. Pedido novo precisa dos dois.
+- Cada integrante tem uma assinatura só dela, sempre igual (`Autograph`).
+
+### 19.6 Prédio, mural e fotos
+- Van na porta desde a véspera de um compromisso e estante de troféus na recepção (`agency/promo-touches.tsx`). As duas abrem a agenda. A estante guarda os seis últimos e uma placa com o total.
+- Mural: recados de programa, troféu, pose e autógrafos têm sempre uma foto (`Moment` em `FanWall.tsx`).
+- O desenho dos troféus vive em `trophy-art.ts`, usado nas telas, na estante e no álbum (`firstShow`, `trophy`, `signing`).
+
+### 19.7 Laboratório
+`/games/monster-stage/lab/fase-2-4` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `week=`, `on=` (dia da semana), `energy=`, `place=1..3`, `face=`, `viral=1`, `noctyra=1`, `backup=0..4` e `long=1`.

@@ -118,7 +118,7 @@ const PT: LaunchCopy = {
   },
   result: {
     title: "O debut", release: "Lançamento", stage: "Primeiro palco", pieces: { song: "Música", video: "MV", countdown: "Contagem", hype: "Expectativa", fans: "Fãs" },
-    sale: (won) => `${won} por mês`, share: "Compartilhar", wall: "Ver o mural dos fãs", done: "Voltar para a agência", next: "As semanas de promoção chegam em uma próxima atualização.",
+    sale: (won) => `${won} por mês`, share: "Compartilhar", wall: "Ver o mural dos fãs", done: "Voltar para a agência", next: "Na próxima segunda-feira começam as semanas de promoção do single.",
     lines: {
       low: [
         "Teve erro, teve nervoso, e a plateia aplaudiu até o fim. Foi uma primeira noite linda.",
@@ -158,7 +158,7 @@ const PT: LaunchCopy = {
   phase2: {
     title: "Metas da Fase 2",
     goals: { single: "Lançar o single de debut com o MV", stages: (n, of) => `Fazer ${of} apresentações com o single (${n}/${of})`, fans: (n, of) => `Chegar a ${of} fãs (${n}/${of})`, meeting: "Fazer o primeiro encontro com o fã-clube" },
-    soon: "As semanas de promoção, com mais apresentações, e o encontro com o fã-clube chegam em uma próxima atualização. Até lá, a agência segue normal.", later: "Próxima atualização",
+    soon: "O encontro com o fã-clube chega em uma próxima atualização. As outras três metas já contam: use a agenda da promoção.", later: "Próxima atualização",
   },
   reserves: {
     title: (month) => `Avaliação das reservas · ${month}`, hint: "As sete já debutaram e não são mais avaliadas. Só as trainees da reserva se apresentam para a banca.", auto: "Deixar no automático", autoHint: "Cada uma apresenta o ponto forte dela, e você vê só as notas.",
@@ -218,7 +218,7 @@ const EN: LaunchCopy = {
   },
   result: {
     title: "The debut", release: "Release", stage: "First stage", pieces: { song: "Song", video: "MV", countdown: "Countdown", hype: "Hype", fans: "Fans" },
-    sale: (won) => `${won} a month`, share: "Share", wall: "See the fan wall", done: "Back to the agency", next: "The promotion weeks arrive in a coming update.",
+    sale: (won) => `${won} a month`, share: "Share", wall: "See the fan wall", done: "Back to the agency", next: "The single's promotion weeks start next Monday.",
     lines: {
       low: [
         "There were mistakes, there were nerves, and the crowd clapped to the end. What a lovely first night.",
@@ -258,7 +258,7 @@ const EN: LaunchCopy = {
   phase2: {
     title: "Phase 2 goals",
     goals: { single: "Release the debut single with its MV", stages: (n, of) => `Perform the single on ${of} stages (${n}/${of})`, fans: (n, of) => `Reach ${of} fans (${n}/${of})`, meeting: "Hold the first meeting with the fan club" },
-    soon: "The promotion weeks, with more stages, and the fan club meeting arrive in a coming update. Until then, the agency goes on as usual.", later: "Coming update",
+    soon: "The fan club meeting arrives in a coming update. The other three goals already count: use the promotion agenda.", later: "Coming update",
   },
   reserves: {
     title: (month) => `Reserve evaluation · ${month}`, hint: "The seven have debuted and aren't evaluated anymore. Only the reserve trainees perform for the judges.", auto: "Leave it on automatic", autoHint: "Each one performs her strong point, and you only see the scores.",

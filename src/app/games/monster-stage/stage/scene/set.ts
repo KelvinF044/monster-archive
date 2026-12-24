@@ -1,5 +1,6 @@
 import type { Layout } from "./plan.ts";
 import { mix, rgba, type Palette } from "./palette.ts";
+import { paintShow, SHOW_LAMPS, SHOW_SET, type ShowVenue } from "./shows.ts";
 import { canvas, glow, haze, seeded, soften, wipe, type Sprite } from "./sprites.ts";
 
 /**
@@ -24,11 +25,13 @@ export type StageSet = {
   /** Windows that light up with the music (street only): x, y, w, h. */
   windows: number[][];
   lamps: number[][];
+  /** Fase 2, music shows: lamps of the painting that follow the beat: x, y, size, index of SHOW_LAMPS. */
+  glows: number[][];
 };
 
 const INK = "#05030d";
 
-export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLImageElement | null): StageSet {
+export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLImageElement | null, show: ShowVenue | null = null): StageSet {
   const { W, H } = L;
   const mx = W * MARGIN, my = H * MARGIN;
   const make = (tall = H + my * 2) => {
@@ -44,6 +47,7 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
   const bulbs: number[] = [];
   const windows: number[][] = [];
   const lamps: number[][] = [];
+  const glows: number[][] = [];
   const r = seeded(L.venue === "street" ? 3 : L.venue === "showcase" ? 5 : 8);
   const ink = Math.max(1.2, H * 0.0022);
   const full = (x: Ctx, fill: string | CanvasGradient) => { x.fillStyle = fill; x.fillRect(-mx, -my, W + mx * 2, H + my * 2); };
@@ -104,7 +108,22 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
   /* --------------------------------- places -------------------------------- */
 
   const night = b.createLinearGradient(0, -my, 0, L.horizon);
-  if (L.venue === "hall") {
+  if (show) {
+    full(b, pal.night);
+    if (street) {
+      // Only a touch of softness: it is far away, and it is the best thing of the show.
+      const soft = soften(street, 1344, 768, 0.8), at = paintShow(b, soft, show, pal, { W, H, mx, my, horizon: L.horizon, base: L.base });
+      wipe(soft);
+      const X = (v: number) => at.x + v * at.s, Y = (v: number) => at.y + v * at.s;
+      SHOW_LAMPS[show].forEach(([px, py, size], i) => glows.push([X(px), Y(py), size * at.s, i]));
+      for (const [px, py] of SHOW_SET[show].tiny) bulbs.push(X(px), Y(py));
+    }
+    puff(b, 0, W * 0.2, L.horizon * 0.95, W * 0.9, H * 0.24, 0.16); puff(b, 1, W * 0.8, L.horizon * 0.98, W * 0.9, H * 0.22, 0.16);
+    const t = H * (L.portrait ? 0.021 : 0.028);
+    trussBar(m, -mx, L.truss, W + mx, L.truss, t);
+    const n = L.portrait ? 6 : 10;
+    for (let i = 0; i < n; i++) heads.push({ x: W * ((i + 0.5) / n) * 1.06 - W * 0.03, y: L.truss + t * 1.5 });
+  } else if (L.venue === "hall") {
     night.addColorStop(0, pal.night); night.addColorStop(0.6, mix(pal.night, pal.ambient, 0.9)); night.addColorStop(1, mix(pal.ambient, pal.haze[0], 0.35));
     full(b, night);
     puff(b, 0, W * 0.2, L.horizon * 0.55, W * 0.9, H * 0.42, 0.3); puff(b, 0, W * 0.85, L.horizon * 0.62, W * 0.9, H * 0.4, 0.3); puff(b, 1, W * 0.5, L.horizon * 0.95, W * 1.2, H * 0.25, 0.22);
@@ -279,7 +298,7 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
   sg.addColorStop(k + 0.06, rgba(pal.night, 0.5)); sg.addColorStop(Math.min(1, k + 0.18), rgba(pal.night, 0.74)); sg.addColorStop(1, rgba(pal.night, 0.9));
   sh.fillStyle = sg; sh.fillRect(0, 0, 64, 256);
 
-  return { back, mid, front, shade, heads, bulbs: Float32Array.from(bulbs), windows, lamps };
+  return { back, mid, front, shade, heads, bulbs: Float32Array.from(bulbs), windows, lamps, glows };
 }
 
 /** A moving head lamp, hanging from the truss. The pivot is the centre of the picture. */

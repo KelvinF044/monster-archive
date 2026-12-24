@@ -70,6 +70,13 @@
  *   The first stage is played with the accuracy of the style. It has its own dice. Up to the day before the debut every
  *   number is the one of package 2 (--days 482 with --baseline).
  *     node scripts/monster-stage-sim.mjs --games 200 --days 560
+ *   Package 4 (the promotion weeks, from the Monday after the debut on: use --days 547, 31 Mar 2024): `promo` is what each
+ *   style does with the agenda ("suggested": Han Seol's week; "mixed": the same, with one day changed now and then; "all":
+ *   everything, every week), how it answers at the table and how well it presses the camera. The stage is played with the
+ *   accuracy of the style. It has its own dice. --agenda all|suggested|mixed|rest gives the same week to every style (all
+ *   against suggested is the check that a well measured week is worth more), and --no-promo plays without any of it: the
+ *   numbers must be the ones of package 3. Up to the first Monday after the debut (--days 484) they always are.
+ *     node scripts/monster-stage-sim.mjs --games 60 --days 547 --seed 5
  *   --phone also prints how many messages and photos a game brings.
  */
 
@@ -107,7 +114,10 @@ import {
 } from "../src/app/games/monster-stage/debut.ts";
 import { CAMERAS, MV, MV_PIECES, SETS, mvAuto, mvCost, mvOf, mvStep, shootBlock, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
 import { PLACES, TEASERS, countdownOf, countdownResult, countdownToFill, placeDay, placeOpen, planCountdown, planTeaser, suggestCountdown, teaserNeeds } from "../src/app/games/monster-stage/teasers.ts";
-import { REPLIES, RELEASE_PIECES, answerFans, closeDebut, endOfDay, firstStage, firstStageResult, isDebuted, launchOf, missesDebut, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
+import { REPLIES, RELEASE_PIECES, answerFans, closeDebut, closePromo, endOfDay, firstStage, firstStageResult, isDebuted, launchOf, missesDebut, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
+import {
+  EXPRESSIONS, PLANS, SHOW_PIECES, SHOWS, SLOTS, autoPose, backupReady, finishShow, finishSigning, lastShow, missesShow, playShow, promoOf, promoOpen, promoOver, setSlot, signingLine, slotBlock, slotOf, stagesDone, tiredness, toneFits,
+} from "../src/app/games/monster-stage/promo.ts";
 import { SHARED, popularityOf, sharedFans } from "../src/app/games/monster-stage/popularity.ts";
 import { soloHarmony } from "../src/app/games/monster-stage/solo.ts";
 import { FINAL_COMMENTS } from "../src/app/games/monster-stage/content/p5-copy.ts";
@@ -135,6 +145,7 @@ if (!P4) for (const rank of Object.keys(HYPE.job)) HYPE.job[rank] = 0;
 const P5 = !args.includes("--no-p5");
 if (!P5) for (const id of Object.keys(PHASE1_EVENTS)) delete PHASE1_EVENTS[id];
 const F2 = P5 && !args.includes("--no-f2"), PACK2 = F2 && !args.includes("--no-mv");
+const PACK4 = PACK2 && !args.includes("--no-promo"), AGENDA = args.includes("--agenda") ? args[args.indexOf("--agenda") + 1] : "";
 /** 27 Jan 2024: the first date of the debut when the seven are chosen on 26 Nov. */
 const DEBUT_DAY = FINAL_DAY + 62;
 /** Numbers of another commit (--json): --baseline must be equal, --compare prints both. */
@@ -186,7 +197,7 @@ const STYLES = {
     film: { check: 0.12, keep: 60 * M, takes: "auto", match: 0.6 }, song: { budget: "quick", bills: 2.5 }, evalSong: 0.3, studioAfter: ["cafe", "practice-vocal", "dorm"],
     story: { answer: "safe", news: 0.5, trio: "song", swaps: 0 },
     debut: { concept: "fit", budget: "simple", bills: 2.5, swaps: 0, check: 0.2 },
-    mv: { budget: "simple", bills: 2.5, changes: 0, takes: "auto", countdown: "house" }, night: { reply: "group", solo: "share" },
+    mv: { budget: "simple", bills: 2.5, changes: 0, takes: "auto", countdown: "house" }, night: { reply: "group", solo: "share" }, promo: { agenda: "suggested", tones: "auto", click: "auto", backup: true },
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -202,7 +213,7 @@ const STYLES = {
     film: { check: 0.15, keep: 30 * M, takes: [0.4, 0.4], match: 0.7 }, song: { budget: "full", bills: 0.9 }, evalSong: 0.6, studioAfter: ["cafe", "dorm"],
     story: { answer: "mixed", news: 0.6, trio: "best", swaps: 1 },
     debut: { concept: "fit", budget: "full", bills: 0.9, swaps: 1, check: 0.35 },
-    mv: { budget: "full", bills: 0.9, changes: 1, takes: [0.4, 0.4], countdown: "house" }, night: { reply: "any", solo: "share" },
+    mv: { budget: "full", bills: 0.9, changes: 1, takes: [0.4, 0.4], countdown: "house" }, night: { reply: "any", solo: "share" }, promo: { agenda: "mixed", tones: 0.65, click: [0.3, 1], backup: true },
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -217,7 +228,7 @@ const STYLES = {
     film: { check: 0.25, keep: 20 * M, takes: [0.3, 0.35], match: 0.9 }, song: { budget: "gala", bills: 0.2 }, evalSong: 0.8, studioAfter: ["cafe"],
     story: { answer: "generous", news: 0.3, trio: "song", swaps: 2 },
     debut: { concept: "taste", budget: "grand", bills: 0.4, swaps: 3, check: 0.5 },
-    mv: { budget: "grand", bills: 0.4, changes: 3, takes: [0.3, 0.35], countdown: "own" }, night: { reply: "member", solo: "all" },
+    mv: { budget: "grand", bills: 0.4, changes: 3, takes: [0.3, 0.35], countdown: "own" }, night: { reply: "member", solo: "all" }, promo: { agenda: "all", tones: 0.45, click: [0.2, 1], backup: true },
   },
 };
 
@@ -335,7 +346,7 @@ function takeJobs(style, g) {
   for (const job of jobs) {
     if (job.pay < style.minJobPay) continue;
     const free = g.trainees
-      .filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || (style.planPullsForJobs && g.routine?.group) || t.activity.kind === "rest"))
+      .filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job) && !missesShow(g, t.id, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || (style.planPullsForJobs && g.routine?.group) || t.activity.kind === "rest"))
       .sort((a, b) => jobFit(b, job) - jobFit(a, job));
     if (free.length) g = assignJob(g, job.id, free[0].id);
   }
@@ -490,6 +501,37 @@ function walkNight(style, g, roll, out) {
   return closeDebut(g);
 }
 
+/** Fase 2, package 4: the week, once, on the day it opens (and the Sunday show, the day its invitation arrives). */
+function planPromo(style, g, roll, out) {
+  const kind = AGENDA || style.promo.agenda, { week } = promoOf(g);
+  if (out.promoWeek !== week) {
+    out.promoWeek = week;
+    if (kind === "mixed" && roll() < 0.4) { const slot = SLOTS[Math.floor(roll() * SLOTS.length)]; g = setSlot(g, slot, PLANS[Math.floor(roll() * 3)]); }
+    if (kind === "rest") for (const slot of SLOTS) g = setSlot(g, slot, "rest");
+    out.weekPlans.push(SLOTS.map((x) => promoOf(g).agenda[x][0]).join(""));
+  }
+  if (kind === "all") for (const slot of SLOTS) if (!slotBlock(g, slot, "go")) g = setSlot(g, slot, "go");
+  return g;
+}
+function walkShow(style, g, roll, out) {
+  const p = style.promo, show = slotOf(g.day), energy = g.trainees.filter((t) => g.lineup.includes(t.id)).reduce((n, t) => n + t.energy, 0) / 7, tired = tiredness(g, show).points;
+  g = playShow(g, p.backup ? backupReady(g).map((t) => t.id) : [], performWith(style, roll));
+  // The best face for the best person, or whatever comes to mind.
+  const own = roll() < 0.6 ? autoPose(g) : { who: g.lineup[Math.floor(roll() * 7)], expression: EXPRESSIONS[Math.floor(roll() * 4)] }, auto = autoPose(g);
+  g = p.click === "auto" ? finishShow(g, auto.who, auto.expression) : finishShow(g, own.who, own.expression, p.click[0] + roll() * (p.click[1] - p.click[0]));
+  const last = lastShow(g);
+  if (g.step !== "show-result" || SHOW_PIECES.reduce((n, x) => n + last.pieces[x], 0) !== last.score) throw new Error(`the show of day ${g.day} doesn't add up`);
+  out.shows.push({ ...last, energy, tired });
+  return closePromo(g);
+}
+function walkSigning(style, g, roll, out) {
+  const seven = (id) => g.trainees.find((t) => t.id === id);
+  const tones = style.promo.tones === "auto" ? undefined : signingLine(g).map(({ who, tones: list }) => (roll() < style.promo.tones && list.find((t) => toneFits(seven(who), t))) || list[Math.floor(roll() * list.length)]);
+  g = finishSigning(g, tones);
+  out.signings.push(promoOf(g).signings[0]);
+  return closePromo(g);
+}
+
 /** The end of the day before package P5: only the monthly evaluation stops the clock. */
 function oldTick(g) {
   const month = dateOf(g.day).toISOString().slice(0, 7);
@@ -533,7 +575,8 @@ function playGame(styleName, seed) {
   Object.assign(out, { mvCost: 0, mvDay: null, mvScore: null, mvGrade: null, mvPieces: null, mvWait: 0, mvBlocked: 0, canPayDay: null });
   Object.assign(out, { night: null, solos: 0, soloOffers: 0, soloPay: [], soloFans: 0, sales: 0, fansAfter: {}, hypeAfter: {}, harmonyAfter: {} });
   const dice = (state) => () => { state = (state + 0x6d2b79f5) >>> 0; let t = Math.imul(state ^ (state >>> 15), state | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995), room = dice(seed ^ 0x1f83d9ab), film = dice(seed ^ 0x6a09e667), night = dice(seed ^ 0x9b05688c);
+  const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995), room = dice(seed ^ 0x1f83d9ab), film = dice(seed ^ 0x6a09e667), promo = dice(seed ^ 0x510e527f), night = dice(seed ^ 0x9b05688c);
+  Object.assign(out, { shows: [], signings: [], promoWeek: 0, weekPlans: [], stagesDay: null, fansDay: null, overDay: null, energyAfter: [] });
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -594,6 +637,8 @@ function playGame(styleName, seed) {
         continue;
       }
       case "debut-night": g = walkNight(style, g, night, out); continue;
+      case "show": g = walkShow(style, g, promo, out); continue;
+      case "signing": g = walkSigning(style, g, promo, out); continue;
       case "eval-result": out.evals.push(g.evals[0]); g = { ...g, step: "hub" }; continue;
       default: break;
     }
@@ -603,7 +648,7 @@ function playGame(styleName, seed) {
     if (g.proposal) {
       const job = g.jobs.find((j) => j.id === g.proposal);
       if (job?.solo && (soloHarmony(g, job.solo.who) && style.night.solo === "share")) { g = closeProposal(g); continue; }
-      const who = job && g.trainees.filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job)).sort((a, b) => jobFit(b, job) - jobFit(a, job))[0];
+      const who = job && g.trainees.filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job) && !missesShow(g, t.id, job)).sort((a, b) => jobFit(b, job) - jobFit(a, job))[0];
       g = who ? assignJob(g, job.id, who.id) : closeProposal(g);
       continue;
     }
@@ -625,6 +670,7 @@ function playGame(styleName, seed) {
     if (g.candidates.length) continue;
     const loanBelow = style.loanBelow(g);
     if (loanBelow !== null && g.money < loanBelow) { g = takeBankLoan(g); out.loans += 1; }
+    if (PACK4 && promoOpen(g)) g = planPromo(style, g, promo, out);
     if (P2 && style.classesWhenBroke) g = rescue(style, g, memo);
     if (P2) { g = renovate(style, g, memo); g = manageTeam(style, g, memo); }
     if (P2 && plannerOpen(g)) memo.planFrom ??= g.day + memo.planWait;
@@ -636,6 +682,8 @@ function playGame(styleName, seed) {
     g = takeJobs(style, g);
 
     // One day passes, exactly like the agency clock in the UI.
+    // --no-promo: with the weeks already over, nothing of this package happens.
+    if (!PACK4 && isDebuted(g) && !promoOf(g)) g = { ...g, debutRoom: { ...g.debutRoom, promo: { start: 0, week: 1, over: 0, agenda: {}, shows: [], signings: [] } } };
     const day = advanceDay(g);
     for (const e of day.events) {
       if (e.key === "eventLoanPaid") out.loanPaid += e.vars.pay;
@@ -650,6 +698,9 @@ function playGame(styleName, seed) {
     }
     g = P5 ? endOfDay(day.state) : oldTick(storyTick(day.state));
     if (isDebuted(g)) {
+      if (stagesDone(g) >= 8) out.stagesDay ??= g.day;
+      if (g.fans >= 50_000) out.fansDay ??= g.day;
+      if (promoOver(g)) out.overDay ??= g.day; else if (promoOpen(g)) out.energyAfter.push(g.trainees.filter((t) => g.lineup.includes(t.id)).reduce((n, t) => n + t.energy, 0) / 7);
       const now = popularityOf(g), all = Object.values(now.of).reduce((a, b) => a + b, 0), days = g.day - launchOf(g).day;
       if (all + sharedFans(g) !== g.fans || sharedFans(g) < SHARED * g.fans - 1e-6 || Object.values(now.of).some((n) => !Number.isInteger(n) || n < 0)) throw new Error(`the fans don't add up on day ${g.day}`);
       if (days % 15 === 0) { out.fansAfter[days] = g.fans; out.hypeAfter[days] = roadOf(g).hype; out.harmonyAfter[days] = harmonyOf(g); }
@@ -814,6 +865,7 @@ function debutReport(games) {
     first: three(firsts.map((x) => x.score)), best: three(of.filter((r) => r.rehearsals.length).map((r) => Math.max(...r.rehearsals.map((x) => x.score)))), firstGrades: tally(firsts.map((x) => x.grade)), grades: tally(all.map((x) => x.grade)),
     lost: mean(all.map((x) => x.lost)), auto: mean(all.map((x) => x.auto)), perfect: mean(all.map((x) => x.perfect)), pieces: Object.fromEntries(REHEARSAL_PIECES.map((p) => [p, mean(all.map((x) => x.pieces[p]))])),
     mv: mvReport(of, three, tally), ...(END_DAY > DEBUT_DAY ? { night: nightReport(of, three, tally) } : {}),
+    ...(PACK4 && END_DAY > DEBUT_DAY + 9 ? { promo: promoReport(of, three, tally) } : {}),
     // Broke after the seven were chosen, and not before: what this package could have done.
     brokeAfterPct: pct(of.filter((r) => r.everNegative && r.firstNegativeDay > r.debut).length, of.length),
   };
@@ -829,6 +881,21 @@ function nightReport(of, three, tally) {
     sale: mean(list.map((x) => x.sale)), sales: mean(n.map((r) => r.sales)), low: mean(list.map((x) => x.low)), mid: mean(list.map((x) => x.mid)), top: mean(list.map((x) => x.top)), shared: mean(list.map((x) => x.shared)),
     offers: mean(n.map((r) => r.soloOffers)), solos: mean(n.map((r) => r.solos)), soloPay: three(n.flatMap((r) => r.soloPay)), soloFans: mean(n.map((r) => r.soloFans)), fansAfter: after("fansAfter"), hypeAfter: after("hypeAfter"), harmonyAfter: after("harmonyAfter"),
     brokePct: pct(n.filter((r) => r.everNegative && r.firstNegativeDay > r.night.day).length, n.length),
+  };
+}
+
+function promoReport(of, three, tally) {
+  const n = of.filter((r) => r.night), shows = n.flatMap((r) => r.shows), wins = (r) => r.shows.filter((x) => x.place === 1).length;
+  const by = Object.fromEntries(SHOWS.map((id) => { const list = shows.filter((x) => x.show === id); return [id, { n: list.length / n.length, score: mean(list.map((x) => x.score)), taste: mean(list.map((x) => x.pieces.taste)), rival: mean(list.map((x) => x.rivals[0].points)), won: pct(list.filter((x) => x.place === 1).length, list.length) }]; }));
+  return {
+    shows: three(n.map((r) => r.shows.length)), signings: mean(n.map((r) => r.signings.length)), wins: three(n.map(wins)), wonOnePct: pct(n.filter(wins).length, n.length), places: [1, 2, 3].map((p) => pct(shows.filter((x) => x.place === p).length, shows.length)),
+    noctyra: { shows: shows.filter((x) => x.rivals.some((r) => r.act === "noctyra")).length / n.length, won: pct(shows.filter((x) => x.place === 1 && x.rivals.some((r) => r.act === "noctyra")).length, shows.filter((x) => x.rivals.some((r) => r.act === "noctyra")).length) },
+    score: three(shows.map((x) => x.score)), pieces: Object.fromEntries(SHOW_PIECES.map((p) => [p, mean(shows.map((x) => x.pieces[p]))])), by, grades: tally(shows.map((x) => x.grade)),
+    fans: mean(shows.map((x) => x.fans)), poseFans: mean(shows.map((x) => x.pose.fans)), viral: pct(shows.filter((x) => x.pose.viral).length, shows.length), signingFans: mean(n.flatMap((r) => r.signings.map((x) => x.fans))),
+    total: mean(n.map((r) => r.shows.reduce((a, x) => a + x.fans + x.pose.fans, 0) + r.signings.reduce((a, x) => a + x.fans, 0))), energy: three(shows.map((x) => x.energy)), tired: mean(shows.map((x) => x.tired)), dayEnergy: mean(n.flatMap((r) => r.energyAfter)),
+    // Of the games that debuted, and of all of them.
+    stagesPct: pct(n.filter((r) => r.stagesDay).length, n.length), fansPct: pct(n.filter((r) => r.fansDay).length, n.length), bothPct: pct(n.filter((r) => r.stagesDay && r.fansDay).length, n.length), overDay: three(n.flatMap((r) => r.overDay ?? [])), fansEnd: three(n.map((r) => r.fans)),
+    plans: Object.fromEntries(Object.entries(n.flatMap((r) => r.weekPlans).reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 8)),
   };
 }
 

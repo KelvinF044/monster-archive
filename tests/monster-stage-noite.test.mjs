@@ -15,6 +15,7 @@ import { evalPending, judged } from "../src/app/games/monster-stage/plot.ts";
 import { resolveEvent, runStreetStage } from "../src/app/games/monster-stage/phase0.ts";
 import { runEvaluation, upcomingDays } from "../src/app/games/monster-stage/phase1.ts";
 import * as P from "../src/app/games/monster-stage/popularity.ts";
+import { missesShow } from "../src/app/games/monster-stage/promo.ts";
 import { HYPE, MOMENTUM, coolingOf } from "../src/app/games/monster-stage/road.ts";
 import { exportCode, importSave, migrateGame } from "../src/app/games/monster-stage/save.ts";
 import { SAME_AGAIN, SOLO, soloHarmony, soloPay } from "../src/app/games/monster-stage/solo.ts";
@@ -250,9 +251,9 @@ test("after: the single pays on every 1st, and the momentum goes away sooner wit
   assert.equal(paid, 3);
   assert.deepEqual([coolingOf(eve).cold, coolingOf(home).cold], [HYPE.cold, MOMENTUM.cold]);
   assert.ok(MOMENTUM.coldAfter < HYPE.coldAfter && MOMENTUM.cold > HYPE.cold);
-  const hot = edit(home, (g) => { g.road.hype = 90; g.road.peak = 90; }), cold = liveDays(hot, 20, { solo: false });
+  const hot = edit(home, (g) => { g.road.hype = 90; g.road.peak = 90; }), cold = liveDays(hot, 20, { solo: false, promo: false });
   assert.ok(cold.road.hype < 75 && cold.road.hype >= 45);
-  assert.ok(liveDays(hot, 60, { solo: false }).road.hype >= 45, "never under half of the best");
+  assert.ok(liveDays(hot, 60, { solo: false, promo: false }).road.hype >= 45, "never under half of the best");
   assert.deepEqual([hypeName("pt-BR", eve), hypeName("pt-BR", home), hypeName("en", eve), hypeName("en", home)], ["Expectativa", "Embalo", "Hype", "Momentum"]);
 });
 
@@ -282,7 +283,7 @@ test("solo jobs: at most one a week, only for her, on top of the board, and sayi
     assert.ok(g.day - last >= SOLO.every && g.day - L.launchOf(g).day >= SOLO.first);
     last = g.day; offers += 1;
     assert.ok(now.pay >= SOLO.pay[0] * M && now.pay <= SOLO.pay[1] * M && Number.isInteger(now.pay / (M / 10)));
-    for (const t of g.trainees) { assert.equal(canTakeJob({ ...t, energy: 80, activity: { kind: "rest" } }, now, g), t.id === now.solo.who); assert.equal(jobFit(t, now, g), 1); }
+    for (const t of g.trainees) { assert.equal(canTakeJob({ ...t, energy: 80, activity: { kind: "rest" } }, now, g), t.id === now.solo.who && !missesShow(g, t.id, now), "only a day of show or autographs comes first"); assert.equal(jobFit(t, now, g), 1); }
   } });
   assert.ok(offers >= 5 && offers <= 12, `${offers} offers`);
   let s = edit(home, (g) => { g.popups = true; });

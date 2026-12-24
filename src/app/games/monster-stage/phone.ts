@@ -106,6 +106,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   concept: 4, killingPart: 4, starShare: 4, shortPart: 3, singleReady: 4, rehearsal: 3, conceptGroup: 5, singleReadyGroup: 5, rehearsalGroup: 3,
   mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
   debutEve: 5, debutEveGroup: 5, released: 4, releasedGroup: 5, firstStage: 4, firstStageGroup: 5, favourite: 3, solo: 3, wallGroup: 2,
+  firstShow: 5, trophy: 4, pose: 4, signing: 3, backup: 3, showGroup: 4, trophyGroup: 5, noctyraDebutGroup: 5, weekGroup: 3,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -245,7 +246,7 @@ export function tellFinal(s: GameState, trigger: "finalSoon" | "finalPassed" | "
   if (!reserves.length) tell(s, trigger, seven.length ? one(dice(s, trigger), seven) : witness(s, trigger, []));
 }
 
-/** Fase 2: always one of the seven, never the reserve. */
+/** Fase 2: always one of the people given (the seven, never the reserve), whoever has a line of her own first. */
 const tellSeven = (s: GameState, trigger: MessageTrigger, seven: Trainee[], when?: MessageWhen) => {
   const own = seven.filter((t) => fitting(s, { day: s.day, trigger, from: t.id, when }, t).some((m) => m.traits || m.when));
   tell(s, trigger, one(dice(s, trigger), own.length ? own : seven), when ? { when } : {});
@@ -294,6 +295,8 @@ export function tellLaunch(s: GameState, trigger: "released" | "firstStage", sev
   tellSeven(s, trigger, seven);
   if (trigger === "firstStage") for (const q of s.phone?.queue?.slice(before) ?? []) q.day += 1;
 }
+/** The promotion weeks: one of these people tells it (the seven, or the reserves that danced behind them). */
+export function tellPromo(s: GameState, trigger: "firstShow" | "trophy" | "backup", who: Trainee[]) { tellSeven(s, trigger, who); }
 /** Her own fans grew: she noticed (popularity.ts says who and when). */
 export function tellFavourite(s: GameState) {
   const who = newFavourite(s);

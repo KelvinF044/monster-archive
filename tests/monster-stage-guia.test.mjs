@@ -13,7 +13,7 @@ const { getFeedbackCopy } = await at("content/feedback-copy");
 const { runStreetStage } = await at("phase0");
 const { exportCode, importSave } = await at("save");
 
-const LOCALES = ["pt-BR", "en"], PHASE2_PAGES = ["debutRoom", "parts", "rehearsal", "mv", "countdown", "debutNight", "fans", "solo", "momentum"];
+const LOCALES = ["pt-BR", "en"], PHASE2_PAGES = ["debutRoom", "parts", "rehearsal", "mv", "countdown", "debutNight", "fans", "solo", "momentum", "promo", "shows", "finalPose", "signing", "rivals"];
 /** A quiet agency with `n` people. */
 function agency(n = 7, more = {}) {
   let g = { ...E.newGame(), seed: 5, step: "hub", agencyName: "Zafira", managerName: "Kel", popups: false, tutorial: "done" };

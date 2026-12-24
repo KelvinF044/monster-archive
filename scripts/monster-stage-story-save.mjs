@@ -6,12 +6,13 @@
 import { ATTRS, advanceDay, assignJob, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
 import { SINGLE, chooseConcept, startSingle, suggestVoices, suggestedConcept } from "../src/app/games/monster-stage/debut.ts";
 import { MV, mvAuto, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
-import { answerFans, closeDebut, endOfDay, firstStage, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
+import { answerFans, closeDebut, closePromo, endOfDay, firstStage, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
 import { COUNTDOWN_OPEN, planCountdown, suggestCountdown } from "../src/app/games/monster-stage/teasers.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
 import { finishScene } from "../src/app/games/monster-stage/plot.ts";
 import { bestType, runEvaluation } from "../src/app/games/monster-stage/phase1.ts";
 import { VIDEO, finishVideo, nameGroup, releaseSong, seePremiere, startSong } from "../src/app/games/monster-stage/road.ts";
+import { autoPose, backupReady, finishShow, finishSigning, nextMonday, playShow, promoOf, skipToday } from "../src/app/games/monster-stage/promo.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
 import { HINT_IDS } from "../src/app/games/monster-stage/tutorial-copy.ts";
 
@@ -93,11 +94,43 @@ export function debutAgency({ at = "chosen", team = 7, level = 95, concept, styl
   s = firstStage(s, accuracy === undefined ? undefined : { ...AUTO, mode: "play", accuracy });
   return clone(at === "result" ? s : closeDebut(s));
 }
-/** Days of the agency as the player lives them after the debut: what stops the clock is answered at once (`solo`: whether she goes). */
-export function liveDays(s, days, { solo = true, each = () => {} } = {}) {
+/** Package 4: the show or the autographs of today from beginning to end, in the automatic mode, and back to the agency. */
+export function livePromo(s) {
+  if (s.step === "show") { s = playShow(s, backupReady(s).map((t) => t.id)); const pose = autoPose(s); s = finishShow(s, pose.who, pose.expression); }
+  if (s.step === "signing") s = finishSigning(s);
+  return s.step === "show-result" || s.step === "signing-result" ? closePromo(s) : s;
+}
+/**
+ * Fase 2, package 4: the same agency during the promotion weeks, which it lived with the agendas of Han Seol. `at`: "before"
+ * (the Sunday before the first Monday), "monday" (the first agenda is on the table), "show" (backstage), "pose" (the stage
+ * is over), "result", "signing", "signing-result", or "hub" (at home). `day`: the first day from which it counts (the first
+ * show, the first autographs... without it). The rest are the options of debutAgency.
+ */
+export function promoAgency({ at = "monday", day, ...more } = {}) {
+  let s = debutAgency({ at: "debuted", ...more });
+  const start = nextMonday(s.day), until = (ok) => { for (let i = 0; i < 90 && !ok(s); i += 1) s = nextDay(livePromo(s)); if (!ok(s)) throw new Error(`no day for "${at}"`); };
+  if (at === "before" || at === "monday") { s = liveDays(s, start - (at === "before" ? 1 : 0) - s.day, { solo: false }); return clone(s); }
+  const step = at.startsWith("signing") ? "signing" : at === "hub" ? "hub" : "show";
+  until((g) => promoOf(g) && g.day >= (day ?? start) && g.step === step);
+  if (at === "pose" || at === "result") s = playShow(s, []);
+  if (at === "result") { const pose = autoPose(s); s = finishShow(s, pose.who, pose.expression); }
+  if (at === "signing-result") s = finishSigning(s);
+  return clone(s);
+}
+/** One day, and only what the promotion does stops it. */
+function nextDay(s) {
+  s = endOfDay(advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null, proposal: null }).state);
+  if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
+  return s.step === "scene" ? finishScene(s, 0) : s;
+}
+/** Days of the agency as the player lives them after the debut: what stops the clock is answered at once (`solo`: whether she goes; `promo`: false stays at home on every day of show). */
+export function liveDays(s, days, { solo = true, promo = true, each = () => {} } = {}) {
   for (let i = 0; i < days; i += 1) {
     const day = advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null });
     s = endOfDay(day.state);
+    if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
+    if (s.step === "scene") s = finishScene(s, 0);
+    s = promo ? livePromo(s) : skipToday(s);
     if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
     if (s.step === "scene") s = finishScene(s, 0);
     each(s, day.events);

@@ -31,6 +31,8 @@ import type { ReplyEffect } from "./messages";
  *     which places, what is in the MV, its grade, or which teaser came out. teaserGroup comes back, so all of it repeats.
  *   debutEveGroup, releasedGroup, firstStageGroup, wallGroup: anybody speaks, also a reserve who watched from the side. The first
  *     three may arrive a day or two late: no text says today, tomorrow nor the grade. wallGroup comes back, so all of it repeats.
+ *   showGroup, trophyGroup, noctyraDebutGroup, weekGroup: anybody speaks, also a reserve who stayed at home. showGroup fits any place on
+ *     the scoreboard and never says which show nor who else sang; trophyGroup any win. showGroup and weekGroup come back.
  * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
  *
  * Things that come back in many chats, always explained by the chat itself, because the order is not
@@ -49,7 +51,9 @@ export type GroupTrigger =
   /** Fase 2, package 2: the day of the MV shoot, the MV is ready, and a teaser came out. */
   | "mvShootGroup" | "mvReadyGroup" | "teaserGroup"
   /** Fase 2, package 3: just before the debut, the single is out, after the first stage, and they read the fan wall. */
-  | "debutEveGroup" | "releasedGroup" | "firstStageGroup" | "wallGroup";
+  | "debutEveGroup" | "releasedGroup" | "firstStageGroup" | "wallGroup"
+  /** Fase 2, package 4: after a music show, they won a trophy, NOCTYRA debuted, and a full promotion week is over. */
+  | "showGroup" | "trophyGroup" | "noctyraDebutGroup" | "weekGroup";
 
 export type Slot = "a" | "b" | "c";
 export type GroupLine = [Slot, string];
@@ -2890,6 +2894,446 @@ export const GROUP_CHATS: GroupChat[] = [
       },
     },
   },
+
+  // <package 4>
+  /* ---------------- Fase 2, package 4: after a music show, any place on the scoreboard. It comes back, so nothing says which show nor who else sang ---------------- */
+  {
+    id: "show-five-seconds", trigger: "showGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "assisti à gravação do nosso programa"],
+          ["b", "e aí?"],
+          ["a", "a gente aparece por três minutos. a Han Seol, por cinco segundos"],
+          ["c", "a HAN SEOL?"],
+          ["a", "ela tá lá no fundo, dançando o refrão. {m}, quer ver?"],
+        ],
+        replies: [
+          { label: "Quero! Mostra agora", after: [["a", "pausei na melhor parte. ela tá com os dois braços pra cima"], ["c", "vou imprimir e pôr na geladeira"]] },
+          { label: "Não contem pra ela", after: [["b", "tarde demais, ela já sabe"], ["a", "ela pediu uma cópia"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I just watched the recording of our show"],
+          ["b", "and?"],
+          ["a", "we're on for three minutes. Han Seol is on for five seconds"],
+          ["c", "HAN SEOL?"],
+          ["a", "she's in the back, dancing to the chorus. want to see, {m}?"],
+        ],
+        replies: [
+          { label: "I need to see that!", after: [["a", "I paused at the best part. both her arms are in the air"], ["c", "I'm printing it for the fridge"]] },
+          { label: "Don't tell her", after: [["b", "too late, she already knows"], ["a", "she asked for a copy"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "show-fishing", trigger: "showGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a minha tia gravou o nosso programa na TV!"],
+          ["b", "que fofa!"],
+          ["a", "ela gravou o canal errado. são duas horas de pescaria"],
+          ["b", "então ela não viu a gente?"],
+          ["a", "não. mas ela disse que torceu muito pelo peixe"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my aunt recorded our show on TV!"],
+          ["b", "that's so sweet!"],
+          ["a", "she recorded the wrong channel. it's two hours of fishing"],
+          ["b", "so she didn't see us?"],
+          ["a", "no. but she says she was really rooting for the fish"],
+        ],
+      },
+    },
+  },
+  {
+    id: "show-sandwich", trigger: "showGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem comeu o último sanduíche do camarim?"],
+          ["b", "eu não"],
+          ["c", "eu também não"],
+          ["a", "{c}, você tá com farelo na blusa"],
+          ["c", "isso é enfeite"],
+          ["b", "farelo de enfeite?"],
+          ["c", "é a última moda"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who ate the last sandwich in the dressing room?"],
+          ["b", "not me"],
+          ["c", "not me either"],
+          ["a", "{c}, there are crumbs on your shirt"],
+          ["c", "that's decoration"],
+          ["b", "decorative crumbs?"],
+          ["c", "it's the latest fashion"],
+        ],
+      },
+    },
+  },
+  {
+    id: "show-wave", trigger: "showGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o que dá pra melhorar no próximo programa?"],
+          ["b", "sorrir mais no refrão"],
+          ["c", "e acenar pra câmera certa. uma de nós acenou pra um extintor"],
+          ["b", "de longe parecia uma câmera!"],
+          ["a", "{m}, o que mais entra na lista?"],
+        ],
+        replies: [
+          { label: "Levar um lanche melhor", after: [["b", "anotado: sorriso, câmera e lanche"], ["c", "o lanche vai no topo da lista"]] },
+          { label: "Descansar! Boa noite", after: [["a", "anotado: descansar"], ["c", "essa parte eu já sei fazer. boa noite"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "what can we do better on the next show?"],
+          ["b", "smile more in the chorus"],
+          ["c", "and wave at the right camera. one of us waved at a fire extinguisher"],
+          ["b", "from far away it looked like a camera!"],
+          ["a", "{m}, what else goes on the list?"],
+        ],
+        replies: [
+          { label: "Bring better snacks", after: [["b", "noted: smile, camera and snacks"], ["c", "snacks go at the top of the list"]] },
+          { label: "Rest! Good night", after: [["a", "noted: rest"], ["c", "I already know how to do that one. good night"]] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- They won a trophy. Once each, and true for any win ---------------- */
+  {
+    id: "trophy-cat", trigger: "trophyGroup", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "onde a gente vai deixar o troféu?"],
+          ["b", "na recepção, pra todo mundo ver"],
+          ["c", "eu queria que ele dormisse no nosso quarto"],
+          ["b", "é um troféu, não é um gato"],
+          ["c", "{m}, ele pode dormir com a gente só hoje?"],
+        ],
+        replies: [
+          { label: "Só hoje. Amanhã, estante", after: [["c", "EBA! já arrumei um travesseiro pra ele"], ["b", "eu sabia que ia ser assim"]] },
+          { label: "Ele fica na recepção", after: [["c", "então eu desço pra dar boa noite"], ["b", "eu vou junto. só pra conferir"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "where are we going to keep the trophy?"],
+          ["b", "at reception, so everyone can see it"],
+          ["c", "I wanted it to sleep in our room"],
+          ["b", "it's a trophy, not a cat"],
+          ["c", "{m}, can it sleep in our room just for tonight?"],
+        ],
+        replies: [
+          { label: "Just tonight", after: [["c", "YAY! I already got it a pillow"], ["b", "I knew this would happen"]] },
+          { label: "It stays at reception", after: [["c", "then I'm going down to say good night"], ["b", "I'll come too. just to check on it"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-confetti", trigger: "trophyGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "achei confete da vitória na minha bolsa"],
+          ["b", "eu achei no meu sapato"],
+          ["a", "eu achei no pote de arroz"],
+          ["b", "NO ARROZ?"],
+          ["a", "vou deixar um pedacinho lá, de lembrança"],
+          ["b", "no arroz NÃO"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I found confetti from our win in my bag"],
+          ["b", "I found some in my shoe"],
+          ["a", "I found some in the rice jar"],
+          ["b", "IN THE RICE?"],
+          ["a", "I'm leaving one piece in there as a souvenir"],
+          ["b", "NOT in the rice"],
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-stain", trigger: "trophyGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a Han Seol tá limpando o nosso troféu de novo"],
+          ["b", "é a quarta vez hoje"],
+          ["a", "ela disse que tem uma mancha que não sai"],
+          ["b", "onde?"],
+          ["a", "na frente. é o nome do nosso grupo gravado"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "Han Seol is cleaning our trophy again"],
+          ["b", "that's the fourth time today"],
+          ["a", "she says there's a stain that won't come off"],
+          ["b", "where?"],
+          ["a", "on the front. it's our group's name engraved on it"],
+        ],
+      },
+    },
+  },
+  {
+    id: "trophy-elevator", trigger: "trophyGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "vocês lembram do agradecimento no programa, com o troféu na mão?"],
+          ["b", "teve muito obrigada pra família"],
+          ["c", "e teve uma que agradeceu ao moço do elevador"],
+          ["a", "quem foi?"],
+          ["b", "não vou contar. mas ela tá neste grupo"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "do you remember the thank-yous on the show, with the trophy?"],
+          ["b", "I heard a lot of thanks to our families"],
+          ["c", "and somebody thanked the elevator man"],
+          ["a", "who was that?"],
+          ["b", "I'm not saying. but she's in this chat"],
+        ],
+      },
+    },
+  },
+
+  /* ---------------- NOCTYRA debuted. Friendly, and they are good. It may arrive a day or two late ---------------- */
+  {
+    id: "noctyra-good", trigger: "noctyraDebutGroup", repeat: "once",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "vocês viram a estreia da NOCTYRA?"],
+          ["b", "vi! elas dançam muito bem"],
+          ["c", "o refrão delas já grudou na minha cabeça"],
+          ["a", "agora elas vão estar nos mesmos programas que a gente"],
+          ["b", "deu até vontade de ensaiar. {m}, você também viu?"],
+        ],
+        replies: [
+          { label: "Vi! São boas como vocês", after: [["a", "então vai ser bonito ver todo mundo no mesmo palco"], ["b", "tô na sala de ensaio. quem vem?"]] },
+          { label: "Vi. Ensaiem amanhã", after: [["c", "combinado. hoje eu só vou cantarolar o refrão delas"], ["b", "e depois o nosso, pra não dar ciúme"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "did you see NOCTYRA's debut?"],
+          ["b", "I did! they're such good dancers"],
+          ["c", "their chorus is already stuck in my head"],
+          ["a", "now they'll be on the same shows as us"],
+          ["b", "it made me want to rehearse. {m}, did you see it too?"],
+        ],
+        replies: [
+          { label: "Yes! They're good too", after: [["a", "it'll be fun to see everyone on the same stage"], ["b", "I'm in the practice room. who's coming?"]] },
+          { label: "I did. Rehearse tomorrow", after: [["c", "deal. tonight I'll just hum their chorus"], ["b", "and then ours, so it doesn't get jealous"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "noctyra-flowers", trigger: "noctyraDebutGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "mandei flores pra NOCTYRA, pela estreia delas"],
+          ["b", "que gentil! o que você escreveu no cartão?"],
+          ["a", "“parabéns! a gente se vê nos programas”"],
+          ["b", "parece um desafio"],
+          ["a", "eu coloquei um coração no fim"],
+          ["b", "ah, então ficou fofo"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I sent NOCTYRA flowers for their debut"],
+          ["b", "that's so kind! what did you write on the card?"],
+          ["a", "“congratulations! see you at the shows”"],
+          ["b", "that sounds like a challenge"],
+          ["a", "I put a heart at the end"],
+          ["b", "oh, then it's cute"],
+        ],
+      },
+    },
+  },
+  {
+    id: "noctyra-study", trigger: "noctyraDebutGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "já ouvi a música da NOCTYRA cinco vezes"],
+          ["b", "cinco? a gente vai dividir o palco com elas!"],
+          ["a", "por isso mesmo. eu tô estudando"],
+          ["c", "estudando? você tava dançando na cozinha"],
+          ["a", "eu estudo de pé"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I've played NOCTYRA's song five times"],
+          ["b", "five? we're about to share a stage with them!"],
+          ["a", "that's why. I'm studying"],
+          ["c", "studying? you were dancing in the kitchen"],
+          ["a", "I study standing up"],
+        ],
+      },
+    },
+  },
+  {
+    id: "noctyra-nerves", trigger: "noctyraDebutGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a NOCTYRA debutou. lembrei da noite do nosso debut"],
+          ["b", "eu também. aquele frio na barriga"],
+          ["a", "elas devem ter sentido a mesma coisa"],
+          ["b", "vou torcer por elas nos programas"],
+          ["a", "só não torce mais do que pela gente"],
+          ["b", "isso é impossível"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "NOCTYRA debuted. it made me think of our debut night"],
+          ["b", "me too. all those butterflies"],
+          ["a", "they must have felt the same thing"],
+          ["b", "I'm going to root for them at the shows"],
+          ["a", "just don't root for them more than for us"],
+          ["b", "that's impossible"],
+        ],
+      },
+    },
+  },
+
+  /* ---------------- A full week of promotion is over. It comes back ---------------- */
+  {
+    id: "week-socks", trigger: "weekGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "que semana cheia! alguém ainda tem roupa limpa?"],
+          ["b", "eu tenho um pé de meia"],
+          ["c", "eu tenho o outro pé"],
+          ["a", "ótimo, então o grupo tem um par"],
+          ["b", "{m}, você ajuda a gente com a roupa?"],
+        ],
+        replies: [
+          { label: "Ajudo! Tragam os cestos", after: [["c", "são quatro cestos"], ["a", "cinco. achei mais um atrás da porta"]] },
+          { label: "Amanhã. Hoje descansem", after: [["b", "melhor resposta da semana"], ["c", "boa noite. a meia tá comigo"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "what a week! does anybody still have clean clothes?"],
+          ["b", "I have one sock"],
+          ["c", "I have the other one"],
+          ["a", "great, so the group has one pair"],
+          ["b", "{m}, can you help us with the laundry?"],
+        ],
+        replies: [
+          { label: "Yes! Bring the baskets", after: [["c", "there are four baskets"], ["a", "five. I found one more behind the door"]] },
+          { label: "Tomorrow. Rest tonight", after: [["b", "best answer of the week"], ["c", "good night. I'm keeping the sock"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "week-shoes", trigger: "weekGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "qual foi o melhor momento da semana de promoção?"],
+          ["b", "chegar em casa e tirar o sapato"],
+          ["a", "eu esperava uma resposta mais emocionante"],
+          ["b", "eu me emocionei quando tirei o sapato"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "what was the best moment of this promotion week?"],
+          ["b", "getting home and taking off my shoes"],
+          ["a", "I was hoping for something more touching"],
+          ["b", "I was touched when I took off my shoes"],
+        ],
+      },
+    },
+  },
+  {
+    id: "week-van", trigger: "weekGroup", repeat: "repeatable",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "nesta semana a gente dormiu mais na van do que na cama"],
+          ["b", "a van é muito boa pra dormir"],
+          ["c", "só atrapalha o ronco da {b}"],
+          ["b", "aquilo é o motor"],
+          ["c", "o motor tava desligado"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "this week we slept more in the van than in our beds"],
+          ["b", "the van is a great place to sleep"],
+          ["c", "except for {b}'s snoring"],
+          ["b", "that's the engine"],
+          ["c", "the engine was off"],
+        ],
+      },
+    },
+  },
+  {
+    id: "week-dinner", trigger: "weekGroup", repeat: "repeatable",
+    effects: [{ mood: 4, energy: -1 }, { mood: 1, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "acabou a semana de promoção. como vocês estão?"],
+          ["b", "cansada e feliz"],
+          ["c", "feliz e com fome"],
+          ["a", "eu também tô com fome"],
+          ["c", "{m}, o que tem pro jantar?"],
+        ],
+        replies: [
+          { label: "Pizza pra todo mundo!", after: [["c", "JÁ TÔ NA PORTA"], ["a", "ela nem perguntou o sabor"]] },
+          { label: "Sopa quente e cama", after: [["b", "sopa e cama é o meu plano favorito"], ["c", "eu quero repetir a sopa"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "the promotion week is over. how is everyone?"],
+          ["b", "tired and happy"],
+          ["c", "happy and hungry"],
+          ["a", "I'm hungry too"],
+          ["c", "{m}, what's for dinner?"],
+        ],
+        replies: [
+          { label: "Pizza for everyone!", after: [["c", "I'M ALREADY AT THE DOOR"], ["a", "she didn't even ask what kind"]] },
+          { label: "Hot soup and bed", after: [["b", "soup and bed is my favorite plan"], ["c", "I want seconds of the soup"]] },
+        ],
+      },
+    },
+  },
+  // </package 4>
 
   /* ---------------- Dates ---------------- */
   {

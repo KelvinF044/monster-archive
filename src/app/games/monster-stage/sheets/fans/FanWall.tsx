@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
-import { HORN_STAR, Lightstick } from "../../agency/fans";
+import { Fans, HORN_STAR, Lightstick } from "../../agency/fans";
 import { getWallCopy, postText, whyFans } from "../../content/fan-wall";
 import { debutWork, theSeven, type Concept } from "../../debut";
 import type { GameState } from "../../engine";
@@ -15,8 +15,11 @@ import { SPRING } from "../../motion-tokens";
 import { FILM_LOOK } from "../../mv/scene/look";
 import { fansOf, sharedFans } from "../../popularity";
 import Portrait from "../../portrait";
+import { EXPRESSIONS, SHOWS, type Expression, type ShowId } from "../../promo";
 import { fanTones } from "../../road";
 import { Snow } from "../../screens/debut/night-parts";
+import { CeilingBeams, PosePerson, setOf, SLOT_LOOK, smallBg, Trophy } from "../../screens/promo/promo-parts";
+import { Autograph, Thing } from "../../screens/promo/signing-parts";
 import { useSfx } from "../../sfx/useSfx";
 import { givenName } from "../../stage/cast";
 import { smallSet } from "../debut/mv-parts";
@@ -90,7 +93,7 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
               <div className="flex items-start gap-2.5 lg:gap-4">{range(cols).map((k) => (
                 <ul key={k} className="flex min-w-0 flex-1 flex-col gap-3.5 lg:gap-5" style={{ marginTop: `${[0, 0.9, 0.3][k]}rem` }}>
                   {her && k === 0 ? <Her key={her.id} face={faceOf(her.look)} name={givenName(her)} text={c.favourite(num(fansOf(game, her.id)))} concept={concept} /> : null}
-                  {shown.map((p, i) => ({ p, i: her ? i + 1 : i })).filter(({ i }) => i % cols === k).map(({ p, i }) => <Note key={p.n} post={p} at={i} isNew={p.n > seen} concept={concept} locale={locale} tones={tones} />)}
+                  {shown.map((p, i) => ({ p, i: her ? i + 1 : i })).filter(({ i }) => i % cols === k).map(({ p, i }) => <Note key={p.n} post={p} at={i} isNew={p.n > seen} concept={concept} locale={locale} tones={tones} faces={seven.map((t) => faceOf(t.look))} />)}
                   {her && !shown.length && k === 1 ? <li className="-rotate-1 bg-[#fff3a8] px-3 py-3 text-sm font-bold leading-snug text-[#3a2400] shadow-[0_0.5rem_0.9rem_rgba(50,18,10,0.45)] lg:text-lg">{c.none(givenName(her))}</li> : null}
                   {k === cols - 1 && shown.length < 9 ? <Sticker tones={tones} /> : null}
                 </ul>
@@ -110,17 +113,20 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
 }
 
 /** One post. The paper comes from what it talks about: a photo when it is about one of them or a place, a letter when it is long, a note otherwise. */
-function Note({ post, at, isNew, concept, locale, tones }: { post: WallPost; at: number; isNew: boolean; concept: Concept; locale: Locale; tones?: readonly string[] }) {
+function Note({ post, at, isNew, concept, locale, tones, faces }: { post: WallPost; at: number; isNew: boolean; concept: Concept; locale: Locale; tones?: ReturnType<typeof fanTones>; faces: number[] }) {
   const c = getWallCopy(locale), { text, by } = postText(locale, post), ask = post.tone === "note", set = (SETS as readonly string[]).includes(String(post.vars?.set ?? "")) ? (post.vars!.set as MvSet) : null, look = FILM_LOOK[concept];
-  const photo = !ask && (Boolean(set) || (Boolean(post.who) && post.n % 2 === 0)), letter = !ask && !photo && text.length > 74, turn = [-2.2, 1.6, -0.9, 2.4, -1.5][post.n % 5], paper = ask ? "#cfe6ff" : photo ? "#fffdf8" : letter ? "#fff8e6" : PAPERS[post.n % PAPERS.length];
+  // The weeks of the promotion: every one of these notes has its picture.
+  const show = (SHOWS as readonly string[]).includes(String(post.vars?.show ?? "")) ? (post.vars!.show as ShowId) : null, stage = show && ["show", "trophy", "pose"].includes(post.topic) ? show : null, table = post.topic === "signing" ? String(post.vars?.card ?? "first") : null;
+  const photo = !ask && (Boolean(set) || Boolean(stage) || Boolean(table) || (Boolean(post.who) && post.n % 2 === 0)), letter = !ask && !photo && text.length > 74, turn = [-2.2, 1.6, -0.9, 2.4, -1.5][post.n % 5], paper = ask ? "#cfe6ff" : photo ? "#fffdf8" : letter ? "#fff8e6" : PAPERS[post.n % PAPERS.length];
   return (
     <li data-testid="fans-post" data-topic={post.topic} data-tone={post.tone} data-new={isNew ? 1 : 0} style={{ rotate: `${turn}deg`, animationDelay: `${Math.min(at, 8) * 0.14}s` }} className={`relative text-[#2a1636] ${isNew ? "ms-pindrop" : ""}`}>
       <div className={`relative px-2.5 pb-1.5 shadow-[0_0.5rem_0.9rem_rgba(50,18,10,0.45)] lg:px-3 lg:pb-2 ${photo ? "rounded-[3px] pt-2" : letter ? "rounded-[3px] border-l-[5px] border-[#ff9fc4] pt-3.5" : "pt-3.5 [clip-path:polygon(0_0,100%_0,100%_calc(100%-0.9rem),calc(100%-0.9rem)_100%,0_100%)]"}`} style={{ background: letter ? `repeating-linear-gradient(transparent 0 1.32rem, rgba(110,120,200,0.22) 1.32rem 1.4rem), ${paper}` : paper }}>
         {photo ? (
           <span aria-hidden="true" className="relative mb-1.5 block aspect-[4/3] overflow-hidden border-2 border-[#160c28]/80 [container-type:size]" style={{ background: `linear-gradient(160deg, ${look.leaks[0]}, ${look.shade})` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of the game */}
-            {set ? <img src={smallSet(set)} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <><i className="ms-softlight absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#fff9,transparent_70%)]" />{range(6).map((i) => <i key={i} className="absolute block aspect-square w-[9%] rounded-full" style={{ left: `${(i * 37 + 6) % 92}%`, top: `${(i * 23 + 8) % 70}%`, background: `${tones?.[i % 3] ?? look.pop[i % look.pop.length]}99` }} />)}</>}
-            {post.who ? <Person face={post.who.face} outfit={concept} expression={post.n % 3 ? "happy" : "excited"} x={50} y={46} half="30cqh" /> : null}
+            {stage || table ? <Moment show={stage} topic={post.topic} card={table} who={post.who} expression={post.vars?.expression as Expression} concept={concept} tones={tones} three={range(3).map((i) => faces[(post.n * 3 + i) % Math.max(1, faces.length)] ?? 0)} /> : set
+              // eslint-disable-next-line @next/next/no-img-element -- a small picture of the game
+              ? <img src={smallSet(set)} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <><i className="ms-softlight absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#fff9,transparent_70%)]" />{range(6).map((i) => <i key={i} className="absolute block aspect-square w-[9%] rounded-full" style={{ left: `${(i * 37 + 6) % 92}%`, top: `${(i * 23 + 8) % 70}%`, background: `${tones?.[i % 3] ?? look.pop[i % look.pop.length]}99` }} />)}</>}
+            {post.who && !stage && !table ? <Person face={post.who.face} outfit={concept} expression={post.n % 3 ? "happy" : "excited"} x={50} y={46} half="30cqh" /> : null}
           </span>
         ) : null}
         {ask ? <b className="mb-0.5 flex items-center gap-1 text-xs font-extrabold text-[#1c4f8f] lg:text-sm"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4"><path d="M4 20l1-5L16 4l4 4L9 19Z" fill="#ffcf4a" stroke="#160c28" strokeWidth="2" strokeLinejoin="round" /></svg>{c.note}</b> : null}
@@ -131,6 +137,25 @@ function Note({ post, at, isNew, concept, locale, tones }: { post: WallPost; at:
       {post.n % 3 === 0 ? <i aria-hidden="true" className="absolute -top-1.5 left-1/2 block h-3.5 w-14 -translate-x-1/2 -rotate-3 bg-[#fff6c8]/80 shadow-sm" /> : <i aria-hidden="true" className="absolute -top-1.5 left-1/2 block h-4 w-4 -translate-x-1/2 rounded-full border-2 border-[#160c28] shadow-[0_0.2rem_0.25rem_rgba(40,14,10,0.5)] lg:h-5 lg:w-5" style={{ background: `radial-gradient(circle at 35% 30%, #fff 0 14%, ${PINS[post.n % PINS.length]} 34%)` }} />}
       {isNew ? <b className="absolute -right-1.5 -top-2 rotate-6 rounded-full border-2 border-[#160c28] bg-[#e01b74] px-1.5 text-xs font-extrabold leading-[1.35] text-white">{c.isNew}</b> : null}
     </li>
+  );
+}
+/** A picture that somebody took: the stage of a show, the trophy, the final pose or the table of the bookstore. */
+function Moment({ show, topic, card, who, expression, concept, tones, three }: { /** Who is in front in a picture of the whole stage. */ three: number[]; show: ShowId | null; topic: string; card: string | null; who?: { id: string; face: number }; expression?: Expression; concept: Concept; tones?: ReturnType<typeof fanTones> }) {
+  if (!show) return (
+    <span className="absolute inset-0 bg-cover bg-[20%_50%]" style={{ backgroundImage: `url(${smallBg("signing")})` }}>
+      {who ? <PosePerson face={who.face} outfit={concept} pose="heart" hands={false} x={35} y={44} half="24cqh" loose /> : null}
+      <span className="absolute bottom-[5%] right-[4%] block w-[46%] rotate-3 rounded-sm border-2 border-[#160c28]/80 bg-white"><Autograph who={who?.id ?? "seven"} still className="w-full" /></span>
+      {card ? <Thing card={card} className="absolute right-[6%] top-[8%] w-[28%] -rotate-6" /> : null}
+    </span>
+  );
+  return (
+    <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${smallBg(setOf(show))})` }}>
+      <CeilingBeams colors={["#ffffff", SLOT_LOOK[show].c]} n={4} className="opacity-70" />
+      {topic === "pose" && who ? <PosePerson face={who.face} outfit={concept} pose={expression && EXPRESSIONS.includes(expression) ? expression : "smile"} y={40} half="22cqh" loose /> : null}
+      {topic === "show" ? three.map((face, i) => <Person key={i} face={face} outfit={concept} expression={i === 1 ? "excited" : "happy"} x={[26, 50, 74][i]} y={i === 1 ? 45 : 40} half={i === 1 ? "14cqh" : "12.5cqh"} loose />) : null}
+      {topic === "trophy" ? <><i className="ms-softlight absolute inset-x-[10%] inset-y-0 bg-[radial-gradient(closest-side,rgba(255,240,170,0.9),transparent)]" /><Trophy show={show} className="absolute left-1/2 top-[8%] h-[74%] -translate-x-1/2" /></> : null}
+      {topic === "pose" ? null : <Fans step={4} tones={tones} size="1.7rem" dark="#120722" calm className="!bottom-[-0.7rem]" />}
+    </span>
   );
 }
 /** The big photo that opens the notes about one of them. */

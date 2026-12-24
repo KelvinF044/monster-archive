@@ -93,6 +93,8 @@ export type DebutWork = {
   /** Package 3: the last solo jobs, newest first, and the day of the last offer (solo.ts). */
   solos?: import("./solo.ts").SoloJob[];
   soloDay?: number;
+  /** Package 4: the promotion weeks (promo.ts). */
+  promo?: import("./promo.ts").Promo;
 };
 
 export const NO_DEBUT: DebutWork = { rehearsals: [] };
@@ -253,7 +255,13 @@ export function singleOnStage(s: GameState, accuracy: number, bar: number, more 
 /** One full rehearsal. `performance` missing: the automatic mode. Every one is written down; one every few days makes them better. */
 export function rehearse(state: GameState, performance?: StagePerformance): GameState {
   if (!rehearsalBlock(state).open) return state;
-  const next = clone(state), work = open(next), seven = theSeven(next), { score, grade, pieces } = rehearsalResult(state, performance?.accuracy), counted = rehearsalGain(state);
+  const next = clone(state);
+  rehearseNow(next, performance);
+  return next;
+}
+/** The rehearsal itself (in place): from the practice room, or a day marked "practice" in the agenda (promo.ts). */
+export function rehearseNow(next: GameState, performance?: StagePerformance) {
+  const work = open(next), seven = theSeven(next), { score, grade, pieces } = rehearsalResult(next, performance?.accuracy), counted = rehearsalGain(next);
   if (counted) {
     work.gainDay = next.day;
     giveHarmony(next, REHEARSAL.harmony);
@@ -267,7 +275,6 @@ export function rehearse(state: GameState, performance?: StagePerformance): Game
   }
   work.rehearsals = [{ day: next.day, score, grade, pieces, ...(counted ? { counted } : {}), ...(performance ? { performance } : {}) }, ...work.rehearsals].slice(0, REHEARSALS_KEPT);
   if (!work.best || score > work.best.score) work.best = { day: next.day, score, grade };
-  return next;
 }
 export const REHEARSALS_KEPT = 6;
 

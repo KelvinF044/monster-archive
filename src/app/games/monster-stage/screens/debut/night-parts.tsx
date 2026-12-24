@@ -26,7 +26,7 @@ export function NightFrame({ part, testId = "debut-night", label, className = ""
   return <section ref={box} tabIndex={-1} aria-label={label} data-testid={testId} data-part={part} {...rest} className={`ms-night fixed inset-0 z-40 overflow-hidden bg-[#0c0720] text-white outline-none supports-[overflow:clip]:overflow-clip ${className}`}>{children}</section>;
 }
 
-export type PlaceName = "midnight" | "backstage" | "offstage" | "phone";
+export type PlaceName = "midnight" | "backstage" | "offstage" | "phone" | "dressing" | "signing" | "noctyra" | "show-votes" | "show-plays" | "show-live" | "show-grand";
 /**
  * One painting that always covers the box, looking at (`x`, `y`), in parts of the picture. What is inside is measured on the
  * painting itself (1344 x 768), so it stays in its place in any window.

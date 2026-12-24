@@ -25,8 +25,9 @@ export type MemoryText = { title: string; caption: string; hint: string; left?: 
  * Package 2: the day of the shoot (nobody says which places nor who was in a scene) and a teaser on the big screen of the
  * street (any of the seven teasers). Both only need {n}, one of the seven.
  * Package 3: the release at midnight and the first stage, both true for any grade.
+ * Package 4: the first music show (any place on the scoreboard), a trophy (any show, it may happen again) and the first autographs.
  */
-type DebutMemory = "concept" | "firstRehearsal" | "mvSet" | "countdown" | "midnight" | "firstStage";
+type DebutMemory = "concept" | "firstRehearsal" | "mvSet" | "countdown" | "midnight" | "firstStage" | "firstShow" | "trophy" | "signing";
 const DEBUT_PT: Record<DebutMemory, MemoryText> = {
   concept: { title: "A primeira peça", caption: "{n} leu o conceito em voz alta e a peça acendeu. A sala inteira aplaudiu uma parede.", hint: "Uma parede em branco, à espera de uma resposta." },
   firstRehearsal: { title: "Cadeiras vazias", caption: "As sete no palco, ninguém na plateia. No fim, {n} agradeceu assim mesmo, fila por fila.", hint: "Um palco inteiro e nenhum ingresso vendido." },
@@ -34,6 +35,9 @@ const DEBUT_PT: Record<DebutMemory, MemoryText> = {
   countdown: { title: "Do tamanho de um prédio", caption: "O nosso teaser no telão da rua. {n} tirou uma foto do telão, e eu tirei uma foto dela tirando a foto.", hint: "Uma calçada inteira olhando para cima." },
   midnight: { title: "Meia-noite no escritório", caption: "As sete em volta do mesmo computador. Quando a música saiu, {n} gritou tão alto que acordou a vizinha.", hint: "A noite em que sai o single de debut." },
   firstStage: { title: "O primeiro palco das sete", caption: "Antes de cantar, {n} me procurou do lado do palco e sorriu. Eu sorri de volta. Aí a música começou.", hint: "O dia em que as sete cantam juntas para uma plateia cheia." },
+  firstShow: { title: "O primeiro programa", caption: "{n} achou a câmera certa no último segundo. Depois me contou que tinha procurado a música inteira.", hint: "O dia em que o grupo canta em um programa de música." },
+  trophy: { title: "Primeiro lugar!", caption: "{n} segurou o troféu com as duas mãos e não soltou mais. No carro, ele foi com cinto de segurança.", hint: "Um troféu com o nome do grupo gravado na frente." },
+  signing: { title: "Tarde de autógrafos", caption: "{n} assinou até acabar a tinta da caneta. Aí pediu outra emprestada para o primeiro fã da fila.", hint: "Uma mesa, uma caneta e uma fila de fãs." },
 };
 const DEBUT_EN: Record<DebutMemory, MemoryText> = {
   concept: { title: "The first piece", caption: "{n} read the concept out loud and the piece lit up. The whole room gave a wall a round of applause.", hint: "A blank wall, waiting for an answer." },
@@ -42,6 +46,9 @@ const DEBUT_EN: Record<DebutMemory, MemoryText> = {
   countdown: { title: "As tall as a building", caption: "Our teaser on the big screen downtown. {n} took a photo of it. I took a photo of her taking the photo.", hint: "A whole sidewalk looking up." },
   midnight: { title: "Midnight at the office", caption: "All seven around one computer. When the song came out, {n} screamed so loud she woke up the neighbor.", hint: "The night the debut single comes out." },
   firstStage: { title: "The seven's first stage", caption: "Before the song, {n} looked at me from the stage and smiled. I smiled back. Then the music started.", hint: "The day all seven sing together for a full house." },
+  firstShow: { title: "The first music show", caption: "{n} found the right camera in the very last second. She'd been looking for it the whole song.", hint: "The day the group sings on a music show." },
+  trophy: { title: "First place!", caption: "{n} held the trophy with both hands and wouldn't let go. In the car, it got its own seat belt.", hint: "A trophy with the group's name engraved on the front." },
+  signing: { title: "Autograph session", caption: "{n} signed until her pen ran out of ink. Then she borrowed one from the first fan in line.", hint: "A table, a pen and a line of fans." },
 };
 
 const PT: Record<MemoryId, MemoryText> = {

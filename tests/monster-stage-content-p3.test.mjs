@@ -57,8 +57,10 @@ const TRIGGERS = [
   "debutEveGroup", "releasedGroup", "firstStageGroup", "wallGroup",
   // Fase 2, package 2.
   "mvShootGroup", "mvReadyGroup", "teaserGroup",
+  // Fase 2, package 4.
+  "showGroup", "trophyGroup", "noctyraDebutGroup", "weekGroup",
 ];
-const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed", "teaserGroup"];
+const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed", "teaserGroup", "showGroup", "weekGroup"];
 const slotsOf = (chat) => [...new Set(chat.text["pt-BR"].lines.map(([slot]) => slot))];
 
 test("group chats: every trigger has a version for anybody, and what repeats has at least two", () => {
@@ -148,9 +150,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 42 photos with title, caption and hint", () => {
+test("memories: 45 photos with title, caption and hint", () => {
   const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"], concept: ["{concept}", "{n}"], firstRehearsal: ["{grade}", "{n}"], mvSet: ["{concept}", "{n}", "{set}"], countdown: ["{concept}", "{n}", "{teaser}"] };
-  assert.equal(MEMORY_IDS.length, 42);
+  assert.equal(MEMORY_IDS.length, 45);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);
