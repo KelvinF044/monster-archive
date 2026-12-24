@@ -52,3 +52,7 @@ Começo do código (compila, com números, textos e telas provisórios): `launch
 - Guia: assuntos `debutNight`, `fans` (mural e popularidade), `solo`, `momentum`. Dicas de primeira vez: `fans` e `debutNight`.
 - O botão da estrada abre `fans` depois do debut; do mural há portas para a sala do debut e a estrada.
 - Marcas para o robô: `debut-night` (`data-part="midnight|out|reply|door"`), `launch-press`, `launch-skip`, `launch-next`, `launch-views`, `launch-reply-<song|member|group>`, `launch-reply-who-<id>`, `launch-reply-send`, `launch-stage`, `debut-stage`, `debut-result` (`data-grade`), `debut-result-share`, `debut-result-wall`, `debut-result-done`; `sheet-fans`, `fans-member-<id>` (`data-fans`), `fans-shared`, `fans-post` (`data-topic`), `fans-room`, `fans-road`; `job-offer` com `data-solo`.
+
+## Junto com este pacote: eventos das trainees na Fase 1
+
+Os eventos surpresa (e os 8 escritos para a Fase 1 no pacote 5) paravam quando a Fase 0 terminava, porque `storyTick` sai quando `phaseDone` é verdadeiro. Agora `phase1Tick` sorteia um a cada 10 dias (`PHASE1_EVENT_GAP`), até três dias antes do debut. Não cai em dia de dica, cena ou avaliação, não repete os 6 últimos e usa dados próprios: a semente do save não anda. A Fase 0 continua igual. Simulador (60 jogos): abaixo de zero 0% cauteloso, 3,3% equilibrado, 60% gastador; fãs depois da noite do debut, 31,9 mil no equilibrado. As integrantes ganham eventos próprios no pacote 5 da Fase 2.

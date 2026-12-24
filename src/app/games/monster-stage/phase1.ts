@@ -18,7 +18,7 @@ import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
 import { dueScene, evalPending, formationPoints, judged, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
 import { reconcile } from "./popularity.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
-import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, stageResult, streetDay, type Song } from "./phase0.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, phase1Event, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 
@@ -132,8 +132,11 @@ export function phase1Tick(state: GameState): GameState {
   // A trainee event of today is answered first; the evaluation of the month never waits.
   if (scene && (!next.event || isLastDayOfMonth(next.day))) openScene(next, scene);
   else if (evalPending(next)) Object.assign(next, { step: "eval-setup", event: null, proposal: null, suggestion: null });
+  else if (!scene && eventsOpen(next)) phase1Event(next);
   return next;
 }
+/** Everyday life goes on until the debut; its last two days belong to the seven. */
+const eventsOpen = (s: GameState) => { const debut = debutOf(s); return !isDebuted(s) && !(debut && s.day >= debut.date - 2); };
 
 /** Days left until the next evaluation (0 = today). */
 export function daysToEval(state: GameState) {

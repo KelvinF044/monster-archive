@@ -18,7 +18,7 @@ import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
 import { applyEffect, formationPoints } from "./plot.ts";
-import { streetHype, videoOf } from "./road.ts";
+import { roadDice, streetHype, videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
@@ -153,17 +153,23 @@ function phase1Events(s: GameState, free: Trainee[]): { id: Phase1EventId; pairs
   return (Object.keys(PHASE1_EVENTS) as Phase1EventId[]).filter((id) => who[id].length).map((id) => ({ id, pairs: who[id] }));
 }
 
+/** Fase 1: how many of the last events are kept out of the draw, and the days from one to the next. */
+const EVENT_MEMORY = 6;
+export const PHASE1_EVENT_GAP = 10;
+
 function rollEvent(s: GameState): GameState["event"] {
   const free = s.trainees.filter((t) => t.activity.kind !== "job");
   if (!free.length) return null;
-  const last = [...s.seen].reverse().find((k) => k.startsWith("ev:"));
+  const shown = s.seen.filter((k) => k.startsWith("ev:")), last = shown.at(-1);
   // A trainee only has one birthday a year.
   const birthdayFree = free.filter((t) => s.day - (s.birthdays?.[t.id] ?? -999) >= 365);
   const options = RANDOM_EVENTS.filter((id) =>
     !(id === "solo" && free.length < 2) && !(id === "fanLetter" && s.fans < 20) && !(id === "birthday" && !birthdayFree.length) && last !== `ev:${id}`);
   // Fase 1 has its own events next to the old ones. In Fase 0 the list, and the dice, are exactly the same as before.
-  const more = (s.phase ?? 0) >= 1 ? phase1Events(s, free).filter((e) => last !== `ev:${e.id}`) : [];
-  const id = pick<EventId>(s, [...options, ...more.map((e) => e.id)]), fresh = more.find((e) => e.id === id);
+  const inPhase1 = (s.phase ?? 0) >= 1, more = inPhase1 ? phase1Events(s, free) : [], all: EventId[] = [...options, ...more.map((e) => e.id)];
+  // Fase 1 lasts a year: what happened in the last weeks doesn't come back yet.
+  const recent = inPhase1 ? shown.slice(-EVENT_MEMORY) : [], unseen = all.filter((e) => !recent.includes(`ev:${e}`));
+  const id = pick<EventId>(s, unseen.length ? unseen : all), fresh = more.find((e) => e.id === id);
   if (fresh) { const [a, b] = pick(s, fresh.pairs); return { id, traineeId: a.id, ...(b ? { otherId: b.id } : {}), day: s.day }; }
   const t = pick(s, id === "birthday" ? birthdayFree : free);
   if (id === "birthday") s.birthdays = { ...s.birthdays, [t.id]: s.day };
@@ -231,6 +237,22 @@ function markEvent(s: GameState) {
   s.lastEventTrainees = [s.event.traineeId, ...(s.event.otherId ? [s.event.otherId] : [])];
 }
 
+/**
+ * An event of the trainees in Fase 1 (in place; phase1Tick says which days are free for it). It has dice of its own: the
+ * seed of the save stays where it was, so jobs, auditions and lessons are the same with or without it.
+ */
+export function phase1Event(s: GameState) {
+  if (s.event || !s.trainees.length || s.day < (s.nextEventDay ?? 0) || tipToday(s)) return;
+  const seed = s.seed;
+  s.seed = Math.floor(roadDice(s, `event:${s.day}`)() * 2 ** 31);
+  s.event = rollEvent(s);
+  s.seed = seed;
+  if (!s.event) return;
+  markEvent(s);
+  s.nextEventDay = s.day + PHASE1_EVENT_GAP;
+}
+
+/** The dated story and the events of Fase 0. From Fase 1 on, phase1Tick takes over. */
 export function storyTick(state: GameState): GameState {
   if (state.step !== "hub" || state.phaseDone) return state;
   const s = state;
