@@ -107,7 +107,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
   debutEve: 5, debutEveGroup: 5, released: 4, releasedGroup: 5, firstStage: 4, firstStageGroup: 5, favourite: 3, solo: 3, wallGroup: 2,
   firstShow: 5, trophy: 4, pose: 4, signing: 3, backup: 3, showGroup: 4, trophyGroup: 5, noctyraDebutGroup: 5, weekGroup: 3,
-  meetingEve: 5, meetingAfter: 4, snowShoot: 4, reservePromise: 4, phase2Done: 5, christmasGroup: 5, seollalGroup: 5, meetingGroup: 5, phase2Group: 5,
+  meetingEve: 5, meetingAfter: 4, snowShoot: 4, reservePromise: 4, phase2Done: 5, christmasGroup: 5, seollalGroup: 5, meetingGroup: 5, phase2Group: 5, lineupNewsGroup: 4, coverGroup: 4, balladGroup: 4,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,

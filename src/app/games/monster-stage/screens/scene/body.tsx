@@ -11,7 +11,6 @@ import MoodMarks from "../../mood-marks";
 import { shortName } from "../../phone";
 import type { SceneNow } from "../../plot";
 import Portrait from "../../portrait";
-import { Director } from "../../sheets/debut/mv-parts";
 import { lookOf } from "../../sheets/phone/data";
 
 /**
@@ -19,21 +18,21 @@ import { lookOf } from "../../sheets/phone/data";
  * the 448x608 picture. So a trainee, a teacher and a guest side by side have the same size, whatever the framing.
  */
 export type ArtId = "mentor" | "rival" | TeacherRole | "pyo" | "ryu"
-  /** Fase 2, package 5: the representative of the distributor, the first fan the leader of NOCTYRA and the director of the MV (drawn, without a picture). */
-  | "rep" | "first" | "noctyra" | "nari";
+  /** Fase 2, package 5: the representative of the distributor, the first fan, the leader of NOCTYRA and the director of the MV. After them, the fans of the scenes about BABYMONSTER. */
+  | "rep" | "first" | "noctyra" | "nari" | "bomi";
 export type Body = { key: string; name: string; /** Colour of the name tag. */ tag: string } & ({ face: number; art?: undefined } | { art: ArtId; face?: undefined });
 
 const ART_BOX: Record<ArtId, readonly [number, number, number]> = {
   mentor: [226, 185, 278], rival: [220, 212, 342], vocal: [224, 190, 280], dance: [214, 345, 450], rap: [224, 128, 212], pyo: [228, 190, 300], ryu: [212, 168, 256],
-  rep: [225, 177, 262], first: [226, 204, 300], noctyra: [168, 158, 238], nari: [226, 342, 447],
+  rep: [225, 177, 262], first: [226, 204, 300], noctyra: [168, 158, 238], nari: [212, 254, 320], bomi: [222, 180, 262],
 };
-const ART_SRC: Record<Exclude<ArtId, "nari">, string> = {
+const ART_SRC: Record<ArtId, string> = {
   mentor: "cutouts/mentor", rival: "cutouts/rival", vocal: "cutouts/t-vocal", dance: "cutouts/t-dance", rap: "cutouts/t-rap", pyo: "guests/pyo-cut", ryu: "guests/ryu-cut",
-  rep: "guests/story-rep", first: "guests/story-first", noctyra: "guests/noctyra-lead",
+  rep: "guests/story-rep", first: "guests/story-first", noctyra: "guests/noctyra-lead", nari: "guests/nari-cut", bomi: "guests/fan-glasses",
 };
 /** Who the guest of each scene of Fase 2 is. In Fase 1 the name says it. */
-const GUEST: Partial<Record<SceneNow["id"], ArtId>> = { contract: "rep", firstFan: "first", corridor: "noctyra", snowShoot: "nari" };
-export const artUrl = (id: Exclude<ArtId, "nari">) => `/games/monster-stage/${ART_SRC[id]}.webp`;
+const GUEST: Partial<Record<SceneNow["id"], ArtId>> = { contract: "rep", firstFan: "first", corridor: "noctyra", snowShoot: "nari", sameFan: "bomi" };
+export const artUrl = (id: ArtId) => `/games/monster-stage/${ART_SRC[id]}.webp`;
 export const boxOf = (b: Body) => (b.art ? ART_BOX[b.art] : FACE_BOX[b.face] ?? FACE_BOX[0]);
 
 export const TEACHER_NAME: Record<TeacherRole, string> = { vocal: "Choi Hana", dance: "Lee Dongmin", rap: "Oh Taeyang" };
@@ -74,7 +73,7 @@ export function BodyArt({ body, expression = "normal", marks = false, className 
   const [fx, fy, chin] = boxOf(body), k = 1 / (chin - fy);
   return (
     <span className={`absolute block ${className}`} style={{ width: `calc(var(--h) * ${(448 * k).toFixed(3)})`, aspectRatio: "448 / 608", left: `calc(var(--h) * ${(-fx * k).toFixed(3)})`, top: `calc(var(--h) * ${(-fy * k).toFixed(3)})`, ...style }}>
-      {body.art === "nari" ? <Director className="absolute left-[3%] top-[25.2%] w-[93.75%]" /> : body.art ? (
+      {body.art ? (
         // eslint-disable-next-line @next/next/no-img-element -- small local cutouts
         <img src={artUrl(body.art)} alt="" draggable={false} className="ms-soft-sides h-full w-full" />
       ) : (

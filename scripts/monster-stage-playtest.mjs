@@ -73,13 +73,12 @@ import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOf
 import { bestType, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { SONG, VIDEO, demoSeeds, finishVideo, nameFandom, nameGroup, seePremiere, songCost, startSong } from "../src/app/games/monster-stage/road.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
-import { finishScene, openScene } from "../src/app/games/monster-stage/plot.ts";
+import { finishScene, openScene, sceneEffects } from "../src/app/games/monster-stage/plot.ts";
 import { HALLS, meetingOf, meetingQuiz, meetingSteps } from "../src/app/games/monster-stage/meeting.ts";
 import { phase2SceneDay } from "../src/app/games/monster-stage/phase2.ts";
 import { PHASE2_EVENTS } from "../src/app/games/monster-stage/content/phase2-events.ts";
 import { PHASE2_SCENES } from "../src/app/games/monster-stage/content/phase2-scenes.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
-import { PHASE1_SCENES, getPhase1Scenes } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { BM_NEWS } from "../src/app/games/monster-stage/content/bm-news.ts";
 import { debutAgency, liveDays, meetingAgency, promoAgency, storyAgency } from "./monster-stage-story-save.mjs";
 import { CONCEPTS, EXTRAS, PARTS, REHEARSAL, chooseConcept, debutTodo, debutWork, rehearse, singleCost, singleDemos, startSingle, suggestVoices } from "../src/app/games/monster-stage/debut.ts";
@@ -199,7 +198,7 @@ function fastForward(start, done, playEvals = false, keepMoney = false) {
       case "news": s = startPhase1({ ...s, step: "phase-done", phaseDone: true }); continue;
       case "phase1-intro": s = { ...s, step: "hub", seen: [...s.seen, "phase1"] }; continue;
       // P5: the dated scenes, and the final evaluation when everything is ready for it.
-      case "scene": s = finishScene(s, PHASE1_SCENES[s.plot.now.id].effects ? 1 : undefined); continue;
+      case "scene": s = finishScene(s, sceneEffects(s.plot.now) ? 1 : undefined); continue;
       case "final-setup": s = runFinal(s, { types: {}, trio: s.trainees.slice(0, 3).map((t) => t.id), performance: { mode: "auto", level: "easy", accuracy: 0.5, maxCombo: 0, perfect: 0, good: 0, miss: 0 } }, 6); continue;
       case "final-result": s = afterFinal(s); continue;
       case "final-lineup": s = confirmDebut(s, suggestPositions(panelSeven(s).map((id) => s.trainees.find((t) => t.id === id)))); continue;
@@ -1009,9 +1008,20 @@ async function run(vp, browser, report) {
     for (let i = 0; i < 8 && !(await saved()).plot.news.every((n) => n.seen); i += 1) { await click("news-next"); await sleep(500); }
     await sleep(700);
     await snap("p5-noticia-assistida");
-    await closeSheet("news");
     const watched = await saved();
     check(watched.plot.news.every((n) => n.seen) && watched.trainees[0].mood === news.trainees[0].mood + 2, `the news: seen ${watched.plot.news.map((n) => n.seen)}, mood ${watched.trainees[0].mood}`);
+    // And what the group does about it: once, kept in the save.
+    await click("news-next");
+    await there("news-ideas");
+    await sleep(900);
+    await snap("p5-noticia-ideias");
+    await noScroll("the ideas after the news");
+    await click("news-idea-0");
+    await there("news-idea-after");
+    await sleep(900);
+    await snap("p5-noticia-resposta");
+    check((await saved()).plot.news.some((n) => n.choice === 0), "the answer to the news was not kept");
+    await closeSheet("news");
     await closePopups();
     await click("open-diary");
     await page.waitForSelector(tid("sheet-diary"));

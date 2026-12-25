@@ -81,3 +81,15 @@ Começo do código (compila, com números, textos e telas provisórios): `phase2
 - **Imagens por IA:** 9 no pacote, US$ 0,28 no total da Fase 2 (40 imagens).
 - **Limites conhecidos:** o simulador não tem reservas. As cenas `firstSunSeven`, `morningAfterLate` e `yearHalfLate` e a música de antes do debut no encontro passam nos testes das regras, mas o robô não as abre na tela. Celular de verdade e Safari não foram testados.
 - **Página de testes** (só no Preview): `/games/monster-stage/lab/testes`, um botão por etapa. Pedido do Kelvin em 25/12/2026, no lugar de baixar e importar arquivos. Etapas em `lab/testes/stages.ts`; jogos feitos por `scripts/monster-stage-test-saves.mjs`. **Todo pacote novo põe as suas etapas lá.** O jogo de quem testa fica guardado e volta com um botão.
+
+## Ajustes pedidos pelo Kelvin em 25/12/2026
+
+- **Fim da Fase 2:** os cartões medem a própria largura (`container-type`), então o texto cabe em qualquer tela. O filme de fotos arrasta, rola e tem setas. A tela dele tem cerca de 2560x945: conferir sempre nesse tamanho também.
+- **Diretora de câmera (Tak Nari):** usa a pintura recortada (`guests/nari-cut.webp`) nas cenas e na gravação do MV; o desenho plano saiu.
+- **Mural:** `wallTexts` escreve o mural inteiro de uma vez. A mesma frase não volta, nem com o nome de outra integrante, e nenhum apelido assina duas vezes enquanto houver outro livre.
+- **BABYMONSTER e o nosso grupo, em todas as Fases** (regra para as próximas também): fatos reais, com data e fonte, e o que o nosso grupo faz por causa deles. As integrantes de verdade nunca falam, não aparecem em cena e não viram personagem.
+  - 10 cenas com escolha em `content/bm-scenes.ts`: 2 na Fase 0, 5 na Fase 1 e 3 na Fase 2.
+  - 30 notícias com duas respostas cada em `content/bm-ideas.ts` (`takeIdea` em `plot.ts`): uma vez por notícia, até 14 dias depois de ela chegar. Cada 3 respostas acendem uma estrela (+2 de harmonia), até 7 estrelas.
+  - Notícia nova em `content/bm-news.ts` precisa das suas duas respostas: `tests/monster-stage-bm.test.mjs` cobra.
+- **Simulador** (60 jogos por estilo, até o dia 625, com as cenas e respostas novas): abaixo de zero 0% cauteloso, 1,7% equilibrado, 65% gastador (antes 0, 3,3 e 60; 5 pontos são 3 jogos de 60). Fase 2 concluída em 95, 97 e 97% dos jogos.
+- **Imagens por IA:** mais 2, US$ 0,294 no total da Fase 2 (42 imagens).

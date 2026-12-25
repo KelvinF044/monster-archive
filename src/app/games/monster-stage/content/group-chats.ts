@@ -35,6 +35,7 @@ import type { ReplyEffect } from "./messages";
  *     the scoreboard and never says which show nor who else sang; trophyGroup any win. showGroup and weekGroup come back.
  *   christmasGroup, seollalGroup, meetingGroup, phase2Group: once in a save, any speaker, and true for both choices of the scene. They may
  *     arrive some days late.
+ * lineupNewsGroup, coverGroup, balladGroup: once in a save, true for both choices of the scene. BABYMONSTER never answer anything.
  * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
  *
  * Things that come back in many chats, always explained by the chat itself, because the order is not
@@ -57,7 +58,9 @@ export type GroupTrigger =
   /** Fase 2, package 4: after a music show, they won a trophy, NOCTYRA debuted, and a full promotion week is over. */
   | "showGroup" | "trophyGroup" | "noctyraDebutGroup" | "weekGroup"
   /** Fase 2, package 5: after Secret Santa, after Seollal, after the fan club meeting, and the last night of the Fase. */
-  | "christmasGroup" | "seollalGroup" | "meetingGroup" | "phase2Group";
+  | "christmasGroup" | "seollalGroup" | "meetingGroup" | "phase2Group"
+  /** Our group and BABYMONSTER: after the lineup of the seven, the cover of BATTER UP and the ballad (bm-scenes.ts). */
+  | "lineupNewsGroup" | "coverGroup" | "balladGroup";
 
 export type Slot = "a" | "b" | "c";
 export type GroupLine = [Slot, string];
@@ -4248,6 +4251,139 @@ export const GROUP_CHATS: GroupChat[] = [
           ["c", "allergic to what?"],
           ["b", "she couldn't say"],
           ["a", "I brought her a tissue. she asked for two more"],
+        ],
+      },
+    },
+  },
+  /* ---------------- Our group and BABYMONSTER ---------------- */
+  {
+    id: "theirs-five", trigger: "lineupNewsGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem mais achou que iam ser só cinco no BABYMONSTER?"],
+          ["b", "eu! quase desliguei a TV"],
+          ["a", "aí falaram que eram as sete e eu caí do sofá"],
+          ["b", "caiu mesmo. eu vi"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who else thought BABYMONSTER was going to be only five?"],
+          ["b", "me! I almost turned off the TV"],
+          ["a", "then they said all seven and I fell off the couch"],
+          ["b", "you really did. I saw it"],
+        ],
+      },
+    },
+  },
+  {
+    id: "theirs-count", trigger: "lineupNewsGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "contei para a minha mãe que as sete do BABYMONSTER vão estrear"],
+          ["b", "o que ela disse?"],
+          ["a", "perguntou se eu já jantei"],
+          ["b", "e já?"],
+          ["a", "não. ela sempre sabe"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I told my mom that all seven of BABYMONSTER are going to debut"],
+          ["b", "what did she say?"],
+          ["a", "she asked if I've had dinner"],
+          ["b", "have you?"],
+          ["a", "no. she always knows"],
+        ],
+      },
+    },
+  },
+  {
+    id: "cover-stuck", trigger: "coverGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o refrão de “BATTER UP” não sai da minha cabeça"],
+          ["b", "da minha também não"],
+          ["a", "dancei na fila do mercado sem perceber"],
+          ["b", "por isso a moça do caixa bateu palma?"],
+          ["a", "achei que era para outra pessoa!"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I can't get the “BATTER UP” chorus out of my head"],
+          ["b", "me neither"],
+          ["a", "I danced in line at the grocery store without noticing"],
+          ["b", "is that why the cashier clapped?"],
+          ["a", "I thought it was for somebody else!"],
+        ],
+      },
+    },
+  },
+  {
+    id: "cover-knee", trigger: "coverGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem deixou o rolo de papel na sala de ensaio?"],
+          ["b", "é o meu taco de beisebol, para a dança de “BATTER UP”"],
+          ["a", "tem o seu nome escrito nele"],
+          ["b", "claro. taco de verdade tem nome"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who left a paper roll in the practice room?"],
+          ["b", "that's my baseball bat, for the “BATTER UP” dance"],
+          ["a", "it has your name on it"],
+          ["b", "of course. real bats have names"],
+        ],
+      },
+    },
+  },
+  {
+    id: "ballad-loop", trigger: "balladGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém mais está ouvindo “Stuck In The Middle” antes de dormir?"],
+          ["b", "eu. toda noite desta semana"],
+          ["a", "dá para cantar baixinho sem acordar ninguém"],
+          ["b", "dá para ouvir você do outro quarto, mas pode continuar"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "is anyone else listening to “Stuck In The Middle” before bed?"],
+          ["b", "me. every night this week"],
+          ["a", "you can sing it softly without waking anybody up"],
+          ["b", "I can hear you from the other room, but please go on"],
+        ],
+      },
+    },
+  },
+  {
+    id: "ballad-range", trigger: "balladGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "descobri uma coisa: balada é mais difícil do que parece"],
+          ["b", "por quê?"],
+          ["a", "na música agitada, a dança esconde o erro"],
+          ["b", "e na balada?"],
+          ["a", "na balada o erro fica ali, sentado do seu lado"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I found something out: ballads are harder than they look"],
+          ["b", "why?"],
+          ["a", "in an upbeat song, the dance hides your mistakes"],
+          ["b", "and in a ballad?"],
+          ["a", "in a ballad the mistake just sits there next to you"],
         ],
       },
     },

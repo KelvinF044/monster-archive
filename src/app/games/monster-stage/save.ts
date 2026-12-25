@@ -26,6 +26,7 @@ import { CAMERAS, CAST_SIZES, MV, MV_BUDGETS, MV_PIECES, SCENES, SETS, SNOW_POIN
 import { BM_NEWS } from "./content/bm-news.ts";
 import { PHASE1_EVENTS } from "./content/phase1-events.ts";
 import { PHASE2_EVENTS, isPhase2Event } from "./content/phase2-events.ts";
+import { NEWS_IDEAS } from "./content/bm-ideas.ts";
 import { SCENES as STORY, getSceneText, isPhase2Scene } from "./content/scenes.ts";
 import { POSITIONS, finalGoals } from "./final.ts";
 import { HALLS, HALL_IDS, LETTERS, MEETING_GAMES, MEETING_MAX, MEETING_PIECES, MEETING_SONGS, STEP_ROUNDS, QUIZ_LENGTH, meetingDate, meetingDone, meetingToday, openMeetingDay, songOpen, suggestedMeeting, type Hall, type MeetingGame, type MeetingSong } from "./meeting.ts";
@@ -353,7 +354,7 @@ function packageFive(g: Raw): Raw {
     return true;
   });
   const news = (Array.isArray(p.news) ? p.news : []).filter((n) => isObj(n) && NEWS.has(n.id as string) && isNum(n.day) && !known.has(n.id) && Boolean(known.add(n.id)))
-    .map((n: Raw) => ({ id: n.id, day: n.day, seen: n.seen === true }));
+    .map((n: Raw) => ({ id: n.id, day: n.day, seen: n.seen === true, ...(n.seen === true && (n.choice === 0 || n.choice === 1) && Object.hasOwn(NEWS_IDEAS, n.id as string) ? { choice: n.choice } : {}) }));
   const finals = (Array.isArray(p.finals) ? p.finals : []).map(validFinal).filter((f) => f !== null);
   const next = isObj(p.nextSong) ? { ...(isNum(p.nextSong.discount) ? { discount: inside(p.nextSong.discount, 0, 0.9) } : {}), ...(isNum(p.nextSong.days) ? { days: inside(p.nextSong.days, -30, 60) } : {}) } : {};
   const back = keep(p.restBack, validActivity), lock = p.teacherLock, off = p.dayOff;

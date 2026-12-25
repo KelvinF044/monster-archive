@@ -12,7 +12,7 @@ import { coolingOf, roadDice, roadOf } from "./road.ts";
 import { countdownOf } from "./teasers.ts";
 
 /** What the post talks about. "note": something to do better, always about the work, never about a person. */
-export const POST_TOPICS = ["song", "part", "scene", "teaser", "stage", "reply", "solo", "street", "quiet", "show", "trophy", "pose", "signing", "meeting", "letter"] as const;
+export const POST_TOPICS = ["song", "part", "scene", "teaser", "stage", "reply", "solo", "street", "quiet", "show", "trophy", "pose", "signing", "meeting", "letter", "cover"] as const;
 export type PostTopic = (typeof POST_TOPICS)[number];
 export type WallPost = {
   /** Goes up by one: also picks the version of the text, the paper and the place. */

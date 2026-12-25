@@ -207,7 +207,8 @@ test("forbidden words, Fase and Phase, and a gender for the player", () => {
   };
   const PLAYER = /\b(chefe|seja bem-vind[oa]|você (está|tá|é|ficou|parece) (cansad|preocupad|animad|pront|sozinh|loc|louc)[oa]|telemóvel|ecrã|autocarro|equipa|casa de banho)\b/i;
   for (const locale of LOCALES) for (const [where, text] of everything(locale)) {
-    assert.doesNotMatch(text, REAL, `${where}: ${text}`);
+    // The cover of the ballad is of one of their songs (content/bm-scenes.ts).
+    assert.doesNotMatch(where.includes(".cover.") ? text.replace(/BABYMONSTER/g, "") : text, REAL, `${where}: ${text}`);
     assert.doesNotMatch(text, WORDS[locale], `${where}: ${text}`);
     if (locale === "en") { assert.doesNotMatch(text, /\b(colour|favourite|practise|realise|mum|queue|whilst|Fase)\b/, `${where}: ${text}`); continue; }
     assert.doesNotMatch(text, /\bPhase\b/, `${where}: ${text}`);

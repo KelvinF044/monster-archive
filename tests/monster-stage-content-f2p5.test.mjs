@@ -263,8 +263,8 @@ test("clean typography, forbidden words, Fase and Phase, and a gender for the pl
     assert.ok(typeof text === "string" && text.trim(), `${where} is empty`);
     assert.doesNotMatch(text, / {2}|—|undefined|NaN|^\s|\s$|!{3}|\.{4}/, `${where}: ${text}`);
     assert.doesNotMatch(text, REAL, `${where}: ${text}`);
-    // The debut of the 27th and the eve of the mini album are the only scenes that name them.
-    if (!/^scene (morningAfter|yearHalf)/.test(where)) assert.doesNotMatch(text, /BABYMONSTER|BABYMONS7ER/, where);
+    // Besides the scenes about them (content/bm-scenes.ts), only the debut of the 27th and the eve of the mini album name them.
+    if (!/^scene (morningAfter|yearHalf|batterCover|balladNight|tourTalk)/.test(where)) assert.doesNotMatch(text, /BABYMONSTER|BABYMONS7ER/, where);
     assert.doesNotMatch(text, WORDS[locale], `${where}: ${text}`);
     if (locale === "en") { assert.doesNotMatch(text, /\b(colour|favourite|practise|programme|neighbour\w*|realise|mum|queue|whilst|Fase)\b/, `${where}: ${text}`); continue; }
     assert.doesNotMatch(text, /\bPhase\b/, `${where}: ${text}`);

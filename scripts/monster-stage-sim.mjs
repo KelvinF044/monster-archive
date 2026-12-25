@@ -110,11 +110,11 @@ import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.
 import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
 
 import {
-  PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, startVantaOffer, storyTick, streetOpen,
+  PHASE0_FANS_GOAL, SONG_ATTRS, STREET_MAX, TEAM_GOAL, canStreet, phase0GoalMet, resolveEvent, runShowcase, runStreetStage, stageScore, openPosterNight, startVantaOffer, storyTick, streetOpen,
 } from "../src/app/games/monster-stage/phase0.ts";
 import { EVAL_GOAL, EVAL_TRIO, TEAM_GOAL_P1, bestType, evalStageOpen, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
-import { finishScene, sceneEffects, seeNews, unseenNews } from "../src/app/games/monster-stage/plot.ts";
+import { finishScene, ideaDays, sceneEffects, seeNews, takeIdea, unseenNews } from "../src/app/games/monster-stage/plot.ts";
 import {
   CONCEPTS, PARTS, REHEARSAL_PIECES, SINGLE, chooseConcept, debutWork, isPhase2, rehearsalBlock, rehearsalGain, rehearsalResult, rehearse, singleCost, singleStep, startSingle, suggestVoices, suggestedConcept,
 } from "../src/app/games/monster-stage/debut.ts";
@@ -657,7 +657,10 @@ function playGame(styleName, seed) {
       case "showcase-result": g = { ...g, step: "hub" }; continue;
       case "news":
         out.phase0Goal = phase0GoalMet(g);
-        g = startPhase1({ ...g, step: "phase-done", phaseDone: true });
+        // The evening of the poster, answered like any other scene.
+        g = openPosterNight(g);
+        if (g.step === "scene") { out.scenes.push(g.plot.now.id); g = finishScene(g, pickSceneChoice(style, g, story)); }
+        g = startPhase1(g);
         if (!P5) { g = { ...g, step: "hub" }; delete g.plot; }
         observe();
         continue;
@@ -720,7 +723,7 @@ function playGame(styleName, seed) {
     if (g.candidates.length) { g = hireFromAudition(style, g); continue; }
 
     // The player's daily management.
-    if (P5) for (const n of unseenNews(g)) if (story() < style.story.news) { g = seeNews(g, n.id); out.newsSeen += 1; }
+    if (P5) for (const n of unseenNews(g)) if (story() < style.story.news) { g = seeNews(g, n.id); out.newsSeen += 1; if (ideaDays(g, n.id) !== null) g = takeIdea(g, n.id, story() < 0.5 ? 0 : 1); }
     g = manageStaff(style, g);
     g = maybeAudition(style, g, firstAuditionDay);
     if (g.candidates.length) continue;

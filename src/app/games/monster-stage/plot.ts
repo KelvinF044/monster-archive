@@ -6,6 +6,7 @@
  * Nothing here runs before Fase 1. The dice of the game never move: whoever is picked comes from roadDice.
  */
 
+import { NEWS_IDEAS } from "./content/bm-ideas.ts";
 import { BM_NEWS } from "./content/bm-news.ts";
 import type { ChoiceEffect, PersonEffect } from "./content/effects.ts";
 import { NOCTYRA_BY_SONG, type NoctyraCase, type NoctyraEffect, type PostponedReason } from "./content/phase1-scenes.ts";
@@ -16,6 +17,7 @@ import { faceOf } from "./face.ts";
 import { isDebuted, nightIsSure } from "./launch.ts";
 import { remember, type MemoryId, type MemoryPerson } from "./memories.ts";
 import { markVariant, nextVariant } from "./phase0.ts";
+import { noteGroupChat } from "./phone.ts";
 import { applyPhase2Rule, duePhase2Scene, phase2Cast, sceneCrowd, sceneTonight, type Deal } from "./phase2.ts";
 import { reconcile } from "./popularity.ts";
 import { addHype, roadDice, songStep } from "./road.ts";
@@ -46,8 +48,8 @@ export type PlotState = {
   now?: SceneNow | null;
   /** Newest first. */
   done: SceneDone[];
-  /** News that arrived, newest first. `seen`: the player watched it. */
-  news: { id: string; day: number; seen: boolean }[];
+  /** News that arrived, newest first. `seen`: the player watched it. `choice`: which idea the group took from it. */
+  news: { id: string; day: number; seen: boolean; choice?: 0 | 1 }[];
   /** Training ×HEAT.training until this day (no air conditioning) and ×INTENSIVE.training (boot camp). */
   heatUntil?: number;
   intensiveUntil?: number;
@@ -151,8 +153,8 @@ const weakest = (t: Trainee): Attr => ATTRS.reduce((a, b) => (t.attrs[b] < t.att
 /* ------------------------------------------------------------------ */
 
 /** Dated scenes in order. The final ones are opened by final.ts, newYear by startPhase1. */
-const DATED: SceneId[] = ["firstEvaluation", "investor", "investorSmall", "teacherOffer", "blossoms", "videoDiary", "investorHappy", "investorUpset",
-  "summerFair", "airConditioning", "moonveil", "noctyra", "lineupFear"];
+const DATED: SceneId[] = ["danceCover", "firstEvaluation", "investor", "investorSmall", "teacherOffer", "evaluationNight", "blossoms", "videoDiary", "allSeven", "investorHappy", "investorUpset",
+  "summerFair", "airConditioning", "sameFan", "moonveil", "noctyra", "lineupFear", "beforeThem"];
 
 const bestTeacher = (s: GameState): Teacher | undefined => [...s.teachers].sort((a, b) => b.level - a.level)[0];
 
@@ -168,6 +170,8 @@ function fits(s: GameState, id: SceneId): boolean {
     case "investor": return good(s.showcase?.grade);
     case "investorSmall": return !good(s.showcase?.grade);
     case "teacherOffer": return s.teachers.length > 0;
+    // It is about the nerves before the first night of the panel.
+    case "beforeThem": return s.day < FINAL_DAY;
     case "investorHappy": return took && good(may?.grade);
     case "investorUpset": return took && !good(may?.grade);
     default: return true;
@@ -260,6 +264,7 @@ function applyRule(s: GameState, now: SceneNow, choice: 0 | 1) {
   if (now.id === "airConditioning" && choice === 1) plot.heatUntil = s.day + HEAT.days;
   if (now.id === "finalPostponed" && choice === 0) plot.intensiveUntil = s.day + INTENSIVE.days;
   if (now.id === "finalPostponed" && choice === 1) { plot.restUntil = s.day + REST_DAYS; sendToRest(s); }
+  if (now.id === "allSeven") noteGroupChat(s, "lineupNewsGroup");
   if (now.id === "noctyra") touchSong(s, NOCTYRA_BY_SONG[now.song ?? "none"][choice]);
   if (now.id === "teacherOffer") {
     const who = s.teachers.find((x) => x.name === now.teacher);
@@ -302,7 +307,10 @@ export function finishScene(state: GameState, choice?: 0 | 1, version = 0): Game
   next.step = now.id === "finalEvaluation" || now.id === "finalEvaluationLate" ? "final-setup"
     : now.id === "finalPassed" || now.id === "finalPassedLate" ? "phase1-done"
       : now.id === "yearHalf" || now.id === "yearHalfLate" ? "phase2-done"
+      // The evening of the poster is the last one of Fase 0.
+      : now.id === "posterNight" ? "phase-done"
       : evalPending(next) ? "eval-setup" : "hub";
+  if (next.step === "phase-done") next.phaseDone = true;
   const tonight = next.step === "hub" || next.step === "eval-setup" ? sceneTonight(next) : null;
   if (tonight) openScene(next, tonight);
   return next;
@@ -336,6 +344,28 @@ export function seeNews(state: GameState, id: string): GameState {
   const next = clone(state), plot = openPlot(next);
   plot.news = plot.news.map((n) => (n.id === id ? { ...n, seen: true } : n));
   for (const t of next.trainees) t.mood = clamp(t.mood + NEWS_MOOD);
+  return next;
+}
+/* What our group does after the news: content/bm-ideas.ts. */
+
+/** Days to choose, counted from the day the news arrived: an old archive opened today is not a pile of gifts. */
+export const IDEA_DAYS = 14;
+/** Every few answers light a star, up to seven, and a star brings the group closer. */
+export const STARS = { each: 3, all: 7, harmony: 2 } as const;
+export const ideasTaken = (s: GameState) => plotOf(s).news.filter((n) => n.choice !== undefined).length;
+export const starsLit = (s: GameState) => Math.min(STARS.all, Math.floor(ideasTaken(s) / STARS.each));
+/** Days left to choose (0: today is the last one), or null when there is nothing to choose: not watched yet, chosen already, too late or nobody here. */
+export function ideaDays(s: GameState, id: string): number | null {
+  const n = plotOf(s).news.find((x) => x.id === id), left = n ? n.day + IDEA_DAYS - s.day : -1;
+  return n && n.seen && n.choice === undefined && left >= 0 && s.trainees.length && Object.hasOwn(NEWS_IDEAS, id) ? left : null;
+}
+/** Takes one of the two ideas, once. The numbers are the ones on the button; a star is extra. */
+export function takeIdea(state: GameState, id: string, choice: 0 | 1): GameState {
+  if (ideaDays(state, id) === null) return state;
+  const next = clone(state), plot = openPlot(next), before = starsLit(next);
+  applyEffect(next, NEWS_IDEAS[id].effects[choice]);
+  plot.news = plot.news.map((n) => (n.id === id ? { ...n, choice } : n));
+  if (starsLit(next) > before) next.harmony = Math.round(clamp(harmonyOf(next) + STARS.harmony) * 100) / 100;
   return next;
 }
 /** The two who react to a piece of news: the same ones every time it is opened. */

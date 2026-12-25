@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { hireCandidates, rollFirstAudition, type GameState } from "../engine";
 import { EvalResult, EvalSetup } from "../evaluation";
-import { runShowcase, startVantaOffer } from "../phase0";
+import { runShowcase, openPosterNight, startVantaOffer } from "../phase0";
 import { evalStageOpen, runEvaluation } from "../phase1";
 import { COMMENT_VERSIONS, getPhase1Copy } from "../phase1-copy";
 import { promoOf } from "../promo";
@@ -71,7 +71,7 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "showcase-result":
       return <ShowcaseResultScreen game={game} copy={copy} locale={locale} onDone={() => setGame({ ...game, step: "hub" })} />;
     case "news":
-      return <StoryScene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame({ ...game, step: "phase-done", phaseDone: true })} />;
+      return <StoryScene lines={getScene(locale, "news", vars)} copy={copy} onDone={() => setGame(openPosterNight(game))} />;
     case "phase1-intro":
       return <StoryScene key="p1" lines={getPhase1Copy(locale).intro(vars.agency)} copy={copy} onDone={() => setGame({ ...game, step: "hub", seen: [...game.seen, "phase1"] })} />;
     case "song-stage":

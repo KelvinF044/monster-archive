@@ -8,6 +8,7 @@ import { PHASE2_SCENES, PHASE2_SCENE_IDS, type Phase2SceneId } from "./content/p
 import { theSeven } from "./debut.ts";
 import { ATTRS, dateOf, dayOf, reserveIds, type GameState } from "./engine.ts";
 import { debutOf } from "./final.ts";
+import { pinPost } from "./fanwall.ts";
 import { isDebuted, launchOf, nightIsSure, phase2Goals } from "./launch.ts";
 import { remember, type MemoryId } from "./memories.ts";
 import { addSnow, mvStep } from "./mv.ts";
@@ -55,6 +56,8 @@ function fits(s: GameState, id: Phase2SceneId): boolean {
     case "halfHour": return nightIsSure(s) && debutOf(s)!.date === s.day + 1;
     // The night of the debut has enough in it.
     case "seollal": return isDebuted(s) && launchOf(s)!.day < s.day;
+    case "balladNight": case "tourTalk": return isDebuted(s);
+    case "batterCover": return !isDebuted(s);
     case "corridor": return noctyraOut(s) && stagesDone(s) > 1;
     case "firstWin": return trophies(s).length === 1 && trophies(s)[0].day === s.day;
     case "firstFan": return !trophies(s).length && (promoOf(s)?.week ?? 0) > PROMO_WEEKS;
@@ -95,7 +98,7 @@ export function phase2Cast(s: GameState, id: Phase2SceneId) {
   return leader ? [leader, ...mixed.filter((t) => t !== leader)] : mixed;
 }
 /** Only the seven are there: "everybody" in the effects means them. In the other scenes, the whole house. */
-const JUST_SEVEN: Phase2SceneId[] = ["snowShoot", "halfHour", "corridor"];
+const JUST_SEVEN: Phase2SceneId[] = ["snowShoot", "halfHour", "corridor", "batterCover", "balladNight", "tourTalk"];
 export const sceneCrowd = (s: GameState, id: Phase2SceneId): string[] | undefined => (JUST_SEVEN.includes(id) ? theSeven(s).map((t) => t.id) : undefined);
 
 /** The promise to the reserves (firstSun). */
@@ -125,6 +128,8 @@ export function applyPhase2Rule(s: GameState, now: SceneNow, choice?: 0 | 1) {
     if (reserves.length) notePhone(s, { trigger: "reservePromise", traineeId: reserves[Math.floor(roadDice(s, "promise")() * reserves.length)].id });
   }
   if (id === "snowShoot" && choice === 0) { addSnow(s); tellMeeting(s, "snowShoot", seven); }
+  if (id === "batterCover") noteGroupChat(s, "coverGroup");
+  if (id === "balladNight") { noteGroupChat(s, "balladGroup"); if (choice === 0) pinPost(s, { topic: "cover", tone: "love", vars: { cover: "ballad" } }); }
   if (id === "secretFriend") noteGroupChat(s, "christmasGroup");
   if (id === "seollal") noteGroupChat(s, "seollalGroup");
   if (id === "yearHalf" || id === "yearHalfLate") {

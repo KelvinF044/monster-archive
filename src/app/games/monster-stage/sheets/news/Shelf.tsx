@@ -9,7 +9,7 @@ import Broadcast, { themeOf } from "./Broadcast";
 import { Star } from "./Room";
 
 /** Every piece of news kept, newest first, one box of the shelf for each month. A tap puts it on. */
-export default function Shelf({ list, unseen, open, locale, x, real, onOpen }: { list: NewsView[]; unseen: Set<string>; open?: string; locale: Locale; x: P5ExtraCopy; real: string; onOpen: (id: string) => void }) {
+export default function Shelf({ list, unseen, waits, waitsLabel, open, locale, x, real, onOpen }: { list: NewsView[]; unseen: Set<string>; /** Watched, and our group did not choose an idea yet. */ waits: Set<string>; waitsLabel: string; open?: string; locale: Locale; x: P5ExtraCopy; real: string; onOpen: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = box.current, on = root?.querySelector<HTMLElement>("[aria-current=true]");
@@ -32,11 +32,11 @@ export default function Shelf({ list, unseen, open, locale, x, real, onOpen }: {
               const on = v.id === open, fresh = unseen.has(v.id);
               return (
                 <button key={v.id} type="button" data-testid="news-item" data-id={v.id} data-new={fresh || undefined} aria-current={on} onClick={() => onOpen(v.id)}
-                  aria-label={`${dayName(v.date, locale)}. ${v.headline}${fresh ? `. ${x.news.unread}` : ""}`}
+                  aria-label={`${dayName(v.date, locale)}. ${v.headline}${fresh ? `. ${x.news.unread}` : waits.has(v.id) ? `. ${waitsLabel}` : ""}`}
                   className={`relative flex w-[7.6rem] flex-col rounded-lg border-[3px] text-left outline-offset-2 transition-transform focus-visible:outline-[3px] focus-visible:outline-white lg:w-[12.4rem] ${on ? "-translate-y-0.5 border-[#ffe27a] bg-[#fff6dd]" : "border-[#160c28] bg-[#f3dfc0] hover:-translate-y-1"}`}>
                   <span className="relative block h-[3.1rem] w-full overflow-hidden rounded-t-[0.3rem] lg:h-[5.4rem]"><Broadcast theme={themeOf(v.id)} still /><b className="absolute bottom-0.5 left-0.5 rounded bg-[#160c28]/90 px-1.5 text-[0.7rem] leading-[1.15rem] text-white lg:text-sm">{dayName(v.date, locale)}</b></span>
                   <span className="line-clamp-2 min-h-[2.05rem] px-1.5 py-0.5 text-[0.72rem] font-bold leading-[1.2] text-[#3a1b12] lg:min-h-[3.1rem] lg:px-2.5 lg:py-1.5 lg:text-[1.02rem]">{v.headline}</span>
-                  {fresh ? <span aria-hidden="true" className="ms-badge absolute -right-2 -top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-[#160c28] bg-[#e01b74] text-white lg:h-8 lg:w-8"><Star className="h-3.5 w-3.5 lg:h-5 lg:w-5" /></span> : null}
+                  {fresh ? <span aria-hidden="true" className="ms-badge absolute -right-2 -top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-[#160c28] bg-[#e01b74] text-white lg:h-8 lg:w-8"><Star className="h-3.5 w-3.5 lg:h-5 lg:w-5" /></span> : waits.has(v.id) ? <span aria-hidden="true" className="ms-badge absolute -right-2 -top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-[#160c28] bg-[#ffe27a] text-sm font-black text-[#160c28] lg:h-8 lg:w-8 lg:text-lg">?</span> : null}
                 </button>
               );
             })}

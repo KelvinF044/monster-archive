@@ -21,6 +21,9 @@ export function airOf(id: SceneId, bg: BackdropId): Air[] {
     case "noctyra": return bg === "garage" ? [] : ["cold"];
     case "lineupFear": return bg === "stairs" ? [] : ["night"];
     case "finalPostponed": return ["cold"];
+    // Our group and BABYMONSTER.
+    case "twoNames": case "posterNight": case "evaluationNight": case "balladNight": return ["night"];
+    case "sameFan": return ["warm"];
     // Fase 2.
     case "secretFriend": return bg === "street" ? ["snow", "warm"] : [];
     case "snowShoot": return bg === "studio" ? ["warm"] : [];
@@ -36,9 +39,12 @@ export function airOf(id: SceneId, bg: BackdropId): Air[] {
 export const inLine = (id: SceneId) => id.startsWith("finalPassed") || id.startsWith("yearHalf");
 export const isFinalNight = (id: SceneId) => id.startsWith("finalEvaluation") || id.startsWith("finalPassed");
 
+/** The picture of the news in the scenes about BABYMONSTER: the TV shows the same one while the news speaks and when the narrator opens with it. */
+const ON_TV: Partial<Record<SceneId, Theme>> = { twoNames: "social", danceCover: "dance", evaluationNight: "curtain", beforeThem: "batter" };
+
 /** What is on the screen of the office while this line is said, if anything. */
 export function onScreen(id: SceneId, line: SceneLine, bg: BackdropId): Theme | null {
-  if (line[0] === "news") return id === "noctyra" ? "noctyra" : id === "newYear" ? "reveal" : id === "finalEvaluation" ? "midnight" : id === "finalPassed" || id === "morningAfter" ? "batter" : id === "yearHalf" ? "album" : "calendar";
+  if (line[0] === "news") return ON_TV[id] ?? (id === "noctyra" ? "noctyra" : id === "newYear" ? "reveal" : id === "finalEvaluation" ? "midnight" : id === "finalPassed" || id === "morningAfter" ? "batter" : id === "yearHalf" ? "album" : "calendar");
   return id === "finalPassed" && bg !== "hall" && line[0] === "narrator" ? "batter" : id === "newYear" && bg === "agency" && line[0] === "narrator" ? "dance" : null;
 }
 

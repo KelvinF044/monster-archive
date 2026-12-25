@@ -30,7 +30,7 @@ import { CeilingBeams, Trophy } from "../promo/promo-parts";
 import { CARD_H, CARD_W, renderOfficial } from "./official-card";
 
 /** The photos of the Fase that tell it best come first; the strip shows them in the order they happened. The official one is on the wall. */
-const FROM = MEMORY_IDS.indexOf("concept"), BEST: MemoryId[] = ["trophy", "fanMeeting", "firstStage", "signing", "mvSet", "corridor", "firstShow", "secretFriend", "countdown", "firstSun", "snowShoot", "seollal", "midnight"], STRIP = 10;
+const FROM = MEMORY_IDS.indexOf("concept"), BEST: MemoryId[] = ["trophy", "fanMeeting", "firstStage", "signing", "mvSet", "corridor", "firstShow", "secretFriend", "countdown", "firstSun", "snowShoot", "seollal", "midnight"], STRIP = 14;
 function filmOf(all: Memory[]) {
   const rank = (id: MemoryId) => { const i = BEST.indexOf(id); return i < 0 ? BEST.length : i; };
   return all.filter((x) => MEMORY_IDS.indexOf(x.id) >= FROM && x.id !== "officialPhoto").sort((a, b) => rank(a.id) - rank(b.id)).slice(0, STRIP).sort((a, b) => a.day - b.day);
@@ -83,10 +83,13 @@ export default function Phase2DoneScreen({ game, setGame, locale, openFeedback }
   const numbers = (
     <ul className="grid grid-cols-2 gap-2.5 lg:gap-3.5">
       {stats.map(([label, icon, value], i) => (
-        <m.li key={label} {...enter(i)} className="relative flex min-w-0 items-center gap-2.5 rounded-2xl border-[3px] border-[#160c28] bg-[linear-gradient(#fff3c9,#ffd98a)] px-3 py-2 text-[#2a1636] shadow-[0_4px_0_#160c28] lg:gap-3.5 lg:px-4 lg:py-3 short:py-2">
+        <m.li key={label} {...enter(i)} className="relative min-w-0 rounded-2xl border-[3px] border-[#160c28] bg-[linear-gradient(#fff3c9,#ffd98a)] text-[#2a1636] shadow-[0_4px_0_#160c28] [container-type:inline-size]">
           <i aria-hidden="true" className="absolute right-1.5 top-1.5 block h-2 w-2 rounded-full border-2 border-[#160c28] bg-[#c98d3a]" />
-          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center text-[#a3125a] lg:h-12 lg:w-12 short:h-10 short:w-10">{icon}</span>
-          <span className="min-w-0"><b className="block whitespace-nowrap font-display text-[1.5rem] font-normal leading-tight tabular-nums lg:text-[2rem] short:text-[1.75rem]">{value}</b><span className="block text-[0.8rem] font-bold leading-tight text-[#5a3a4e] lg:text-[1rem]">{label}</span></span>
+          {/* Sized by the card (cqw), not by the screen: the longest number and the longest word always fit in it. */}
+          <span className="flex items-center gap-[4cqw] px-[5cqw] py-2 lg:py-3 short:py-2">
+            <span aria-hidden="true" className="grid h-[clamp(1.7rem,17cqw,3.4rem)] w-[clamp(1.7rem,17cqw,3.4rem)] shrink-0 place-items-center text-[#a3125a]">{icon}</span>
+            <span className="min-w-0"><b className="block whitespace-nowrap font-display text-[clamp(1.1rem,13.500cqw,2.4rem)] font-normal leading-tight tabular-nums">{value}</b><span className="block text-[clamp(0.75rem,7.500cqw,1.2rem)] font-bold leading-tight text-[#5a3a4e]">{label}</span></span>
+          </span>
         </m.li>
       ))}
     </ul>
@@ -117,16 +120,7 @@ export default function Phase2DoneScreen({ game, setGame, locale, openFeedback }
       <i aria-hidden="true" className="-mt-0.5 block h-4 rounded-md border-[3px] border-[#160c28] bg-[linear-gradient(#d99a5a,#a9683a)] shadow-[0_5px_0_rgba(22,12,40,0.6)] lg:h-5" />
     </m.section>
   ) : null;
-  const strip = film.length ? (
-    <m.section {...enter(4)}>
-      <h2 id="phase2-film" className="font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:text-[1.6rem] short:text-[1.35rem]">{c.film}</h2>
-      <div className="relative mt-1 overflow-hidden rounded-xl border-[3px] border-[#160c28] bg-[#0b0616] shadow-[0_3px_0_#160c28]">
-        <i aria-hidden="true" className={HOLES} />
-        <ul tabIndex={0} aria-labelledby="phase2-film" className="relative flex snap-x items-center gap-2.5 overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{film.map((f) => <li key={f.id} className="w-[8rem] shrink-0 snap-start lg:w-[10.5rem] short:w-[8.4rem]"><MemoryPhoto memory={f} locale={locale} /></li>)}</ul>
-        <i aria-hidden="true" className={HOLES} />
-      </div>
-    </m.section>
-  ) : null;
+  const strip = film.length ? <m.section {...enter(4)}><FilmStrip title={c.film} film={film} locale={locale} /></m.section> : null;
   const door = (
     <m.section {...enter(5)} className="flex items-center gap-3.5 rounded-2xl border-[3px] border-[#160c28] bg-[#1b0f33]/92 p-3 shadow-[0_4px_0_#160c28] lg:gap-5 lg:p-4 short:p-2.5">
       <Door label={x.fase} />
@@ -142,7 +136,7 @@ export default function Phase2DoneScreen({ game, setGame, locale, openFeedback }
       <PaperRain colors={[...tones, "#ffe27a", "#ffffff"]} delay={0.9} n={70} rain={7} />
       <div className="relative z-10 flex h-full flex-col">
         {wide ? (
-          <div className="mx-auto grid min-h-0 w-full max-w-[104rem] flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1.08fr)] items-center gap-12 px-12 short:gap-9 short:px-9"><div className="space-y-7 short:space-y-5">{title}{numbers}</div>{picture}<div className="min-w-0 space-y-6 short:space-y-3.5">{shelf}{strip}{door}</div></div>
+          <div className="mx-auto grid min-h-0 w-full max-w-[132rem] flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1.08fr)] items-center gap-12 px-12 short:gap-9 short:px-9"><div className="space-y-7 short:space-y-5">{title}{numbers}</div>{picture}<div className="min-w-0 space-y-6 short:space-y-3.5">{shelf}{strip}{door}</div></div>
         ) : (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-6 pt-5">{title}{picture}{numbers}{shelf}{strip}{door}{openFeedback ? <p className="text-center"><button type="button" data-testid="phase2-done-feedback-phone" onClick={openFeedback} className="min-h-11 px-3 text-sm font-bold text-[#ffe27a] underline underline-offset-4">{tell}</button></p> : null}</div>
         )}
@@ -156,6 +150,57 @@ export default function Phase2DoneScreen({ game, setGame, locale, openFeedback }
       </div>
       <span role="status" className="sr-only">{share === "done" ? x.saved : share === "failed" ? x.failed : ""}</span>
     </NightFrame>
+  );
+}
+
+/**
+ * The photos of the Fase on a strip of film. A finger scrolls it; with a mouse it is dragged, turned with the wheel or moved
+ * with the two arrows, and the dark ends say that there is more on that side.
+ */
+function FilmStrip({ title, film, locale }: { title: string; film: Memory[]; locale: Locale }) {
+  const words = locale === "pt-BR" ? { back: "Fotos anteriores", more: "Próximas fotos" } : { back: "Previous photos", more: "Next photos" };
+  const box = useRef<HTMLUListElement>(null), grab = useRef<{ x: number; left: number } | null>(null), [ends, setEnds] = useState({ left: false, right: false }), [held, setHeld] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const look = () => { const left = el.scrollLeft > 4, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4; setEnds((e) => (e.left === left && e.right === right ? e : { left, right })); };
+    // The wheel of a mouse only goes down: over the film it goes sideways, until the film ends.
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !(e.deltaY > 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 0)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    look();
+    const size = new ResizeObserver(look);
+    size.observe(el);
+    el.addEventListener("scroll", look, { passive: true });
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => { size.disconnect(); el.removeEventListener("scroll", look); el.removeEventListener("wheel", wheel); };
+  }, [film.length]);
+  const move = (way: 1 | -1) => { const el = box.current; el?.scrollBy({ left: way * el.clientWidth * 0.8, behavior: prefersReducedMotion() ? "auto" : "smooth" }); };
+  const drop = () => { grab.current = null; setHeld(false); };
+  const arrow = (way: 1 | -1, on: boolean) => (
+    <button type="button" data-testid={way > 0 ? "film-more" : "film-back"} aria-label={way > 0 ? words.more : words.back} disabled={!on} onClick={() => move(way)}
+      className={`absolute top-1/2 z-[2] grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border-[3px] border-[#160c28] bg-[#ffe27a] text-[#26123d] shadow-[0_3px_0_#160c28] outline-offset-2 transition-opacity hover:bg-[#fff0b0] focus-visible:outline-[3px] focus-visible:outline-white disabled:pointer-events-none disabled:opacity-0 lg:h-14 lg:w-14 short:h-12 short:w-12 ${way > 0 ? "right-1.5" : "left-1.5"}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-1/2 w-1/2 ${way > 0 ? "" : "-scale-x-100"}`} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  );
+  return (
+    <>
+      <h2 id="phase2-film" className="font-display text-xl font-normal tracking-wide text-[#ffe27a] [text-shadow:0_2px_4px_#000] lg:text-[1.6rem] short:text-[1.35rem]">{title}</h2>
+      <div className="relative mt-1 overflow-hidden rounded-xl border-[3px] border-[#160c28] bg-[#0b0616] shadow-[0_3px_0_#160c28]">
+        <i aria-hidden="true" className={HOLES} />
+        <ul ref={box} data-testid="film" tabIndex={0} aria-labelledby="phase2-film"
+          onPointerDown={(e) => { if (e.pointerType !== "mouse" || e.button) return; grab.current = { x: e.clientX, left: e.currentTarget.scrollLeft }; e.currentTarget.setPointerCapture(e.pointerId); setHeld(true); }}
+          onPointerMove={(e) => { if (grab.current) e.currentTarget.scrollLeft = grab.current.left - (e.clientX - grab.current.x); }}
+          onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onDragStart={(e) => e.preventDefault()}
+          className={`relative flex select-none items-center gap-2.5 overflow-x-auto overscroll-x-contain px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${ends.left || ends.right ? (held ? "cursor-grabbing" : "cursor-grab") : ""}`}>{film.map((f) => <li key={f.id} className="w-[8rem] shrink-0 lg:w-[10.5rem] short:w-[8.4rem]"><MemoryPhoto memory={f} locale={locale} /></li>)}</ul>
+        <i aria-hidden="true" className={HOLES} />
+        <i aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 block w-20 bg-[linear-gradient(90deg,#0b0616_10%,transparent)] transition-opacity ${ends.left ? "" : "opacity-0"}`} />
+        <i aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 block w-20 bg-[linear-gradient(270deg,#0b0616_10%,transparent)] transition-opacity ${ends.right ? "" : "opacity-0"}`} />
+        {arrow(-1, ends.left)}{arrow(1, ends.right)}
+      </div>
+    </>
   );
 }
 

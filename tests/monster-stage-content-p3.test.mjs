@@ -59,6 +59,8 @@ const TRIGGERS = [
   "mvShootGroup", "mvReadyGroup", "teaserGroup",
   // Fase 2, package 5.
   "christmasGroup", "seollalGroup", "meetingGroup", "phase2Group",
+  // Our group and BABYMONSTER.
+  "lineupNewsGroup", "coverGroup", "balladGroup",
   // Fase 2, package 4.
   "showGroup", "trophyGroup", "noctyraDebutGroup", "weekGroup",
 ];

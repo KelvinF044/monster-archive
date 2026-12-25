@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 import type { BackdropId } from "../backdrops";
 import type { Line } from "../story";
+import { BM1_SCENES, BM1_TEXTS, type Bm1Id } from "./bm-scenes.ts";
 import type { ChoiceEffect } from "./effects";
 
 /**
@@ -44,7 +45,9 @@ export type SceneLine = [SceneSpeaker, string];
 export type Phase1SceneId =
   | "newYear" | "firstEvaluation" | "investor" | "investorSmall" | "teacherOffer" | "blossoms" | "videoDiary"
   | "investorHappy" | "investorUpset" | "summerFair" | "airConditioning" | "moonveil" | "noctyra" | "lineupFear"
-  | "finalEvaluation" | "finalEvaluationLate" | "finalPassed" | "finalPassedLate" | "finalPostponed";
+  | "finalEvaluation" | "finalEvaluationLate" | "finalPassed" | "finalPassedLate" | "finalPostponed"
+  /** Our group and BABYMONSTER (bm-scenes.ts). */
+  | Bm1Id;
 
 type SceneChoice = { label: string; hint: string; after: SceneLine[][] };
 export type SceneText = {
@@ -234,6 +237,7 @@ export const PHASE1_SCENES: Record<Phase1SceneId, SceneMeta> = {
       { all: { energy: 15, mood: 8 }, rule: "Nobody trains for 2 days." },
     ],
   },
+  ...BM1_SCENES,
 };
 
 /** Why the final evaluation was postponed: goes into {reason}. Pick the first that applies. */
@@ -815,6 +819,7 @@ const pt: Record<Phase1SceneId, SceneText> = {
       },
     ],
   },
+  ...BM1_TEXTS["pt-BR"],
 };
 
 const EN_FINAL_CHOICES: [SceneChoice, SceneChoice] = [
@@ -1375,6 +1380,7 @@ const en: Record<Phase1SceneId, SceneText> = {
       },
     ],
   },
+  ...BM1_TEXTS.en,
 };
 
 export const PHASE1_SCENE_IDS = Object.keys(PHASE1_SCENES) as Phase1SceneId[];

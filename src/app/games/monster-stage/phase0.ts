@@ -21,7 +21,7 @@ import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
 import { PHASE2_EVENTS, PHASE2_EVENT_LIST, isPhase2Event, type Phase2EventId } from "./content/phase2-events.ts";
-import { applyEffect, formationPoints } from "./plot.ts";
+import { SCENE_WINDOW, applyEffect, formationPoints, openScene, sceneDone } from "./plot.ts";
 import { roadDice, streetHype, videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
@@ -269,12 +269,24 @@ export function phase1Event(s: GameState) {
   s.nextEventDay = s.day + PHASE1_EVENT_GAP;
 }
 
+/** 15 November 2022. A literal: this file is read while engine.ts is still loading. */
+export const NAMES_DAY = 45;
+/** After the news that closes the Fase: the evening of the same day, with something to do about it. Nobody here: straight to the end. */
+export function openPosterNight(state: GameState): GameState {
+  if (!state.trainees.length || sceneDone(state, "posterNight")) return { ...state, step: "phase-done", phaseDone: true };
+  const next = clone(state);
+  openScene(next, "posterNight");
+  return next;
+}
+
 /** The dated story and the events of Fase 0. From Fase 1 on, phase1Tick takes over. */
 export function storyTick(state: GameState): GameState {
   if (state.step !== "hub" || state.phaseDone) return state;
   const s = state;
   if (s.day >= VANTA_DAY && !s.seen.includes("vanta") && s.trainees.length >= 2) return tipToday(s) ? s : { ...s, step: "scene-vanta" };
   if (s.day >= INVITE_DAY && !s.seen.includes("invite")) return { ...s, step: "scene-invite" };
+  // What everybody in K-pop was talking about in November (content/bm-scenes.ts). An event of the day is answered first.
+  if (!s.event && s.day >= NAMES_DAY && s.day < NAMES_DAY + SCENE_WINDOW && s.trainees.length && !sceneDone(s, "twoNames")) { if (tipToday(s)) return s; const next = clone(s); openScene(next, "twoNames"); return next; }
   // With everyone away on jobs there is nobody to put on stage: the showcase waits a day.
   if (s.day >= SHOWCASE_DAY && s.seen.includes("invite") && !s.seen.includes("showcase") && s.trainees.some((t) => t.activity.kind !== "job")) return { ...s, step: "showcase-setup" };
   if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8) && !tipToday(s)) {

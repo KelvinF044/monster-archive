@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { BM2_SCENES, BM2_TEXTS, type Bm2Id } from "./bm-scenes.ts";
 import type { SceneMeta, SceneText } from "./phase1-scenes";
 
 /**
@@ -13,13 +14,15 @@ import type { SceneMeta, SceneText } from "./phase1-scenes";
  * says the title of the song, how many people live in the house, that there was a street stage, or that they went up the hill the
  * year before (it was a choice). One of the seven may be away on a job, so no line counts who is in a place, except in `snowShoot`
  * and in the last scene. {n} and {o} are two of the seven; in `halfHour`, {n} is the leader.
- * BABYMONSTER is only in `morningAfter` and `yearHalf`, both checked: BATTER UP, 27 Nov 2023, midnight KST (soompi.com/article/1628534wpp);
+ * In this file BABYMONSTER is only in `morningAfter` and `yearHalf` (their other scenes: bm-scenes.ts), both checked: BATTER UP, 27 Nov 2023, midnight KST (soompi.com/article/1628534wpp);
  * BABYMONS7ER, 1 Apr 2024, midnight KST (soompi.com/article/1652218wpp). Never how many debuted in November, or why.
  * Before the debut the bar is Expectativa / Hype; after it, Embalo / Momentum. "Moraebi" and Eom Sora are made up.
  */
 export type Phase2SceneId =
   | "morningAfter" | "morningAfterLate" | "contract" | "secretFriend" | "firstSun" | "firstSunSeven" | "snowShoot" | "lateCostume" | "halfHour"
-  | "seollal" | "corridor" | "firstWin" | "firstFan" | "yearHalf" | "yearHalfLate";
+  | "seollal" | "corridor" | "firstWin" | "firstFan" | "yearHalf" | "yearHalfLate"
+  /** Our group and BABYMONSTER (bm-scenes.ts). */
+  | Bm2Id;
 
 export type Phase2SceneMeta = SceneMeta & { when?: { before: number } | { after: number } | "plan" };
 
@@ -78,6 +81,7 @@ export const PHASE2_SCENES: Record<Phase2SceneId, Phase2SceneMeta> = {
   },
   yearHalf: { date: "2024-03-31", condition: "The four goals are done on 31 March 2024, the eve of BABYMONS7ER. Ends the Fase.", bg: ["agency"] },
   yearHalfLate: { date: "2024-04-30", condition: "The same, on the last day of a later month.", bg: ["agency"] },
+  ...BM2_SCENES,
 };
 export const PHASE2_SCENE_IDS = Object.keys(PHASE2_SCENES) as Phase2SceneId[];
 
@@ -520,6 +524,7 @@ const pt: Texts = {
       ["narrator", "As sete gritam “SIM” ao mesmo tempo, e a foto sai bem nessa hora. É essa que vai para a parede."],
     ],
   },
+  ...BM2_TEXTS["pt-BR"],
 };
 
 const en: Texts = {
@@ -896,5 +901,6 @@ const en: Texts = {
       ["narrator", "All seven shout “YES” at once, and that's exactly when the camera clicks. That's the one that goes on the wall."],
     ],
   },
+  ...BM2_TEXTS.en,
 };
 export const getPhase2Scenes = (locale: Locale): Record<Phase2SceneId, SceneText> => (locale === "pt-BR" ? pt : en);

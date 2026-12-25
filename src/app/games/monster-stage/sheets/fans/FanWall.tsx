@@ -1,10 +1,10 @@
 import * as m from "motion/react-m";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
 import { Fans, HORN_STAR, Lightstick } from "../../agency/fans";
-import { getWallCopy, postText, whyFans } from "../../content/fan-wall";
+import { getWallCopy, wallTexts, whyFans } from "../../content/fan-wall";
 import { debutWork, theSeven, type Concept } from "../../debut";
 import type { GameState } from "../../engine";
 import { faceOf } from "../../face";
@@ -43,6 +43,7 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
   useEffect(() => { const now = readWall(game); if (now !== game) setGame(now); }, []);
   const her = seven.find((t) => t.id === who) ?? null, shown = her ? posts.filter((p) => p.who?.id === her.id) : posts, why = her ? whyFans(locale, game, her.id) : [];
+  const said = useMemo(() => wallTexts(locale, wallOf(game)), [locale, game]);
   const cols = wide ? 3 : 2, num = (n: number) => n.toLocaleString(locale), tones = fanTones(game);
   const pick = (id: string | null) => { play("click"); setWho((now) => (now === id ? null : id)); };
 
@@ -93,7 +94,7 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
               <div className="flex items-start gap-2.5 lg:gap-4">{range(cols).map((k) => (
                 <ul key={k} className="flex min-w-0 flex-1 flex-col gap-3.5 lg:gap-5" style={{ marginTop: `${[0, 0.9, 0.3][k]}rem` }}>
                   {her && k === 0 ? <Her key={her.id} face={faceOf(her.look)} name={givenName(her)} text={c.favourite(num(fansOf(game, her.id)))} concept={concept} /> : null}
-                  {shown.map((p, i) => ({ p, i: her ? i + 1 : i })).filter(({ i }) => i % cols === k).map(({ p, i }) => <Note key={p.n} post={p} at={i} isNew={p.n > seen} concept={concept} locale={locale} tones={tones} faces={seven.map((t) => faceOf(t.look))} />)}
+                  {shown.map((p, i) => ({ p, i: her ? i + 1 : i })).filter(({ i }) => i % cols === k).map(({ p, i }) => <Note key={p.n} post={p} said={said.get(p.n)!} at={i} isNew={p.n > seen} concept={concept} locale={locale} tones={tones} faces={seven.map((t) => faceOf(t.look))} />)}
                   {her && !shown.length && k === 1 ? <li className="-rotate-1 bg-[#fff3a8] px-3 py-3 text-sm font-bold leading-snug text-[#3a2400] shadow-[0_0.5rem_0.9rem_rgba(50,18,10,0.45)] lg:text-lg">{c.none(givenName(her))}</li> : null}
                   {k === cols - 1 && shown.length < 9 ? <Sticker tones={tones} /> : null}
                 </ul>
@@ -113,8 +114,8 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
 }
 
 /** One post. The paper comes from what it talks about: a photo when it is about one of them or a place, a letter when it is long, a note otherwise. */
-function Note({ post, at, isNew, concept, locale, tones, faces }: { post: WallPost; at: number; isNew: boolean; concept: Concept; locale: Locale; tones?: ReturnType<typeof fanTones>; faces: number[] }) {
-  const c = getWallCopy(locale), { text, by } = postText(locale, post), ask = post.tone === "note", set = (SETS as readonly string[]).includes(String(post.vars?.set ?? "")) ? (post.vars!.set as MvSet) : null, look = FILM_LOOK[concept];
+function Note({ post, said: { text, by }, at, isNew, concept, locale, tones, faces }: { post: WallPost; said: { text: string; by: string }; at: number; isNew: boolean; concept: Concept; locale: Locale; tones?: ReturnType<typeof fanTones>; faces: number[] }) {
+  const c = getWallCopy(locale), ask = post.tone === "note", set = (SETS as readonly string[]).includes(String(post.vars?.set ?? "")) ? (post.vars!.set as MvSet) : null, look = FILM_LOOK[concept];
   // The weeks of the promotion: every one of these notes has its picture.
   const show = (SHOWS as readonly string[]).includes(String(post.vars?.show ?? "")) ? (post.vars!.show as ShowId) : null, stage = show && ["show", "trophy", "pose"].includes(post.topic) ? show : null, table = post.topic === "signing" ? String(post.vars?.card ?? "first") : null;
   const photo = !ask && (Boolean(set) || Boolean(stage) || Boolean(table) || (Boolean(post.who) && post.n % 2 === 0)), letter = !ask && !photo && text.length > 74, turn = [-2.2, 1.6, -0.9, 2.4, -1.5][post.n % 5], paper = ask ? "#cfe6ff" : photo ? "#fffdf8" : letter ? "#fff8e6" : PAPERS[post.n % PAPERS.length];

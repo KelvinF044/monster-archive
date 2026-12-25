@@ -55,7 +55,8 @@ test("a dated scene plays on its day, once, and never the ones from before the s
 });
 
 test("each condition picks the right scene", () => {
-  const at = (id, change = {}) => dueScene({ ...storyAgency({ day: sceneDay(id) }), ...change });
+  // The Friday of the series is in the same week as the offer of Vanta: here it has been told already.
+  const at = (id, change = {}) => { const s = storyAgency({ day: sceneDay(id) }); return dueScene({ ...s, plot: { ...s.plot, done: [{ id: "evaluationNight", day: 167, choice: 0 }, ...(s.plot?.done ?? [])] }, ...change }); };
   const show = (grade) => ({ showcase: { grade, score: 50, lineup: [], song: "dance", day: 80 } });
   assert.equal(at("investor", show("B")), "investor");
   assert.equal(at("investor", show("C")), "investorSmall");
