@@ -72,6 +72,7 @@ import {
 import { SHOWCASE_DAY, STREET_FIRST_DAY, resolveEvent, runShowcase, startVantaOffer } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, runEvaluation, startPhase1 } from "../src/app/games/monster-stage/phase1.ts";
 import { SONG, VIDEO, demoSeeds, finishVideo, nameFandom, nameGroup, seePremiere, songCost, startSong } from "../src/app/games/monster-stage/road.ts";
+import { getSceneText } from "../src/app/games/monster-stage/content/scenes.ts";
 import { autoTakes, planTakes } from "../src/app/games/monster-stage/road/filming.ts";
 import { finishScene, openScene, sceneEffects } from "../src/app/games/monster-stage/plot.ts";
 import { HALLS, meetingOf, meetingQuiz, meetingSteps } from "../src/app/games/monster-stage/meeting.ts";
@@ -969,7 +970,7 @@ async function run(vp, browser, report) {
 
     // 2 April, by the clock: blossoms. A reload before the end asks again, and costs nothing.
     await waitScreen("p1-scene");
-    const before = await saved(), title = getPhase1Scenes(LANG).blossoms;
+    const before = await saved(), title = getSceneText(LANG, "blossoms");
     check(before.plot.now.id === "blossoms", `the scene is ${before.plot.now.id}`);
     await answerScene(0, async (moment) => { if (moment === "line") { await snap("p5-cena-fala"); await noScroll("the scene"); } if (moment === "after") return "stop"; return null; });
     await page.reload();
@@ -2490,6 +2491,13 @@ async function run(vp, browser, report) {
       await page.waitForSelector(tid("meeting-result"));
       check((await saved()).fans === end.fans, "a reload gave fans");
       await click("meeting-done");
+      // A fan at home reads the letter and posts about it: like the first comment and go on.
+      await page.waitForSelector(tid("fan-echo"));
+      for (let i = 0; i < 12 && (await visible("fan-echo")); i += 1) {
+        if (await visible("echo-like-0")) { await click("echo-like-0").catch(() => {}); await sleep(900); await look(`f25-${name}-fas`, "the fans' answers"); }
+        await page.locator(`${live("p1-next")}:visible:enabled`).first().click({ timeout: 1500 }).catch(() => {});
+        await sleep(700);
+      }
       await page.waitForFunction(() => !["meeting", "meeting-result"].includes(document.querySelector('[data-testid="monster-stage"]')?.getAttribute("data-step")));
       return result;
     };

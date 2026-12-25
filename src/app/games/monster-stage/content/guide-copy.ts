@@ -246,7 +246,11 @@ const pt: GuideCopy = {
     },
     news: {
       title: "A TV do escritório", says: "Assistir a outro grupo dar certo também é treino.", when: "Abre em janeiro de 2023.",
-      points: ["As notícias do BABYMONSTER chegam no dia em que saíram de verdade.", "Cada uma tem a fonte, para você ler a história real.", "Assistir junto pela primeira vez anima a casa inteira."],
+      points: ["As notícias do BABYMONSTER chegam no dia em que saíram de verdade.", "Assistir junto pela primeira vez anima a casa inteira. Cada notícia tem a fonte, para você ler a história real.", "Depois de assistir, as trainees têm duas ideias. Escolha uma: ela dá uma coisa, custa outra e só vale uma vez por notícia."],
+    },
+    echoes: {
+      title: "Os fãs respondem", says: "Tem gente que guarda uma carta nossa na gaveta por anos. Pense nisso antes de assinar.", when: "Abre em janeiro de 2023.",
+      points: ["Quando uma escolha chega aos fãs, como uma carta, um cartaz ou um vídeo, você vê onde eles receberam e o que postaram.", "Toque no coração de um comentário para o grupo curtir. O fã responde na hora.", "É só história: não muda fãs nem dinheiro. Depois do debut, o post também aparece no mural, e dá para rever cada cena no diário."],
     },
     album: {
       title: "O álbum", says: "Guarde as fotos ruins também. São as que a gente mais gosta depois.",
@@ -354,7 +358,11 @@ const en: GuideCopy = {
     },
     news: {
       title: "The office TV", says: "Watching another group make it is training too.", when: "Opens in January 2023.",
-      points: ["BABYMONSTER's news arrive on the day they really came out.", "Each one has its source, so you can read the real story.", "Watching together for the first time cheers up the whole house."],
+      points: ["BABYMONSTER's news arrive on the day they really came out.", "Watching together for the first time cheers up the whole house. Each piece has its source, so you can read the real story.", "After watching, the trainees have two ideas. Pick one: it gives something, costs something and works once for each piece."],
+    },
+    echoes: {
+      title: "The fans answer", says: "Some people keep a letter of ours in a drawer for years. Think of that before you sign it.", when: "Opens in January 2023.",
+      points: ["When a choice reaches the fans, like a letter, a poster or a video, you see where they got it and what they posted.", "Tap the heart on a comment and the group likes it. The fan answers right away.", "It's only story: it doesn't change fans or money. After the debut the post is on the fan wall too, and you can see each scene again in the diary."],
     },
     album: {
       title: "The album", says: "Keep the bad photos too. They're the ones we like best later.",

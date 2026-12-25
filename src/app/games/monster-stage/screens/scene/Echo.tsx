@@ -27,7 +27,7 @@ const PACE = 750;
 export default function Echo({ game, echo, n, locale, onDone }: { game: GameState; echo: string; /** Who wrote the letter. */ n?: string; locale: Locale; onDone: () => void }) {
   const c = getEchoCopy(locale), { play } = useSfx(), [text] = useState(() => echoText(locale, echo, n)), [calm] = useState(prefersReducedMotion);
   const [at, setAt] = useState(0), [whole, setWhole] = useState(-1), [come, setCome] = useState(calm ? 3 : 0), [liked, setLiked] = useState<number[]>([]);
-  const shots = text?.shots ?? [], feed = at >= shots.length, shot = shots[Math.min(at, shots.length - 1)], group = roadOf(game).groupName ?? game.agencyName, over = useRef(false);
+  const shots = text?.shots ?? [], feed = at >= shots.length, shot = shots[Math.min(at, shots.length - 1)], group = roadOf(game).groupName ?? game.agencyName, over = useRef(false), box = useRef<HTMLDivElement>(null);
 
   const done = () => { if (over.current) return; over.current = true; onDone(); };
   const next = () => {
@@ -52,10 +52,10 @@ export default function Echo({ game, echo, n, locale, onDone }: { game: GameStat
   const likes = (part: number, extra = 0) => (Math.max(6, Math.round(game.fans * part)) + extra).toLocaleString(locale);
 
   return (
-    <div data-testid="fan-echo" data-echo={echo} data-part={feed ? "feed" : "shot"} className="absolute inset-0 z-30 overflow-hidden bg-[#160c28] text-white supports-[overflow:clip]:overflow-clip">
+    <div ref={box} data-testid="fan-echo" data-echo={echo} data-part={feed ? "feed" : "shot"} className="absolute inset-0 z-30 overflow-hidden bg-[#160c28] text-white supports-[overflow:clip]:overflow-clip">
       <AnimatePresence initial={false}>
         <m.div key={shot.pic} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: calm ? 0 : 0.7, ease: EASE.inOut } }} exit={{ opacity: 0, transition: { duration: 0.6, delay: 0.15 } }} className="absolute inset-0">
-          <m.img src={`/games/monster-stage/fans/${shot.pic}.webp`} alt="" draggable={false} initial={calm ? false : { scale: 1.14 }} animate={{ scale: 1.03, transition: { duration: 9, ease: "easeOut" } }} style={{ objectPosition: `${FACE[shot.pic]}% 40%`, transformOrigin: `${FACE[shot.pic]}% 30%` }} className={`absolute inset-x-0 top-0 w-full object-cover transition-[height] duration-500 ${feed ? "h-[46%] lg:h-full" : "h-full"}`} />
+          <m.img src={`/games/monster-stage/fans/${shot.pic}.webp`} alt="" draggable={false} initial={calm ? false : { scale: 1.14 }} animate={{ scale: 1.03, transition: { duration: 9, ease: "easeOut" } }} style={{ objectPosition: `${FACE[shot.pic]}% ${shot.pic === "poster" ? 35 : 0}%`, transformOrigin: `${FACE[shot.pic]}% 0%` }} className={`absolute inset-x-0 top-0 w-full object-cover transition-[height] duration-500 ${feed ? "h-[46%] lg:h-full" : "h-full"}`} />
         </m.div>
       </AnimatePresence>
       <i aria-hidden="true" className={`pointer-events-none absolute inset-0 ${feed ? "bg-[linear-gradient(transparent_18%,#1b0f33_46%)] lg:bg-[linear-gradient(90deg,rgba(18,6,44,0.92),rgba(18,6,44,0.55)_46%,transparent_72%)]" : "bg-[linear-gradient(rgba(18,6,44,0.35),transparent_22%,transparent_55%,rgba(14,5,34,0.92)_92%)]"}`} />
@@ -88,7 +88,7 @@ export default function Echo({ game, echo, n, locale, onDone }: { game: GameStat
                       <button type="button" data-testid={`echo-like-${i}`} disabled={i >= come} aria-pressed={on} aria-label={`${c.like} ${comment.by}`} onClick={() => { if (on) return; setLiked([...liked, i]); play("rankHigh"); }} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-[#160c28] shadow-[0_2px_0_#160c28] transition-transform hover:scale-110 focus-visible:outline-[3px] focus-visible:outline-[#e01b74] active:scale-95 lg:h-14 lg:w-14 ${on ? "bg-[#e01b74] text-white" : "bg-white text-[#c9a9c4]"}`}><IconHeart size={22} duo={false} /></button>
                     </div>
                     {on ? (
-                      <m.div role="status" initial={calm ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
+                      <m.div role="status" onAnimationComplete={() => box.current?.querySelector(`[data-testid="echo-back-${i}"]`)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" })} initial={calm ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
                         <p className="mt-1.5 flex w-fit items-center gap-1 rounded-full bg-[#e01b74] px-2.5 py-0.5 text-xs font-extrabold text-white lg:text-base"><IconHeart size="1em" duo={false} />{c.liked(group)}</p>
                         <p data-testid={`echo-back-${i}`} className="mt-1 text-[0.92rem] font-extrabold leading-snug text-[#7a2a6a] lg:text-[1.2rem]">{comment.by}: {comment.back}</p>
                       </m.div>

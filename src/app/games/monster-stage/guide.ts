@@ -27,7 +27,7 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "meeting" | "story2" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "meeting" | "story2" | "phone" | "diary" | "news" | "echoes" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
 export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "promo" | "meeting" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
@@ -71,6 +71,7 @@ export const GUIDE: GuideTopic[] = [
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
+  { id: "echoes", chapter: "stories", picture: "fans/friends", open: isPhase1, go: { sheet: "diary" } },
   { id: "album", chapter: "stories", picture: "bg/garage", open: always, go: { sheet: "album" } },
   { id: "daily", chapter: "stories", picture: "bg/office", open: always, go: { sheet: "daily" } },
 ];

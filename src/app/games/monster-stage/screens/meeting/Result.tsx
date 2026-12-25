@@ -59,7 +59,7 @@ export default function Result({ game, setGame, locale }: PartProps) {
     </section>
   );
   // On the way home: what the fans wrote about the letter.
-  if (out && writer) return <div className="fixed inset-0 z-40"><Echo game={game} echo={`letter:${now.plan.letter}`} n={shortName(writer.name)} locale={locale} onDone={() => setGame(closeMeeting(game))} /></div>;
+  if (out && writer) return <div className="relative min-h-0 flex-1"><Echo game={game} echo={`letter:${now.plan.letter}`} n={shortName(writer.name)} locale={locale} onDone={() => setGame(closeMeeting(game))} /></div>;
   return (
     <NightFrame testId="meeting-result" label={c.title} className="bg-[#2a1848]">
       <HallScene hall={now.plan.hall} full={r.people / HALLS[now.plan.hall].seats} concept={debutWork(game).concept ?? null} tones={tones} name={clubOf(game)} view={wide ? "wide" : "phone"} light="warm" hold="sticks" band={wide ? 42 : 34} tall={wide ? 100 : 60} eye={wide ? undefined : { zoom: 1.12, drop: 0.02 }} screen={<ScreenName game={game} />}></HallScene>

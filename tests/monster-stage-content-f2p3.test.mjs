@@ -124,7 +124,8 @@ test("wall: every topic and tone has words, with all the facts and with none", (
   const facts = [{}, ...PARTS.map((part) => ({ part })), ...SETS.flatMap((set) => CAMERAS.map((camera) => ({ set, camera }))), ...TEASERS.map((teaser) => ({ teaser })), ...CONCEPTS.map((concept) => ({ concept })), ...RANKS.map((grade) => ({ grade })), ...REPLIES.map((reply) => ({ reply })), ...SOLO_TYPES.map((solo) => ({ solo }))];
   for (const locale of LOCALES) for (const topic of POST_TOPICS) for (const tone of ["love", "note"]) {
     const { love, note } = W.WALL_POSTS[locale];
-    assert.ok(love[topic].length >= 6 && note[topic].length >= 3, `${topic}: ${love[topic].length} ${note[topic].length}`);
+    // "echo" has its own words (fan-echoes.ts); these are only for an old save that lost which one it was.
+    if (topic !== "echo") assert.ok(love[topic].length >= 6 && note[topic].length >= 3, `${topic}: ${love[topic].length} ${note[topic].length}`);
     for (const vars of facts) for (const person of [undefined, who]) {
       const list = W.postChoices(locale, { topic, tone, vars, who: person });
       assert.ok(list.length >= 1, `${locale} ${topic} ${tone}`);

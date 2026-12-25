@@ -11,7 +11,7 @@ import { countdownToFill } from "../src/app/games/monster-stage/teasers.ts";
 import { singleStep } from "../src/app/games/monster-stage/debut.ts";
 import { clone, newGame, refreshJobs, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
 import { isDebuted, launchOf } from "../src/app/games/monster-stage/launch.ts";
-import { MEETING } from "../src/app/games/monster-stage/meeting.ts";
+import { MEETING, finishMeeting, finishMeetingGame, playMeetingSong } from "../src/app/games/monster-stage/meeting.ts";
 import { mvStep } from "../src/app/games/monster-stage/mv.ts";
 import { LAST_DAY } from "../src/app/games/monster-stage/phase2.ts";
 import { nextMonday, rivalsOf, slotOf } from "../src/app/games/monster-stage/promo.ts";
@@ -63,6 +63,7 @@ saves.video = home(agency(debutAgency({ at: "ready", team: 9, level: 84 })));
 saves.wall = home(life(debut + 1));
 saves.agenda = home(life(nextMonday(debut)));
 saves.plan = home(life(debut + MEETING.opens, { meet: false }));
+saves.meetingResult = tidy(finishMeeting(finishMeetingGame(playMeetingSong(saves.meeting))));
 saves.lastDay = home(life(LAST_DAY - 1));
 // Scenes that this agency may not see: one is for who won a music show, one for who never did, and the last for who has no reserves.
 const only = (id, start, until) => {
@@ -77,7 +78,7 @@ saves.wallFull = home(life(LAST_DAY - 12));
 const scene = (id, s) => { const g = clone(s); openScene(g, id); saves[id] = tidy(g); };
 const rookies = (day) => ({ ...rollFirstAudition({ ...newGame(), seed: 4 }), candidates: [], step: "hub", day, fans: 900, money: 120_000_000, trainees: storyAgency({ day: 200, level: 34 }).trainees.slice(0, 5).map((t) => ({ ...t, joinedDay: Math.min(t.joinedDay ?? 1, day) })) });
 for (const id of Object.keys(BM0_SCENES)) scene(id, rookies(id === "twoNames" ? NAMES_DAY : 90));
-for (const id of Object.keys(BM1_SCENES)) scene(id, { ...storyAgency({ day: sceneDay(id), level: 60 }), fans: 2600 + 40 * (sceneDay(id) - 90) });
+for (const id of [...Object.keys(BM1_SCENES), "videoDiary", "summerFair", "moonveil"]) scene(id, { ...storyAgency({ day: sceneDay(id), level: 60 }), fans: 2600 + 40 * (sceneDay(id) - 90) });
 // Three pieces of news on the desk, one more than what lights the first star.
 const desk = storyAgency({ day: sceneDay("evaluationNight") - 8, level: 60 });
 desk.fans = 5000;
