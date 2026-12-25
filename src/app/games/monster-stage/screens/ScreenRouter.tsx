@@ -17,7 +17,9 @@ import FinalLineupScreen from "./final/FinalLineupScreen";
 import FinalResultScreen from "./final/FinalResultScreen";
 import FinalSetupScreen from "./final/FinalSetupScreen";
 import Phase1DoneScreen from "./final/Phase1DoneScreen";
+import Phase2DoneScreen from "./final/Phase2DoneScreen";
 import HubScreen from "./HubScreen";
+import MeetingScreen from "./meeting/MeetingScreen";
 import Phase1Scene from "./Phase1Scene";
 import PhaseDoneScreen from "./PhaseDoneScreen";
 import ShowResultScreen from "./promo/ShowResultScreen";
@@ -43,7 +45,7 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
   const known = game.helpSeen ?? [];
   const evalHint = !known.includes("evaluation") ? "evaluation" : (game.evals?.length ?? 0) > 0 && evalStageOpen(game) && !known.includes("evalStage") ? "evalStage" : null;
   /** P5: the final night and the lineup explain themselves once. */
-  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : game.step === "debut-night" ? "debutNight" : game.step === "show" && !promoOf(game)?.now ? "show" : game.step === "signing" ? "signing" : null;
+  const storyHint = game.step === "final-setup" ? "finalSetup" : game.step === "final-lineup" ? "finalLineup" : game.step === "debut-night" ? "debutNight" : game.step === "show" && !promoOf(game)?.now ? "show" : game.step === "signing" ? "signing" : game.step === "meeting" ? "meeting" : null;
   const hint = storyHint && !known.includes(storyHint) ? (
     <FirstTimeHint id={storyHint} text={getTutorialCopy(locale).hints[storyHint]} copy={copy} onClose={() => setGame({ ...game, helpSeen: [...known, storyHint] })} />
   ) : null;
@@ -110,6 +112,11 @@ export default function ScreenRouter({ game, setGame, copy, locale, reset, froze
     case "signing":
     case "signing-result":
       return <><SigningScreen key={game.day} game={game} setGame={setGame} locale={locale} />{hint}</>;
+    case "meeting":
+    case "meeting-result":
+      return <><MeetingScreen key={game.day} game={game} setGame={setGame} locale={locale} />{hint}</>;
+    case "phase2-done":
+      return <Phase2DoneScreen game={game} setGame={setGame} locale={locale} openFeedback={openFeedback} />;
     case "phase-done":
       return <PhaseDoneScreen game={game} setGame={setGame} copy={copy} locale={locale} reset={reset} openFeedback={openFeedback} />;
     default:

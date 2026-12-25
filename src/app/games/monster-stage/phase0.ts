@@ -5,18 +5,22 @@
  */
 
 import {
-  ATTRS, M, RANKS, clone, int, pick, rankOf, trainedAttr, traitsOf,
+  ATTRS, M, RANKS, clone, int, pick, rankOf, reserveIds, trainedAttr, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { theSeven } from "./debut.ts";
 import { fanGain, hasRoom } from "./facilities.ts";
 import { pinStreet } from "./fanwall.ts";
+import { isDebuted } from "./launch.ts";
 import { remember, rememberStage } from "./memories.ts";
 import { tellBirthday, tellGoodbye, tellRefusal, tellStage } from "./phone.ts";
 import { reconcile } from "./popularity.ts";
+import { stagesDone } from "./promo.ts";
 import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
+import { PHASE2_EVENTS, PHASE2_EVENT_LIST, isPhase2Event, type Phase2EventId } from "./content/phase2-events.ts";
 import { applyEffect, formationPoints } from "./plot.ts";
 import { roadDice, streetHype, videoOf } from "./road.ts";
 
@@ -56,8 +60,8 @@ export function phase0GoalMet(state: GameState) {
 
 export type Phase0EventId =
   | "homesick" | "solo" | "cover" | "cold" | "birthday" | "scout" | "lateNight" | "chicken" | "fanLetter" | "vanta";
-/** P5: eight more in Fase 1. Their effects are data (content/phase1-events.ts), applied by plot.ts. */
-export type EventId = Phase0EventId | Phase1EventId;
+/** P5: eight more in Fase 1, and ten of the seven after the debut. Their effects are data (content/phase1-events.ts, content/phase2-events.ts), applied by plot.ts. */
+export type EventId = Phase0EventId | Phase1EventId | Phase2EventId;
 export const isPhase1Event = (id: EventId): id is Phase1EventId => Object.hasOwn(PHASE1_EVENTS, id);
 
 /** Each choice: what happens. Text lives in copy.ts (events.<id>). */
@@ -157,7 +161,18 @@ function phase1Events(s: GameState, free: Trainee[]): { id: Phase1EventId; pairs
 const EVENT_MEMORY = 6;
 export const PHASE1_EVENT_GAP = 10;
 
+/** After the debut: only the ten of the seven, with whoever of them is at home. The conditions are in content/phase2-events.ts, in words. */
+function phase2Event(s: GameState): GameState["event"] {
+  const free = theSeven(s).filter((t) => t.activity.kind !== "job"), backstage = stagesDone(s) > 1;
+  const fits = (id: Phase2EventId) => free.length > (PHASE2_EVENTS[id].other ? 1 : 0) && (id !== "teachReserve" || reserveIds(s).length > 0) && (id !== "nameTag" || (backstage && Boolean(s.road?.groupName))) && (id !== "vanWindow" || backstage);
+  const recent = s.seen.filter((k) => k.startsWith("ev:")).slice(-EVENT_MEMORY), all = PHASE2_EVENT_LIST.filter(fits), unseen = all.filter((id) => !recent.includes(`ev:${id}`));
+  if (!all.length) return null;
+  const id = pick<Phase2EventId>(s, unseen.length ? unseen : all), t = pick(s, free), o = PHASE2_EVENTS[id].other ? pick(s, free.filter((x) => x !== t)) : undefined;
+  return { id, traineeId: t.id, ...(o ? { otherId: o.id } : {}), day: s.day };
+}
+
 function rollEvent(s: GameState): GameState["event"] {
+  if (isDebuted(s)) return phase2Event(s);
   const free = s.trainees.filter((t) => t.activity.kind !== "job");
   if (!free.length) return null;
   const shown = s.seen.filter((k) => k.startsWith("ev:")), last = shown.at(-1);
@@ -207,7 +222,9 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
   const t = next.trainees.find((x) => x.id === ev.traineeId);
   const o = next.trainees.find((x) => x.id === ev.otherId);
   const id = ev.id as EventId;
-  if (t && isPhase1Event(id)) applyEffect(next, PHASE1_EVENTS[id].effects[choice], { t: t.id, o: o?.id });
+  // "Everybody" is the seven: the reserves aren't in these stories.
+  if (t && isPhase2Event(id)) applyEffect(next, PHASE2_EVENTS[id].effects[choice], { t: t.id, o: o?.id }, theSeven(next).map((x) => x.id));
+  else if (t && isPhase1Event(id)) applyEffect(next, PHASE1_EVENTS[id].effects[choice], { t: t.id, o: o?.id });
   else if (t) {
     EVENT_CHOICES[id as Phase0EventId][choice](next, t, o);
     storyMark(next, id as Phase0EventId, choice, t);
@@ -238,7 +255,7 @@ function markEvent(s: GameState) {
 }
 
 /**
- * An event of the trainees in Fase 1 (in place; phase1Tick says which days are free for it). It has dice of its own: the
+ * An event of the trainees from Fase 1 on (in place; phase1Tick says which days are free for it). It has dice of its own: the
  * seed of the save stays where it was, so jobs, auditions and lessons are the same with or without it.
  */
 export function phase1Event(s: GameState) {

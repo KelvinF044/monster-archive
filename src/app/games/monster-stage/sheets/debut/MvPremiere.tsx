@@ -122,6 +122,7 @@ export default function MvPremiere({ game, setGame, locale, onGo, onClose }: { g
                     <li key={k} className="min-w-0"><span className="flex items-baseline justify-between gap-2 text-sm font-bold leading-tight lg:text-base"><span className="min-w-0 truncate">{c.pieces[k]}</span><b className="shrink-0 font-extrabold tabular-nums">{n}<span className="font-semibold text-[#7a5f78]">/{of}</span></b></span>
                       <span aria-hidden="true" className="mt-1 block h-3 overflow-hidden rounded-full border-2 border-[#160c28] bg-[#e4d5ee] lg:h-3.5"><m.i initial={fresh ? { scaleX: 0 } : false} animate={{ scaleX: part, transition: { duration: 0.6, delay: 0.5 + i * 0.12, ease: "easeOut" } }} className="block h-full origin-left" style={{ background: part >= 0.8 ? "#23b26d" : part >= 0.5 ? "#f2a900" : "#f0567a" }} /></span></li>
                   ); })}
+                  {video.snow ? <li data-testid="mv-snow" className="col-span-2 flex items-baseline justify-between gap-2 text-sm font-bold leading-tight lg:text-base"><span>{c.snow}</span><b className="shrink-0 font-extrabold tabular-nums text-[#0b6b3a]">+{video.snow}</b></li> : null}
                 </ul>
               </section>
               <div className="grid shrink-0 pl-1.5 grid-cols-[5.6rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 lg:grid-cols-[8rem_minmax(0,1fr)] lg:gap-x-4">

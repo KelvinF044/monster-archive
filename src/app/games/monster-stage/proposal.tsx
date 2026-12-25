@@ -12,7 +12,9 @@ import { theSeven } from "./debut";
 import { ATTRS, JOB_ENERGY_PER_DAY, canTakeJob, jobFit, jobRank, jobWouldExhaust, dateOf, type Attr, type GameState, type JobOffer, type Rank } from "./engine";
 import type { getCopy } from "./copy";
 import { getHudCopy } from "./hud/hud-copy";
+import { dayText, getMeetingLines } from "./hud/meeting-text";
 import { missesDebut } from "./launch";
+import { meetingOf, missesMeeting } from "./meeting";
 import { shortName } from "./phone";
 import { fansOf } from "./popularity";
 import { missesShow } from "./promo";
@@ -57,11 +59,14 @@ function ShowClash({ day, locale, onAgenda }: { day: number; locale: Locale; onA
   );
 }
 
+/** The afternoon with the fan club is booked and doesn't move: only the reason, there is nothing to change. */
+const MeetingClash = ({ day, locale }: { day: number; locale: Locale }) => <p data-testid="proposal-meeting" className="mb-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{getMeetingLines(locale).clash.hint(dayText(day, locale))}</p>;
+
 /** After the debut: a company asks for one of the seven by name, so there is nobody to pick. What it gives and what it costs come before the buttons. */
 function SoloModal({ job, solo, game, money, copy, proactive, onAccept, onDecline, onLater, onAgenda }: ProposalProps & { solo: NonNullable<JobOffer["solo"]> }) {
   const { locale } = useLanguage(), c = getLaunchCopy(locale).solo, her = game.trainees.find((t) => t.id === solo.who), offer = c.list[solo.type];
   if (!her) return null;
-  const name = shortName(her.name), lost = Math.round(soloHarmony(game, her.id) * 10) / 10, ok = canTakeJob(her, job, game), clash = missesShow(game, her.id, job), after = Math.max(0, Math.round(her.energy - JOB_ENERGY_PER_DAY * job.days));
+  const name = shortName(her.name), lost = Math.round(soloHarmony(game, her.id) * 10) / 10, ok = canTakeJob(her, job, game), clash = missesShow(game, her.id, job), fans = missesMeeting(game, her.id, job), after = Math.max(0, Math.round(her.energy - JOB_ENERGY_PER_DAY * job.days));
   return (
     <ModalFrame label={c.tag} testId="proposal-modal" data={{ "job-id": job.id, solo: solo.type }} cardClass="flex max-h-full w-full max-w-[46rem]">
       <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[#ff7ab8]/40 bg-[#15101f] shadow-2xl">
@@ -89,10 +94,11 @@ function SoloModal({ job, solo, game, money, copy, proactive, onAccept, onDeclin
             </ul>
             {lost ? <p data-testid="solo-same" className="mt-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{c.same(name, lost)}</p> : null}
             {clash ? <div className="mt-3"><ShowClash day={clash.day} locale={locale} onAgenda={onAgenda} /></div> : null}
+            {fans ? <div className="mt-3"><MeetingClash day={meetingOf(game)!.date} locale={locale} /></div> : null}
           </div>
         </div>
         <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 bg-black/30 px-4 py-3">
-          <p className="w-full text-xs text-zinc-300 sm:w-auto sm:flex-1">{ok ? c.refuseHint : clash ? getPromoCopy(locale).jobClash.short : copy.cantNow}</p>
+          <p className="w-full text-xs text-zinc-300 sm:w-auto sm:flex-1">{ok ? c.refuseHint : clash ? getPromoCopy(locale).jobClash.short : fans ? getMeetingLines(locale).clash.short : copy.cantNow}</p>
           <button type="button" data-testid="proposal-decline" onClick={onDecline} className="rounded-full border border-white/25 px-4 py-2 text-sm text-zinc-100 hover:bg-white/10">{c.refuse}</button>
           {proactive ? <button type="button" data-testid="proposal-later" onClick={onLater} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10">{copy.later}</button> : null}
           <button type="button" data-testid="proposal-accept" disabled={!ok} onClick={() => onAccept(her.id)} className="rounded-full bg-violet-600 px-6 py-2 text-sm font-semibold enabled:hover:bg-violet-500 disabled:opacity-40">{c.accept}</button>
@@ -109,7 +115,7 @@ function OfferModal({ job, game, copy, money, proactive, onAccept, onDecline, on
   const fit = chosen ? jobFit(chosen, job, game) : 1;
   const { locale } = useLanguage();
   const r4 = getR4Copy(locale);
-  const past = getLaunchCopy(locale).pastDebut, blocked = theSeven(game).some((t) => missesDebut(game, t.id, job)), clash = missesShow(game, theSeven(game)[0]?.id ?? "", job);
+  const past = getLaunchCopy(locale).pastDebut, blocked = theSeven(game).some((t) => missesDebut(game, t.id, job)), clash = missesShow(game, theSeven(game)[0]?.id ?? "", job), fans = missesMeeting(game, theSeven(game)[0]?.id ?? "", job);
   const exhaust = chosen ? jobWouldExhaust(chosen, job) : false;
 
   return (
@@ -141,6 +147,7 @@ function OfferModal({ job, game, copy, money, proactive, onAccept, onDecline, on
             <p className="clear-both mb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-[#ff7ab8]">{copy.proposalPick}</p>
             {blocked ? <p data-testid="proposal-past-debut" className="mb-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{past.hint}</p> : null}
             {clash ? <ShowClash day={clash.day} locale={locale} onAgenda={onAgenda} /> : null}
+            {fans ? <MeetingClash day={meetingOf(game)!.date} locale={locale} /> : null}
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {game.trainees.map((t) => {
                 const ok = canTakeJob(t, job, game);
@@ -154,7 +161,7 @@ function OfferModal({ job, game, copy, money, proactive, onAccept, onDecline, on
                       <span className="min-w-0 flex-1 text-xs">
                         <span className="block truncate font-semibold text-zinc-100">{t.name}</span>
                         <span className="block text-zinc-400">
-                          {ok ? `${copy.proposalFit} ×${jobFit(t, job, game)}` : missesDebut(game, t.id, job) ? past.short : missesShow(game, t.id, job) ? getPromoCopy(locale).jobClash.short : copy.cantNow}
+                          {ok ? `${copy.proposalFit} ×${jobFit(t, job, game)}` : missesDebut(game, t.id, job) ? past.short : missesShow(game, t.id, job) ? getPromoCopy(locale).jobClash.short : missesMeeting(game, t.id, job) ? getMeetingLines(locale).clash.short : copy.cantNow}
                           {job.need ? ` · ${Math.floor(t.attrs[job.need.attr])}` : ""}
                         </span>
                         {tiring ? <span className="mt-0.5 flex items-center gap-0.5 text-[0.65rem] font-semibold text-orange-300"><IconEnergy size={11} duo={false} />{Math.round(t.energy)} → {Math.max(0, Math.round(t.energy - JOB_ENERGY_PER_DAY * job.days))}</span> : null}

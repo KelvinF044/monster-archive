@@ -8,13 +8,15 @@
 
 import { BM_NEWS } from "./content/bm-news.ts";
 import type { ChoiceEffect, PersonEffect } from "./content/effects.ts";
-import { NOCTYRA_BY_SONG, PHASE1_SCENES, getPhase1Scenes, type NoctyraCase, type NoctyraEffect, type Phase1SceneId, type PostponedReason } from "./content/phase1-scenes.ts";
+import { NOCTYRA_BY_SONG, type NoctyraCase, type NoctyraEffect, type PostponedReason } from "./content/phase1-scenes.ts";
+import { SCENES, getSceneText, isPhase2Scene, type SceneId } from "./content/scenes.ts";
 import { ATTRS, clone, dateOf, dayOf, reserveIds, trainedAttr, type Activity, type Attr, type GameState, type Rank, type Teacher, type TeacherRole, type Trainee } from "./engine.ts";
 import type { DebutPlan, FinalRecord } from "./final.ts";
 import { faceOf } from "./face.ts";
 import { isDebuted, nightIsSure } from "./launch.ts";
 import { remember, type MemoryId, type MemoryPerson } from "./memories.ts";
 import { markVariant, nextVariant } from "./phase0.ts";
+import { applyPhase2Rule, duePhase2Scene, phase2Cast, sceneCrowd, sceneTonight, type Deal } from "./phase2.ts";
 import { reconcile } from "./popularity.ts";
 import { addHype, roadDice, songStep } from "./road.ts";
 import { harmonyOf, keepToday, planOf } from "./routine.ts";
@@ -22,7 +24,7 @@ import { M } from "./units.ts";
 
 /** Who is in the scene, copied: the scene can be read again after she left. */
 export type SceneNow = {
-  id: Phase1SceneId;
+  id: SceneId;
   day: number;
   t?: MemoryPerson;
   o?: MemoryPerson;
@@ -62,6 +64,9 @@ export type PlotState = {
   /** Final evaluations tried, newest first (final.ts), and what was decided after the one that passed. */
   finals?: FinalRecord[];
   debut?: DebutPlan;
+  /** Fase 2 (phase2.ts): the advance of the distributor, and the day the Fase ended. */
+  deal?: Deal;
+  phase2Over?: number;
 };
 
 export const HEAT = { days: 7, training: 0.7 } as const;
@@ -75,8 +80,8 @@ export const plotOf = (s: GameState): PlotState => s.plot ?? NO_PLOT;
 export const openPlot = (s: GameState): PlotState => (s.plot ??= { since: s.day, done: [], news: BM_NEWS.filter((n) => dayOf(n.date) < s.day && !n.inScene).map((n) => ({ id: n.id, day: dayOf(n.date), seen: true })).reverse() });
 
 export const lastDayOfMonth = (day: number) => dateOf(day + 1).getUTCDate() === 1;
-export const sceneDay = (id: Phase1SceneId) => dayOf(PHASE1_SCENES[id].date);
-export const sceneDone = (s: GameState, id: Phase1SceneId) => plotOf(s).done.find((d) => d.id === id) ?? null;
+export const sceneDay = (id: SceneId) => dayOf(SCENES[id].date);
+export const sceneDone = (s: GameState, id: SceneId) => plotOf(s).done.find((d) => d.id === id) ?? null;
 /** Training of today is worth this much because of the story (1 = nothing going on). */
 export const plotTraining = (s: GameState) =>
   ((s.plot?.heatUntil ?? -1) >= s.day ? HEAT.training : 1) * ((s.plot?.intensiveUntil ?? -1) >= s.day ? INTENSIVE.training : 1);
@@ -146,7 +151,7 @@ const weakest = (t: Trainee): Attr => ATTRS.reduce((a, b) => (t.attrs[b] < t.att
 /* ------------------------------------------------------------------ */
 
 /** Dated scenes in order. The final ones are opened by final.ts, newYear by startPhase1. */
-const DATED: Phase1SceneId[] = ["firstEvaluation", "investor", "investorSmall", "teacherOffer", "blossoms", "videoDiary", "investorHappy", "investorUpset",
+const DATED: SceneId[] = ["firstEvaluation", "investor", "investorSmall", "teacherOffer", "blossoms", "videoDiary", "investorHappy", "investorUpset",
   "summerFair", "airConditioning", "moonveil", "noctyra", "lineupFear"];
 
 const bestTeacher = (s: GameState): Teacher | undefined => [...s.teachers].sort((a, b) => b.level - a.level)[0];
@@ -154,8 +159,8 @@ const bestTeacher = (s: GameState): Teacher | undefined => [...s.teachers].sort(
 /** The texts name the month and the season: a scene that could not play in its week is lost, not told later. */
 export const SCENE_WINDOW = 7;
 
-/** The condition of each scene (PHASE1_SCENES[id].condition says it in words). */
-function fits(s: GameState, id: Phase1SceneId): boolean {
+/** The condition of each scene (SCENES[id].condition says it in words). */
+function fits(s: GameState, id: SceneId): boolean {
   const good = (grade?: string) => grade !== undefined && grade !== "C" && grade !== "D";
   const may = (s.evals ?? []).find((e) => e.month === "2023-05"), took = sceneDone(s, "investor")?.choice === 0;
   switch (id) {
@@ -170,13 +175,14 @@ function fits(s: GameState, id: Phase1SceneId): boolean {
 }
 
 /** The scene that should play today, if any. */
-export function dueScene(s: GameState): Phase1SceneId | null {
+export function dueScene(s: GameState): SceneId | null {
   const plot = plotOf(s);
   if (!s.trainees.length) return null;
-  return DATED.find((id) => s.day >= sceneDay(id) && s.day < sceneDay(id) + SCENE_WINDOW && sceneDay(id) >= plot.since && !sceneDone(s, id) && fits(s, id)) ?? null;
+  return DATED.find((id) => s.day >= sceneDay(id) && s.day < sceneDay(id) + SCENE_WINDOW && sceneDay(id) >= plot.since && !sceneDone(s, id) && fits(s, id)) ?? duePhase2Scene(s);
 }
 
-function castOf(s: GameState, id: Phase1SceneId): Pick<SceneNow, "t" | "o" | "teacher" | "role" | "song"> {
+function castOf(s: GameState, id: SceneId): Pick<SceneNow, "t" | "o" | "teacher" | "role" | "song"> {
+  if (isPhase2Scene(id)) { const [t, o] = phase2Cast(s, id); return { ...(t ? { t: copyOf(t) } : {}), ...(o ? { o: copyOf(o) } : {}) }; }
   const dice = roadDice(s, `scene:${id}:${s.day}`);
   let order = s.trainees.map((t) => ({ t, x: dice() })).sort((a, b) => a.x - b.x).map((e) => e.t);
   if (id === "lineupFear") {
@@ -193,7 +199,7 @@ function castOf(s: GameState, id: Phase1SceneId): Pick<SceneNow, "t" | "o" | "te
 }
 
 /** Opens a scene over everything else (the clock stops: it is a step of the game). In place. */
-export function openScene(s: GameState, id: Phase1SceneId, more: Partial<SceneNow> = {}) {
+export function openScene(s: GameState, id: SceneId, more: Partial<SceneNow> = {}) {
   openPlot(s).now = { id, day: s.day, ...castOf(s, id), ...more };
   s.step = "scene";
   s.proposal = null;
@@ -217,8 +223,8 @@ function touch(t: Trainee, e: PersonEffect | undefined) {
   }
 }
 
-/** Applies exactly what the hint of the button says (no multiplier on fans). In place. Used by scenes and by the new events. */
-export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?: string } = {}) {
+/** Applies exactly what the hint of the button says (no multiplier on fans). In place. Used by scenes and by the new events. `crowd`: who "everybody" is, when it isn't the whole house. */
+export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?: string } = {}, crowd?: string[]) {
   s.money += (e.money ?? 0) * M;
   s.fame = clamp(s.fame + (e.fame ?? 0), 1000);
   s.fans = Math.max(0, s.fans + (e.fans ?? 0));
@@ -227,6 +233,7 @@ export function applyEffect(s: GameState, e: ChoiceEffect, who: { t?: string; o?
   // Exactly the number on the button: addHarmony makes gains smaller near the top, which is for training together.
   if (e.harmony) s.harmony = Math.round(clamp(harmonyOf(s) + e.harmony) * 100) / 100;
   for (const t of s.trainees) {
+    if (crowd && !crowd.includes(t.id)) continue;
     touch(t, e.all);
     if (t.id === who.t) touch(t, e.t); else touch(t, e.others);
     if (t.id === who.o) touch(t, e.o);
@@ -262,17 +269,17 @@ function applyRule(s: GameState, now: SceneNow, choice: 0 | 1) {
 }
 
 /** Scenes that become a photo when the player's choice made it happen: the walk by the river, the song at the fair, the song on the radio. */
-const PHOTO_OF: Partial<Record<Phase1SceneId, MemoryId>> = { blossoms: "blossoms", summerFair: "fair", moonveil: "radio" };
+const PHOTO_OF: Partial<Record<SceneId, MemoryId>> = { blossoms: "blossoms", summerFair: "fair", moonveil: "radio" };
 function photograph(s: GameState, now: SceneNow, choice: 0 | 1) {
   const id = choice === 0 ? PHOTO_OF[now.id] : undefined, main = s.trainees.find((t) => t.id === now.t?.id);
   if (id && main) remember(s, id, [main, ...s.trainees.filter((t) => t !== main)]);
 }
 
 /** The effects of a scene in this save, in the order of the two buttons: the same numbers the hints say. */
-export const sceneEffects = (now: SceneNow): [ChoiceEffect, ChoiceEffect] | null => (now.id === "noctyra" ? NOCTYRA_BY_SONG[now.song ?? "none"] : PHASE1_SCENES[now.id].effects ?? null);
+export const sceneEffects = (now: SceneNow): [ChoiceEffect, ChoiceEffect] | null => (now.id === "noctyra" ? NOCTYRA_BY_SONG[now.song ?? "none"] : SCENES[now.id].effects ?? null);
 
 /** Which follow-up to show for a choice: only finalPostponed has more than one. */
-export const sceneVersion = (s: GameState, id: Phase1SceneId, choice: 0 | 1, count: number) => (count > 1 ? nextVariant(s, `scene:${id}:${choice}`, count) : 0);
+export const sceneVersion = (s: GameState, id: SceneId, choice: 0 | 1, count: number) => (count > 1 ? nextVariant(s, `scene:${id}:${choice}`, count) : 0);
 
 /**
  * The scene is over: applies the choice and says where the game goes next. Called once, at the end of the
@@ -284,16 +291,20 @@ export function finishScene(state: GameState, choice?: 0 | 1, version = 0): Game
   if (!now || state.step !== "scene") return state.step === "scene" ? { ...state, step: "hub" } : state;
   const options = sceneEffects(now), picked = options ? choice : undefined;
   if (options && picked !== 0 && picked !== 1) return state;
-  const versions = picked === undefined ? 1 : getPhase1Scenes("en")[now.id].choices?.[picked].after.length ?? 1;
+  const versions = picked === undefined ? 1 : getSceneText("en", now.id).choices?.[picked].after.length ?? 1;
   // Scenes that come back (finalPostponed) go through all their follow-ups before repeating one.
-  const next = versions > 1 ? markVariant(clone(state), `scene:${now.id}:${picked}`, version, versions) : clone(state), plot = openPlot(next), effect = options ? options[picked!] : PHASE1_SCENES[now.id].outcome;
-  if (effect) applyEffect(next, effect, { t: now.t?.id, o: now.o?.id });
+  const next = versions > 1 ? markVariant(clone(state), `scene:${now.id}:${picked}`, version, versions) : clone(state), plot = openPlot(next), effect = options ? options[picked!] : SCENES[now.id].outcome;
+  if (effect) applyEffect(next, effect, { t: now.t?.id, o: now.o?.id }, isPhase2Scene(now.id) ? sceneCrowd(next, now.id) : undefined);
   if (picked !== undefined) { applyRule(next, now, picked); photograph(next, now, picked); }
+  if (isPhase2Scene(now.id)) applyPhase2Rule(next, now, picked);
   plot.done = [{ ...now, ...(picked === undefined ? {} : { choice: picked, version }) }, ...plot.done];
   plot.now = null;
   next.step = now.id === "finalEvaluation" || now.id === "finalEvaluationLate" ? "final-setup"
     : now.id === "finalPassed" || now.id === "finalPassedLate" ? "phase1-done"
+      : now.id === "yearHalf" || now.id === "yearHalfLate" ? "phase2-done"
       : evalPending(next) ? "eval-setup" : "hub";
+  const tonight = next.step === "hub" || next.step === "eval-setup" ? sceneTonight(next) : null;
+  if (tonight) openScene(next, tonight);
   return next;
 }
 

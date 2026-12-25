@@ -77,6 +77,12 @@
  *   against suggested is the check that a well measured week is worth more), and --no-promo plays without any of it: the
  *   numbers must be the ones of package 3. Up to the first Monday after the debut (--days 484) they always are.
  *     node scripts/monster-stage-sim.mjs --games 60 --days 547 --seed 5
+ *   Package 5 (scenes and everyday life of the seven, the meeting with the fan club and the end of Fase 2: use --days 547):
+ *   scenes and events are answered like the ones of Fase 1. `club` is the programme ("suggested": Han Seol's; "own": any song,
+ *   game, letter and reader; "news": the biggest hall there is money for), how many days the player takes to book it and how
+ *   many answers of the game are right. It has its own dice. --deal yes|no answers the distributor for every style, --advance 15
+ *   tries another advance (millions), and --no-end plays without any of it: the numbers must be the ones of package 4.
+ *     node scripts/monster-stage-sim.mjs --games 60 --days 547 --seed 5
  *   --phone also prints how many messages and photos a game brings.
  */
 
@@ -114,10 +120,17 @@ import {
 } from "../src/app/games/monster-stage/debut.ts";
 import { CAMERAS, MV, MV_PIECES, SETS, mvAuto, mvCost, mvOf, mvStep, shootBlock, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
 import { PLACES, TEASERS, countdownOf, countdownResult, countdownToFill, placeDay, placeOpen, planCountdown, planTeaser, suggestCountdown, teaserNeeds } from "../src/app/games/monster-stage/teasers.ts";
-import { REPLIES, RELEASE_PIECES, answerFans, closeDebut, closePromo, endOfDay, firstStage, firstStageResult, isDebuted, launchOf, missesDebut, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
+import { REPLIES, RELEASE_PIECES, answerFans, closeDebut, closePromo, endOfDay, firstStage, firstStageResult, isDebuted, launchOf, missesDebut, phase2Goals, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
 import {
   EXPRESSIONS, PLANS, SHOW_PIECES, SHOWS, SLOTS, autoPose, backupReady, finishShow, finishSigning, lastShow, missesShow, playShow, promoOf, promoOpen, promoOver, setSlot, signingLine, slotBlock, slotOf, stagesDone, tiredness, toneFits,
 } from "../src/app/games/monster-stage/promo.ts";
+import {
+  HALLS, HALL_IDS, LETTERS, MEETING_GAMES, MEETING_PIECES, MEETING_SONGS, bookBlock, bookMeeting, closeMeeting, finishMeeting, finishMeetingGame, gameLength, hallForecast, meetingForecast, meetingOf, meetingOpen, missesMeeting,
+  planMeeting, playMeetingSong, songOpen,
+} from "../src/app/games/monster-stage/meeting.ts";
+import { closePhase2, phase2Over } from "../src/app/games/monster-stage/phase2.ts";
+import { PHASE2_EVENTS, PHASE2_EVENT_LIST, isPhase2Event } from "../src/app/games/monster-stage/content/phase2-events.ts";
+import { PHASE2_SCENES, PHASE2_SCENE_IDS } from "../src/app/games/monster-stage/content/phase2-scenes.ts";
 import { SHARED, popularityOf, sharedFans } from "../src/app/games/monster-stage/popularity.ts";
 import { soloHarmony } from "../src/app/games/monster-stage/solo.ts";
 import { FINAL_COMMENTS } from "../src/app/games/monster-stage/content/p5-copy.ts";
@@ -146,6 +159,9 @@ const P5 = !args.includes("--no-p5");
 if (!P5) for (const id of Object.keys(PHASE1_EVENTS)) delete PHASE1_EVENTS[id];
 const F2 = P5 && !args.includes("--no-f2"), PACK2 = F2 && !args.includes("--no-mv");
 const PACK4 = PACK2 && !args.includes("--no-promo"), AGENDA = args.includes("--agenda") ? args[args.indexOf("--agenda") + 1] : "";
+const PACK5 = PACK4 && !args.includes("--no-end"), DEAL = args.includes("--deal") ? args[args.indexOf("--deal") + 1] : "";
+if (!PACK5) { PHASE2_SCENE_IDS.length = 0; PHASE2_EVENT_LIST.length = 0; }
+if (args.includes("--advance")) PHASE2_SCENES.contract.effects[0].money = opt("advance", 0);
 /** 27 Jan 2024: the first date of the debut when the seven are chosen on 26 Nov. */
 const DEBUT_DAY = FINAL_DAY + 62;
 /** Numbers of another commit (--json): --baseline must be equal, --compare prints both. */
@@ -198,6 +214,7 @@ const STYLES = {
     story: { answer: "safe", news: 0.5, trio: "song", swaps: 0 },
     debut: { concept: "fit", budget: "simple", bills: 2.5, swaps: 0, check: 0.2 },
     mv: { budget: "simple", bills: 2.5, changes: 0, takes: "auto", countdown: "house" }, night: { reply: "group", solo: "share" }, promo: { agenda: "suggested", tones: "auto", click: "auto", backup: true },
+    club: { plan: "suggested", wait: [2, 12], hits: "auto" },
   },
   equilibrado: {
     teachers: ["vocal", "dance"], classes: false,
@@ -214,6 +231,7 @@ const STYLES = {
     story: { answer: "mixed", news: 0.6, trio: "best", swaps: 1 },
     debut: { concept: "fit", budget: "full", bills: 0.9, swaps: 1, check: 0.35 },
     mv: { budget: "full", bills: 0.9, changes: 1, takes: [0.4, 0.4], countdown: "house" }, night: { reply: "any", solo: "share" }, promo: { agenda: "mixed", tones: 0.65, click: [0.3, 1], backup: true },
+    club: { plan: "own", wait: [0, 10], hits: 0.7 },
   },
   gastador: {
     teachers: ["vocal", "dance", "rap"], classes: false,
@@ -229,6 +247,7 @@ const STYLES = {
     story: { answer: "generous", news: 0.3, trio: "song", swaps: 2 },
     debut: { concept: "taste", budget: "grand", bills: 0.4, swaps: 3, check: 0.5 },
     mv: { budget: "grand", bills: 0.4, changes: 3, takes: [0.3, 0.35], countdown: "own" }, night: { reply: "member", solo: "all" }, promo: { agenda: "all", tones: 0.45, click: [0.2, 1], backup: true },
+    club: { plan: "news", wait: [0, 4], hits: 0.55 },
   },
 };
 
@@ -242,6 +261,10 @@ function pickEventChoice(style, g) {
   const id = g.event.id;
   if (id === "vanta") return style.vanta === "coin" ? (Math.random() < 0.5 ? 0 : 1) : style.vanta;
   if (style.eventChoice === "a") return 0;
+  if (isPhase2Event(id)) {
+    const [a, b] = PHASE2_EVENTS[id].effects.map((e) => -(e.money ?? 0));
+    return style.eventChoice === "cheap" && a !== b ? Number(b < a) : Number(Math.random() < 0.5);
+  }
   if (style.eventChoice === "mixed") return COSTLY_A.has(id) && (g.money < 30 * M || Math.random() < 0.5) ? 1 : 0;
   if (style.eventChoice === "cheap") return COSTLY_A.has(id) ? 1 : 0;
   return COSTLY_A.has(id) && g.money < 30 * M ? 1 : 0;
@@ -252,6 +275,7 @@ function pickSceneChoice(style, g, roll) {
   const now = g.plot.now, effects = sceneEffects(now);
   if (!effects) return undefined;
   const { answer } = style.story, cost = effects.map((e) => -(e.money ?? 0) * M);
+  if (now.id === "contract" && DEAL) return DEAL === "yes" ? 0 : 1;
   // Tired people breathe first; the others take the month of extra training.
   if (now.id === "finalPostponed") return answer !== "generous" && g.trainees.reduce((sum, t) => sum + t.energy, 0) / g.trainees.length < 45 ? 1 : 0;
   if (answer === "generous") return 0;
@@ -338,6 +362,7 @@ function planTraining(g) {
   return g;
 }
 
+const missesGroup = (g, id, job) => missesDebut(g, id, job) || missesShow(g, id, job) || missesMeeting(g, id, job);
 function takeJobs(style, g) {
   // With a week on the fridge the plan sends people to jobs and the player leaves the board to it (big offers still come as a popup).
   const check = P2 && g.routine?.group ? style.planJobCheck ?? style.jobCheck : style.jobCheck;
@@ -346,7 +371,7 @@ function takeJobs(style, g) {
   for (const job of jobs) {
     if (job.pay < style.minJobPay) continue;
     const free = g.trainees
-      .filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job) && !missesShow(g, t.id, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || (style.planPullsForJobs && g.routine?.group) || t.activity.kind === "rest"))
+      .filter((t) => canTakeJob(t, job) && !missesGroup(g, t.id, job) && t.energy >= style.jobEnergy && (style.jobFromTraining || (style.planPullsForJobs && g.routine?.group) || t.activity.kind === "rest"))
       .sort((a, b) => jobFit(b, job) - jobFit(a, job));
     if (free.length) g = assignJob(g, job.id, free[0].id);
   }
@@ -532,6 +557,31 @@ function walkSigning(style, g, roll, out) {
   return closePromo(g);
 }
 
+/** Fase 2, package 5: the programme of the meeting, some days after it opens (every day again while there is no money for the hall). */
+function planClub(style, g, roll, out) {
+  const c = style.club, now = meetingOf(g);
+  out.clubFrom ??= g.day + c.wait[0] + Math.floor(roll() * (c.wait[1] - c.wait[0] + 1));
+  if (now.booked || g.day < out.clubFrom) return g;
+  const any = (list) => list[Math.floor(roll() * list.length)];
+  if (c.plan === "own") g = planMeeting(g, { song: any(MEETING_SONGS.filter((x) => songOpen(g, x))), game: any(MEETING_GAMES), letter: any(LETTERS), writer: any(g.lineup) });
+  if (c.plan === "news") g = planMeeting(g, { hall: "large", song: any(MEETING_SONGS.filter((x) => songOpen(g, x))), letter: "next", writer: any(g.lineup) });
+  // The biggest hall that can be paid.
+  if (bookBlock(g) === "money") g = planMeeting(g, { hall: [...HALL_IDS].reverse().find((h) => g.money >= HALLS[h].cost * M) ?? "small" });
+  if (bookBlock(g)) { out.clubPoor += 1; return g; }
+  Object.assign(out, { club: { booked: g.day, plan: meetingOf(g).plan, moved: meetingOf(g).moved ?? 0, forecast: meetingForecast(g) } });
+  return bookMeeting(g);
+}
+function walkMeeting(style, g, roll, out) {
+  const { plan } = meetingOf(g), of = gameLength(plan.game), before = { fans: g.fans, money: g.money }, hall = hallForecast(g, plan.hall);
+  g = playMeetingSong(g, performWith(style, roll));
+  g = finishMeetingGame(g, style.club.hits === "auto" ? undefined : Array.from({ length: of }, () => roll() < style.club.hits).filter(Boolean).length);
+  g = finishMeeting(g);
+  const { result } = meetingOf(g);
+  if (g.step !== "meeting-result" || MEETING_PIECES.reduce((n, p) => n + result.pieces[p], 0) !== result.score || g.fans - before.fans !== result.fans || g.money - before.money !== result.income) throw new Error(`the meeting of day ${g.day} doesn't add up`);
+  Object.assign(out.club, { result, full: hall.full });
+  return closeMeeting(g);
+}
+
 /** The end of the day before package P5: only the monthly evaluation stops the clock. */
 function oldTick(g) {
   const month = dateOf(g.day).toISOString().slice(0, 7);
@@ -577,6 +627,8 @@ function playGame(styleName, seed) {
   const dice = (state) => () => { state = (state + 0x6d2b79f5) >>> 0; let t = Math.imul(state ^ (state >>> 15), state | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const roll = dice(seed ^ 0x3c6ef372), story = dice(seed ^ 0x5bd1e995), room = dice(seed ^ 0x1f83d9ab), film = dice(seed ^ 0x6a09e667), promo = dice(seed ^ 0x510e527f), night = dice(seed ^ 0x9b05688c);
   Object.assign(out, { shows: [], signings: [], promoWeek: 0, weekPlans: [], stagesDay: null, fansDay: null, overDay: null, energyAfter: [] });
+  const end = dice(seed ^ 0x1b873593);
+  Object.assign(out, { club: null, clubPoor: 0, deal: null, advance: 0, dealCut: 0, lifeEvents: [], phaseDay: null });
   let lastWeek = -1;
   /** Reads what changed after time passed (a day, or the jump to 1 January in startPhase1). */
   const observe = () => {
@@ -595,7 +647,8 @@ function playGame(styleName, seed) {
     }
   };
 
-  while (g.day < END_DAY) {
+  // The last evening is played to the end: the Fase can end on 31 March, and somebody may say goodbye to it with a scene.
+  while (g.day < END_DAY || (PACK5 && isDebuted(g) && g.step !== "hub")) {
     // Story screens the player clicks through.
     switch (g.step) {
       case "scene-vanta": g = startVantaOffer(g); continue;
@@ -615,6 +668,7 @@ function playGame(styleName, seed) {
         if (g === before) throw new Error(`stuck in the scene ${now.id}`);
         out.scenes.push(now.id);
         out.storyMoney += g.money - before.money; out.storyFans += g.fans - before.fans;
+        if (now.id === "contract") { out.deal = Boolean(g.plot.deal); out.advance = g.money - before.money; }
         if (now.id === "finalPostponed") out.postponed.push(now.reason);
         continue;
       }
@@ -639,16 +693,18 @@ function playGame(styleName, seed) {
       case "debut-night": g = walkNight(style, g, night, out); continue;
       case "show": g = walkShow(style, g, promo, out); continue;
       case "signing": g = walkSigning(style, g, promo, out); continue;
+      case "meeting": g = walkMeeting(style, g, end, out); continue;
+      case "phase2-done": out.phaseDay = phase2Over(g); g = closePhase2(g); continue;
       case "eval-result": out.evals.push(g.evals[0]); g = { ...g, step: "hub" }; continue;
       default: break;
     }
 
     // Popups first (the clock is paused while they are open).
-    if (g.event) { g = resolveEvent(g, pickEventChoice(style, g)); continue; }
+    if (g.event) { if (isPhase2Event(g.event.id)) out.lifeEvents.push([g.day, g.event.id]); g = resolveEvent(g, pickEventChoice(style, g)); continue; }
     if (g.proposal) {
       const job = g.jobs.find((j) => j.id === g.proposal);
       if (job?.solo && (soloHarmony(g, job.solo.who) && style.night.solo === "share")) { g = closeProposal(g); continue; }
-      const who = job && g.trainees.filter((t) => canTakeJob(t, job) && !missesDebut(g, t.id, job) && !missesShow(g, t.id, job)).sort((a, b) => jobFit(b, job) - jobFit(a, job))[0];
+      const who = job && g.trainees.filter((t) => canTakeJob(t, job) && !missesGroup(g, t.id, job)).sort((a, b) => jobFit(b, job) - jobFit(a, job))[0];
       g = who ? assignJob(g, job.id, who.id) : closeProposal(g);
       continue;
     }
@@ -671,6 +727,7 @@ function playGame(styleName, seed) {
     const loanBelow = style.loanBelow(g);
     if (loanBelow !== null && g.money < loanBelow) { g = takeBankLoan(g); out.loans += 1; }
     if (PACK4 && promoOpen(g)) g = planPromo(style, g, promo, out);
+    if (PACK5 && meetingOpen(g)) g = planClub(style, g, end, out);
     if (P2 && style.classesWhenBroke) g = rescue(style, g, memo);
     if (P2) { g = renovate(style, g, memo); g = manageTeam(style, g, memo); }
     if (P2 && plannerOpen(g)) memo.planFrom ??= g.day + memo.planWait;
@@ -684,6 +741,8 @@ function playGame(styleName, seed) {
     // One day passes, exactly like the agency clock in the UI.
     // --no-promo: with the weeks already over, nothing of this package happens.
     if (!PACK4 && isDebuted(g) && !promoOf(g)) g = { ...g, debutRoom: { ...g.debutRoom, promo: { start: 0, week: 1, over: 0, agenda: {}, shows: [], signings: [] } } };
+    // --no-end: with the meeting already over there is nothing to open.
+    if (!PACK5 && isDebuted(g) && !meetingOf(g)) g = { ...g, debutRoom: { ...g.debutRoom, meeting: { date: 0, plan: {}, result: {} } } };
     const day = advanceDay(g);
     for (const e of day.events) {
       if (e.key === "eventLoanPaid") out.loanPaid += e.vars.pay;
@@ -694,6 +753,7 @@ function playGame(styleName, seed) {
       if (e.key === "eventSolo") out.soloOffers += 1;
       if (e.key === "eventSoloDone") { out.solos += 1; out.soloPay.push(e.vars.pay); out.soloFans += e.vars.fans; }
       if (e.key === "eventSingleSales") out.sales += e.vars.pay;
+      if (e.key === "eventDealCut") out.dealCut += e.vars.pay;
       if (e.key === "eventJobDone") { out.jobIncome += e.vars.pay; out.jobsDone += 1; }
     }
     g = P5 ? endOfDay(day.state) : oldTick(storyTick(day.state));
@@ -736,6 +796,7 @@ function playGame(styleName, seed) {
   out.news = g.plot?.news.length ?? 0;
   out.dateMoved = debutWork(g).moved ?? 0;
   { const { posted, cold } = countdownOf(g); Object.assign(out, { teasers: posted.length, rises: posted.filter((p) => p.rises).length, cold: cold?.length ?? 0, teaserHype: posted.reduce((n, p) => n + p.hype, 0), teaserFans: posted.reduce((n, p) => n + p.fans, 0), countdown: countdownResult(g) }); }
+  out.deciding = { goals: isDebuted(g) ? phase2Goals(g).filter((x) => x.done).map((x) => x.id) : [] };
   out.photos = (g.memories ?? []).map((m) => m.id);
   return out;
 }
@@ -866,6 +927,7 @@ function debutReport(games) {
     lost: mean(all.map((x) => x.lost)), auto: mean(all.map((x) => x.auto)), perfect: mean(all.map((x) => x.perfect)), pieces: Object.fromEntries(REHEARSAL_PIECES.map((p) => [p, mean(all.map((x) => x.pieces[p]))])),
     mv: mvReport(of, three, tally), ...(END_DAY > DEBUT_DAY ? { night: nightReport(of, three, tally) } : {}),
     ...(PACK4 && END_DAY > DEBUT_DAY + 9 ? { promo: promoReport(of, three, tally) } : {}),
+    ...(PACK5 && END_DAY > DEBUT_DAY + 9 ? { end: endReport(of, three, tally) } : {}),
     // Broke after the seven were chosen, and not before: what this package could have done.
     brokeAfterPct: pct(of.filter((r) => r.everNegative && r.firstNegativeDay > r.debut).length, of.length),
   };
@@ -896,6 +958,21 @@ function promoReport(of, three, tally) {
     // Of the games that debuted, and of all of them.
     stagesPct: pct(n.filter((r) => r.stagesDay).length, n.length), fansPct: pct(n.filter((r) => r.fansDay).length, n.length), bothPct: pct(n.filter((r) => r.stagesDay && r.fansDay).length, n.length), overDay: three(n.flatMap((r) => r.overDay ?? [])), fansEnd: three(n.map((r) => r.fans)),
     plans: Object.fromEntries(Object.entries(n.flatMap((r) => r.weekPlans).reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 8)),
+  };
+}
+
+function endReport(of, three, tally) {
+  const n = of.filter((r) => r.night), met = n.filter((r) => r.club?.result), booked = n.filter((r) => r.club), list = met.map((r) => r.club), deals = of.filter((r) => r.deal !== null), count = (xs) => xs.reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {});
+  const gaps = n.flatMap((r) => r.lifeEvents.slice(1).map(([d], i) => d - r.lifeEvents[i][0])), money = (list, get) => mean(list.map(get)) / M;
+  return {
+    // Of the games that debuted; `all` of every game of the style.
+    met: pct(met.length, n.length), moved: mean(booked.map((r) => r.club.moved)), poor: pct(n.filter((r) => r.clubPoor).length, n.length), day: three(list.map((c) => c.result.day)), score: three(list.map((c) => c.result.score)), grades: tally(list.map((c) => c.result.grade)), auto: mean(list.map((c) => c.forecast.score)),
+    pieces: Object.fromEntries(MEETING_PIECES.map((p) => [p, mean(list.map((c) => c.result.pieces[p]))])), people: three(list.map((c) => c.result.people)), full: mean(list.map((c) => c.full)), fans: mean(list.map((c) => c.result.fans)), balance: mean(list.map((c) => c.result.income / M - HALLS[c.plan.hall].cost)),
+    halls: count(list.map((c) => c.plan.hall)), songs: count(list.map((c) => c.plan.song)), games: count(list.map((c) => c.plan.game)), letters: count(list.map((c) => c.plan.letter)),
+    goals: count(n.flatMap((r) => r.deciding.goals)), overPct: pct(n.filter((r) => r.phaseDay !== null).length, n.length), overAll: pct(n.filter((r) => r.phaseDay !== null).length, GAMES), overDay: count(n.flatMap((r) => r.phaseDay ?? [])),
+    events: mean(n.map((r) => r.lifeEvents.length)), gap: three(gaps), byEvent: count(n.flatMap((r) => r.lifeEvents.map(([, id]) => id))),
+    // The advance against what was given up of the sales by the last day.
+    taken: pct(deals.filter((r) => r.deal).length, deals.length), advance: money(deals.filter((r) => r.deal), (r) => r.advance), cut: money(deals.filter((r) => r.deal), (r) => r.dealCut), sales: money(deals.filter((r) => !r.deal), (r) => r.sales),
   };
 }
 
@@ -979,6 +1056,13 @@ function print(report, seconds) {
         console.log(`  night pieces: ${whole(v.pieces)} | stage: ${whole(v.stagePieces)}`);
         console.log(`  night fans: ${range(v.before)} -> ${range(v.fans)} (release +${v.releaseFans.toFixed(0)}, stage +${v.stageFans.toFixed(0)}), hype +${v.hype.toFixed(1)} | views ${range(v.views)}, chart ${range(v.chart)} | favourites ${v.low.toFixed(0)}/${v.mid.toFixed(0)}/${v.top.toFixed(0)}, shared ${(v.shared * 100).toFixed(0)}% | single ${(v.sale / M).toFixed(1)}M a month`);
         console.log(`  after it: fans ${days(v.fansAfter)} | hype ${days(v.hypeAfter)} | harmony ${days(v.harmonyAfter)} | solo ${v.offers.toFixed(1)} offers, ${v.solos.toFixed(1)} done, ${v.solos ? [v.soloPay.p10, v.soloPay.median, v.soloPay.p90].map((n) => (n / M).toFixed(1)).join("/") : "-"}M, +${v.soloFans.toFixed(0)} fans | first below zero after the night ${v.brokePct.toFixed(1)}%`);
+      }
+      if (x.end && x.night?.pct) {
+        const v = x.end;
+        console.log(`  meeting: ${v.met.toFixed(0)}% had it (day ${range(v.day)}, moved ${v.moved.toFixed(2)} times, ${v.poor.toFixed(0)}% had to wait for money) | score ${range(v.score)} (${list(v.grades)}; automatic ${v.auto.toFixed(1)}) | ${Object.entries(v.pieces).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(", ")} | people ${range(v.people)}, ${(v.full * 100).toFixed(0)}% full, +${v.fans.toFixed(0)} fans, balance ${v.balance.toFixed(1)}M | ${[v.halls, v.songs, v.games, v.letters].map(list).join(" | ")}`);
+        console.log(`  end of Fase 2: ${v.overPct.toFixed(0)}% of the debuted, ${v.overAll.toFixed(0)}% of all games (day ${list(v.overDay)}) | goals done: ${list(v.goals)}`);
+        console.log(`  life of the seven: ${v.events.toFixed(1)} events, one every ${range(v.gap)} days | ${list(v.byEvent)}`);
+        console.log(`  distributor: ${v.taken.toFixed(0)}% signed, advance ${v.advance.toFixed(1)}M, given up by day ${END_DAY} ${v.cut.toFixed(1)}M | sales of the ones who said no ${v.sales.toFixed(1)}M`);
       }
       console.log(`  rehearsal pieces: ${Object.entries(x.pieces).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(", ")}`);
     }

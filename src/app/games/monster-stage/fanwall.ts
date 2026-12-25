@@ -12,7 +12,7 @@ import { coolingOf, roadDice, roadOf } from "./road.ts";
 import { countdownOf } from "./teasers.ts";
 
 /** What the post talks about. "note": something to do better, always about the work, never about a person. */
-export const POST_TOPICS = ["song", "part", "scene", "teaser", "stage", "reply", "solo", "street", "quiet", "show", "trophy", "pose", "signing"] as const;
+export const POST_TOPICS = ["song", "part", "scene", "teaser", "stage", "reply", "solo", "street", "quiet", "show", "trophy", "pose", "signing", "meeting", "letter"] as const;
 export type PostTopic = (typeof POST_TOPICS)[number];
 export type WallPost = {
   /** Goes up by one: also picks the version of the text, the paper and the place. */
@@ -22,7 +22,7 @@ export type WallPost = {
   tone: "love" | "note";
   /** Trainee id and name (copied: she stays on the wall). */
   who?: { id: string; name: string; face: number };
-  /** Raw facts: part, set, teaser, grade, topic of the reply, kind of solo job; of package 4: show, place, expression, card. */
+  /** Raw facts: part, set, teaser, grade, topic of the reply, kind of solo job; of package 4: show, place, expression, card; of the fan club meeting: song, game, letter. */
   vars?: Record<string, string | number>;
   likes: number;
 };

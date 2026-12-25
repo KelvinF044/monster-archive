@@ -14,10 +14,12 @@ import { faceOf } from "./face.ts";
 import { fanGain } from "./facilities.ts";
 import { pinRelease, pinReply, pinStage, wallDay } from "./fanwall.ts";
 import { debutOf } from "./final.ts";
+import { meetingDone, meetingMorning, openMeetingDay } from "./meeting.ts";
 import { remember } from "./memories.ts";
 import { mvOf, mvStep } from "./mv.ts";
 import { stageGrade, storyTick } from "./phase0.ts";
 import { phase1Tick } from "./phase1.ts";
+import { dealEnd, saleShare } from "./phase2.ts";
 import { tellEve, tellFavourite, tellLaunch } from "./phone.ts";
 import { gainFor, gainOnStage, reconcile, startPopularity } from "./popularity.ts";
 import { openPromoDay, promoDay, stagesDone } from "./promo.ts";
@@ -73,7 +75,7 @@ export function openDebutNight(s: GameState): boolean {
   return true;
 }
 /** The end of each day in the agency: the night of the debut comes first; the scenes, the events and the evaluation of the same day wait for it (closeDebut). */
-export const endOfDay = (s: GameState): GameState => (openDebutNight(s) || openPromoDay(s) ? s : phase1Tick(storyTick(s)));
+export const endOfDay = (s: GameState): GameState => (openDebutNight(s) || openMeetingDay(s) || openPromoDay(s) ? s : phase1Tick(storyTick(s)));
 
 /** The night is going to happen on its date with what is in the works today. Without it the date moves, and nobody has to wait at home. */
 export const nightIsSure = (s: GameState) => { const debut = debutOf(s), { single, video } = debutWork(s); return Boolean(debut && !isDebuted(s) && debut.date >= s.day && single && video && single.readyDay <= debut.date && video.readyDay <= debut.date); };
@@ -116,6 +118,8 @@ export function releaseSingle(state: GameState): GameState {
   next.fans += fans;
   const hype = addHype(next, RELEASE.hype[result.grade]), views = Math.round((next.fans * (7 + result.pieces.video / 3 + hypeOf(next) / 25)) / 10) * 10;
   for (const t of seven) t.energy = Math.max(t.energy, RELEASE.rest);
+  // The months of the distributor are counted from the day the single really came out.
+  if (next.plot?.deal) next.plot.deal.until = dealEnd(next.day);
   next.debutRoom!.launch = { day: next.day, release: { ...result, views, chart, fans, hype } };
   startPopularity(next);
   pinRelease(next);
@@ -231,11 +235,15 @@ export function launchDay(s: GameState): DayEvent[] {
   }
   const events: DayEvent[] = [];
   if (dateOf(s.day).getUTCDate() === 1 && launch.sale) {
-    s.money += launch.sale;
-    events.push({ key: "eventSingleSales", vars: { pay: launch.sale } });
-    s.log.unshift({ day: s.day, key: "logSingleSales", vars: { pay: launch.sale } });
+    // The part of the distributor is said in a line of its own: the player remembers why.
+    const pay = Math.round(launch.sale * saleShare(s)), kept = Math.round(launch.sale) - pay;
+    s.money += pay;
+    events.push({ key: "eventSingleSales", vars: { pay } }, ...(kept ? [{ key: "eventDealCut", vars: { pay: kept } }] : []));
+    s.log.unshift({ day: s.day, key: "logSingleSales", vars: { pay } });
   }
-  events.push(...promoDay(s), ...soloDay(s, launch.day));
+  const today = [...promoDay(s), ...soloDay(s, launch.day)];
+  // Only the first news of the day fit on the screen: the fan club comes before a rehearsal.
+  events.push(...meetingMorning(s), ...today);
   wallDay(s, launch.day);
   tellFavourite(s);
   return events;
@@ -244,13 +252,13 @@ export function launchDay(s: GameState): DayEvent[] {
 /** Who to show with a post or a result. */
 export const personOf = (t: Trainee) => ({ id: t.id, name: t.name, face: faceOf(t.look) });
 
-/** The goals of Fase 2. The meeting with the fan club arrives in a coming update. */
+/** The goals of Fase 2. */
 export const PHASE2 = { stages: 8, fans: 50_000 } as const;
 export type Phase2Goal = "single" | "stages" | "fans" | "meeting";
 export const phase2Goals = (s: GameState): { id: Phase2Goal; done: boolean; current: number; target: number }[] => {
   const out = Number(Boolean(launchOf(s))), stages = stagesDone(s);
   return [
     { id: "single", done: out === 1, current: out, target: 1 }, { id: "stages", done: stages >= PHASE2.stages, current: Math.min(stages, PHASE2.stages), target: PHASE2.stages },
-    { id: "fans", done: s.fans >= PHASE2.fans, current: Math.min(s.fans, PHASE2.fans), target: PHASE2.fans }, { id: "meeting", done: false, current: 0, target: 1 },
+    { id: "fans", done: s.fans >= PHASE2.fans, current: Math.min(s.fans, PHASE2.fans), target: PHASE2.fans }, { id: "meeting", done: meetingDone(s), current: Number(meetingDone(s)), target: 1 },
   ];
 };

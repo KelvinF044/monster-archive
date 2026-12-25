@@ -82,6 +82,8 @@ export type SevenShow = {
   empty?: boolean;
   /** The reserves behind them, on a music show. */
   backup?: Performer[];
+  /** The fans sing the chorus with them (the meeting of the fan club). */
+  crowd?: boolean;
 };
 
 export const sectionAt = (song: Pick<SongData, "sections">, t: number) => song.sections.find((x) => t >= x.start - 1e-6 && t < x.end - 1e-6);
@@ -99,14 +101,14 @@ export function sevenWindows(song: Pick<SongData, "sections">, show: Pick<SevenS
 export const trioOf = (show: Pick<SevenShow, "fronts">, section: SectionId): [number, number, number] => show.fronts[section] ?? show.fronts.intro ?? (LANES as [Lane, Lane, Lane]);
 
 /** The words of the whole single: the music says when each written line is sung (SongSection.lines), and each word waits for its note. */
-export function singleLyrics(song: SongData, lines: SingleSheet["lines"]): LyricLine[] {
+export function singleLyrics(song: SongData, lines: SingleSheet["lines"], crowd = false): LyricLine[] {
   const melody = song.cues.filter((c) => c.kind === "melody").map((c) => c.t);
   return song.sections.flatMap((section): LyricLine[] => {
     const part = PART_OF[section.id], texts: string[] = part ? lines[part] : [];
     return texts.flatMap((text, i) => {
       const at = section.lines?.[i];
       if (!at) return [];
-      return [{ start: at.start, end: at.end, killing: section.id === "killing", words: wordsOf(text, melody.filter((t) => t >= at.start - 1e-6 && t < at.end - 1e-6), at.start, at.end) }];
+      return [{ start: at.start, end: at.end, killing: section.id === "killing", ...(crowd && section.id === "chorus" ? { fans: true } : {}), words: wordsOf(text, melody.filter((t) => t >= at.start - 1e-6 && t < at.end - 1e-6), at.start, at.end) }];
     });
   });
 }

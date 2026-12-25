@@ -20,6 +20,7 @@ import Film from "./Film";
 import GroupTraining from "./GroupTraining";
 import Guide from "./Guide";
 import Harmony from "./Harmony";
+import MeetingPlanner from "./meeting/MeetingPlanner";
 import Moment from "./Moment";
 import Naming from "./Naming";
 import News from "./News";
@@ -60,6 +61,8 @@ export type Sheet =
   | { id: "fans" }
   /** Fase 2, package 4: the week of shows, autographs, rehearsal and rest. */
   | { id: "promo" }
+  /** Fase 2, package 5: the programme of the meeting with the fan club. */
+  | { id: "meeting" }
   /** P6: Han Seol's guide, open on a topic or on the first new one. */
   | { id: "guide"; topic?: GuideId };
 
@@ -92,6 +95,7 @@ export default function Sheets({ game, setGame, copy, locale, sheet, onOpen, onT
   if (sheet?.id === "debut") open = <DebutRoom key="debut" {...base} at={sheet.at} onOpen={onOpen} />;
   if (sheet?.id === "fans") open = <FanWall key="fans" game={game} setGame={setGame} locale={locale} onClose={close} onOpen={onOpen} />;
   if (sheet?.id === "promo") open = <Agenda key="promo" game={game} setGame={setGame} locale={locale} onClose={close} onOpen={onOpen} />;
+  if (sheet?.id === "meeting") open = <MeetingPlanner key="meeting" game={game} setGame={setGame} locale={locale} onClose={close} onOpen={onOpen} />;
   if (sheet?.id === "guide") open = <Guide key="guide" game={game} setGame={setGame} locale={locale} first={sheet.topic} onClose={close} onGo={(go) => { if ("sheet" in go) onOpen({ id: go.sheet }); else { onOpen(null); onTab?.(go.tab); } }} />;
   const premiere = roadOf(game).premieres[0];
   // Her video just went online: it plays when no other window is open.

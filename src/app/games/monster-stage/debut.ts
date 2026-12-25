@@ -95,6 +95,8 @@ export type DebutWork = {
   soloDay?: number;
   /** Package 4: the promotion weeks (promo.ts). */
   promo?: import("./promo.ts").Promo;
+  /** Package 5: the meeting with the fan club (meeting.ts). */
+  meeting?: import("./meeting.ts").Meeting;
 };
 
 export const NO_DEBUT: DebutWork = { rehearsals: [] };

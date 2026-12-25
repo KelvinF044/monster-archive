@@ -11,16 +11,17 @@ import { getPromoCopy, placeName } from "./promo-copy.ts";
 import { getTeaserCopy } from "./teaser-copy.ts";
 
 /**
- * News of the day and lines of the log of Fase 2, packages 1 to 4. Used like p4Text: null when the key belongs to somebody
+ * News of the day and lines of the log of Fase 2, packages 1 to 5. Used like p4Text: null when the key belongs to somebody
  * else, and the same line always reads the same. `day` in vars is a day of the game and comes out as a date; `concept`
- * is the id and comes out as its name, and so do `teaser`, `solo` (kind of the solo job) and `show` (a music show); `place` comes out as "2º" or "2nd"; `pay` and `cost` are money; `hype` comes out with its sign. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
+ * is the id and comes out as its name, and so do `teaser`, `solo` (kind of the solo job) and `show` (a music show); `place` comes out as "2º" or "2nd"; `pay` and `cost` are money; `hype` comes out with its sign, `fans` and `people` with the separators of the language. In eventDealCut, `pay` is the part that stayed with the distributor. What may happen many times (rehearsals, teasers, the date moving) has three or more. A line whose vars didn't come is left out when another one fits.
  * News up to 120 characters, log up to 140. No text says why the date moved: it may be the song or the hall.
  */
 type Line = { key: string; vars?: Record<string, string | number>; day?: number };
 type News = Record<"eventSingleReady" | "eventDebutMoved" | "logConcept" | "logSingleStart" | "logSingleReady" | "logRehearsal" | "logDebutMoved"
   | "eventMvReady" | "eventTeaser" | "eventCountdownOpen" | "logMvShoot" | "logMvReady" | "logTeaser" | "logCountdownDone"
   | "eventDebutToday" | "eventSingleSales" | "eventSolo" | "eventSoloDone" | "logRelease" | "logFirstStage" | "logSingleSales" | "logSoloDone"
-  | "eventPromoWeek" | "eventNoctyraDebut" | "eventPractice" | "eventPromoRest" | "logShow" | "logTrophy" | "logSigning" | "logPromoWeek", string[]>;
+  | "eventPromoWeek" | "eventNoctyraDebut" | "eventPractice" | "eventPromoRest" | "logShow" | "logTrophy" | "logSigning" | "logPromoWeek"
+  | "eventMeetingOpen" | "eventMeetingMoved" | "eventMeetingToday" | "eventDealCut" | "logMeeting" | "logDeal" | "logPhase2Done", string[]>;
 
 const PT: News = {
   eventSingleReady: ["O single de debut está gravado! Agora são sete pessoas e um palco vazio."],
@@ -53,6 +54,13 @@ const PT: News = {
   logTrophy: ["Primeiro lugar no {show}! O troféu foi para a estante da recepção.", "O grupo ganhou o {show} e cantou o bis. A recepção tem um troféu novo.", "Trouxemos um troféu do {show} para casa. A Han Seol abriu espaço na estante."],
   logSigning: ["Tarde de autógrafos na livraria: +{fans} fãs.", "As sete deram autógrafos e conversaram com os fãs na livraria: +{fans} fãs.", "Sábado de autógrafos: muitas canetas, muitas histórias e +{fans} fãs."],
   logPromoWeek: ["Começou a semana {week} de promoção do single.", "Semana {week} de promoção: abrimos a agenda e escolhemos os dias.", "Mais uma segunda-feira: é a semana {week} de promoção."],
+  eventMeetingOpen: ["O fã-clube quer conhecer o grupo de perto! O encontro será em {day}. Escolha o lugar e o programa da tarde."],
+  eventMeetingMoved: ["Sem lugar reservado, o encontro com o fã-clube passou para {day}. Não teve multa.", "O encontro com o fã-clube agora é em {day}. Falta reservar o lugar.", "Nova data do encontro com o fã-clube: {day}. Reserve o lugar até três dias antes."],
+  eventMeetingToday: ["É hoje o encontro com o fã-clube! As sete acordaram antes do despertador."],
+  eventDealCut: ["Pelo contrato do adiantamento, {pay} das vendas do single ficaram com a Moraebi.", "A distribuidora Moraebi recebeu a metade dela das vendas do single: {pay}.", "Metade das vendas do single foi para a Moraebi este mês: {pay}."],
+  logMeeting: ["Primeiro encontro com o fã-clube: {people} pessoas na plateia e nota {grade}. A carta fez muita gente chorar."],
+  logDeal: ["Assinamos com a distribuidora Moraebi: dinheiro agora, em troca de metade das vendas do single nos 6 primeiros meses."],
+  logPhase2Done: ["As sete tiraram a foto oficial e aceitaram o convite: vem aí o primeiro mini álbum. Fase 2 concluída."],
 };
 const EN: News = {
   eventSingleReady: ["The debut single is recorded! Now it's seven people and an empty stage."],
@@ -85,6 +93,13 @@ const EN: News = {
   logTrophy: ["First place on {show}! The trophy went to the shelf at reception.", "The group won {show} and sang the encore. There's a new trophy at reception.", "We brought home a trophy from {show}. Han Seol made room for it on the shelf."],
   logSigning: ["Autograph session at the bookstore: +{fans} fans.", "The seven signed autographs and talked to fans at the bookstore: +{fans} fans.", "Autograph Saturday: lots of pens, lots of stories and +{fans} fans."],
   logPromoWeek: ["Week {week} of the single's promotion has started.", "Promotion week {week}: we opened the agenda and chose the days.", "Another Monday: it's promotion week {week}."],
+  eventMeetingOpen: ["The fan club wants to meet the group! The meeting is on {day}. Pick the hall and the program."],
+  eventMeetingMoved: ["No hall was booked, so the fan club meeting moved to {day}. There was no fee.", "The fan club meeting is on {day} now. The hall still needs to be booked.", "New date for the fan club meeting: {day}. Book the hall at least three days ahead."],
+  eventMeetingToday: ["The fan club meeting is today! The seven were up before the alarm."],
+  eventDealCut: ["Under the advance contract, {pay} from the single's sales stayed with Moraebi.", "The distributor Moraebi got its half of the single's sales: {pay}.", "Half of the single's sales went to Moraebi this month: {pay}."],
+  logMeeting: ["First fan club meeting: {people} people in the seats and a grade {grade}. The letter made a lot of them cry."],
+  logDeal: ["We signed with the distributor Moraebi: money now, in return for half of the single's sales for the first 6 months."],
+  logPhase2Done: ["The seven took their official photo and said yes to the invitation: their first mini album is next. Phase 2 complete."],
 };
 
 export function debutText(locale: Locale, line: Line, money: (n: number) => string): string | null {
@@ -93,7 +108,7 @@ export function debutText(locale: Locale, line: Line, money: (n: number) => stri
   const lines = all[key as keyof News];
   const say = (k: string, value: string | number) => {
     if (k === "cost" || k === "pay") return money(Number(value));
-    if (k === "fans") return Number(value).toLocaleString(locale);
+    if (k === "fans" || k === "people") return Number(value).toLocaleString(locale);
     if (k === "solo" && (SOLO_TYPES as readonly string[]).includes(String(value))) return getLaunchCopy(locale).solo.list[value as SoloType].name.toLowerCase();
     if (k === "day") return dateOf(Number(value)).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     if (k === "concept" && (CONCEPTS as readonly string[]).includes(String(value))) return getDebutCopy(locale).concept.list[value as Concept].name;

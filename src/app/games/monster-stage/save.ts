@@ -22,13 +22,16 @@ import { WORKS } from "./facilities.ts";
 import { POST_TOPICS, WALL_KEPT } from "./fanwall.ts";
 import { RELEASE_PIECES, REPLIES, STAGE_PIECES, debutTonight, isDebuted, launchOf, openDebutNight, releaseResult, saleOf, type Reply } from "./launch.ts";
 import { MEMORY_IDS, PHOTO_MAX, backfillMemories } from "./memories.ts";
-import { CAMERAS, CAST_SIZES, MV, MV_BUDGETS, MV_PIECES, SCENES, SETS, mvResult, type MvBudget, type MvScene } from "./mv.ts";
+import { CAMERAS, CAST_SIZES, MV, MV_BUDGETS, MV_PIECES, SCENES, SETS, SNOW_POINTS, mvResult, type MvBudget, type MvScene } from "./mv.ts";
 import { BM_NEWS } from "./content/bm-news.ts";
-import { PHASE1_SCENES, getPhase1Scenes } from "./content/phase1-scenes.ts";
+import { PHASE1_EVENTS } from "./content/phase1-events.ts";
+import { PHASE2_EVENTS, isPhase2Event } from "./content/phase2-events.ts";
+import { SCENES as STORY, getSceneText, isPhase2Scene } from "./content/scenes.ts";
 import { POSITIONS, finalGoals } from "./final.ts";
-import { ACTS, EXPRESSIONS as POSES, PLANS, SHOW, SHOW_MAX, SHOW_PIECES, SIGNING_CARDS, SIGNING_FANS, SLOTS, TONES, grandOpen, isShow, lastShow, lastSigning, nextMonday, openPromoDay, promoDone, promoOf, promoOpen, rivalsOf, slotOf, type Promo, type ShowId } from "./promo.ts";
+import { HALLS, HALL_IDS, LETTERS, MEETING_GAMES, MEETING_MAX, MEETING_PIECES, MEETING_SONGS, STEP_ROUNDS, QUIZ_LENGTH, meetingDate, meetingDone, meetingToday, openMeetingDay, songOpen, suggestedMeeting, type Hall, type MeetingGame, type MeetingSong } from "./meeting.ts";
+import { ACTS, EXPRESSIONS as POSES, PLANS, SHOW, SHOW_MAX, SHOW_PIECES, SIGNING_CARDS, SIGNING_FANS, SLOTS, TONES, grandOpen, isShow, lastShow, lastSigning, nextMonday, openPromoDay, promoDone, promoOf, promoOpen, rivalsOf, signingClosed, slotOf, type Promo, type ShowId } from "./promo.ts";
 import { sceneEffects, type SceneNow } from "./plot.ts";
-import { SONG_ATTRS, stageGrade } from "./phase0.ts";
+import { EVENT_CHOICES, SONG_ATTRS, isPhase1Event, stageGrade, type EventId } from "./phase0.ts";
 import { EVAL_ATTRS, EVAL_TRIO } from "./phase1.ts";
 import { CHAT_KEEP, GROUP_CHAT } from "./phone.ts";
 import { readPopularity } from "./popularity.ts";
@@ -36,7 +39,7 @@ import { FANDOM_NAME_MAX, FAN_COLORS, GROUP_NAME_MAX, SONG_BUDGETS, SONG_PRIZE, 
 import { SOLOS_KEPT } from "./solo.ts";
 import { TAKES, TAKE_POINTS } from "./road/filming.ts";
 import { PLACES, TEASERS, type Teaser } from "./teasers.ts";
-import { MOMENT_VERSIONS } from "./routine.ts";
+import { MOMENT_VERSIONS, weekdayOf } from "./routine.ts";
 
 export const SAVE_FORMAT = "monster-stage-save";
 const CODE_PREFIX = "MS1-";
@@ -298,7 +301,7 @@ const oneFace = (p: unknown) => faces([p])[0];
 
 /** A scene on screen (without a choice yet) or one already in the diary. */
 function validScene(v: unknown): Raw | null {
-  if (!isObj(v) || !isStr(v.id) || !Object.hasOwn(PHASE1_SCENES, v.id) || !isNum(v.day)) return null;
+  if (!isObj(v) || !isStr(v.id) || !Object.hasOwn(STORY, v.id) || !isNum(v.day)) return null;
   const t = oneFace(v.t), o = oneFace(v.o);
   return {
     id: v.id, day: v.day, ...(t ? { t } : {}), ...(o ? { o } : {}), ...(isStr(v.teacher) ? { teacher: v.teacher.slice(0, 40) } : {}), ...(isOne(TAUGHT, v.role) ? { role: v.role } : {}),
@@ -311,7 +314,7 @@ function validDone(v: unknown): Raw | null {
   // The diary shows the button that was pressed: without it the page would have no end.
   if (!sceneEffects(scene as SceneNow)) return scene;
   if (v.choice !== 0 && v.choice !== 1) return null;
-  const versions = getPhase1Scenes("en")[scene.id as SceneNow["id"]].choices?.[v.choice].after.length ?? 1;
+  const versions = getSceneText("en", scene.id as SceneNow["id"]).choices?.[v.choice].after.length ?? 1;
   return { ...scene, choice: v.choice, version: isInt(v.version) && v.version >= 0 && v.version < versions ? v.version : 0 };
 }
 
@@ -345,7 +348,7 @@ function packageFive(g: Raw): Raw {
   if (!isObj(p)) return {};
   const now = validScene(p.now), debut = validDebut(p.debut, here), known = new Set<unknown>(), lived = new Set<unknown>();
   const done = (Array.isArray(p.done) ? p.done : []).map(validDone).filter((d): d is Raw => {
-    if (!d || (!PHASE1_SCENES[d.id as SceneNow["id"]].repeats && lived.has(d.id))) return false;
+    if (!d || (!STORY[d.id as SceneNow["id"]].repeats && lived.has(d.id))) return false;
     lived.add(d.id);
     return true;
   });
@@ -354,13 +357,17 @@ function packageFive(g: Raw): Raw {
   const finals = (Array.isArray(p.finals) ? p.finals : []).map(validFinal).filter((f) => f !== null);
   const next = isObj(p.nextSong) ? { ...(isNum(p.nextSong.discount) ? { discount: inside(p.nextSong.discount, 0, 0.9) } : {}), ...(isNum(p.nextSong.days) ? { days: inside(p.nextSong.days, -30, 60) } : {}) } : {};
   const back = keep(p.restBack, validActivity), lock = p.teacherLock, off = p.dayOff;
+  // The words of Fase 2 always name two of the seven: a scene that lost one of them gets another.
+  const seven = (debut?.cast as Raw[] | undefined)?.map(({ id, name, face }) => ({ id, name, face })) ?? [];
+  const cast = (d: Raw) => { if (!isPhase2Scene(d.id as string) || (d.t && d.o)) return d; const t = (d.t as Raw | undefined) ?? seven.find((x) => x.id !== (d.o as Raw | undefined)?.id), o = d.o ?? seven.find((x) => x.id !== t?.id); return { ...d, ...(t ? { t } : {}), ...(o ? { o } : {}) }; };
   const plot = {
-    since: isNum(p.since) ? p.since : g.day, ...(now ? { now } : {}), done, news,
-    ...Object.fromEntries(["heatUntil", "intensiveUntil", "restUntil"].filter((k) => isNum(p[k])).map((k) => [k, p[k]])),
+    since: isNum(p.since) ? p.since : g.day, ...(now ? { now: cast(now) } : {}), done: done.map(cast), news,
+    ...Object.fromEntries(["heatUntil", "intensiveUntil", "restUntil", "phase2Over"].filter((k) => isNum(p[k])).map((k) => [k, p[k]])),
     ...(Object.keys(back).length ? { restBack: back } : {}),
     ...(isObj(off) && isNum(off.day) && Array.isArray(off.ids) ? { dayOff: { day: off.day, ids: off.ids.filter(isStr) } } : {}),
     ...(isObj(lock) && isOne(TAUGHT, lock.role) && isNum(lock.until) ? { teacherLock: { role: lock.role, until: lock.until } } : {}),
     ...(Object.keys(next).length ? { nextSong: next } : {}), ...(finals.length ? { finals } : {}), ...(debut ? { debut } : {}),
+    ...(isObj(p.deal) && isNum(p.deal.share) && isNum(p.deal.until) ? { deal: { share: inside(p.deal.share, 0, 1), until: p.deal.until } } : {}),
   };
   // The seven are the ones of the debut: a list without it means nothing yet.
   return { plot, ...(debut ? { lineup: POSITIONS.map((x) => (debut.cast as Raw[]).find((q) => q.position === x)!.id) } : {}) };
@@ -405,11 +412,13 @@ function validMv(v: unknown, seven: readonly string[], single: Raw, scoreOf: (sc
   if (scenes.length !== SCENES) return null;
   const start = isNum(v.startDay) ? v.startDay : single.startDay as number, ready = isNum(v.readyDay) ? v.readyDay : start + MV[budget].days;
   // The sum on the screen is always the whole sum: without all the pieces it is counted again.
-  const p = isObj(v.pieces) && MV_PIECES.every((k) => isNum((v.pieces as Raw)[k])) ? v.pieces : null, sum = p ? MV_PIECES.reduce((n, k) => n + (p[k] as number), 0) : NaN;
+  const p = isObj(v.pieces) && MV_PIECES.every((k) => isNum((v.pieces as Raw)[k])) ? v.pieces : null, snow = isInt(v.snow) ? inside(v.snow, 0, SNOW_POINTS) : 0, sum = p ? MV_PIECES.reduce((n, k) => n + (p[k] as number), snow) : NaN;
   const whole = p && v.score === sum && sum >= 0 && sum <= 100 && isOne(RANKS, v.grade);
+  // The scene in the snow was filmed once, whatever happened to the other numbers.
+  const again = () => { const r = scoreOf(scenes, budget), score = Math.min(100, r.score + snow); return { ...r, score, grade: stageGrade(score) }; };
   return {
     budget, scenes, startDay: start, readyDay: Math.max(start, single.readyDay as number, ready),
-    ...(whole ? { score: sum, grade: v.grade, pieces: Object.fromEntries(MV_PIECES.map((k) => [k, p[k]])) } : scoreOf(scenes, budget)), ...(v.watched === true ? { watched: true } : {}),
+    ...(whole ? { score: sum, grade: v.grade, pieces: Object.fromEntries(MV_PIECES.map((k) => [k, p[k]])) } : again()), ...(snow ? { snow } : {}), ...(v.watched === true ? { watched: true } : {}),
   };
 }
 
@@ -512,10 +521,52 @@ function packageEight(g: Raw, now: GameState, seven: readonly string[]): Raw {
   if (!launch) return {};
   const promo = validPromo(d.promo, { ...now, debutRoom: { ...debutRoomOf(now), launch } } as unknown as GameState, seven);
   const wall = validWall(d.wall, today), solos = (Array.isArray(d.solos) ? d.solos : []).filter((x): x is Raw => isObj(x) && isOne(seven, x.who) && isOne(SOLO_TYPES, x.type) && isNum(x.day)).slice(0, SOLOS_KEPT).map(({ who, type, day }) => ({ who, type, day }));
+  const live = { ...now, fans: isNum(g.fans) ? Math.max(0, g.fans) : 0, fame: isNum(g.fame) ? g.fame : 0, debutRoom: { ...debutRoomOf(now), launch, ...(promo ? { promo } : {}) } } as unknown as GameState;
+  const meeting = validMeeting(d.meeting, live, seven);
   return {
     launch, popularity: readPopularity(d.popularity, [...seven], isNum(g.fans) ? Math.max(0, g.fans) : 0), ...(wall.length ? { wall } : {}), ...(isInt(d.wallSeen) && d.wallSeen > 0 ? { wallSeen: Math.min(d.wallSeen, (wall[0]?.n as number) ?? 0) } : {}),
     ...(solos.length ? { solos } : {}), ...(isNum(d.soloDay) ? { soloDay: Math.min(d.soloDay, today) } : {}), ...(promo ? { promo } : {}),
+    ...(meeting ? { meeting } : {}),
   };
+}
+/* Fase 2, package 5. What was paid for stays booked, and a meeting that happened stays happened: a broken choice goes back
+   to Han Seol's idea, a broken number is mended from the others, and a date that isn't a Saturday finds the next one. */
+function validMeeting(v: unknown, now: GameState, seven: readonly string[]): Raw | null {
+  if (!isObj(v)) return null;
+  const today = now.day, debut = launchOf(now)!.day, r = isObj(v.result) ? v.result : null, booked = v.booked === true || r !== null, idea = suggestedMeeting(now), p = isObj(v.plan) ? v.plan : {};
+  const plan = {
+    hall: (isOne(HALL_IDS, p.hall) ? p.hall : idea.hall) as Hall, song: (isOne(MEETING_SONGS, p.song) && songOpen(now, p.song as MeetingSong) ? p.song : idea.song) as MeetingSong,
+    game: (isOne(MEETING_GAMES, p.game) ? p.game : idea.game) as MeetingGame, letter: isOne(LETTERS, p.letter) ? p.letter : idea.letter, writer: isOne(seven, p.writer) ? p.writer : idea.writer,
+  };
+  const head = { plan, ...(booked ? { booked: true } : {}), ...(isInt(v.moved) && v.moved > 0 ? { moved: v.moved } : {}), ...(typeof v.seen === "boolean" ? { seen: v.seen } : {}) };
+  const song = isObj(v.song) ? { score: some(v.song.score, 100), ...(validPerformance(v.song.performance) ? { performance: validPerformance(v.song.performance) } : {}) } : null;
+  const of = plan.game === "quiz" ? QUIZ_LENGTH : STEP_ROUNDS.length, game = isObj(v.game) ? { hits: some(v.game.hits, of), of } : null;
+  if (r) {
+    const day = Math.min(today, Math.max(debut, isInt(r.day) ? r.day : isInt(v.date) ? v.date : today)), score = some(r.score, 100), people = some(r.people, HALLS[plan.hall].seats);
+    let left = score;
+    const pieces = wholeSum(r, MEETING_PIECES) ?? Object.fromEntries(MEETING_PIECES.map((k) => { const n = Math.min(left, MEETING_MAX[k]); left -= n; return [k, n]; })), fans = some(r.fans, 1e7);
+    return {
+      ...head, date: day, ...(song ? { song } : {}), ...(game ? { game } : {}),
+      result: { day, score, grade: stageGrade(score), pieces, people, income: some(r.income), fans, writerFans: some(r.writerFans, fans), hype: inside(r.hype, 0, 100), harmony: inside(r.harmony, 0, 100), mood: inside(r.mood, -100, 100, 0), energy: inside(r.energy, -100, 100, 0) },
+    };
+  }
+  // It is never more than some weeks away: another number is not a date.
+  let date = isInt(v.date) && v.date > debut && v.date <= today + 30 ? v.date : meetingDate(now);
+  // Nobody is charged for a Saturday that went by without them.
+  if (booked) date = Math.max(date, today);
+  while (weekdayOf(date) !== 5) date += 1;
+  const on = booked && date === today;
+  return { ...head, date, ...(on && song ? { song } : {}), ...(on && song && game ? { game } : {}) };
+}
+/** An event on the table needs its people: without them, or with a name nobody knows, the day goes on without it. */
+function validEvent(v: unknown, here: ReadonlySet<unknown>, seven: readonly string[] | null): GameState["event"] {
+  if (!isObj(v) || !isStr(v.id) || !here.has(v.traineeId)) return null;
+  const id = v.id as EventId, late = isPhase2Event(id), known = late || isPhase1Event(id) || Object.hasOwn(EVENT_CHOICES, id), ok = (x: unknown) => here.has(x) && (!late || Boolean(seven?.includes(x as string)));
+  const two = late ? PHASE2_EVENTS[id].other : isPhase1Event(id) ? PHASE1_EVENTS[id].other : false, other = isStr(v.otherId) && v.otherId !== v.traineeId && ok(v.otherId) ? v.otherId : undefined;
+  if (!known || !ok(v.traineeId) || (two && !other)) return null;
+  const rest = { ...v };
+  if (!other) delete rest.otherId;
+  return rest as unknown as GameState["event"];
 }
 /** A solo offer is for one of the seven, after the debut, and one at a time. A job already started goes on as a normal one when it lost its name. */
 function soloJobs(game: GameState): GameState {
@@ -549,10 +600,13 @@ function packageSeven(g: Raw, debut: unknown): Raw {
 /** The screens of P5 that lost what they were going to show. */
 function lostStory(game: GameState): boolean {
   const { plot, step } = game, last = plot?.finals?.[0], full = game.trainees.length >= DEBUT_SIZE;
-  if (step === "scene") return !plot?.now;
+  if (step === "scene") return !plot?.now || (isPhase2Scene(plot.now.id) && !plot.debut);
   if (step === "final-setup") return Boolean(plot?.debut) || finalGoals(game).some((x) => !x.done);
   if (step === "final-result") return !last || Boolean(plot?.debut) || (last.passed && !full);
   if (step === "final-lineup") return !last?.passed || Boolean(plot?.debut) || !full;
+  if (step === "meeting") return !meetingToday(game);
+  if (step === "meeting-result") return !meetingDone(game);
+  if (step === "phase2-done") return !plot?.phase2Over;
   return step === "phase1-done" && !plot?.debut;
 }
 
@@ -562,7 +616,7 @@ function lostPromo(game: GameState): boolean {
   if (step === "show-result") return lastShow(game)?.day !== day;
   if (step === "signing-result") return lastSigning(game)?.day !== day;
   if (step !== "show" && step !== "signing") return false;
-  return slot === null || isShow(slot) !== (step === "show") || !promoOpen(game) || promoOf(game)!.agenda[slot] !== "go" || promoDone(game) || (slot === "grand" && !grandOpen(game));
+  return slot === null || isShow(slot) !== (step === "show") || !promoOpen(game) || promoOf(game)!.agenda[slot] !== "go" || promoDone(game) || (slot === "signing" && signingClosed(game)) || (slot === "grand" && !grandOpen(game));
 }
 
 /** A screen that lost what it was going to show goes back to the agency. */
@@ -618,7 +672,11 @@ function normalize(g: Raw): GameState | null {
   // A save from before Fase 2 may be past the night of the debut: the date moves now, and the clock never counts backwards.
   if (game.plot?.debut) moveDebut(game);
   // The night waits for nothing but the agency: a save that lost its place goes to the start of the half that is missing.
-  if (!openDebutNight(game)) openPromoDay(game);
+  const promo = promoOf(game);
+  if (promo && promoOpen(game) && signingClosed(game) && !promoDone(game) && promo.agenda.signing !== "rest") promo.agenda.signing = "rest";
+  if (game.plot?.phase2Over !== undefined && !isDebuted(game)) delete game.plot.phase2Over;
+  if (game.event) game.event = validEvent(game.event, new Set(game.trainees.map((t) => t.id)), isDebuted(game) ? game.lineup ?? null : null);
+  if (!openDebutNight(game) && !openMeetingDay(game)) openPromoDay(game);
   return soloJobs(game);
 }
 

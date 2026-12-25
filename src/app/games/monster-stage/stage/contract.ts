@@ -80,8 +80,8 @@ export type StagePerformance = {
   miss: number;
 };
 
-/** The last four: the music shows of the promotion weeks (promo.ts, SHOWS). */
-export type Venue = "street" | "showcase" | "hall" | "votes" | "plays" | "live" | "grand";
+/** The last ones: the music shows of the promotion weeks (promo.ts, SHOWS), and the theatre of the fan club meeting. */
+export type Venue = "street" | "showcase" | "hall" | "votes" | "plays" | "live" | "grand" | "meeting";
 
 /** P4: the group's own song on stage. The words of the chorus show up as they are sung; the fourth line is the killing part. */
 export type OwnSong = { title: string; mood: string; chorus: [string, string, string, string] };

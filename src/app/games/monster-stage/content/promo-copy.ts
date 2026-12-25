@@ -89,7 +89,7 @@ const PT: PromoCopy = {
       signing: { day: "Sábado", name: "Tarde de autógrafos", hint: "As sete recebem os fãs em uma livraria, um de cada vez." },
       grand: { day: "Domingo", name: "Sunday Stairs", hint: "O maior programa da semana: conta um pouco de tudo." },
     },
-    block: { past: "Este dia já está decidido.", closed: `O Sunday Stairs convida grupos que já fizeram ${GRAND_AFTER} apresentações.` }, save: "Pronto",
+    block: { past: "Este dia já está decidido.", closed: `O Sunday Stairs convida grupos que já fizeram ${GRAND_AFTER} apresentações.`, meeting: "Este sábado é do encontro com o fã-clube." }, save: "Pronto",
     says: {
       first: ["Esta é a primeira semana de promoção. Eu deixei uma sugestão na agenda: veja se gosta.", "Em cada dia, escolha entre ir, ensaiar ou descansar. Comece pelo programa que combina com vocês.", "No tempo do Moonveil, eu quis fazer tudo na primeira semana. Dormi em pé. Vá com calma."],
       tired: ["As meninas estão cansadas. Um dia de descanso agora vale mais do que um programa.", "Elas vão se eu pedir, mas a nota cai quando a energia está baixa. Que tal uma folga?", "Vi duas dormindo no sofá da recepção. Deixe pelo menos um dia livre esta semana."],
@@ -201,7 +201,7 @@ const EN: PromoCopy = {
       signing: { day: "Saturday", name: "Autograph session", hint: "The seven meet their fans at a bookstore, one at a time." },
       grand: { day: "Sunday", name: "Sunday Stairs", hint: "The biggest show of the week: a bit of everything counts." },
     },
-    block: { past: "This day is already decided.", closed: `Sunday Stairs invites groups that have already performed ${GRAND_AFTER} times.` }, save: "Done",
+    block: { past: "This day is already decided.", closed: `Sunday Stairs invites groups that have already performed ${GRAND_AFTER} times.`, meeting: "This Saturday belongs to the fan club meeting." }, save: "Done",
     says: {
       first: ["This is the first promotion week. I left a suggestion on the agenda: see if you like it.", "For each day, choose to go, rehearse or rest. Start with the show that suits you best.", "Back in Moonveil, I wanted to do everything in week one. I fell asleep standing up. Take it easy."],
       tired: ["The girls are tired. A day of rest is worth more than a show right now.", "They'll go if I ask, but the score drops when energy is low. How about a day off?", "I found two of them asleep on the reception couch. Leave at least one day free this week."],

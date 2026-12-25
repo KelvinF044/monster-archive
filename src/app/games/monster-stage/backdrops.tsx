@@ -6,9 +6,11 @@ import Image from "next/image";
  */
 export type BackdropId = "city" | "office" | "studio" | "bank" | "hall" | "agency" | "phone" | "street" | "showcase"
   /** P5: places of the Fase 1 scenes. */
-  | "sunrise" | "river" | "fair" | "radio" | "stairs" | "garage";
+  | "sunrise" | "river" | "fair" | "radio" | "stairs" | "garage"
+  /** Fase 2, package 5: places of its scenes. */
+  | "christmas" | "snowset" | "sewing" | "seollal" | "corridor" | "offstage" | "meeting";
 
-export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone", "street", "showcase", "sunrise", "river", "fair", "radio", "stairs", "garage"];
+export const BACKDROP_IDS: BackdropId[] = ["city", "office", "studio", "bank", "hall", "agency", "phone", "street", "showcase", "sunrise", "river", "fair", "radio", "stairs", "garage", "christmas", "snowset", "sewing", "seollal", "corridor", "offstage", "meeting"];
 
 export default function Backdrop({ id }: { id: BackdropId }) {
   return (

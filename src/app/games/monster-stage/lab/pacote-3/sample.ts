@@ -49,6 +49,7 @@ const COUNT: Record<MemoryId, number> = {
   showcase: 3, showcaseTop: 3, newsDay: 5, newYear: 6, firstEval: 5, traineeOfMonth: 1, evalTop: 1, firstStaff: 1, staffStayed: 0, studioOpen: 3, dormOpen: 5, practiceOpen: 4, harmonyHigh: 7, fans3000: 5,
   firstVideo: 1, allVideos: 7, recording: 3, songOut: 3, fandom: 7,
   blossoms: 5, fair: 4, radio: 3, finalNight: 7, ourSeven: 7, concept: 7, firstRehearsal: 7, mvSet: 7, countdown: 7, midnight: 7, firstStage: 7, firstShow: 7, trophy: 7, signing: 7,
+  secretFriend: 7, firstSun: 7, snowShoot: 7, sewingNight: 7, seollal: 7, corridor: 7, fanMeeting: 7, officialPhoto: 7,
 };
 
 export function memoriesOf(g: GameState, ids: readonly MemoryId[] = MEMORY_IDS, unseen = 0): Memory[] {

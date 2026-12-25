@@ -25,7 +25,7 @@ const pt = {
   save: "Salvar",
   agenda: "Agenda da promoção",
   agendaNew: "Semana nova na agenda",
-  days: { single: "Single pronto", video: "MV pronto", teaser: "Sai um teaser", debut: "Noite do debut", show: "Programa de música", signing: "Tarde de autógrafos", noctyra: "Estreia da NOCTYRA" },
+  days: { single: "Single pronto", video: "MV pronto", teaser: "Sai um teaser", debut: "Noite do debut", show: "Programa de música", signing: "Tarde de autógrafos", noctyra: "Estreia da NOCTYRA", meeting: "Encontro com o fã-clube" },
 };
 
 const en: typeof pt = {
@@ -52,7 +52,7 @@ const en: typeof pt = {
   save: "Save",
   agenda: "Promotion agenda",
   agendaNew: "New week on the agenda",
-  days: { single: "Single ready", video: "MV ready", teaser: "A teaser goes out", debut: "Debut night", show: "Music show", signing: "Autograph session", noctyra: "NOCTYRA's debut" },
+  days: { single: "Single ready", video: "MV ready", teaser: "A teaser goes out", debut: "Debut night", show: "Music show", signing: "Autograph session", noctyra: "NOCTYRA's debut", meeting: "Fan club meeting" },
 };
 
 export function getHudCopy(locale: Locale) {

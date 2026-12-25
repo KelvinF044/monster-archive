@@ -4,9 +4,11 @@ import { DEBUT_SIZE, ECONOMY, JOB_ENERGY_PER_DAY, JOB_REFRESH_DAYS, LOAN_LATE_FA
 import { CAFE_FIRST_DAY, ROOM_SEATS, STAFF_GROWS } from "./facilities.ts";
 import { FINAL_BAR_STEP, FINAL_WEIGHT } from "./final.ts";
 import { PHASE2, isDebuted } from "./launch.ts";
+import { HALLS, MEETING, QUIZ_LENGTH, STEP_ROUNDS, WRITER, meetingOf } from "./meeting.ts";
 import { SHOOT } from "./mv.ts";
 import { STREET_ENERGY, STREET_EVERY, STREET_FIRST_DAY, STREET_MAX } from "./phase0.ts";
 import { EVAL_GOAL, isPhase1 } from "./phase1.ts";
+import { PHASE2_DAYS } from "./phase2.ts";
 import { SHARED } from "./popularity.ts";
 import { BACKUP, GRAND_AFTER, POSE, PRACTICE_DAYS, PROMO_WEEKS, REST, SHOW, SHOW_MAX, SIGNING, SIGNING_FANS, promoStarted } from "./promo.ts";
 import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, MOMENTUM, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
@@ -25,10 +27,10 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "meeting" | "story2" | "phone" | "diary" | "news" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
-export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "promo" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
+export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "promo" | "meeting" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
 export type GuideTopic = { id: GuideId; chapter: GuideChapter; /** Under public/games/monster-stage. */ picture: string; open: (s: GameState) => boolean; go?: GuideGo };
 
 const always = () => true;
@@ -64,6 +66,8 @@ export const GUIDE: GuideTopic[] = [
   { id: "finalPose", chapter: "stage", picture: "bg/show-plays", open: promoStarted },
   { id: "signing", chapter: "stage", picture: "bg/signing", open: promoStarted, go: { sheet: "promo" } },
   { id: "rivals", chapter: "stage", picture: "bg/show-grand", open: promoStarted, go: { sheet: "promo" } },
+  { id: "meeting", chapter: "stage", picture: "bg/meeting", open: (s) => meetingOf(s) !== null, go: { sheet: "meeting" } },
+  { id: "story2", chapter: "stories", picture: "bg/office", open: isDebuted, go: { tab: "goals" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
@@ -100,5 +104,7 @@ export function guideVars(locale: Locale): Record<string, string> {
     showEnergy: SHOW.energy, showPay: won(SHOW.pay), promoWeeks: PROMO_WEEKS, grandAfter: GRAND_AFTER, practicePoints: SHOW_MAX.practice, practiceDays: PRACTICE_DAYS, restEnergy: REST.energy, restMood: REST.mood, restHarmony: REST.harmony,
     backupEnergy: BACKUP.energy, backupPoints: SHOW_MAX.team, backupDance: BACKUP.dance, posePoints: SHOW_MAX.pose, poseAgain: POSE.again, poseFans: POSE.viralFans, tasteMax: SHOW_MAX.taste, stageMax: SHOW_MAX.stage,
     signingEnergy: SIGNING.energy, signingFans: SIGNING_FANS, signingFit: SIGNING.fit.fans, signingOther: SIGNING.other.fans,
+    meetingOpens: MEETING.opens, meetingDays: MEETING.first, meetingLast: MEETING.last, quizLength: QUIZ_LENGTH, stepRounds: STEP_ROUNDS.length, writerFans: WRITER.fans, phase2Days: PHASE2_DAYS,
+    hallSmall: HALLS.small.seats, hallMedium: HALLS.medium.seats, hallLarge: HALLS.large.seats, hallSmallCost: won(HALLS.small.cost * M), hallMediumCost: won(HALLS.medium.cost * M), hallLargeCost: won(HALLS.large.cost * M),
   }).map(([k, v]) => [k, String(v)]));
 }

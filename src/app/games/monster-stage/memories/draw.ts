@@ -23,7 +23,7 @@ function load(src: string, keep = true): Promise<Pic> {
   return p;
 }
 
-const artOf = (who: Who) => (who.kind === "mentor" ? `${DIR}/cutouts/mentor.webp` : who.kind === "staff" ? `${DIR}/staff/${who.id}-cut.webp` : `${DIR}/${who.outfit ? `outfits/${who.outfit}` : "cutouts"}/f${String(who.face + 1).padStart(2, "0")}.webp`);
+const artOf = (who: Who) => (who.kind === "mentor" ? `${DIR}/cutouts/mentor.webp` : who.kind === "guest" ? `${DIR}/guests/noctyra-lead.webp` : who.kind === "staff" ? `${DIR}/staff/${who.id}-cut.webp` : `${DIR}/${who.outfit ? `outfits/${who.outfit}` : "cutouts"}/f${String(who.face + 1).padStart(2, "0")}.webp`);
 const svgSrc = (h: number, w: number, body: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${h}" width="${w}" height="${Math.round((w * h) / 1000)}">${body}</svg>`)}`;
 
 function sheet(w: number, h: number): [HTMLCanvasElement, Ctx] {

@@ -8,7 +8,7 @@ import type { Expression } from "../expressions";
  * the face and `half` half of its height, so everybody has a natural size whatever the framing of her
  * illustration; the body follows and always runs out of the picture at the bottom.
  */
-export type Who = { kind: "trainee"; face: number; /** Fase 2: in the stage clothes of this concept. */ outfit?: Concept } | { kind: "mentor" } | { kind: "staff"; id: StaffId };
+export type Who = { kind: "trainee"; face: number; /** Fase 2: in the stage clothes of this concept. */ outfit?: Concept } | { kind: "mentor" } | { /** Package 5: the leader of NOCTYRA, in the corridor. */ kind: "guest" } | { kind: "staff"; id: StaffId };
 export type Figure = { who: Who; expression: Expression; x: number; y: number; half: number; rot: number };
 
 /** Size of each illustration and its face: middle x, middle y, chin. */
@@ -20,7 +20,7 @@ const STAFF: Record<StaffId, Frame> = {
 };
 export function frameOf(who: Who): Frame {
   if (who.kind === "staff") return STAFF[who.id];
-  return { w: 448, h: 608, box: who.kind === "mentor" ? [206, 197, 273] : FACE_BOX[who.face] ?? FACE_BOX[0] };
+  return { w: 448, h: 608, box: who.kind === "mentor" ? [206, 197, 273] : who.kind === "guest" ? [168, 146, 232] : FACE_BOX[who.face] ?? FACE_BOX[0] };
 }
 
 /** Places for 1 to 7 heads, the main one first: x and y in half faces from the middle, y down; `s` size; `r` lean. */

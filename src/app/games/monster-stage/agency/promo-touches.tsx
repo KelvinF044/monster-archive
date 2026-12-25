@@ -1,9 +1,13 @@
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { getMeetingCopy } from "../content/meeting-copy";
 import { getPromoCopy } from "../content/promo-copy";
-import type { GameState } from "../engine";
+import { dateOf, type GameState } from "../engine";
+import { meetingOf, meetingOpen } from "../meeting";
 import { promoMark, promoStarted, trophies } from "../promo";
 import { Trophy } from "../screens/promo/promo-parts";
+import { ANY_LIGHT } from "./fans";
+import { fanTones } from "../road";
 import { Van } from "../sheets/road/facades";
 
 /** The weeks of the promotion, seen from the street: the van that waits for them, and the shelf that keeps what they won. Both open the week. */
@@ -23,6 +27,32 @@ export function ShowVan({ game, onOpen }: { game: GameState; onOpen?: () => void
   return onOpen
     ? <button type="button" data-testid="agency-van" data-for={next} aria-label={label} title={label} onClick={onOpen} className={`${box} transition-transform before:absolute before:-inset-2 hover:-translate-y-0.5`}>{art}</button>
     : <span aria-hidden="true" data-testid="agency-van" data-for={next} className={box}>{art}</span>;
+}
+
+/** The poster column on the sidewalk while the fan club waits for its afternoon: a theatre ticket with the date. It opens the programme. */
+export function MeetingPoster({ game, onOpen }: { game: GameState; onOpen?: () => void }) {
+  const { locale } = useLanguage(), now = meetingOf(game);
+  if (!now || !meetingOpen(game)) return null;
+  const c = getMeetingCopy(locale).plan, [strong, mid, pale] = fanTones(game) ?? ANY_LIGHT, date = dateOf(now.date), day = date.getUTCDate(), month = date.toLocaleDateString(locale, { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase(), label = `${c.title}. ${now.booked ? `${c.booked}. ` : ""}${c.date(date.toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" }))}`;
+  const heart = (x: number, y: number, s: number, fill: string) => <path d="M0 9.500C-14 0 -10 -9.500 -4.500 -8.500 -2 -8 -0.500 -6 0 -4.500 0.500 -6 2 -8 4.500 -8.500 10 -9.500 14 0 0 9.500Z" transform={`translate(${x} ${y}) scale(${s})`} fill={fill} stroke="#160c28" strokeWidth={3 / s} strokeLinejoin="round" />;
+  const art = (
+    <>
+      <i className="absolute inset-x-[-12%] bottom-[-4%] block h-[12%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(10,4,24,0.75),transparent)]" />
+      <i className="ms-softlight absolute inset-x-[-34%] top-[2%] block h-[88%] bg-[radial-gradient(closest-side,rgba(255,224,150,0.7),transparent)]" />
+      <svg viewBox="0 0 120 220" className="relative block h-full w-full overflow-visible" fill="none" stroke="#160c28" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M8 34Q60 -14 112 34Z" fill={strong} /><circle cx="60" cy="7" r="6" fill="#ffe27a" /><rect x="4" y="32" width="112" height="13" rx="5" fill="#5a2aa8" />
+        <path d="M12 45H108V196H12Z" fill="#fff6e0" /><path d="M12 45H26V196H12Z" fill={pale} stroke="none" /><path d="M96 45H108V196H96Z" fill="#160c28" opacity="0.14" stroke="none" />
+        <path d="M20 54H100V122H20Z" fill={strong} /><path d="M20 54H100V70Q90 82 80 70Q70 82 60 70Q50 82 40 70Q30 82 20 70Z" fill="#ffe27a" strokeWidth="3" />
+        {heart(60, 98, 2, "#fff")}{heart(34, 110, 0.8, mid)}{heart(87, 108, 0.9, mid)}
+        <text x="60" y="168" textAnchor="middle" fill="#a3125a" stroke="none" fontSize="46" className="font-display">{day}</text><text x="60" y="187" textAnchor="middle" fill="#2a1636" stroke="none" fontSize="17" fontWeight="800">{month}</text>
+        <path d="M4 196H116V216H4Z" fill="#5a2aa8" />
+      </svg>
+      <svg viewBox="-14 -14 28 28" className={`absolute -right-[24%] -top-[7%] w-[46%] ${now.booked ? "" : "ms-goal"}`}><circle r="12" fill={now.booked ? "#23b26d" : "#ff2e88"} stroke="#160c28" strokeWidth="2.600" />{now.booked ? <path d="M-5.500 0.500L-1.500 4.500 6 -4" fill="none" stroke="#fff" strokeWidth="3.600" strokeLinecap="round" strokeLinejoin="round" /> : <path d="M0 -6.500V1M0 5.500V5.600" stroke="#fff" strokeWidth="3.800" strokeLinecap="round" />}</svg>
+    </>
+  ), box = "absolute bottom-[7%] left-[70.800%] z-[12] block h-[25%] w-[8.400%]";
+  return onOpen
+    ? <button type="button" data-testid="agency-meeting" data-booked={now.booked || undefined} aria-label={label} title={label} onClick={onOpen} className={`${box} transition-transform before:absolute before:-inset-2 hover:-translate-y-0.5`}>{art}</button>
+    : <span aria-hidden="true" data-testid="agency-meeting" className={box}>{art}</span>;
 }
 
 const FIT = 6;

@@ -4,6 +4,8 @@ import type { Locale } from "@/lib/i18n/config";
 export type SevenCopy = {
   /** Start window. `venue`: the hall with nobody in the seats. `full`: the night of the debut. */
   venue: string; full: string; parts: string; change: string;
+  /** Next to the words of the chorus, when the seats sing it too. */
+  fansSing: string;
   howTo: { touch: [string, string, string]; keyboard: [string, string, string] };
   /** What each piece added to the score, in the order of REHEARSAL_PIECES (debut.ts). */
   piecesTitle: string;
@@ -14,7 +16,7 @@ export type SevenCopy = {
 };
 
 const pt: SevenCopy = {
-  venue: "Palco vazio", full: "O primeiro palco", parts: "Quem canta cada parte", change: "As três da frente trocam a cada parte. Quem canta fica no meio.",
+  venue: "Palco vazio", full: "O primeiro palco", parts: "Quem canta cada parte", change: "As três da frente trocam a cada parte. Quem canta fica no meio.", fansSing: "Os fãs",
   howTo: {
     touch: ["Cada faixa é de uma das três da frente. As notas descem até a luz dela.", "Toque na faixa quando a nota chegar na luz. Se for comprida, segure.", "A estrela é a killing part."],
     keyboard: ["Cada faixa é de uma das três da frente: teclas A, S, D ou as setas ← ↓ →.", "Aperte quando a nota chegar na luz. Se for comprida, segure a tecla.", "A estrela é a killing part."],
@@ -26,7 +28,7 @@ const pt: SevenCopy = {
   last: "Últimos ensaios", none: "O primeiro ensaio ainda está por vir.",
 };
 const en: SevenCopy = {
-  venue: "Empty stage", full: "The first stage", parts: "Who sings each part", change: "The front three change with every part. Whoever sings stands in the middle.",
+  venue: "Empty stage", full: "The first stage", parts: "Who sings each part", change: "The front three change with every part. Whoever sings stands in the middle.", fansSing: "Fans",
   howTo: {
     touch: ["Each lane belongs to one of the three in front. Notes come down to her light.", "Tap the lane when the note reaches the light. If it's long, hold it.", "The star is the killing part."],
     keyboard: ["Each lane belongs to one of the three in front: keys A, S, D or the arrows ← ↓ →.", "Press when the note reaches the light. If it's long, hold the key.", "The star is the killing part."],

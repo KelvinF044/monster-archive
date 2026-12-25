@@ -26,8 +26,11 @@ export type MemoryText = { title: string; caption: string; hint: string; left?: 
  * street (any of the seven teasers). Both only need {n}, one of the seven.
  * Package 3: the release at midnight and the first stage, both true for any grade.
  * Package 4: the first music show (any place on the scoreboard), a trophy (any show, it may happen again) and the first autographs.
+ * Package 5: the photos of the scenes, each one only for the choice that made it (firstSun and officialPhoto: any), the meeting
+ * with the fan club ({n} is who read the letter) and the official photo of the seven.
  */
-type DebutMemory = "concept" | "firstRehearsal" | "mvSet" | "countdown" | "midnight" | "firstStage" | "firstShow" | "trophy" | "signing";
+type DebutMemory = "concept" | "firstRehearsal" | "mvSet" | "countdown" | "midnight" | "firstStage" | "firstShow" | "trophy" | "signing"
+  | "secretFriend" | "firstSun" | "snowShoot" | "sewingNight" | "seollal" | "corridor" | "fanMeeting" | "officialPhoto";
 const DEBUT_PT: Record<DebutMemory, MemoryText> = {
   concept: { title: "A primeira peça", caption: "{n} leu o conceito em voz alta e a peça acendeu. A sala inteira aplaudiu uma parede.", hint: "Uma parede em branco, à espera de uma resposta." },
   firstRehearsal: { title: "Cadeiras vazias", caption: "As sete no palco, ninguém na plateia. No fim, {n} agradeceu assim mesmo, fila por fila.", hint: "Um palco inteiro e nenhum ingresso vendido." },
@@ -38,6 +41,14 @@ const DEBUT_PT: Record<DebutMemory, MemoryText> = {
   firstShow: { title: "O primeiro programa", caption: "{n} achou a câmera certa no último segundo. Depois me contou que tinha procurado a música inteira.", hint: "O dia em que o grupo canta em um programa de música." },
   trophy: { title: "Primeiro lugar!", caption: "{n} segurou o troféu com as duas mãos e não soltou mais. No carro, ele foi com cinto de segurança.", hint: "Um troféu com o nome do grupo gravado na frente." },
   signing: { title: "Tarde de autógrafos", caption: "{n} assinou até acabar a tinta da caneta. Aí pediu outra emprestada para o primeiro fã da fila.", hint: "Uma mesa, uma caneta e uma fila de fãs." },
+  secretFriend: { title: "O cachecol de três pontas", caption: "{n} e mais duas pessoas no mesmo cachecol, na festa de Natal da agência. Ninguém quis desfazer o nó.", hint: "Um Natal longe de casa, com presentes feitos à mão." },
+  firstSun: { title: "Primeira manhã de 2024", caption: "{n} subiu a colina quase dormindo. Quando o céu clareou, foi a primeira a gritar “feliz ano novo”!", hint: "Uma colina, muito frio e o primeiro dia do ano." },
+  snowShoot: { title: "Gravando na neve", caption: "Entre uma tomada e outra, {n} fez um boneco de neve. Dá para ver o boneco no fundo do MV.", hint: "Uma cena do MV que só existe porque nevou." },
+  sewingNight: { title: "Sete agulhas", caption: "{n} costurou botões até tarde e pregou um deles na própria manga. O figurino ficou pronto a tempo.", hint: "Uma noite de agulha e linha antes do debut." },
+  seollal: { title: "Sopa de Ano-Novo", caption: "{n} mostrou a tigela de tteokguk para a família na chamada de vídeo. A avó pediu a receita.", hint: "O Ano-Novo coreano, com a família na tela do celular." },
+  corridor: { title: "Dois grupos, um corredor", caption: "{n} trocou balas com uma integrante da NOCTYRA. As duas estavam nervosas, e as duas riram disso.", hint: "Uma conversa com a NOCTYRA antes de subir ao palco." },
+  fanMeeting: { title: "Todo mundo na foto", caption: "As sete na frente, os fãs atrás, todos de braços levantados. {n} ainda está com a carta na mão.", hint: "A primeira tarde só do grupo e do fã-clube." },
+  officialPhoto: { title: "A foto oficial", caption: "O fotógrafo pediu para as sete pararem de rir. {n} tentou. A foto escolhida tem todas rindo.", hint: "Um retrato das sete para a parede do escritório." },
 };
 const DEBUT_EN: Record<DebutMemory, MemoryText> = {
   concept: { title: "The first piece", caption: "{n} read the concept out loud and the piece lit up. The whole room gave a wall a round of applause.", hint: "A blank wall, waiting for an answer." },
@@ -49,6 +60,14 @@ const DEBUT_EN: Record<DebutMemory, MemoryText> = {
   firstShow: { title: "The first music show", caption: "{n} found the right camera in the very last second. She'd been looking for it the whole song.", hint: "The day the group sings on a music show." },
   trophy: { title: "First place!", caption: "{n} held the trophy with both hands and wouldn't let go. In the car, it got its own seat belt.", hint: "A trophy with the group's name engraved on the front." },
   signing: { title: "Autograph session", caption: "{n} signed until her pen ran out of ink. Then she borrowed one from the first fan in line.", hint: "A table, a pen and a line of fans." },
+  secretFriend: { title: "The scarf with three ends", caption: "{n} and two others in the same scarf at the agency's Christmas party. Nobody wanted to untie it.", hint: "A Christmas away from home, with handmade presents." },
+  firstSun: { title: "First morning of 2024", caption: "{n} climbed the hill half asleep. When the sky got light, she was the first to shout “happy new year.”", hint: "A hill, a lot of cold and the first day of the year." },
+  snowShoot: { title: "Filming in the snow", caption: "Between takes, {n} built a snowman. Tak Nari let it stay in the background of the MV.", hint: "An MV scene that only exists because it snowed." },
+  sewingNight: { title: "Seven needles", caption: "{n} sewed buttons until late and stitched one to her own sleeve. The outfits were ready in time.", hint: "A night of needles and thread before the debut." },
+  seollal: { title: "New Year's soup", caption: "{n} held up her bowl of tteokguk on the video call. Her grandma asked for the recipe.", hint: "Korean New Year, with family on the phone screen." },
+  corridor: { title: "Two groups, one hallway", caption: "{n} traded candy with a member of NOCTYRA. They were both nervous, and they both laughed about it.", hint: "A chat with NOCTYRA before going on stage." },
+  fanMeeting: { title: "Everyone in the photo", caption: "The seven in front and the fans behind them, arms up. {n} was still holding the letter she'd just read.", hint: "The first afternoon with just the group and the fan club." },
+  officialPhoto: { title: "The official photo", caption: "The photographer told the seven to stop laughing. {n} tried. In the one we chose, they're all laughing.", hint: "A portrait of the seven for the office wall." },
 };
 
 const PT: Record<MemoryId, MemoryText> = {

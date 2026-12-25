@@ -10,7 +10,7 @@ import { PosePerson, smallBg } from "./promo-parts";
 
 /** The people of the line, what they bring, how each member signs, and the album of the afternoon. */
 
-type FanId = "office" | "beanie" | "camera" | "dad" | "glasses" | "child" | "patches" | "phone" | "grandma" | "student" | "slim" | "elder";
+export type FanId = "office" | "beanie" | "camera" | "dad" | "glasses" | "child" | "patches" | "phone" | "grandma" | "student" | "slim" | "elder";
 /** Each picture: its size, the middle of the eyes and the chin (scripts/monster-stage-fans.py paints them). `size`: how big this person is beside the others. */
 const FAN: Record<FanId, { w: number; h: number; x: number; y: number; chin: number; size?: number }> = {
   office: { w: 402, h: 586, x: 217, y: 140, chin: 212 }, beanie: { w: 448, h: 608, x: 226, y: 132, chin: 200 }, camera: { w: 431, h: 590, x: 231, y: 152, chin: 224 }, dad: { w: 535, h: 583, x: 260, y: 189, chin: 253 },

@@ -3,13 +3,18 @@
  * online, a song out and six evaluations behind them, on the day asked. Nothing waits for an answer.
  */
 
-import { ATTRS, advanceDay, assignJob, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
-import { SINGLE, chooseConcept, startSingle, suggestVoices, suggestedConcept } from "../src/app/games/monster-stage/debut.ts";
-import { MV, mvAuto, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
-import { answerFans, closeDebut, closePromo, endOfDay, firstStage, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
-import { COUNTDOWN_OPEN, planCountdown, suggestCountdown } from "../src/app/games/monster-stage/teasers.ts";
+import { ATTRS, advanceDay, assignJob, canTakeJob, clone, dateOf, hireCandidates, newGame, rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
+import { SINGLE, chooseConcept, singleStep, startSingle, suggestVoices, suggestedConcept } from "../src/app/games/monster-stage/debut.ts";
+import { MV, mvAuto, mvStep, shootVideo, suggestScenes, watchVideo } from "../src/app/games/monster-stage/mv.ts";
+import { answerFans, closeDebut, closePromo, endOfDay, firstStage, isDebuted, releaseSingle } from "../src/app/games/monster-stage/launch.ts";
+import { COUNTDOWN_OPEN, countdownToFill, placeDay, planCountdown, suggestCountdown } from "../src/app/games/monster-stage/teasers.ts";
 import { FINAL_DAY, afterFinal, confirmDebut, panelSeven, runFinal, suggestPositions } from "../src/app/games/monster-stage/final.ts";
+import { bookMeeting, closeMeeting, finishMeeting, finishMeetingGame, meetingOf, meetingOpen, planMeeting, playMeetingSong } from "../src/app/games/monster-stage/meeting.ts";
+import { closePhase2 } from "../src/app/games/monster-stage/phase2.ts";
 import { finishScene } from "../src/app/games/monster-stage/plot.ts";
+import { reconcile } from "../src/app/games/monster-stage/popularity.ts";
+import { SCENES } from "../src/app/games/monster-stage/content/scenes.ts";
+import { resolveEvent } from "../src/app/games/monster-stage/phase0.ts";
 import { bestType, runEvaluation } from "../src/app/games/monster-stage/phase1.ts";
 import { VIDEO, finishVideo, nameGroup, releaseSong, seePremiere, startSong } from "../src/app/games/monster-stage/road.ts";
 import { autoPose, backupReady, finishShow, finishSigning, nextMonday, playShow, promoOf, skipToday } from "../src/app/games/monster-stage/promo.ts";
@@ -117,26 +122,108 @@ export function promoAgency({ at = "monday", day, ...more } = {}) {
   if (at === "signing-result") s = finishSigning(s);
   return clone(s);
 }
-/** One day, and only what the promotion does stops it. */
-function nextDay(s) {
-  s = endOfDay(advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null, proposal: null }).state);
-  if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
-  return s.step === "scene" ? finishScene(s, 0) : s;
+/** Everything of the evening that asks for something, answered at once: scenes with their first button (`pick` says otherwise), the evaluation, the end of the Fase. The days of the group stay on screen. */
+export function settle(s, pick = () => 0) {
+  for (let i = 0; i < 8; i += 1) {
+    if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
+    else if (s.step === "scene") s = finishScene(s, SCENES[s.plot.now.id].effects ? pick(s.plot.now.id, s) : undefined);
+    else if (s.step === "phase2-done") s = closePhase2(s);
+    else break;
+  }
+  return s;
 }
-/** Days of the agency as the player lives them after the debut: what stops the clock is answered at once (`solo`: whether she goes; `promo`: false stays at home on every day of show). */
-export function liveDays(s, days, { solo = true, promo = true, each = () => {} } = {}) {
+/** Package 5: the afternoon with the fan club from beginning to end, in the automatic mode, and back to the agency. */
+export function liveMeeting(s) {
+  if (s.step === "meeting") s = finishMeeting(finishMeetingGame(playMeetingSong(s)));
+  return s.step === "meeting-result" ? closeMeeting(s) : s;
+}
+/** One day, and only what the promotion does (or the fan club) stops it. */
+function nextDay(s) {
+  return settle(endOfDay(advanceDay({ ...settle(s), step: "hub", event: null, suggestion: null, moment: null, poach: null, proposal: null }).state));
+}
+/** Days of the agency as the player lives them after the debut: what stops the clock is answered at once (`solo`: whether she goes; `promo`: false stays at home on every day of show; `meet`: false never books the fan club; `pick`: which button of a scene). */
+export function liveDays(s, days, { solo = true, promo = true, meet = true, pick, each = () => {} } = {}) {
   for (let i = 0; i < days; i += 1) {
     const day = advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null });
-    s = endOfDay(day.state);
-    if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
-    if (s.step === "scene") s = finishScene(s, 0);
-    s = promo ? livePromo(s) : skipToday(s);
-    if (s.step === "eval-setup") s = { ...runEvaluation(s, {}, 3), step: "hub" };
-    if (s.step === "scene") s = finishScene(s, 0);
+    s = settle(liveMeeting(endOfDay(day.state)), pick);
+    s = settle(promo ? livePromo(s) : skipToday(s), pick);
     each(s, day.events);
+    if (meet && meetingOpen(s)) s = bookMeeting(s);
     const offer = s.jobs.find((j) => j.solo);
     if (offer && solo) s = assignJob(s, offer.id, offer.solo.who);
     s = { ...s, proposal: null };
   }
   return s;
+}
+/**
+ * Fase 2, package 5: the same agency with the fan club. `at`: "plan" (the programme opened this morning, nobody looked at it),
+ * "booked", "eve", "arrive" (the clock stopped on the day), "game", "letter", "result", "after" (at home that evening),
+ * "final" (the last scene of the Fase on screen), "done" (its last screen). `plan`: what is not the suggestion. The rest are the
+ * options of debutAgency; 60,000 fans, so that the goal doesn't depend on the weeks.
+ */
+export function meetingAgency({ at = "plan", plan = {}, fans = 60_000, ...more } = {}) {
+  let s = liveDays({ ...debutAgency({ at: "debuted", ...more }) }, 0);
+  s = { ...s, fans }; reconcile(s);
+  for (let i = 0; i < 70 && !meetingOf(s); i += 1) s = liveDays(s, 1, { solo: false, meet: false });
+  if (at === "plan") return clone(s);
+  s = bookMeeting(planMeeting(s, plan));
+  if (!meetingOf(s).booked) throw new Error("the hall wasn't booked");
+  if (at === "booked") return clone(s);
+  while (s.day < meetingOf(s).date - 1) s = liveDays(s, 1, { solo: false });
+  if (at === "eve") return clone(s);
+  s = endOfDay(advanceDay({ ...s, step: "hub", event: null, suggestion: null, moment: null, poach: null, proposal: null }).state);
+  if (at === "arrive") return clone(s);
+  s = playMeetingSong(s);
+  if (at === "game") return clone(s);
+  s = finishMeetingGame(s);
+  if (at === "letter") return clone(s);
+  s = finishMeeting(s);
+  if (at === "result") return clone(s);
+  s = settle(closeMeeting(s));
+  if (at === "after") return clone(s);
+  for (let i = 0; i < 70; i += 1) {
+    s = endOfDay(advanceDay({ ...settle(s), step: "hub", event: null, suggestion: null, moment: null, poach: null, proposal: null }).state);
+    if (s.step === "show" || s.step === "signing") s = livePromo(s);
+    while (s.step === "scene" && !s.plot.now.id.startsWith("yearHalf")) s = finishScene(s, 0);
+    if (s.step === "scene") return clone(at === "final" ? s : finishScene(s));
+  }
+  throw new Error("the Fase never ended");
+}
+
+/**
+ * Every day from here to `until` with nothing skipped: each screen that stops the clock is answered by the rules, and the
+ * single, the video, the countdown and the hall are paid as soon as they can be (`prepareFrom`: the first day somebody
+ * thinks of the debut, with that `budget`; `meet` false books nothing, and with `work` the rested ones take the jobs of the board). `pick`: the button of a scene. `choice`: the one of an event. `onStep(s)` sees each screen before
+ * it is answered. Returns the save and what it saw: `scenes`, `events` and `steps` as [day, id].
+ */
+export function liveStory(s, until, { prepareFrom = 0, pick = () => 0, choice = 0, budget = "simple", meet = true, work = false, onStep = (x) => x } = {}) {
+  const seen = { scenes: [], events: [], steps: [] };
+  for (let guard = 0; s.day < until || s.step !== "hub" || s.event; guard += 1) {
+    if (guard > 5000) throw new Error(`day ${s.day} never ends`);
+    s = onStep(s);
+    const was = s, note = (kind) => seen.steps.push([s.day, kind]);
+    if (s.step === "scene") { const { id } = s.plot.now; seen.scenes.push([s.day, id]); s = finishScene(s, SCENES[id].effects ? pick(id) : undefined); }
+    else if (s.step === "debut-night") { note("debut"); s = closeDebut(firstStage(answerFans(releaseSingle(s), "song"))); }
+    else if (["show", "signing", "show-result", "signing-result"].includes(s.step)) { note(s.step); s = livePromo(s); }
+    else if (s.step === "meeting" || s.step === "meeting-result") { note(s.step); s = liveMeeting(s); }
+    else if (s.step === "eval-setup") { note("evaluation"); s = { ...runEvaluation(s, {}, 3), step: "hub" }; }
+    else if (s.step === "phase2-done") { note("phase2-done"); s = closePhase2(s); }
+    else if (s.step !== "hub") throw new Error(`the step ${s.step} on day ${s.day}`);
+    else if (s.event) { seen.events.push([s.day, s.event.id]); s = resolveEvent(s, choice); }
+    else {
+      s = { ...s, proposal: null, suggestion: null, moment: null, poach: null };
+      if (!isDebuted(s) && s.day >= prepareFrom) {
+        if (singleStep(s) === "concept") s = chooseConcept(s, suggestedConcept(s));
+        if (singleStep(s) === "free") s = startSingle(s, { style: "dance", voices: suggestVoices(s), budget });
+        if (mvStep(s) === "free") s = shootVideo(s, { scenes: suggestScenes(s).map((x, i) => ({ ...x, take: mvAuto(s, i) })), budget });
+        if (mvStep(s) === "ready") s = watchVideo(s);
+        if (countdownToFill(s) && placeDay(s, 0) - s.day < 10) s = planCountdown(s, suggestCountdown(s));
+      }
+      if (meet && meetingOpen(s)) s = bookMeeting(s);
+      if (work) for (const job of [...s.jobs].sort((a, b) => b.pay - a.pay)) { const her = s.trainees.find((t) => canTakeJob(t, job, s) && t.energy >= 60); if (her) s = assignJob(s, job.id, her.id); }
+      s = endOfDay(advanceDay(s).state);
+    }
+    if (s === was) throw new Error(`stuck on day ${s.day} (${s.step})`);
+  }
+  return { s, seen };
 }

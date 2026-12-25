@@ -2,10 +2,12 @@ import type { CSSProperties, ReactNode } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { hypeName } from "../../content/launch-copy";
 import { getP5Copy } from "../../content/p5-copy";
 import type { SceneLine } from "../../content/phase1-scenes";
 import { sceneText } from "../../content/scene-text";
 import { dateOf, type GameState } from "../../engine";
+import { launchOf } from "../../launch";
 import { HAND } from "../../memories/hand";
 import { sceneEffects } from "../../plot";
 import { Bust, rollOf } from "../../screens/scene/body";
@@ -37,7 +39,7 @@ export function StoryLeaf({ game, page, people, locale, onAgain }: { game: GameS
   const d = page.done, text = sceneText(game, d, locale), roll = rollOf(game, d, text.guest), choice = d.choice === undefined ? null : text.choices?.[d.choice];
   const all = choice?.after[d.version ?? 0] ?? choice?.after[0] ?? text.lines.slice(-3), three = all.slice(0, 3);
   // Three lines when they are short: everything fits in the page.
-  const after = three.reduce((n, l) => n + l[1].length, 0) < 135 ? three : three.slice(choice ? 0 : 1).slice(0, 2), gains = d.choice === undefined ? [] : gainsOf(sceneEffects(d)?.[d.choice], locale);
+  const after = three.reduce((n, l) => n + l[1].length, 0) < 135 ? three : three.slice(choice ? 0 : 1).slice(0, 2), gains = d.choice === undefined ? [] : gainsOf(sceneEffects(d)?.[d.choice], locale, d.day > (launchOf(game)?.day ?? Infinity) ? hypeName(locale, game) : undefined);
   return (
     <div className="relative flex min-h-full flex-col px-3 pb-4 pt-4 text-[#2f1a4a] lg:h-full lg:overflow-y-auto lg:pb-7 lg:pl-[3.6rem] lg:pr-9 lg:pt-7" style={{ ...RULED, backgroundAttachment: "local" }}>
       <p className="w-fit -rotate-1 rounded-md border-2 border-[#c2185b] px-2.5 py-0.5 text-[0.8rem] font-extrabold uppercase tracking-wide text-[#b0124f] max-lg:ml-9 lg:text-lg">{say(d.day, locale, { day: "numeric", month: "long", year: "numeric" })}</p>
@@ -95,10 +97,10 @@ const BlankLeaf = ({ page, locale }: { page: Page; locale: Locale }) => (
     <svg viewBox="0 0 120 120" aria-hidden="true" className="ms-breathe absolute bottom-[4%] right-[4%] w-16 lg:w-28" strokeLinejoin="round"><path d="M22 98l8-28L84 16l20 20L50 90Z" fill="#ffc83d" stroke="#160c28" strokeWidth="5" /><path d="M84 16l20 20 8-8c5-5 5-10 0-15l-5-5c-5-5-10-5-15 0Z" fill="#ff7ab8" stroke="#160c28" strokeWidth="5" /><path d="M22 98l8-28 20 20Z" fill="#ffe9c9" stroke="#160c28" strokeWidth="5" /><path d="M22 98l4-13 9 9Z" fill="#160c28" /></svg>
   </div>
 );
-/** Pencil drawings for the months that did not come yet: a stage, a street, a window with rain, a road. */
+/** Pencil drawings for the months that did not come yet: a stage, a house on the hills, a window with rain, a road. */
 const SKETCH: ReactNode[] = [
   <g key="stage"><path d="M60 230h280M90 230v-26h220v26M120 204c0-70 40-110 80-110s80 40 80 110" /><path d="M200 94V60M150 106l-20-34M250 106l20-34" /><circle cx="200" cy="160" r="16" /><path d="M200 176v28M184 188h32" /></g>,
-  <g key="sun"><circle cx="280" cy="90" r="32" /><path d="M280 42V30M280 150v-12M232 90h-12M340 90h-12M246 56l-8-8M314 124l8 8M314 56l8-8M246 124l-8 8" /><path d="M50 230c50-50 100-50 150-8s100 34 150-14M90 230v-60l34-26 34 26v50" /></g>,
+  <g key="hills"><path d="M236 92c-14 0-20-18-6-24 0-20 28-26 36-10 14-8 30 4 24 18 12 6 6 16-6 16ZM92 78c-9 0-13-12-4-16 0-13 18-17 24-7 9-5 20 3 16 12 8 4 4 11-4 11Z" /><path d="M50 230c50-50 100-50 150-8s100 34 150-14M90 230v-60l34-26 34 26v50M112 226v-26h22v24" /></g>,
   <g key="rain"><rect x="110" y="60" width="180" height="150" rx="8" /><path d="M200 60v150M110 135h180" /><path d="M136 82l-8 20M166 90l-8 20M230 80l-8 20M262 92l-8 20M140 156l-8 20M176 160l-8 20M236 158l-8 20M268 162l-8 20" /></g>,
   <g key="road"><path d="M60 230C150 230 120 150 200 150S260 80 340 80" strokeWidth="5" /><path d="M334 46l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2Z" /><path d="M70 196v-40h40v40M86 156v-18h26" /></g>,
 ];

@@ -1,30 +1,39 @@
 import type { CSSProperties } from "react";
 
 import type { SceneLine, SceneSpeaker } from "../../content/phase1-scenes";
+import { isPhase2Scene } from "../../content/scenes";
 import type { GameState, TeacherRole } from "../../engine";
 import type { Expression } from "../../expressions";
 import { faceOf } from "../../face";
 import { FACE_BOX } from "../../face-box";
+import { debutOf } from "../../final";
 import MoodMarks from "../../mood-marks";
 import { shortName } from "../../phone";
 import type { SceneNow } from "../../plot";
 import Portrait from "../../portrait";
+import { Director } from "../../sheets/debut/mv-parts";
 import { lookOf } from "../../sheets/phone/data";
 
 /**
- * Everybody who can stand in a scene of Fase 1 (package P5), measured by the head: middle x, middle y and chin in
+ * Everybody who can stand in a scene of the story, measured by the head: middle x, middle y and chin in
  * the 448x608 picture. So a trainee, a teacher and a guest side by side have the same size, whatever the framing.
  */
-export type ArtId = "mentor" | "rival" | TeacherRole | "pyo" | "ryu";
+export type ArtId = "mentor" | "rival" | TeacherRole | "pyo" | "ryu"
+  /** Fase 2, package 5: the representative of the distributor, the first fan the leader of NOCTYRA and the director of the MV (drawn, without a picture). */
+  | "rep" | "first" | "noctyra" | "nari";
 export type Body = { key: string; name: string; /** Colour of the name tag. */ tag: string } & ({ face: number; art?: undefined } | { art: ArtId; face?: undefined });
 
 const ART_BOX: Record<ArtId, readonly [number, number, number]> = {
   mentor: [226, 185, 278], rival: [220, 212, 342], vocal: [224, 190, 280], dance: [214, 345, 450], rap: [224, 128, 212], pyo: [228, 190, 300], ryu: [212, 168, 256],
+  rep: [225, 177, 262], first: [226, 204, 300], noctyra: [168, 158, 238], nari: [226, 342, 447],
 };
-const ART_SRC: Record<ArtId, string> = {
+const ART_SRC: Record<Exclude<ArtId, "nari">, string> = {
   mentor: "cutouts/mentor", rival: "cutouts/rival", vocal: "cutouts/t-vocal", dance: "cutouts/t-dance", rap: "cutouts/t-rap", pyo: "guests/pyo-cut", ryu: "guests/ryu-cut",
+  rep: "guests/story-rep", first: "guests/story-first", noctyra: "guests/noctyra-lead",
 };
-export const artUrl = (id: ArtId) => `/games/monster-stage/${ART_SRC[id]}.webp`;
+/** Who the guest of each scene of Fase 2 is. In Fase 1 the name says it. */
+const GUEST: Partial<Record<SceneNow["id"], ArtId>> = { contract: "rep", firstFan: "first", corridor: "noctyra", snowShoot: "nari" };
+export const artUrl = (id: Exclude<ArtId, "nari">) => `/games/monster-stage/${ART_SRC[id]}.webp`;
 export const boxOf = (b: Body) => (b.art ? ART_BOX[b.art] : FACE_BOX[b.face] ?? FACE_BOX[0]);
 
 export const TEACHER_NAME: Record<TeacherRole, string> = { vocal: "Choi Hana", dance: "Lee Dongmin", rap: "Oh Taeyang" };
@@ -37,7 +46,9 @@ export type Roll = { of: (who: SceneSpeaker) => Body | null; crew: Body[]; train
 export function rollOf(game: GameState, now: SceneNow, guest?: string): Roll {
   const girl = (key: string, p: { id: string; name: string; face: number }, tag: string): Body => ({ key, name: shortName(p.name), face: p.face, tag });
   const t = now.t ? girl(now.t.id, now.t, TAG.t) : null, o = now.o ? girl(now.o.id, now.o, TAG.o) : null;
-  const house = game.trainees.map((x) => girl(x.id, { id: x.id, name: x.name, face: faceOf(x.look) }, TAG.o));
+  // In Fase 2 the seven are the house, and the reserves stand behind them.
+  const seven = isPhase2Scene(now.id) ? debutOf(game)?.cast.map((p) => p.id) ?? [] : [], rank = (id: string) => (seven.includes(id) ? 0 : 1);
+  const house = (seven.length ? [...game.trainees].sort((a, b) => rank(a.id) - rank(b.id)) : game.trainees).map((x) => girl(x.id, { id: x.id, name: x.name, face: faceOf(x.look) }, TAG.o));
   const art = (id: ArtId, name: string, tag: string): Body => ({ key: id, name, art: id, tag });
   const teacher = (now as { role?: TeacherRole }).role ?? teacherOf(game, now.teacher);
   return {
@@ -51,7 +62,7 @@ export function rollOf(game: GameState, now: SceneNow, guest?: string): Roll {
         case "rival": return art("rival", "Baek Jinho", TAG.rival);
         case "vocal": case "dance": case "rap": return art(who, TEACHER_NAME[who], TAG[who]);
         case "teacher": return art(teacher, now.teacher ?? TEACHER_NAME[teacher], TAG[teacher]);
-        case "guest": return art(guest?.includes("Ryu") ? "ryu" : "pyo", guest ?? "", TAG.guest);
+        case "guest": return art(GUEST[now.id] ?? (guest?.includes("Ryu") ? "ryu" : "pyo"), guest ?? "", TAG.guest);
         default: return null;
       }
     },
@@ -63,7 +74,7 @@ export function BodyArt({ body, expression = "normal", marks = false, className 
   const [fx, fy, chin] = boxOf(body), k = 1 / (chin - fy);
   return (
     <span className={`absolute block ${className}`} style={{ width: `calc(var(--h) * ${(448 * k).toFixed(3)})`, aspectRatio: "448 / 608", left: `calc(var(--h) * ${(-fx * k).toFixed(3)})`, top: `calc(var(--h) * ${(-fy * k).toFixed(3)})`, ...style }}>
-      {body.art ? (
+      {body.art === "nari" ? <Director className="absolute left-[3%] top-[25.2%] w-[93.75%]" /> : body.art ? (
         // eslint-disable-next-line @next/next/no-img-element -- small local cutouts
         <img src={artUrl(body.art)} alt="" draggable={false} className="ms-soft-sides h-full w-full" />
       ) : (

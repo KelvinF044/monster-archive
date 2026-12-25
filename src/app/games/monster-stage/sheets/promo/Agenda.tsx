@@ -6,13 +6,16 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { Fans } from "../../agency/fans";
 import { agendaMentor, getPromoCopy } from "../../content/promo-copy";
+import { getMeetingCopy } from "../../content/meeting-copy";
 import { debutWork, REHEARSAL, theSeven, type Concept } from "../../debut";
 import { dateOf, type GameState } from "../../engine";
 import { faceOf } from "../../face";
-import { IconCheck, IconEnergy, IconHeart, IconLock, IconMic, IconVan } from "../../icons";
+import { IconCalendar, IconCheck, IconEnergy, IconHeart, IconLock, IconMic, IconVan } from "../../icons";
+import { getMeetingLines } from "../../hud/meeting-text";
 import { PHASE2 } from "../../launch";
+import { meetingOf, meetingOpen } from "../../meeting";
 import { SPRING } from "../../motion-tokens";
-import { grandOpen, GRAND_AFTER, isShow, nearPoints, NOCTYRA_DAY, PLANS, PROMO_WEEKS, promoOf, promoOver, REST, rivalsOf, seeAgenda, setSlot, SHOW, SHOWS, SIGNING, slotBlock, SLOT_DAY, slotDay, SLOTS, stagesDone, suggestedAgenda, trophies, type Plan, type ShowRecord, type Slot } from "../../promo";
+import { grandOpen, GRAND_AFTER, isShow, nearPoints, NOCTYRA_DAY, PLANS, PROMO_WEEKS, promoOf, promoOver, REST, rivalsOf, seeAgenda, setSlot, SHOW, SHOWS, SIGNING, signingClosed, slotBlock, SLOT_DAY, slotDay, SLOTS, stagesDone, suggestedAgenda, trophies, type Plan, type ShowRecord, type Slot } from "../../promo";
 import { fanTones } from "../../road";
 import { weekdayOf } from "../../routine";
 import { INK, Mentor, range } from "../../screens/debut/night-parts";
@@ -48,7 +51,8 @@ export default function Agenda({ game, setGame, locale, onClose, onOpen }: { gam
   );
   const shelf = <Shelf list={won} text={won.length ? c.trophies(won.length) : c.noTrophies} />;
   const doors = (
-    <nav className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-1.5">
+    <nav className={`grid gap-2 lg:grid-cols-1 lg:gap-1.5 ${meetingOpen(game) ? "grid-cols-2" : "grid-cols-3"}`}>
+      {meetingOpen(game) ? <Door id="promo-meeting" color="#e01b74" onClick={() => onOpen({ id: "meeting" })} icon={<IconCalendar size={20} duo={false} />}>{getMeetingCopy(locale).plan.title}</Door> : null}
       <Door id="promo-fans" color="#ff5fa2" onClick={() => onOpen({ id: "fans" })} icon={<IconHeart size={20} duo={false} />}>{c.doors.fans}</Door>
       <Door id="promo-room" color="#9a6bff" onClick={() => onOpen({ id: "debut" })} icon={<IconMic size={20} duo={false} />}>{c.doors.room}</Door>
       <Door id="promo-road" color="#ff9a3d" onClick={() => onOpen({ id: "road" })} icon={<IconVan size={20} duo={false} />}>{c.doors.road}</Door>
@@ -64,7 +68,7 @@ export default function Agenda({ game, setGame, locale, onClose, onOpen }: { gam
       <button type="button" data-testid="promo-save" onClick={onClose} className="flex min-h-12 flex-1 items-center justify-center rounded-full border-[3px] border-[#160c28] bg-[#e01b74] px-5 text-base font-extrabold leading-tight text-white shadow-[0_0.2rem_0_#160c28] hover:bg-[#f0338a] lg:min-h-14 lg:flex-none lg:px-7 lg:text-lg">{can ? c.save : getPromoExtra(locale).go}</button>
     </div>
   );
-  const days = SLOTS.map((slot, i) => <Day key={slot} slot={slot} n={i} game={game} locale={locale} concept={concept} energy={energy[slot]} onChoose={choose} />);
+  const days = SLOTS.map((slot, i) => <Day key={slot} slot={slot} n={i} game={game} locale={locale} concept={concept} energy={energy[slot]} onChoose={choose} onMeeting={() => onOpen({ id: "meeting" })} />);
 
   return (
     <SheetFrame id="promo" label={title} onClose={onClose} className="bg-[#3a2458]">
@@ -135,11 +139,12 @@ function Battery({ n, label }: { n: number; label: string }) {
 }
 
 /** One day: the place, the name, who else sings and the three plans. */
-function Day({ slot, n, game, locale, concept, energy, onChoose }: { slot: Slot; n: number; game: GameState; locale: Locale; concept: Concept; energy: number; onChoose: (slot: Slot, plan: Plan) => void }) {
+function Day({ slot, n, game, locale, concept, energy, onChoose, onMeeting }: { slot: Slot; n: number; game: GameState; locale: Locale; concept: Concept; energy: number; onChoose: (slot: Slot, plan: Plan) => void; onMeeting: () => void }) {
   const copy = getPromoCopy(locale), c = copy.week, promo = promoOf(game), look = SLOT_LOOK[slot], day = slotDay(game, slot), started = !!promo && game.day >= promo.start, today = started && day === game.day, gone = started && day < game.day;
   const plan = promo?.agenda[slot] ?? "rest", show = isShow(slot) ? slot : null, closed = slot === "grand" && !grandOpen(game), locked = slotBlock(game, slot, "rest") !== null;
   const record = promo?.shows.find((x) => x.day === day), table = promo?.signings.find((x) => x.day === day), fixed = gone || !!record || !!table, happened: Plan = record || table ? "go" : fixed && plan === "go" ? "rest" : plan;
-  const near = show ? nearPoints(game, show, []) : 0, rivals = show ? rivalsOf(game, show, day) : [], name = show ? copy.shows[show].name : c.slots[slot].name;
+  const near = show ? nearPoints(game, show, []) : 0, rivals = show ? rivalsOf(game, show, day) : []; const name = show ? copy.shows[show].name : slot === "signing" && signingClosed(game) ? getMeetingCopy(locale).plan.title : c.slots[slot].name;
+  const club = slot === "signing" && signingClosed(game) && !table, booked = club && (meetingOf(game)?.booked ?? false);
   const stamp = record ? c.done.show(record.place, record.score) : table ? c.done.signing(table.fans.toLocaleString(locale)) : c.done[happened === "practice" ? "practice" : "rest"];
   return (
     <m.li data-testid={`promo-slot-${slot}`} data-plan={plan} data-today={today || undefined} initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING.modal, delay: 0.08 + n * 0.06 } }}
@@ -149,17 +154,19 @@ function Day({ slot, n, game, locale, concept, energy, onChoose }: { slot: Slot;
         {fixed ? null : <Battery n={energy} label={getPromoExtra(locale).energy(energy)} />}
       </header>
       <div className={`relative shrink-0 overflow-hidden border-b-[3px] border-[#160c28] [container-type:size] ${fixed ? "h-[6.4rem] lg:h-auto lg:flex-1" : "h-[9rem] lg:h-auto lg:min-h-[6rem] lg:flex-1"}`} style={{ background: look.a }}>
-        <AnimatePresence initial={false}><m.span key={happened} aria-hidden="true" className="absolute inset-0 block" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.35 } }} exit={{ opacity: 0, transition: { duration: 0.25 } }}><Scene slot={slot} plan={happened} game={game} concept={concept} n={n} /></m.span></AnimatePresence>
-        {fixed ? <span className="absolute inset-0 flex items-center justify-center gap-2 bg-[#1a0a30]/55 px-2">{record ? <Medal place={record.place} className="h-14 w-14 shrink-0" /> : null}{stamp ? <b className="-rotate-3 rounded-lg border-[3px] border-white bg-[#1a0a30]/75 px-2.5 py-1 text-center text-sm font-extrabold leading-tight text-white lg:text-base">{stamp}</b> : null}</span>
+        <AnimatePresence initial={false}><m.span key={club ? "club" : happened} aria-hidden="true" className="absolute inset-0 block" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.35 } }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>{club ? <ClubScene game={game} concept={concept} /> : <Scene slot={slot} plan={happened} game={game} concept={concept} n={n} />}</m.span></AnimatePresence>
+        {club ? <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full border-2 border-[#160c28] bg-white px-2 py-0.5 text-xs font-extrabold text-[#a3125a] lg:text-[0.85rem]">{booked || gone ? <IconCheck size={14} strokeWidth={3.400} /> : <IconCalendar size={14} duo={false} />}{booked ? getMeetingCopy(locale).plan.booked : c.slots[slot].day}</span>
+          : fixed ? <span className="absolute inset-0 flex items-center justify-center gap-2 bg-[#1a0a30]/55 px-2">{record ? <Medal place={record.place} className="h-14 w-14 shrink-0" /> : null}{stamp ? <b className="-rotate-3 rounded-lg border-[3px] border-white bg-[#1a0a30]/75 px-2.5 py-1 text-center text-sm font-extrabold leading-tight text-white lg:text-base">{stamp}</b> : null}</span>
           : <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full border-2 border-[#160c28] bg-white px-2 py-0.5 text-xs font-extrabold lg:text-[0.85rem]" style={{ color: look.hot }}><PlanIcon plan={plan} className="h-4 w-4" />{today ? `${c.today}: ` : ""}{c.plans[plan].name}</span>}
         {closed && !fixed ? <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-[#1a0a30]/85 px-2 py-1 text-xs font-bold leading-tight text-white lg:text-[0.84rem]"><IconLock size={15} className="shrink-0" />{c.invite(Math.max(1, GRAND_AFTER - stagesDone(game)))}</span> : null}
       </div>
       <div className="flex flex-col gap-1.5 px-2.5 pb-2.5 pt-1.5 lg:px-2 lg:pb-2">
-        <div className="flex items-center gap-2"><SlotIcon slot={slot} className="h-9 w-9 shrink-0 lg:h-8 lg:w-8" /><span className="min-w-0"><b className="block truncate font-display text-xl font-normal leading-tight lg:text-[1.22rem]">{name}</b><span className="block text-xs font-bold leading-tight lg:text-[0.86rem]" style={{ color: look.hot }}>{show ? copy.shows[show].short : null}</span></span></div>
+        <div className="flex items-center gap-2">{club ? <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-[2.5px] border-[#160c28] bg-[#ff5fa2] text-white lg:h-8 lg:w-8"><IconHeart size={20} duo={false} /></span> : <SlotIcon slot={slot} className="h-9 w-9 shrink-0 lg:h-8 lg:w-8" />}<span className="min-w-0"><b className={`block ${club ? "" : "truncate"} font-display text-xl font-normal leading-tight lg:text-[1.22rem]`}>{name}</b><span className="block text-xs font-bold leading-tight lg:text-[0.86rem]" style={{ color: look.hot }}>{show ? copy.shows[show].short : null}</span></span></div>
         {show && !fixed ? <Ranking near={near} rivals={rivals} locale={locale} color={look.hot} dim={plan !== "go"} /> : null}
         {fixed && record ? <span className="flex gap-1.5">{record.rivals.map((r) => <span key={r.act} className="flex min-w-0 items-center gap-1 text-xs font-bold tabular-nums"><ActEmblem act={r.act} className="h-7 w-7 !rounded-lg !border-2" />{r.points}</span>)}</span> : null}
-        {!show && !fixed ? <Line game={game} text={c.slots[slot].hint} /> : null}
-        {locked ? null : (
+        {club ? <p className="text-[0.82rem] font-semibold leading-snug lg:text-[0.92rem]">{c.block.meeting}</p> : !show && !fixed ? <Line game={game} text={c.slots[slot].hint} /> : null}
+        {club && meetingOpen(game) ? <button type="button" data-testid="promo-club" onClick={onMeeting} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-[2.5px] border-[#160c28] bg-[#e01b74] px-2 text-[0.92rem] font-extrabold leading-tight text-white shadow-[inset_0_-0.2rem_0_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-0.5 hover:bg-[#f0338a] lg:text-[1rem]"><IconHeart size={18} duo={false} />{getMeetingLines(locale).goal[booked ? "see" : "open"]}</button> : null}
+        {locked || club ? null : (
           <div role="group" aria-label={`${c.slots[slot].day}: ${name}`} className="grid grid-cols-3 gap-1 lg:grid-cols-1">
             {PLANS.map((p) => { const on = plan === p, block = slotBlock(game, slot, p); return (
               <button key={p} type="button" data-testid={`promo-${slot}-${p}`} aria-pressed={on} disabled={block !== null} title={block ? c.block[block] : c.plans[p].hint} aria-label={`${c.plans[p].name}. ${block ? c.block[block] : c.plans[p].hint}`} onClick={() => onChoose(slot, p)}
@@ -195,6 +202,14 @@ const Line = ({ text }: { game: GameState; text: string }) => (
       {/* eslint-disable-next-line @next/next/no-img-element -- small cutouts already in the cache of the browser */}
       {["office", "patches", "grandma", "beanie", "glasses"].map((id) => <img key={id} src={`/games/monster-stage/guests/fan-${id}.webp`} alt="" loading="lazy" draggable={false} className="-mx-1.5 h-[170%] w-auto translate-y-[38%] object-contain" />)}</span></div>
 );
+
+/** The Saturday of the fan club: the theatre with the hearts of paper, the seven and the seats full of light sticks. */
+const ClubScene = ({ game, concept }: { game: GameState; concept: Concept }) => (<>
+  <i className="absolute inset-0 bg-cover bg-[50%_12%]" style={{ backgroundImage: `url(${smallBg("meeting")})` }} />
+  <CeilingBeams colors={["#ffe6c4", "#ffb7e0"]} n={3} />
+  {theSeven(game).slice(0, 3).map((t, i) => <span key={t.id} className="absolute inset-0 block"><Person face={faceOf(t.look)} outfit={concept} expression={i === 1 ? "excited" : "happy"} x={[26, 74, 50][i]} y={[54, 54, 48][i]} half="min(19cqh, 13.5cqw)" move="ms-live-idle" /></span>)}
+  <Fans step={4} tones={fanTones(game)} size="max(0.9rem, 13cqh)" dark="#1a0c30" calm className="!-bottom-1" />
+</>);
 
 /** Where the seven are that day. Three of them are enough: they change from one day to the next. */
 export function Scene({ slot, plan, game, concept, n }: { slot: Slot; plan: Plan; game: GameState; concept: Concept; n: number }) {

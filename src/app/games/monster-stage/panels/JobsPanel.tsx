@@ -5,7 +5,9 @@ import { getPromoCopy } from "../content/promo-copy";
 import { theSeven } from "../debut";
 import { IconLock, IconMic } from "../icons";
 import { RANKS, jobRank, type GameState, type JobOffer } from "../engine";
+import { getMeetingLines } from "../hud/meeting-text";
 import { missesDebut } from "../launch";
+import { missesMeeting } from "../meeting";
 import { canStreet, streetDay, streetOpen } from "../phase0";
 import { shortName } from "../phone";
 import { missesShow } from "../promo";
@@ -41,7 +43,7 @@ export default function JobsPanel({ game, copy, locale, money, onPick, onStreet 
                 {job.fans ? ` · +${job.fans} ${copy.fans.toLowerCase()}` : ""}
               </span>
               <span className="block text-[0.65rem] text-zinc-500">{copy.jobExpires(job.expiresDay - game.day)}</span>
-              {lead && missesDebut(game, lead, job) ? <span data-testid="job-past-debut" title={past.hint} className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{past.short}</span> : lead && missesShow(game, lead, job) ? <span data-testid="job-clash" className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{getPromoCopy(locale).jobClash.short}</span> : null}
+              {lead && missesDebut(game, lead, job) ? <span data-testid="job-past-debut" title={past.hint} className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{past.short}</span> : lead && missesShow(game, lead, job) ? <span data-testid="job-clash" className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{getPromoCopy(locale).jobClash.short}</span> : lead && missesMeeting(game, lead, job) ? <span data-testid="job-clash" data-with="meeting" className="mt-1 inline-block rounded-full bg-amber-300/15 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-200">{getMeetingLines(locale).clash.short}</span> : null}
             </button>
           </li>
         ))}

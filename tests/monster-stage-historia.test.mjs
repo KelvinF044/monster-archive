@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { passDays, storyAgency } from "../scripts/monster-stage-story-save.mjs";
 import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
 import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
+import { PHASE2_SCENE_IDS } from "../src/app/games/monster-stage/content/phase2-scenes.ts";
 import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { ECONOMY, acceptSuggestion, advanceDay, auditionLocked, clone, dateOf, dayOf, hireTeacher, newGame, releaseTrainee, setActivity, teacherOffers } from "../src/app/games/monster-stage/engine.ts";
 import {
@@ -486,7 +487,7 @@ test("everyday events come back in Fase 1, stay out of the big days, and the see
   phase1Event(busy);
   assert.equal(busy.event, null);
   assert.deepEqual(reload(a).event, a.event);
-  // The last two days before the debut and life after it belong to the seven.
-  const seven = { ...debuted(), nextEventDay: 0, event: null }, date = seven.plot.debut.date, on = (day) => phase1Tick({ ...clone(seven), step: "hub", day, lastSuggestionDay: undefined }).event;
+  // The last two days before the debut and life after it belong to the seven. The dated scenes of those weeks were already seen here: one of them would take the day.
+  const known = debuted(), seven = { ...known, plot: { ...known.plot, done: PHASE2_SCENE_IDS.map((id) => ({ id, day: known.day })) }, nextEventDay: 0, event: null }, date = seven.plot.debut.date, on = (day) => phase1Tick({ ...clone(seven), step: "hub", day, lastSuggestionDay: undefined }).event;
   assert.ok(on(date - 3) && !on(date - 2) && !on(date - 1));
 });

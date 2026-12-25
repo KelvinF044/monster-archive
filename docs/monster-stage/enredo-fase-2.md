@@ -1,6 +1,6 @@
 # Monster Stage · Fase 2 · Textos
 
-Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md` a `fase-2-pacote-4.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
+Mapa dos textos da Fase 2. Regras e divisão do trabalho: `fase-2-pacote-1.md` a `fase-2-pacote-5.md`. Fase 1: `enredo-fase-1.md`. Tudo existe em
 português e em inglês, cada um escrito para si.
 
 ## 1. Onde mora cada texto
@@ -250,8 +250,75 @@ combina e outro para a que não combina. O agradecimento serve para qualquer uma
 **O celular.** Toda conversa que se pode responder termina com uma pergunta (o teste confere). `firstShow` vale na véspera ou no dia. Só
 `trophy` diz que o grupo ganhou. `backup` é a única mensagem escrita por uma trainee da reserva sobre o palco das sete.
 
-## 10. Para o pacote 5 e depois
+## 10. Pacote 5: a história e o encontro com o fã-clube
 
-- **Encontro com o fã-clube:** é a única coisa que ainda aparece como “Próxima atualização” (`phase2.soon` e `phase2.later`).
-- **Compositores e diretora:** têm voz para voltar em comeback. Faltam retratos.
-- **Os outros artistas:** têm um cumprimento (`hello`) e um elogio (`cheers`). Servem para uma cena nos bastidores.
+**Onde mora.**
+
+| O que | Onde |
+|---|---|
+| 15 cenas com data | `content/phase2-scenes.ts` (`getPhase2Scenes`; efeitos em `PHASE2_SCENES`) |
+| 11 notícias do BABYMONSTER, de 27/11/2023 a 01/04/2024 | `content/bm-news.ts` |
+| 10 eventos do dia a dia, 5 continuações por escolha | `content/phase2-events.ts`, ligado em `content/event-text.ts` |
+| Planejar o encontro, a tarde, o resultado e o fim da Fase | `content/meeting-copy.ts` (`getMeetingCopy`) |
+| Perguntas dos fãs e carta | `quizText(locale, jogo, pergunta)` e `letterText(locale, jogo)`, no mesmo arquivo |
+| `meetingEve`, `meetingAfter`, `snowShoot`, `reservePromise`, `phase2Done` (6 cada) | `content/messages.ts` |
+| `christmasGroup`, `seollalGroup`, `meetingGroup`, `phase2Group` (4 cada) | `content/group-chats.ts` |
+| Mural: `meeting` e `letter` (7 de carinho e 3 pedidos cada) | `content/fan-wall.ts` |
+| 7 avisos e linhas do diário (`eventMeetingOpen` a `logPhase2Done`) | `content/debut-news.ts` (`people` sai com ponto ou vírgula) |
+| 8 fotos (`secretFriend` a `officialPhoto`) | `content/memories-copy.ts` |
+| Assuntos `meeting` e `story2` | `content/guide-copy.ts` (números de `guideVars`) |
+| Linhas do cartão de metas e do relógio | `hud/meeting-text.ts` (Programação); `phase2.soon` e `phase2.later` dizem a mesma regra |
+
+**Decisões das cenas.**
+
+- **O contrato.** A distribuidora fica com metade das vendas nos 6 primeiros meses de vendas, contados do lançamento. A representante diz o que
+  acontece se vender pouco (nada a devolver), e a Han Seol diz que recusar rende mais se o single vender bem. Nenhuma resposta é a errada.
+- **Natal.** Presentes feitos à mão. O cachecol de três pontas aparece nas duas escolhas, por isso a foto e a conversa do grupo podem falar dele.
+- **1º de janeiro.** A cena só lembra a frase da Han Seol do ano anterior, porque subir a colina em 2023 era uma escolha. O céu clareia, sem sol com raios.
+- **Seollal** (10/02/2024): tteokguk, chamada de vídeo e yut, conferidos em v.daum.net, na VisitKorea e no Smithsonian Folklife. Ficou de fora a ideia de
+  ficar um ano mais velha a cada tigela: o jogo não fala de idade.
+- **NOCTYRA no corredor.** A líder não tem nome, só “Líder da NOCTYRA”. São nervosas, gentis e fãs da nossa música.
+- **A primeira fã.** Ouvia da calçada, porque o palco de rua pode não ter acontecido neste save. O cartaz diz “VOCÊS VÃO LONGE.”.
+- **Um ano e meio.** Ninguém falta na foto. A escolha do mini álbum abre a Fase 3 sem prometer data.
+
+**A carta.** Cinco ou seis parágrafos curtos, na voz de quem o jogador escolheu. Mudam com a personalidade: o começo (as três cartas), as lembranças
+(`road`) e o sonho (`next`). Fatos usados: nome do fã-clube, nome do single e data do debut, mês em que ela chegou, país, palco de rua,
+troféu (nenhum, um ou mais), a frase da killing part e quem canta. Um fato que não existe tem uma frase própria no lugar.
+
+**As perguntas.** Uma frase para cada tipo de fato, sem nome de integrante. A de personalidade usa a mesma palavra da ficha e um exemplo de casa.
+
+**O resultado.** `low` diz o que foi bom naquela tarde. Nenhuma linha diz que foi ruim.
+
+**Notícias** (abertas e lidas uma por uma em 25/12/2026; algumas em cópia guardada pelo buscador).
+
+| Data | O que | Fonte | Segunda fonte |
+|---|---|---|---|
+| 27/11/2023 | “BATTER UP” sai | Soompi 1628534 | |
+| 28/11/2023 | 22,59 milhões em um dia | YG 186031 | |
+| 06/12/2023 | Entra na Billboard Global 200, em 101º | YG 186254 | |
+| 15/12/2023 | 100 milhões de visualizações | YG 186398 | Soompi 1631905 |
+| 01/01/2024 | Planos de 2024 | YG 186582 | Soompi 1634498 |
+| 20/01/2024 | 200 milhões (atingidos no dia 19, às 23h23 na Coreia) | Soompi 1638224 | Asia Business Daily |
+| 25/01/2024 | As sete vão gravar versões novas | Soompi 1639057 | Inquirer 538642 |
+| 01/02/2024 | “Stuck In The Middle” | Soompi 1640281 | |
+| 28/02/2024 | Nome e data do mini álbum | Soompi 1645340 | |
+| 18/03/2024 | Turnê de encontros com fãs em cinco cidades | YG 187477 | YG 187505 |
+| 01/04/2024 | “BABYMONS7ER” sai, com “SHEESH” | YG 187834 | Soompi 1652218 |
+
+Ficaram de fora: quantas estrearam em novembro, o motivo, qualquer coisa de saúde, e a lista de faixas (18/03), porque é do mesmo dia da turnê.
+O título da matéria de 25/01 na fonte fala do assunto que o jogo não comenta; o texto do jogo não.
+
+**Nomes novos.** `Moraebi` (distribuidora) e `Eom Sora` (representante) foram buscados na web em 25/12/2026, em inglês, e Moraebi também em coreano: nada igual
+apareceu. A busca mostra títulos: diminui o risco, mas não prova que o nome é livre. “Yeoul” para a líder da NOCTYRA foi descartado: existe uma artista de
+nome parecido.
+
+**O celular.** Tudo acontece uma vez por save e pode chegar alguns dias depois: nenhum texto diz hoje, ontem ou amanhã. `christmasGroup` e `seollalGroup` valem
+para as duas escolhas da cena. O teste `monster-stage-content-f2p5.test.mjs` confere tamanhos, números dos botões, perguntas no fim e as cartas de
+todas as personalidades, países e músicas.
+
+## 11. Para a Fase 3 e depois
+
+- **Mini álbum:** o convite já foi feito em `yearHalf`. `phase2Done` e `phase2Group` brincam com o nome dele, mas nenhum foi escolhido.
+- **Compositores e diretora:** têm voz para voltar em comeback.
+- **Os outros artistas:** têm um cumprimento (`hello`) e um elogio (`cheers`). Só a NOCTYRA apareceu em uma cena até agora.
+- **A primeira fã** só aparece para quem não ganhou troféu. Pode voltar para todo mundo.

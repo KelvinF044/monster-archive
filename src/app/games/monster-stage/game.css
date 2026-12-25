@@ -776,3 +776,38 @@
 @keyframes ms-hush { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .ms-hush { animation: ms-hush 0.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ms-showbeam, .ms-trophyup, .ms-shine, .ms-sign, .ms-hush { animation: none; } .ms-sign { stroke-dashoffset: 0; } .ms-shutter, .ms-heartup { animation: none; opacity: 0; } }
+
+/* ------------------------------------------------------------------------------------------------
+   Fase 2, package 5: the fan club meeting (screens/meeting/, sheets/meeting/) and the end of the Fase.
+   ------------------------------------------------------------------------------------------------ */
+/* The hall. Unlike .ms-paint it hangs from the ceiling: on a tall window it covers only the upper part (`--tall`, percent of the height), and the seats are drawn under it. */
+.ms-hall { --w: calc(max(100cqw, var(--tall, 100) * 1.75cqh) * var(--zoom, 1)); position: absolute; width: var(--w); aspect-ratio: 1344 / 768; left: clamp(100cqw - var(--w), 50cqw - var(--fx, 0.5) * var(--w), 0px); top: calc(var(--drop, 0) * var(--w)); background: url(/games/monster-stage/bg/meeting.webp) 0 0 / 100% 100%; transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), left 0.7s cubic-bezier(0.22, 1, 0.36, 1), top 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.ms-paint[data-place="meeting"] { background-image: url(/games/monster-stage/bg/meeting.webp); }
+/* Somebody sits down: the seat was empty a moment ago. */
+.ms-seated { transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.3s; }
+.ms-seated[data-in="false"] { transform: translateY(90%); opacity: 0; }
+/* The curtain of the hall, half on each side. */
+@keyframes ms-drape { from { transform: skewX(-0.5deg); } to { transform: skewX(0.6deg); } }
+.ms-drape { transform-origin: 50% 0; animation: ms-drape 5.2s ease-in-out infinite alternate; }
+/* The follow spot falls from the ceiling over whoever reads. */
+@keyframes ms-follow { from { rotate: -1.2deg; opacity: 0.82; } to { rotate: 1.2deg; opacity: 1; } }
+.ms-follow { transform-origin: 50% 0; animation: ms-follow 6s ease-in-out infinite alternate; }
+/* A picture that is still wet: the colours arrive slowly. */
+@keyframes ms-photoin { 0% { opacity: 0; transform: translateY(-3.5rem) rotate(-9deg) scale(0.9); } 40% { opacity: 1; } 100% { opacity: 1; transform: rotate(var(--turn, -3deg)); } }
+.ms-photoin { rotate: 0deg; transform: rotate(var(--turn, -3deg)); animation: ms-photoin 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ms-night[data-asleep] .ms-drape, .ms-night[data-asleep] .ms-follow { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ms-hall, .ms-seated { transition: none; } .ms-drape, .ms-follow, .ms-photoin { animation: none; } }
+/* "Follow the steps": each of the seven does the move around her own middle. */
+.ms-move { transition: transform 0.26s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.ms-move[data-move="left"] { transform: translateX(-7%) rotate(-7deg); }
+.ms-move[data-move="right"] { transform: translateX(7%) rotate(7deg); }
+.ms-move[data-move="hands"] { transform: translateY(-9%) scale(1.05); }
+@keyframes ms-turnround { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+.ms-move[data-move="spin"] { animation: ms-turnround 0.5s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) { .ms-move { transition: none; transform: none !important; animation: none !important; } }
+
+/* The last screen of Fase 2: the wall with the two lamps where the official photo hangs. */
+.ms-paint[data-place="wall"] { background-image: url(/games/monster-stage/bg/debut-room.webp); }
+.ms-hang { transform-origin: 50% -12%; animation: ms-hang 1.9s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+@keyframes ms-hang { 0% { transform: rotate(0); } 14% { transform: rotate(2.6deg); } 36% { transform: rotate(-1.7deg); } 58% { transform: rotate(0.9deg); } 78% { transform: rotate(-0.4deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .ms-hang { animation: none; } }

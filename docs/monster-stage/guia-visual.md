@@ -390,3 +390,45 @@ Duas faixas longas na fachada, com três e quatro integrantes; cabide com as rou
 
 ### 19.7 Laboratório
 `/games/monster-stage/lab/fase-2-4` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `week=`, `on=` (dia da semana), `energy=`, `place=1..3`, `face=`, `viral=1`, `noctyra=1`, `backup=0..4` e `long=1`.
+
+## 20. Fase 2, pacote 5: a história, o encontro com o fã-clube e a foto oficial
+
+### 20.1 As quinze cenas (`screens/scene/`)
+- Sete lugares novos em `Place.tsx`: `christmas`, `sunrise`, `snowset`, `sewing`, `seollal`, `corridor` e `offstage`. `LOOK` diz para onde a câmera olha, e `LIFE` acende o que já está na pintura (lâmpadas, vapor, neve).
+- O nascer do sol é um céu que clareia. Nunca um sol com raios.
+- `stage.ts` guarda o ar e o enquadramento de cada cena, `faces.ts` a expressão de quem aparece e `body.tsx` os convidados (`rep`, `first`, `nari` e `noctyra`).
+- As sete juntas aparecem em fila (`inLine`): na escolha final e na foto oficial. O clarão da foto (`ms-shutter`) acontece uma vez só, na última fala.
+- NOCTYRA: só a arte que o jogo já tinha, recortada em `guests/noctyra-cut` e `guests/noctyra-lead`. Sempre gentil, nunca com cara de vilã.
+- BABYMONSTER nunca aparece em desenho. O telão mostra só o texto da notícia.
+- Comida do Seollal: tigela com colher apoiada na mesa. Nada fica espetado na comida.
+
+### 20.2 O programa do encontro (`sheets/meeting/MeetingPlanner.tsx`)
+- A cena do teatro muda na hora com a escolha: lugares cheios, convidada da carta, cartaz da música, da brincadeira e da carta no telão.
+- Notebook: teatro e previsão à esquerda, folheto com as escolhas à direita. Celular: teatro no alto, folheto rolando e o botão de reservar sempre à vista.
+- Ganho em etiqueta verde ou amarela, custo em lilás. Não usar vermelho.
+
+### 20.3 A tarde (`screens/meeting/`)
+- `hall.tsx` desenha o teatro: pintura, telão, plateia em SVG (`Audience`), luz (`wait`, `party`, `warm`, `spot`) e cortina. As cores da plateia vêm do fã-clube.
+- `room.tsx` tem o que todas as partes usam: cabeçalho com os três passos, caixa de baixo (`Dock`), porta com "Automático" e "Jogar" (`Door`) e o grupo no palco.
+- Uma parte por arquivo: `Arrive`, `Quiz`, `Steps`, `LetterPart` e `Result`. `art.tsx` guarda os desenhos pequenos.
+- Errar nunca é punido no desenho: a sequência certa aparece, a que saiu diferente ganha um contorno lilás, e as sete riem.
+- Teclado: Enter avança, 1, 2 e 3 respondem as perguntas, setas ou 1 a 4 fazem os passos. O texto da sequência também vai para leitor de tela.
+- No Palco, o lugar é `meeting` (`stage/scene/shows.ts`). `clearSeats` tira da pintura as cadeiras da frente, porque ali a câmera fica por cima da plateia.
+
+### 20.4 O fim da Fase (`Phase2DoneScreen.tsx`, `official-card.ts`)
+- A foto oficial fica pendurada na parede da sala do debut, embaixo das duas lâmpadas. De um lado, os números em plaquinhas. Do outro, a estante de troféus, o filme com as fotos e a porta da Fase 3, ainda fechada.
+- A imagem da parede é a mesma que se salva: 1080 x 1350, com nome do grupo, assinatura das sete, data e agência. Nunca o nome da pessoa que joga.
+- Cada conceito tem um cenário de estúdio (`BACKDROP` em `memories/props-f2.ts`). A fileira de trás fica em um degrau, para ninguém cobrir o rosto de ninguém.
+
+### 20.5 As oito fotos do álbum (`memories/scenes.ts`)
+- `secretFriend`, `firstSun`, `snowShoot`, `sewingNight`, `seollal`, `corridor`, `fanMeeting` e `officialPhoto`. Os objetos novos ficam em `props-f2.ts`.
+- `kind: "guest"` põe a líder da NOCTYRA em uma foto. Só a do corredor usa.
+- Em SVG de foto, um atributo repetido na mesma peça faz o desenho inteiro sumir sem avisar. Conferir sempre a foto pronta.
+
+### 20.6 Prédio e agenda
+- Coluna de cartazes na calçada enquanto o encontro está marcado (`MeetingPoster` em `agency/promo-touches.tsx`): data, aviso rosa até reservar e sinal verde depois. Ela abre o programa.
+- Na agenda, o sábado do encontro mostra o teatro no lugar dos autógrafos, com o botão que leva ao programa.
+
+### 20.7 Laboratório
+`/games/monster-stage/lab/fase-2-5` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `hall=`, `song=`, `game=`, `letter=`, `writer=0..6`, `fans=`, `money=`, `hits=`, `accuracy=`, `harmony=`, `alone=1` e `long=1`. Vistas: `scene-<id>`, `event-<id>`, `plan`, `arrive`, `quiz`, `steps`, `letter`, `result`, `done`, `hub`, `agenda-week`, `diary`, `stage` e `photos`.
+- A imagem do teatro, as versões pequenas e os recortes saem de `scripts/monster-stage-story-art.py --write`.

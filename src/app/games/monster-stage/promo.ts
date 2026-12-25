@@ -13,6 +13,7 @@ import { clone, finishJob, reserveIds, traitsOf, type DayEvent, type GameState, 
 import { fanGain } from "./facilities.ts";
 import { pinPost, wallOf } from "./fanwall.ts";
 import { PHASE2, RELEASE_MAX, endOfDay, isDebuted, launchOf, personOf } from "./launch.ts";
+import { isMeetingDay, meetingDone, meetingOf, meetingToday } from "./meeting.ts";
 import { remember } from "./memories.ts";
 import { mvOf } from "./mv.ts";
 import { stageGrade } from "./phase0.ts";
@@ -107,12 +108,15 @@ export const trophies = (s: GameState) => (promoOf(s)?.shows ?? []).filter((x) =
 /** The commitment of today already happened. */
 export const promoDone = (s: GameState, day = s.day) => Boolean(promoOf(s) && [...promoOf(s)!.shows, ...promoOf(s)!.signings].some((x) => x.day === day));
 
-/** Why it can't be changed. past: the day is over. closed: the Sunday show didn't invite them yet. */
-export type SlotBlock = "past" | "closed";
+/** Why it can't be changed. past: the day is over. closed: the Sunday show didn't invite them yet. meeting: that Saturday is the fan club meeting (signingClosed). */
+export type SlotBlock = "past" | "closed" | "meeting";
+/** The Saturday of this week belongs to the fan club: no autographs, whatever the agenda says. */
+export const signingClosed = (s: GameState) => isMeetingDay(s, slotDay(s, "signing"));
 export function slotBlock(s: GameState, slot: Slot, plan: Plan): SlotBlock | null {
   const promo = promoOf(s);
   // What today is going to be was decided last night.
   if (!promo || promoOver(s) || (s.day >= promo.start && SLOT_DAY[slot] <= weekdayOf(s.day))) return "past";
+  if (slot === "signing" && signingClosed(s)) return "meeting";
   return slot === "grand" && plan === "go" && !grandOpen(s) ? "closed" : null;
 }
 export function setSlot(state: GameState, slot: Slot, plan: Plan): GameState {
@@ -146,16 +150,16 @@ export const SUGGEST = { rested: 80, tired: 42, empty: 25, cold: 55, close: 2, o
  */
 export function suggestedAgenda(s: GameState): WeekAgenda {
   const out: WeekAgenda = { votes: "rest", plays: "rest", live: "rest", signing: "rest", grand: "rest" }, seven = theSeven(s);
-  const energy = mean(seven.map((t) => t.energy)), here = (slot: Slot) => seven.every((t) => t.activity.kind !== "job" || s.day + t.activity.daysLeft <= slotDay(s, slot));
+  const energy = mean(seven.map((t) => t.energy)), club = signingClosed(s), here = (slot: Slot) => seven.every((t) => t.activity.kind !== "job" || s.day + t.activity.daysLeft <= slotDay(s, slot));
   const margin = (show: ShowId) => nearPoints(s, show, []) - Math.max(...rivalsOf(s, show, slotDay(s, show)).map((r) => r.points));
   // The four publics are different: whoever saw them last week can wait.
   const lastWeek = (promoOf(s)?.shows ?? []).filter((x) => x.day >= s.day - weekdayOf(s.day) - 7 && x.day < s.day - weekdayOf(s.day)).map((x) => x.show);
   const shows = SHOWS.filter((x) => here(x) && (x !== "grand" || grandOpen(s))).map((x) => ({ x, value: margin(x) - (lastWeek.includes(x) ? SUGGEST.other : 0) })).sort((a, b) => b.value - a.value);
   // A public that is forgetting them costs more than one tired night.
-  const count = energy < SUGGEST.empty ? 1 : energy < SUGGEST.tired && hypeOf(s) >= SUGGEST.cold ? 1 : energy >= SUGGEST.rested && shows.length > 3 && shows[2].value >= -SUGGEST.close ? 3 : 2;
+  const count = energy < SUGGEST.empty ? 1 : energy < SUGGEST.tired && hypeOf(s) >= SUGGEST.cold ? 1 : !club && energy >= SUGGEST.rested && shows.length > 3 && shows[2].value >= -SUGGEST.close ? 3 : 2;
   for (const { x } of shows.slice(0, count)) out[x] = "go";
-  if (here("signing") && energy >= SUGGEST.empty && count < 3) out.signing = "go";
-  const free = SLOTS.filter((x) => out[x] !== "go"), before = (x: Slot) => SHOWS.some((y) => out[y] === "go" && SLOT_DAY[y] > SLOT_DAY[x]);
+  if (!club && here("signing") && energy >= SUGGEST.empty && count < 3) out.signing = "go";
+  const free = SLOTS.filter((x) => out[x] !== "go" && !(club && x === "signing")), before = (x: Slot) => SHOWS.some((y) => out[y] === "go" && SLOT_DAY[y] > SLOT_DAY[x]);
   // One rehearsal, before a show, when it is worth something. The other free days are for sleeping.
   const work = energy >= SUGGEST.tired && (free.length > 1 || harmonyOf(s) < SUGGEST.apart) ? free.find((x) => here(x) && before(x) && slotDay(s, x) - (debutWork(s).gainDay ?? -99) >= PRACTICE_EVERY) : undefined;
   if (work) out[work] = "practice";
@@ -417,12 +421,15 @@ export function missesShow(s: GameState, traineeId: string, job: Pick<JobOffer, 
 /** The plan of the seven gives way to the agenda on that day: nobody trains or goes out to work by the week on the fridge. */
 export const promoDay7 = (s: GameState, traineeId: string, day = s.day): boolean => {
   const slot = slotOf(day), promo = promoOf(s);
+  // The afternoon of the fan club comes before everything, also after the weeks of promotion ended.
+  if (meetingOf(s)?.booked && isMeetingDay(s, day) && theSeven(s).some((t) => t.id === traineeId)) return true;
   if (!slot || !promo || !promoOpen(s) || weekOf(s, day) !== promo.week || !theSeven(s).some((t) => t.id === traineeId)) return false;
   return promo.agenda[slot] !== "practice" || debutWork(s).gainDay === day;
 };
 /** She was on a stage, at the table or in a full rehearsal on that day: the evening gives nothing back (the energy it took is already the whole cost). */
 export function workedToday(s: GameState, traineeId: string, day: number): boolean {
   const promo = promoOf(s), slot = slotOf(day);
+  if (meetingDone(s) && isMeetingDay(s, day) && theSeven(s).some((t) => t.id === traineeId)) return true;
   if (!promo || !slot) return false;
   const show = promo.shows.find((x) => x.day === day);
   if (show?.backup.includes(traineeId)) return true;
@@ -457,7 +464,8 @@ export function promoDay(s: GameState): DayEvent[] {
   }
   const tomorrow = slotOf(s.day + 1), seven = theSeven(s);
   if (!work.shows.length && isShow(tomorrow) && work.agenda[tomorrow] === "go" && weekdayOf(s.day) < 6) tellPromo(s, "firstShow", seven);
-  if (!slot) return events;
+  // The day of the fan club meeting has nothing else in it (meeting.ts).
+  if (!slot || meetingToday(s)) return events;
   if (slot === "grand" && work.agenda.grand === "go" && !grandOpen(s)) work.agenda.grand = "rest";
   // Too tired to rehearse: they go home, and it is a day off like any other.
   if (work.agenda[slot] === "practice" && rehearsalBlock(s).tired.length) work.agenda[slot] = "rest";
@@ -469,12 +477,12 @@ export function promoDay(s: GameState): DayEvent[] {
 }
 /** After the plan of the day (in place): on a day of the agenda the seven do nothing else, and tomorrow each one goes back to what she was doing. */
 export function promoMorning(s: GameState) {
-  if (promoOpen(s) && slotOf(s.day)) sendToRest(s, theSeven(s).filter((t) => promoDay7(s, t.id)));
+  if (meetingToday(s) || (promoOpen(s) && slotOf(s.day))) sendToRest(s, theSeven(s).filter((t) => promoDay7(s, t.id)));
 }
 /** Today is a day of show or autographs (in place): stops the clock. Called by endOfDay. */
 export function openPromoDay(s: GameState): boolean {
   const slot = slotOf(s.day), promo = promoOf(s);
-  if (s.step !== "hub" || !promoOpen(s) || !slot || promo!.agenda[slot] !== "go" || promoDone(s)) return false;
+  if (s.step !== "hub" || !promoOpen(s) || !slot || promo!.agenda[slot] !== "go" || promoDone(s) || (slot === "signing" && signingClosed(s))) return false;
   s.step = slot === "signing" ? "signing" : "show";
   return true;
 }

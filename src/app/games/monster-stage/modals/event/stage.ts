@@ -1,6 +1,7 @@
 import type { ChoiceEffect, PersonEffect } from "../../content/effects";
 import type { SceneLine } from "../../content/phase1-scenes";
 import { PHASE1_EVENTS } from "../../content/phase1-events";
+import { PHASE2_EVENTS, isPhase2Event } from "../../content/phase2-events";
 import { ATTRS, M, type GameState, type Trainee } from "../../engine";
 import type { Expression } from "../../expressions";
 import { isPhase1Event, type EventId } from "../../phase0";
@@ -18,6 +19,7 @@ const SPOT = {
   cafeNight: { pic: "rooms/cafe-night", look: [0.35, 0.65, 1.1, 0.5], light: "lamp" }, vocal: { pic: "rooms/vocal", look: [0.35, 0.6, 1.1, 0.6], light: "day" },
   booth: { pic: "rooms/studio", look: [0.4, 0.62, 1.1, 0.5], light: "stage" }, street: { pic: "rooms/street", look: [0.4, 0.58, 1.06, 0.62], light: "day" },
   office: { pic: "rooms/office", look: [0.42, 0.62, 1.1, 0.5], light: "day" }, officeNight: { pic: "rooms/office-night", look: [0.44, 0.64, 1.12, 0.45], light: "night" },
+  dressing: { pic: "bg/dressing", look: [0.4, 0.6, 1.1, 0.5], light: "stage" }, streetNight: { pic: "rooms/street-night", look: [0.4, 0.58, 1.06, 0.62], light: "lamp" },
   rain: { pic: "bg/street", look: [0.76, 0.62, 1.1, 0.5], light: "cold" }, attic: { pic: "bg/studio", look: [0.6, 0.42, 1.1, 0.5], light: "stage" },
 } satisfies Record<string, Spot>;
 type SpotId = keyof typeof SPOT;
@@ -55,9 +57,20 @@ export const DIRECTION: Record<EventId, Direction> = {
   bakeryCat: { at: ["practice", "practice", "street"], now: ["happy"], after: [["excited"], ["sad"]], crew: ["happy", "happy", "normal"] },
   impression: { at: ["practice"], now: ["normal"], after: [["happy"], ["tired"]], crew: ["sad", "excited", "normal"], there: "dance" },
   missingHoodie: { at: ["cafe", "dorm", "rest"], now: ["normal", "sad"], after: [["happy", "happy"], ["happy", "excited"]] },
+  // After the debut: the seven only.
+  firstLetter: { at: ["rest", "dormNight", "restNight"], now: ["happy"], after: [["happy"], ["happy"]], crew: ["happy", "normal", "happy"] },
+  songInStore: { at: ["street"], now: ["excited"], after: [["excited"], ["happy"]] },
+  vanWindow: { at: ["street", "streetNight", "streetNight"], now: ["normal", "normal"], after: [["happy", "happy"], ["happy", "happy"]] },
+  nameTag: { at: ["dressing"], now: ["normal"], after: [["excited"], ["happy"]], crew: ["normal", "happy", "excited"] },
+  teachReserve: { at: ["lobby", "practice", "dormNight"], now: ["normal"], after: [["happy"], ["tired"]] },
+  dishDuty: { at: ["cafe", "cafeNight", "cafe"], now: ["normal", "normal"], after: [["tired", "happy"], ["happy", "happy"]], crew: ["normal", "tired", "happy"] },
+  kitchenLive: { at: ["cafeNight", "cafeNight", "dormNight"], now: ["excited"], after: [["excited"], ["sad"]] },
+  melodyAtTwo: { at: ["dormNight", "dormNight", "rest"], now: ["excited", "excited"], after: [["happy", "happy"], ["tired", "tired"]] },
+  posterOnWall: { at: ["street", "street", "streetNight"], now: ["excited"], after: [["happy"], ["sad"]], crew: ["happy", "excited", "normal"] },
+  oldShoes: { at: ["practice", "practice", "dormNight"], now: ["normal"], after: [["excited"], ["happy"]] },
 };
 /** Does this event have a second trainee in its story? The save always names one. */
-export const usesOther = (id: EventId) => (isPhase1Event(id) ? Boolean(PHASE1_EVENTS[id].other) : id === "solo");
+export const usesOther = (id: EventId) => (isPhase2Event(id) ? Boolean(PHASE2_EVENTS[id].other) : isPhase1Event(id) ? Boolean(PHASE1_EVENTS[id].other) : id === "solo");
 /** The kitchen before the works, when it still is. */
 export const spotOf = (id: EventId, choice: 0 | 1 | null, oldKitchen: boolean): Spot => {
   const { at } = DIRECTION[id], key = (choice === null ? at[0] : at[choice + 1]) ?? at[0], spot: Spot = SPOT[key];
@@ -87,6 +100,7 @@ const person = (a: Trainee, b: Trainee | undefined): PersonEffect | null => {
  */
 export function effectOf(before: GameState, after: GameState, choice: 0 | 1): ChoiceEffect {
   const ev = before.event!, id = ev.id as EventId;
+  if (isPhase2Event(id)) return PHASE2_EVENTS[id].effects[choice];
   if (isPhase1Event(id)) return PHASE1_EVENTS[id].effects[choice];
   const of = (t: Trainee) => person(t, after.trainees.find((x) => x.id === t.id));
   const t = before.trainees.find((x) => x.id === ev.traineeId)!, o = usesOther(id) ? before.trainees.find((x) => x.id === ev.otherId) : undefined;

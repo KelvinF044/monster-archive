@@ -27,7 +27,7 @@ export type MvCopy = {
   budget: Record<MvBudget, { name: string; hint: string }>;
   premiere: {
     title: string; ready: string; play: string; pause: string; again: string; save: string; saving: string; saved: string; cantSave: string; share: string; shareText: (title: string, group: string) => string;
-    score: string; pieces: Record<MvPiece, string>; done: string; lines: Record<"low" | "mid" | "high", string[]>;
+    score: string; pieces: Record<MvPiece, string>; /** The scene filmed in the snow (story). */ snow: string; done: string; lines: Record<"low" | "mid" | "high", string[]>;
     /** On the last card of the video. The name of the group comes after `by`, the director's after `directed`. */
     credits: { by: string; directed: string; starring: string; thanks: string };
   };
@@ -115,7 +115,7 @@ const pt: MvCopy = {
   },
   premiere: {
     title: "O nosso MV", ready: "O MV está pronto", play: "Assistir", pause: "Pausar", again: "Ver de novo", save: "Salvar o vídeo", saving: "Gravando o vídeo...", saved: "Vídeo salvo neste aparelho.", cantSave: "Este navegador não grava vídeo. A imagem funciona em todos.", share: "Compartilhar imagem", shareText: (t, g) => `${g}, “${t}”: o MV que a minha agência fez no Monster Stage.`,
-    score: "Nota do MV", pieces: { sets: "Lugares", cast: "Quem aparece", takes: "Tomadas", order: "Montagem", everyone: "As sete em cena", budget: "Orçamento" }, done: "Voltar à sala",
+    score: "Nota do MV", snow: "Cena extra na neve", pieces: { sets: "Lugares", cast: "Quem aparece", takes: "Tomadas", order: "Montagem", everyone: "As sete em cena", budget: "Orçamento" }, done: "Voltar à sala",
     lines: {
       low: [
         "Tem cara de primeiro. Vou guardar justamente por isso.",
@@ -221,7 +221,7 @@ const en: MvCopy = {
   },
   premiere: {
     title: "Our MV", ready: "The MV is ready", play: "Watch", pause: "Pause", again: "Watch again", save: "Save the video", saving: "Recording the video...", saved: "Video saved on this device.", cantSave: "This browser can't record video. The picture works everywhere.", share: "Share the picture", shareText: (t, g) => `${g}, “${t}”: the MV my agency made in Monster Stage.`,
-    score: "MV score", pieces: { sets: "Places", cast: "Who's in it", takes: "Takes", order: "Editing", everyone: "All seven on screen", budget: "Budget" }, done: "Back to the room",
+    score: "MV score", snow: "Extra scene in the snow", pieces: { sets: "Places", cast: "Who's in it", takes: "Takes", order: "Editing", everyone: "All seven on screen", budget: "Budget" }, done: "Back to the room",
     lines: {
       low: [
         "It looks like a first one. That's exactly why I'm keeping it.",

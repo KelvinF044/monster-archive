@@ -203,13 +203,13 @@ test("news, log, album, guide, hints and days: sizes, names instead of ids, numb
   }
 });
 
-test("only the meeting with the fan club is still to come", () => {
+test("nothing of the Fase is said to come later", () => {
   for (const locale of LOCALES) {
     const { result, phase2 } = getLaunchCopy(locale);
     assert.doesNotMatch(result.next, /atualização|update/i);
-    assert.match(phase2.soon, /fã-clube|fan club/);
-    assert.match(phase2.later, /Próxima atualização|Coming update/);
-    for (const [where, text] of everything(locale)) if (where !== "launch.soon") assert.doesNotMatch(text, /atualização|coming update/i, where);
+    assert.match(phase2.soon, /último dia do mês|last day of a month/);
+    assert.match(phase2.later, /fã-clube|fan club/);
+    for (const [where, text] of everything(locale)) assert.doesNotMatch(text, /atualização|coming update/i, where);
   }
 });
 

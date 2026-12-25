@@ -16,8 +16,9 @@ type GuideCopy = {
  * Package 2: {mvEnergy} (SHOOT.energy), {teaserFirst} (the first of PLACES) and {teaserEvery} (days from one place to the next).
  * Package 3: {sharedFans} (SHARED, as a percent), {soloEvery}, {soloLow}, {soloHigh} (SOLO), {soloHarmony} (SAME_AGAIN), {momentumCold} (MOMENTUM), {goalStages} and {goalFans} (PHASE2).
  * Package 4: the numbers of promo.ts: {promoWeeks} {showEnergy} {showPay} {grandAfter} {practicePoints} {practiceDays} {restEnergy} {restMood} {restHarmony} {stageMax} {tasteMax} {backupPoints} {backupEnergy} {backupDance} {posePoints} {poseAgain} {poseFans} {signingFans} {signingFit} {signingOther} {signingEnergy}.
+ * Package 5: the numbers of meeting.ts and phase2.ts: {meetingOpens} {meetingDays} {meetingLast} {quizLength} {stepRounds} {writerFans} {phase2Days} {hallSmall} {hallMedium} {hallLarge} {hallSmallCost} {hallMediumCost} {hallLargeCost}.
  */
-type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals";
+type DebutTopic = "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "meeting" | "story2";
 const debutPt: Record<DebutTopic, GuideText> = {
   debutRoom: {
     title: "A sala do debut", says: "Aqui você vê o que falta para o debut. São quatro coisas, e a gente faz uma de cada vez.", when: "Abre quando as sete são escolhidas.",
@@ -74,6 +75,14 @@ const debutPt: Record<DebutTopic, GuideText> = {
   rivals: {
     title: "Quem mais canta", says: "Os outros grupos não são inimigos. São as únicas pessoas que entendem a sua semana.", when: "Abre na segunda-feira depois do debut.",
     points: ["Em cada programa há dois concorrentes. A agenda mostra quem são e quantos pontos vão fazer: esse número não muda.", "Todos são bons e melhoram um pouco por semana. A NOCTYRA, da Vanta, entra nos programas em 15 de fevereiro de 2024.", "Primeiro lugar dá um troféu para a recepção, mas não é obrigatório. Segundo e terceiro lugar também trazem fãs."],
+  },
+  meeting: {
+    title: "O encontro com o fã-clube", says: "Um lugar pequeno e cheio é mais gostoso do que um grande com metade das cadeiras vazias.", when: "O convite chega {meetingOpens} dias depois do debut.",
+    points: ["O lugar pode ter {hallSmall}, {hallMedium} ou {hallLarge} cadeiras, por {hallSmallCost}, {hallMediumCost} ou {hallLargeCost}. A tela diz quanta gente deve vir.", "A brincadeira tem {quizLength} perguntas ou {stepRounds} rodadas de passos. Quem lê a carta ganha pelo menos {writerFans} fãs. Tudo pode ficar no automático.", "É em um sábado, pelo menos {meetingDays} dias depois do debut. Se faltarem {meetingLast} dias e nada estiver reservado, passa para a outra semana, sem multa."],
+  },
+  story2: {
+    title: "Como a Fase 2 termina", says: "Não tem corrida. A história espera o tempo de vocês.", when: "Vale desde a noite do debut.",
+    points: ["São quatro metas: lançar o single, fazer {goalStages} apresentações, chegar a {goalFans} fãs e fazer o encontro com o fã-clube.", "Com as quatro cumpridas, a cena final toca na última noite do mês, a partir de {phase2Days} dias depois do debut. A aba Metas mostra a data.", "Se faltar alguma coisa, nada se perde: a próxima chance é o fim do mês seguinte. Depois do final, a agência continua aberta."],
   },
 };
 const debutEn: Record<DebutTopic, GuideText> = {
@@ -132,6 +141,14 @@ const debutEn: Record<DebutTopic, GuideText> = {
   rivals: {
     title: "Who else is singing", says: "The other groups aren't enemies. They're the only people who understand what your week was like.", when: "Opens on the Monday after the debut.",
     points: ["Every show has two other acts. The agenda tells you who they are and how many points they'll get: that number doesn't change.", "They're all good, and they get a little better every week. NOCTYRA, from Vanta, joins the shows on February 15, 2024.", "First place brings a trophy to reception, but you never have to win. Second and third place bring fans too."],
+  },
+  meeting: {
+    title: "The fan club meeting", says: "A small hall that's full feels better than a big one with half the seats empty.", when: "The invitation arrives {meetingOpens} days after the debut.",
+    points: ["The hall can have {hallSmall}, {hallMedium} or {hallLarge} seats, for {hallSmallCost}, {hallMediumCost} or {hallLargeCost}. You can see how many people should come.", "The game is {quizLength} questions or {stepRounds} rounds of steps. Whoever reads the letter wins at least {writerFans} fans. All of it can be automatic.", "It's on a Saturday, at least {meetingDays} days after the debut. If it's {meetingLast} days away and nothing is booked, it moves a week, at no cost."],
+  },
+  story2: {
+    title: "How Phase 2 ends", says: "It isn't a race. The story waits until you're ready.", when: "Starts counting on the night of the debut.",
+    points: ["There are four goals: release the single, perform on {goalStages} stages, reach {goalFans} fans and hold the fan club meeting.", "Once all four are done, the final scene plays on the last night of the month, at least {phase2Days} days after the debut. The Goals tab shows the date.", "If something is missing, nothing is lost: the next chance is the end of the following month. After the ending, the agency stays open."],
   },
 };
 

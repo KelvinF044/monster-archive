@@ -33,6 +33,8 @@ import type { ReplyEffect } from "./messages";
  *     three may arrive a day or two late: no text says today, tomorrow nor the grade. wallGroup comes back, so all of it repeats.
  *   showGroup, trophyGroup, noctyraDebutGroup, weekGroup: anybody speaks, also a reserve who stayed at home. showGroup fits any place on
  *     the scoreboard and never says which show nor who else sang; trophyGroup any win. showGroup and weekGroup come back.
+ *   christmasGroup, seollalGroup, meetingGroup, phase2Group: once in a save, any speaker, and true for both choices of the scene. They may
+ *     arrive some days late.
  * A chat that only has slots a and b works with two trainees; every trigger that repeats has one.
  *
  * Things that come back in many chats, always explained by the chat itself, because the order is not
@@ -53,7 +55,9 @@ export type GroupTrigger =
   /** Fase 2, package 3: just before the debut, the single is out, after the first stage, and they read the fan wall. */
   | "debutEveGroup" | "releasedGroup" | "firstStageGroup" | "wallGroup"
   /** Fase 2, package 4: after a music show, they won a trophy, NOCTYRA debuted, and a full promotion week is over. */
-  | "showGroup" | "trophyGroup" | "noctyraDebutGroup" | "weekGroup";
+  | "showGroup" | "trophyGroup" | "noctyraDebutGroup" | "weekGroup"
+  /** Fase 2, package 5: after Secret Santa, after Seollal, after the fan club meeting, and the last night of the Fase. */
+  | "christmasGroup" | "seollalGroup" | "meetingGroup" | "phase2Group";
 
 export type Slot = "a" | "b" | "c";
 export type GroupLine = [Slot, string];
@@ -3839,6 +3843,413 @@ export const GROUP_CHATS: GroupChat[] = [
         ["b", "and the rest?"],
         ["a", "it's a long worm"],
       ] },
+    },
+  },
+  /* ---------------- Christmas, after the Secret Santa with handmade presents (party at home or dinner out: both are true) ---------------- */
+  {
+    id: "santa-socks", trigger: "christmasGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "amei as meias de tricô que eu ganhei no amigo secreto"],
+          ["b", "fui eu que fiz!"],
+          ["a", "só que as duas são do pé esquerdo"],
+          ["b", "o pé direito é mais difícil"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I love the knitted socks I got for Secret Santa"],
+          ["b", "I made those!"],
+          ["a", "they're both for the left foot, though"],
+          ["b", "the right foot is harder"],
+        ],
+      },
+    },
+  },
+  {
+    id: "santa-coupon", trigger: "christmasGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "ganhei um vale no amigo secreto: “lavo a sua louça por uma semana”"],
+          ["b", "fui eu que fiz"],
+          ["c", "eu também quero um desses"],
+          ["b", "só fiz um, e já me arrependi"],
+          ["a", "vai ter panqueca no café da manhã. com muita calda"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I got a coupon for Secret Santa: “I'll do your dishes for a week”"],
+          ["b", "that was me"],
+          ["c", "I want one of those too"],
+          ["b", "I only made one, and I already regret it"],
+          ["a", "I'm making pancakes for breakfast. with lots of syrup"],
+        ],
+      },
+    },
+  },
+  {
+    id: "santa-cook", trigger: "christmasGroup", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a minha família ligou no Natal e queria ver todas vocês"],
+          ["b", "a minha também! mostrei o cachecol de três pontas"],
+          ["c", "a minha avó quer saber quem cozinha pra gente"],
+          ["a", "falei que às vezes é {m}"],
+          ["c", "{m}, o que eu conto pra ela que você sabe fazer?"],
+        ],
+        replies: [
+          { label: "Macarrão com queijo", after: [["c", "ela disse: “é um começo”"], ["a", "é o melhor elogio que ela já fez"]] },
+          { label: "Pedir comida", after: [["b", "isso você faz muito bem"], ["c", "ela vai mandar uma caixa de comida pra cá"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my family called at Christmas and wanted to see all of you"],
+          ["b", "mine too! I showed them the scarf with three ends"],
+          ["c", "my grandma wants to know who cooks for us"],
+          ["a", "I said it's {m} sometimes"],
+          ["c", "{m}, what should I tell her you can make?"],
+        ],
+        replies: [
+          { label: "Mac and cheese", after: [["c", "she said, “it's a start”"], ["a", "that's the nicest thing she's ever said"]] },
+          { label: "Phone calls to order in", after: [["b", "you're really good at that"], ["c", "she's going to send us a box of food"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "santa-card", trigger: "christmasGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "{b}, li o cartão que veio com o seu presente de amigo secreto"],
+          ["b", "e aí?"],
+          ["a", "chorei no “obrigada por dividir o cobertor comigo”"],
+          ["b", "então pode devolver o cobertor?"],
+          ["a", "não"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "{b}, I read the card that came with your Secret Santa present"],
+          ["b", "and?"],
+          ["a", "I cried at “thank you for sharing your blanket with me”"],
+          ["b", "so can I have the blanket now?"],
+          ["a", "no"],
+        ],
+      },
+    },
+  },
+
+  /* ---------------- After Seollal (they went on resting or they rehearsed: both are true): the soup and the calls to the families ---------------- */
+  {
+    id: "seollal-seconds", trigger: "seollalGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "repeti a sopa de Seollal duas vezes"],
+          ["b", "eu repeti três"],
+          ["a", "a Han Seol foi ver se tinha sobrado um pouco"],
+          ["b", "e tinha?"],
+          ["a", "só a panela"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I had two extra bowls of the Seollal soup"],
+          ["b", "I had three"],
+          ["a", "Han Seol went to see if there was any left"],
+          ["b", "was there?"],
+          ["a", "just the pot"],
+        ],
+      },
+    },
+  },
+  {
+    id: "seollal-recipe", trigger: "seollalGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a ligação da minha avó no Seollal durou quarenta minutos"],
+          ["b", "ela falou com todo mundo da casa"],
+          ["c", "ela até me ensinou uma receita"],
+          ["a", "ela nunca me ensinou receita nenhuma"],
+          ["c", "ela disse que você queima até o arroz"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my grandma's call on Seollal lasted forty minutes"],
+          ["b", "she talked to everybody in the house"],
+          ["c", "she even taught me a recipe"],
+          ["a", "she never taught me any recipes"],
+          ["c", "she said you even burn the rice"],
+        ],
+      },
+    },
+  },
+  {
+    id: "seollal-sunday", trigger: "seollalGroup", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 3, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "senti muita saudade de casa no Seollal"],
+          ["b", "eu também. ligar pra família ajudou"],
+          ["c", "ajudou ainda mais ligar com vocês do lado"],
+          ["a", "a gente podia ligar pra casa todo domingo, juntas"],
+          ["b", "{m}, dá pra deixar esse horário livre?"],
+        ],
+        replies: [
+          { label: "Todo domingo, prometo", after: [["a", "já avisei a minha mãe"], ["c", "a minha comprou até um suporte pro celular"]] },
+          { label: "Dá, e eu levo o lanche", after: [["c", "as famílias vão gostar de você"], ["b", "a gente também gosta. ainda mais com lanche"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I missed home a lot on Seollal"],
+          ["b", "me too. calling my family helped"],
+          ["c", "calling them with you all next to me helped even more"],
+          ["a", "we could call home every Sunday, all together"],
+          ["b", "{m}, can we keep that time free?"],
+        ],
+        replies: [
+          { label: "Every Sunday, promise", after: [["a", "I've already told my mom"], ["c", "mine even bought a phone stand"]] },
+          { label: "Yes, and I'll bring food", after: [["c", "our families are going to like you"], ["b", "so do we. even more with food"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "seollal-yut", trigger: "seollalGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quem quer jogar yut comigo? é um jogo de Seollal"],
+          ["b", "como joga?"],
+          ["a", "joga quatro varetas e anda com as peças. ganha quem der a volta primeiro"],
+          ["c", "eu quero! nunca perdi"],
+          ["a", "você já jogou?"],
+          ["c", "não. por isso nunca perdi"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "who wants to play yut with me? it's a Seollal game"],
+          ["b", "how does it work?"],
+          ["a", "throw four sticks and move your pieces. first one around the board wins"],
+          ["c", "me! I've never lost"],
+          ["a", "have you ever played?"],
+          ["c", "no. that's why I've never lost"],
+        ],
+      },
+    },
+  },
+
+  /* ---------------- After the meeting with the fan club, any hall, any grade. Anybody speaks, also a reserve who watched from the side ---------------- */
+  {
+    id: "club-arm", trigger: "meetingGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "o meu braço está doendo de tanto acenar no encontro"],
+          ["b", "o meu também"],
+          ["a", "quando um fã dá tchau, eu não consigo parar primeiro"],
+          ["b", "ninguém conseguiu. ficamos dez minutos dando tchau"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my arm hurts from waving so much at the meeting"],
+          ["b", "mine too"],
+          ["a", "when a fan waves goodbye, I can't be the first to stop"],
+          ["b", "nobody could. we waved goodbye for ten minutes"],
+        ],
+      },
+    },
+  },
+  {
+    id: "club-umbrella", trigger: "meetingGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "alguém do fã-clube esqueceu um guarda-chuva na cadeira"],
+          ["b", "tem nome?"],
+          ["a", "tem uma etiqueta: “este é da vovó”"],
+          ["c", "a vovó veio também!"],
+          ["b", "vamos devolver com um autógrafo pra ela"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "someone from the fan club left an umbrella on their seat"],
+          ["b", "is there a name on it?"],
+          ["a", "there's a tag: “this one is Grandma's”"],
+          ["c", "Grandma came too!"],
+          ["b", "let's send it back with an autograph for her"],
+        ],
+      },
+    },
+  },
+  {
+    id: "club-favorite", trigger: "meetingGroup", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "a minha parte favorita do encontro foi a carta"],
+          ["b", "a minha foi a foto com todo mundo"],
+          ["c", "a minha foi o lanche depois"],
+          ["a", "{c}!"],
+          ["c", "{m}, e a sua parte favorita, qual foi?"],
+        ],
+        replies: [
+          { label: "Ver vocês rindo", after: [["b", "agora eu vou chorar de novo"], ["c", "tá, essa é melhor do que o lanche"]] },
+          { label: "O lanche, claro", after: [["c", "EU SABIA"], ["a", "vou contar isso pro fã-clube"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "my favorite part of the meeting was the letter"],
+          ["b", "mine was the photo with everyone"],
+          ["c", "mine was the snacks afterwards"],
+          ["a", "{c}!"],
+          ["c", "{m}, what was your favorite part?"],
+        ],
+        replies: [
+          { label: "Seeing you laugh", after: [["b", "now I'm going to cry again"], ["c", "okay, that's better than the snacks"]] },
+          { label: "The snacks, of course", after: [["c", "I KNEW IT"], ["a", "I'm telling the fan club"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "club-hours", trigger: "meetingGroup", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "um fã pediu que o próximo encontro dure seis horas"],
+          ["b", "seis horas!"],
+          ["c", "eu aceito"],
+          ["b", "você dormiu antes de a van sair do lugar"],
+          ["c", "aceito com uma soneca no meio"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "a fan asked for the next meeting to last six hours"],
+          ["b", "six hours!"],
+          ["c", "I'm in"],
+          ["b", "you fell asleep before the van even moved"],
+          ["c", "I'm in, with a nap in the middle"],
+        ],
+      },
+    },
+  },
+
+  /* ---------------- The last night of Fase 2: the official photo and the invitation to make a mini album. Anybody speaks, also a reserve ---------------- */
+  {
+    id: "album-thirteen", trigger: "phase2Group", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "vai ter mini álbum!"],
+          ["b", "eu sei. você já falou isso doze vezes"],
+          ["a", "VAI TER MINI ÁLBUM!"],
+          ["b", "treze"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "there's going to be a mini album!"],
+          ["b", "I know. you've said that twelve times"],
+          ["a", "THERE'S GOING TO BE A MINI ALBUM!"],
+          ["b", "thirteen"],
+        ],
+      },
+    },
+  },
+  {
+    id: "album-name", trigger: "phase2Group", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "que nome a gente dá pro mini álbum?"],
+          ["b", "“Dolores”, igual à nossa caixa de som velha"],
+          ["c", "“De novo, do começo”, igual a todos os ensaios"],
+          ["a", "“Quem comeu o bolo?”"],
+          ["b", "esse eu comprava"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "what should we call the mini album?"],
+          ["b", "“Dolores,” like our old speaker"],
+          ["c", "“From the Top,” like every rehearsal"],
+          ["a", "“Who Ate the Cake?”"],
+          ["b", "I'd buy that one"],
+        ],
+      },
+    },
+  },
+  {
+    id: "album-floor", trigger: "phase2Group", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "quando a agência abriu, só uma sala deste prédio funcionava"],
+          ["b", "e o piso fazia barulho"],
+          ["c", "o piso ainda faz barulho"],
+          ["a", "mas agora tem a foto oficial na parede"],
+          ["b", "{m}, do que você mais lembra desse começo?"],
+        ],
+        replies: [
+          { label: "Da primeira audição", after: [["a", "na minha audição eu errei o meu próprio nome"], ["c", "e entrou mesmo assim. que bom"]] },
+          { label: "Do piso barulhento", after: [["c", "viu? ninguém conserta esse piso"], ["b", "ele faz parte da equipe"]] },
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "when the agency opened, only one room in this building worked"],
+          ["b", "and the floor creaked"],
+          ["c", "the floor still creaks"],
+          ["a", "but now there's an official photo on the wall"],
+          ["b", "{m}, what do you remember most from those days?"],
+        ],
+        replies: [
+          { label: "The first audition", after: [["a", "at my audition I got my own name wrong"], ["c", "and you still got in. I'm glad"]] },
+          { label: "The creaky floor", after: [["c", "see? nobody touches that floor"], ["b", "it's part of the team"]] },
+        ],
+      },
+    },
+  },
+  {
+    id: "album-allergy", trigger: "phase2Group", repeat: "once",
+    text: {
+      "pt-BR": {
+        lines: [
+          ["a", "vi a Han Seol chorando na hora da foto oficial"],
+          ["b", "ela disse que era alergia"],
+          ["c", "alergia a quê?"],
+          ["b", "ela não soube responder"],
+          ["a", "levei um lenço. ela pediu mais dois"],
+        ],
+      },
+      en: {
+        lines: [
+          ["a", "I saw Han Seol crying when they took the official photo"],
+          ["b", "she said it was allergies"],
+          ["c", "allergic to what?"],
+          ["b", "she couldn't say"],
+          ["a", "I brought her a tissue. she asked for two more"],
+        ],
+      },
     },
   },
 ];

@@ -107,6 +107,7 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
   debutEve: 5, debutEveGroup: 5, released: 4, releasedGroup: 5, firstStage: 4, firstStageGroup: 5, favourite: 3, solo: 3, wallGroup: 2,
   firstShow: 5, trophy: 4, pose: 4, signing: 3, backup: 3, showGroup: 4, trophyGroup: 5, noctyraDebutGroup: 5, weekGroup: 3,
+  meetingEve: 5, meetingAfter: 4, snowShoot: 4, reservePromise: 4, phase2Done: 5, christmasGroup: 5, seollalGroup: 5, meetingGroup: 5, phase2Group: 5,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -297,6 +298,8 @@ export function tellLaunch(s: GameState, trigger: "released" | "firstStage", sev
 }
 /** The promotion weeks: one of these people tells it (the seven, or the reserves that danced behind them). */
 export function tellPromo(s: GameState, trigger: "firstShow" | "trophy" | "backup", who: Trainee[]) { tellSeven(s, trigger, who); }
+/** The fan club meeting, the story of Fase 2 and its last day: one of these people tells it. */
+export function tellMeeting(s: GameState, trigger: "meetingEve" | "snowShoot" | "reservePromise" | "phase2Done", who: Trainee[]) { if (who.length) tellSeven(s, trigger, who); }
 /** Her own fans grew: she noticed (popularity.ts says who and when). */
 export function tellFavourite(s: GameState) {
   const who = newFavourite(s);
@@ -396,7 +399,8 @@ const lastTime = (s: GameState, key: string, trigger: string) => s.phone?.chats[
 /** Calendar and small talk: things that happen by themselves, not by something the player did. */
 function noteTheDay(s: GameState) {
   const date = dateOf(s.day), month = date.getUTCMonth(), monthDay = date.getUTCDate();
-  if (month === 11 && monthDay === 25) noteGroupChat(s, "christmas");
+  // After Secret Santa (phase2.ts) the house already talked about its Christmas.
+  if (month === 11 && monthDay === 25 && !s.phone?.queue?.some((q) => q.trigger === "christmasGroup")) noteGroupChat(s, "christmas");
   if (month === 0 && monthDay === 1) noteGroupChat(s, "newYear");
   if (s.day === NEWS_DAY) noteGroupChat(s, "ygNews");
   if (s.day === SHOWCASE_DAY - 3 && s.seen.includes("invite")) noteGroupChat(s, "showcaseWait");
@@ -449,7 +453,7 @@ export function phoneDay(s: GameState) {
   noteTheDay(s);
   const last = s.phone?.lastDay ?? -99;
   if (last >= s.day) return;
-  const queue = (s.phone?.queue ?? []).filter((q) => s.day - q.day <= WAIT_DAYS).sort((a, b) => RANK[b.trigger] - RANK[a.trigger] || a.day - b.day);
+  const queue = (s.phone?.queue ?? []).filter((q) => s.day - q.day <= (q.trigger === "meetingEve" ? 1 : WAIT_DAYS)).sort((a, b) => RANK[b.trigger] - RANK[a.trigger] || a.day - b.day);
   const left: Waiting[] = [];
   let sent = false;
   for (const item of queue) {

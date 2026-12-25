@@ -46,6 +46,7 @@ export type LaunchCopy = {
   /** A job that would end after the day of the debut doesn't take one of the seven. */
   pastDebut: { short: string; hint: string };
   /** The four goals of Fase 2, in the Goals tab. */
+  /** `soon`: when the story of the Fase closes. `later`: when the meeting opens. */
   phase2: { title: string; goals: { single: string; stages: (n: number, of: number) => string; fans: (n: string, of: string) => string; meeting: string }; soon: string; later: string };
   /** After the debut the monthly evaluation is only for the reserves. */
   reserves: { title: (month: string) => string; hint: string; auto: string; autoHint: string; none: string; inDays: (days: number) => string; seven: string };
@@ -158,7 +159,7 @@ const PT: LaunchCopy = {
   phase2: {
     title: "Metas da Fase 2",
     goals: { single: "Lançar o single de debut com o MV", stages: (n, of) => `Fazer ${of} apresentações com o single (${n}/${of})`, fans: (n, of) => `Chegar a ${of} fãs (${n}/${of})`, meeting: "Fazer o primeiro encontro com o fã-clube" },
-    soon: "O encontro com o fã-clube chega em uma próxima atualização. As outras três metas já contam: use a agenda da promoção.", later: "Próxima atualização",
+    soon: "A história da Fase 2 termina no último dia do mês, com as quatro metas cumpridas e pelo menos oito semanas depois do debut. Não há prazo.", later: "O convite do fã-clube chega seis semanas depois do debut.",
   },
   reserves: {
     title: (month) => `Avaliação das reservas · ${month}`, hint: "As sete já debutaram e não são mais avaliadas. Só as trainees da reserva se apresentam para a banca.", auto: "Deixar no automático", autoHint: "Cada uma apresenta o ponto forte dela, e você vê só as notas.",
@@ -258,7 +259,7 @@ const EN: LaunchCopy = {
   phase2: {
     title: "Phase 2 goals",
     goals: { single: "Release the debut single with its MV", stages: (n, of) => `Perform the single on ${of} stages (${n}/${of})`, fans: (n, of) => `Reach ${of} fans (${n}/${of})`, meeting: "Hold the first meeting with the fan club" },
-    soon: "The fan club meeting arrives in a coming update. The other three goals already count: use the promotion agenda.", later: "Coming update",
+    soon: "The story of Phase 2 ends on the last day of a month, once the four goals are done and at least eight weeks after the debut. There's no deadline.", later: "The fan club's invitation arrives six weeks after the debut.",
   },
   reserves: {
     title: (month) => `Reserve evaluation · ${month}`, hint: "The seven have debuted and aren't evaluated anymore. Only the reserve trainees perform for the judges.", auto: "Leave it on automatic", autoHint: "Each one performs her strong point, and you only see the scores.",

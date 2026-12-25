@@ -7,7 +7,9 @@
 import type { OwnSong, SongData } from "./contract.ts";
 
 export type LyricWord = { text: string; t: number };
-export type LyricLine = { start: number; end: number; killing: boolean; words: LyricWord[] };
+export type LyricLine = {
+  /** The seats sing it too. */
+  fans?: boolean; start: number; end: number; killing: boolean; words: LyricWord[] };
 
 /** Bars of music that one line needs to be read without hurry. */
 const BARS_PER_LINE = 4 / 3;

@@ -36,7 +36,7 @@ export function spotsOf(front: number, back: number, phone: boolean, line = fals
   };
 }
 
-export default function Company({ people, line = false, dark = false, marks = false }: { people: Standing[]; line?: boolean; dark?: boolean; /** Comic marks beside the head of whoever speaks. */ marks?: boolean }) {
+export default function Company({ people, line = false, solid = false, dark = false, marks = false }: { people: Standing[]; line?: boolean; /** Nothing to see under Han Seol: no audience stands there. */ solid?: boolean; dark?: boolean; /** Comic marks beside the head of whoever speaks. */ marks?: boolean }) {
   const front = people.filter((p) => p.row === "front"), back = people.filter((p) => p.row === "back");
   const pc = spotsOf(front.length, back.length, false, line), phone = spotsOf(front.length, line ? back.length : Math.min(3, back.length), true, line);
   return (
@@ -50,7 +50,7 @@ export default function Company({ people, line = false, dark = false, marks = fa
           const vars = { "--mx": a.x, "--my": a.y, "--ms": (a.s * grow).toFixed(3), "--x": b.x, "--y": b.y, "--s": (b.s * (p.speaks ? 1.08 : 1)).toFixed(3), "--reach": k, "--mreach": mk } as CSSProperties;
           return (
             <m.span key={p.body.key} data-actor={p.body.key} initial={{ opacity: 0, x: right ? "26vw" : "-26vw" }} animate={{ opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE.out, delay: p.row === "back" ? 0.05 * i : 0 } }} exit={{ opacity: 0, x: right ? "26vw" : "-26vw", transition: { duration: 0.4, ease: EASE.in } }}
-              className={`absolute inset-0 block ${!line && p.row === "back" && i > 2 ? "max-sm:hidden" : ""}`} style={{ zIndex: line ? (p.row === "front" ? 5 : i < Math.ceil(back.length / 2) ? 1 : p.speaks ? 4 : 2) : p.speaks ? 5 : p.row === "front" ? 3 : 1 }}>
+              className={`absolute inset-0 block ${!line && p.row === "back" && i > 2 ? "max-sm:hidden" : ""}`} style={{ zIndex: line ? (p.row === "front" ? 5 : i < Math.ceil(back.length / 2) ? 1 : p.speaks ? 4 : i === Math.floor((back.length + Math.ceil(back.length / 2)) / 2) ? 3 : 2) : p.speaks ? 5 : p.row === "front" ? 3 : 1 }}>
               <span className="ms-actor" data-row={p.row} style={vars}>
                 <span key={p.speaks ? "speaks" : "waits"} className={`block ${p.speaks ? "ms-stepup" : ""}`}>
                   <span className={`block ${p.speaks ? "ms-breathe" : ""}`} style={{ filter: p.lit ? `brightness(${dark ? 0.94 : 1.03}) drop-shadow(0 0 0.7rem rgba(20,6,50,0.55))` : `brightness(${dark ? 0.5 : 0.6}) saturate(0.9)`, transition: "filter 0.3s" }}>
@@ -64,7 +64,7 @@ export default function Company({ people, line = false, dark = false, marks = fa
       </AnimatePresence>
       {/* On the phone each row comes out of the dark, so no picture shows where it ends. */}
       {line && !front.length ? <i className="absolute inset-x-0 bottom-0 top-[42%] z-[1] bg-[linear-gradient(transparent,rgba(12,14,44,0.95)_26%)] lg:hidden" /> : null}
-      {line && front.length ? <><i className="absolute inset-x-0 bottom-0 top-[33%] z-[1] bg-[linear-gradient(transparent,rgba(20,9,44,0.94)_18%,rgba(20,9,44,0.94)_40%,transparent_60%)] lg:hidden" /><i className="absolute inset-x-0 bottom-0 top-[50%] z-[2] bg-[linear-gradient(transparent,rgba(20,9,44,0.97)_17%,rgba(20,9,44,0.9)_30%,transparent_46%)] lg:hidden" /></> : null}
+      {line && front.length ? <><i className="absolute inset-x-0 bottom-0 top-[33%] z-[1] bg-[linear-gradient(transparent,rgba(20,9,44,0.94)_18%,rgba(20,9,44,0.94)_40%,transparent_60%)] lg:hidden" /><i className="absolute inset-x-0 bottom-0 top-[50%] z-[2] bg-[linear-gradient(transparent,rgba(20,9,44,0.97)_17%,rgba(20,9,44,0.9)_30%,transparent_46%)] lg:hidden" />{solid ? <i className="absolute inset-x-0 bottom-0 top-[62%] z-[2] bg-[linear-gradient(transparent,rgba(20,9,44,0.96)_14%)] lg:hidden" /> : null}</> : null}
     </div>
   );
 }

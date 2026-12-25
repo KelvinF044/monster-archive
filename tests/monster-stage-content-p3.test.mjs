@@ -57,6 +57,8 @@ const TRIGGERS = [
   "debutEveGroup", "releasedGroup", "firstStageGroup", "wallGroup",
   // Fase 2, package 2.
   "mvShootGroup", "mvReadyGroup", "teaserGroup",
+  // Fase 2, package 5.
+  "christmasGroup", "seollalGroup", "meetingGroup", "phase2Group",
   // Fase 2, package 4.
   "showGroup", "trophyGroup", "noctyraDebutGroup", "weekGroup",
 ];
@@ -150,9 +152,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 45 photos with title, caption and hint", () => {
+test("memories: 53 photos with title, caption and hint", () => {
   const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"], concept: ["{concept}", "{n}"], firstRehearsal: ["{grade}", "{n}"], mvSet: ["{concept}", "{n}", "{set}"], countdown: ["{concept}", "{n}", "{teaser}"] };
-  assert.equal(MEMORY_IDS.length, 45);
+  assert.equal(MEMORY_IDS.length, 53);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);

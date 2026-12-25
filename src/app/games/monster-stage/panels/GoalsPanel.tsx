@@ -18,13 +18,16 @@ import { expressionOf } from "../expressions";
 import { PHASE0_FANS_GOAL, TEAM_GOAL } from "../phase0";
 import { finalStatus, debutOf } from "../final";
 import { isDebuted, phase2Goals, type Phase2Goal } from "../launch";
+import { closingLine, getMeetingLines, meetingLine } from "../hud/meeting-text";
+import { meetingOf, meetingOpen } from "../meeting";
 import { judged } from "../plot";
-import { promoOpen, promoOver, promoStarted } from "../promo";
+import { promoOpen, promoStarted } from "../promo";
 import { mvStep } from "../mv";
 import { PLACES, countdownOf } from "../teasers";
 import { financeText } from "../finance-copy";
 import { EVAL_GOAL, TEAM_GOAL_P1, daysToEval, isPhase1, startPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { phase2Over } from "../phase2";
 import { VIDEO_GOAL, songStep, videosOut } from "../road";
 import { WEEKLY_REWARD, WEEKLY_TARGET, getWeeklyCopy, goalOfWeek, isGoalDone } from "../weekly";
 import Portrait from "../portrait";
@@ -175,9 +178,9 @@ function DebutGoals({ game, locale, onOpen }: { game: GameState; locale: Locale;
   );
 }
 
-/** After the debut: the four goals of Fase 2, and the door to the agenda once the promotion begins. The meeting with the fan club comes in the next package, and the card says so. */
+/** After the debut: the four goals of Fase 2, what is missing and when the story ends, and the doors to the meeting, to the agenda and to the wall. */
 function Phase2Goals({ game, locale, onOpen }: { game: GameState; locale: Locale; onOpen: (s: Sheet) => void }) {
-  const c = getLaunchCopy(locale).phase2, n = (x: number) => x.toLocaleString(locale);
+  const c = getLaunchCopy(locale).phase2, m = getMeetingLines(locale), plan = meetingOpen(game), booked = meetingOf(game)?.booked, close = closingLine(game, locale), soon = meetingLine(game, locale), n = (x: number) => x.toLocaleString(locale);
   const text = (id: Phase2Goal, current: number, of: number) => (id === "stages" ? c.goals.stages(current, of) : id === "fans" ? c.goals.fans(n(current), n(of)) : c.goals[id]);
   return (
     <section data-testid="goals-phase2" className="rounded-xl border border-[#ff7ab8]/40 bg-gradient-to-br from-[#ff2e88]/15 to-violet-600/15 p-3">
@@ -189,13 +192,14 @@ function Phase2Goals({ game, locale, onOpen }: { game: GameState; locale: Locale
             <span className="min-w-0 flex-1">
               <span className={done ? "text-zinc-400 line-through" : ""}>{text(id, current, target)}</span>
               {target > 1 && !done ? <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-black/40"><i className="block h-full rounded-full bg-[#ff5fa2]" style={{ width: `${(current / target) * 100}%` }} /></span> : null}
-              {id === "meeting" && !done ? <span className="mt-0.5 block text-xs text-amber-200">{c.later}</span> : null}
+              {id === "meeting" && soon ? <span data-testid="goals-meeting-line" className="mt-0.5 block text-xs text-amber-200">{soon}</span> : null}
             </span>
           </li>
         ))}
       </ul>
-      {promoOver(game) ? null : <p className="mt-3 text-xs text-zinc-200">{c.soon}</p>}
-      {promoStarted(game) ? <button type="button" data-testid="goals-promo-open" onClick={() => onOpen({ id: "promo" })} className={`mt-3 h-11 w-full rounded-full text-sm font-semibold ${promoOpen(game) ? "bg-[#d81b78] text-white hover:bg-[#ec2f8b]" : "border border-white/25 hover:bg-white/10"}`}>{getPromoCopy(locale).week.open} ▸</button> : null}
+      {close ? <p data-testid="goals-phase2-close" data-over={phase2Over(game) !== null} className="mt-3 rounded-lg border border-amber-200/30 bg-amber-300/10 px-2.5 py-2 text-xs leading-relaxed text-amber-100">{close}</p> : null}
+      {plan ? <button type="button" data-testid="goals-meeting-open" onClick={() => onOpen({ id: "meeting" })} className={`mt-3 h-11 w-full rounded-full text-sm font-semibold ${booked ? "border border-white/25 hover:bg-white/10" : "bg-[#d81b78] text-white hover:bg-[#ec2f8b]"}`}>{booked ? m.goal.see : m.goal.open} ▸</button> : null}
+      {promoStarted(game) ? <button type="button" data-testid="goals-promo-open" onClick={() => onOpen({ id: "promo" })} className={`mt-3 h-11 w-full rounded-full text-sm font-semibold ${promoOpen(game) && (!plan || booked) ? "bg-[#d81b78] text-white hover:bg-[#ec2f8b]" : "border border-white/25 hover:bg-white/10"}`}>{getPromoCopy(locale).week.open} ▸</button> : null}
       <button type="button" data-testid="goals-fans-open" onClick={() => onOpen({ id: "fans" })} className="mt-3 h-11 w-full rounded-full border border-white/25 text-sm font-semibold hover:bg-white/10">{getWallCopy(locale).open} ▸</button>
     </section>
   );

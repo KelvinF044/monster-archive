@@ -61,8 +61,10 @@ export type MusicVideo = {
   /** In the order they are seen: scenes[i] plays in MOMENTS[i]. */
   scenes: MvScene[];
   startDay: number; readyDay: number;
-  /** Written when it goes to the editing room. The pieces sum to the score. */
+  /** Written when it goes to the editing room. The pieces (and `snow`) sum to the score. */
   score: number; grade: Rank; pieces: Record<MvPiece, number>;
+  /** One more scene, filmed in the snow after the others (phase2.ts): its points, already in the score. */
+  snow?: number;
   /** The player already saw the premiere inside the agency. */
   watched?: boolean;
 };
@@ -105,6 +107,17 @@ export function mvResult(s: GameState, scenes: readonly MvScene[], budget: MvBud
   };
   const score = MV_PIECES.reduce((n, p) => n + pieces[p], 0);
   return { score, grade: stageGrade(score), pieces };
+}
+
+/** What the snow scene is worth, once in a video and never past 100. */
+export const SNOW_POINTS = 4;
+/** They filmed in the snow (in place). */
+export function addSnow(s: GameState) {
+  const v = mvOf(s);
+  if (!v || v.snow) return;
+  v.snow = Math.min(SNOW_POINTS, 100 - v.score);
+  v.score += v.snow;
+  v.grade = stageGrade(v.score);
 }
 
 /* ---------- The shoot ---------- */

@@ -16,6 +16,7 @@ import {
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import { poachedPerson, workBlocked } from "../facilities";
+import { dayText, getMeetingLines, meetingNext } from "../hud/meeting-text";
 import NewsDock from "../hud/NewsDock";
 import PhoneDock from "../hud/PhoneDock";
 import RoadDock from "../hud/RoadDock";
@@ -34,9 +35,11 @@ import { debutOf, nextFinalDay } from "../final";
 import { finalCountdown } from "../stage/p5-stage-copy";
 import { GUIDE_HINT_DAY } from "../guide";
 import { PHASE2, endOfDay, isDebuted, phase2Goals } from "../launch";
+import { meetingOf, meetingOpen, seeMeeting } from "../meeting";
 import { INVITE_DAY, TEAM_GOAL, resolveEvent } from "../phase0";
 import { daysToEval, isPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { phase2EndDay, phase2Over } from "../phase2";
 import { judged } from "../plot";
 import { promoOf, promoOpen } from "../promo";
 import { freshClimb, roadOf } from "../road";
@@ -117,12 +120,17 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   // Scenes that wait for the player: a new room opens, Vanta calls someone of the team (P2), a video goes online (P4).
   const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null || roadOf(game).premieres.length > 0;
   // Each window of P2 and P3 explains itself the first time it opens.
-  const sheetHint = sheet && tutStep === null && !waiting && sheet.id !== "guide" && !helpSeen.includes(sheet.id) ? sheet.id : null;
+  const sheetKey: HintId | "guide" | null = sheet?.id === "meeting" ? "meetingPlan" : sheet?.id ?? null;
+  const sheetHint = sheetKey && tutStep === null && !waiting && sheetKey !== "guide" && !helpSeen.includes(sheetKey) ? sheetKey : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const mentorHint: HintId | null = sheetHint ?? contextHint;
   // The first agenda of the promotion opens by itself, once: when it opens, it writes in the save that it was seen.
   if (quiet && !contextHint && !street && !frozen && promoOpen(game) && promoOf(game)?.week === 1 && promoOf(game)?.seen === false) setSheet({ id: "promo" });
+  // So does the invitation of the fan club.
+  else if (quiet && !contextHint && !street && !frozen && meetingOpen(game) && meetingOf(game)?.seen === false) setSheet({ id: "meeting" });
+  const planning = sheet?.id === "meeting" && meetingOf(game)?.seen === false;
+  useEffect(() => { if (planning) setGame(seeMeeting(gameRef.current)); }, [planning, setGame]);
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : mentorHint;
   const showHelp = help !== null;
   const paused = frozen || street || sheet !== null || waiting || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
@@ -224,7 +232,9 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
   // After the debut only the reserves are judged: without them, the next thing is the goal of the Fase: the stages first, then the fans.
   const debuted = isDebuted(game), reserves = debuted && judged(game).length > 0, launch = getLaunchCopy(locale), stages = debuted ? phase2Goals(game).find((g) => g.id === "stages") : undefined;
-  const nextGoalText = debuted ? (reserves ? launch.reserves.inDays(daysToEval(game)) : stages && !stages.done && promoOpen(game) ? launch.phase2.goals.stages(stages.current, stages.target) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
+  const closing = debuted ? phase2EndDay(game) : null, allDone = debuted && phase2Goals(game).every((g) => g.done), late = getMeetingLines(locale).next;
+  const nextGoalText = debuted ? (reserves && daysToEval(game) <= 3 ? launch.reserves.inDays(daysToEval(game)) : meetingNext(game, locale) ?? (phase2Over(game) !== null ? (reserves ? launch.reserves.inDays(daysToEval(game)) : late.over)
+    : allDone && closing !== null ? late.close(dayText(closing, locale)) : reserves ? launch.reserves.inDays(daysToEval(game)) : stages && !stages.done && promoOpen(game) ? launch.phase2.goals.stages(stages.current, stages.target) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale)))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;

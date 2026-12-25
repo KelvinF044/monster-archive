@@ -10,6 +10,7 @@ import { PHASE1_EVENTS } from "../src/app/games/monster-stage/content/phase1-eve
 import * as D from "../src/app/games/monster-stage/debut.ts";
 import { JOB_SLOTS, M, RANKS, advanceDay, assignJob, canTakeJob, clone, closeProposal, dateOf, declineJob, jobFit, refreshJobs } from "../src/app/games/monster-stage/engine.ts";
 import * as W from "../src/app/games/monster-stage/fanwall.ts";
+import { PHASE2_SCENE_IDS } from "../src/app/games/monster-stage/content/phase2-scenes.ts";
 import * as L from "../src/app/games/monster-stage/launch.ts";
 import { evalPending, judged } from "../src/app/games/monster-stage/plot.ts";
 import { resolveEvent, runStreetStage } from "../src/app/games/monster-stage/phase0.ts";
@@ -165,7 +166,8 @@ test("the day: the night comes before the scene, the event and the evaluation of
 });
 
 test("the day: with something missing the date moves as before; with everything ready it doesn't", () => {
-  const late = edit(eve, (g) => { g.debutRoom.video.readyDay = g.plot.debut.date + 1; }), moved = tomorrow(late);
+  // Nobody plays the dated scenes in this agency: they are marked as seen, so that only the night could stop the clock.
+  const late = edit(eve, (g) => { g.debutRoom.video.readyDay = g.plot.debut.date + 1; g.plot.done = PHASE2_SCENE_IDS.map((id) => ({ id, day: g.day })); }), moved = tomorrow(late);
   assert.equal(moved.step, "hub");
   assert.ok(moved.plot.debut.date >= late.plot.debut.date + 14 && moved.debutRoom.moved === 1);
   assert.equal(midnight.plot.debut.date, eve.plot.debut.date);

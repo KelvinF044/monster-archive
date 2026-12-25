@@ -1,6 +1,6 @@
 import type { Layout } from "./plan.ts";
 import { mix, rgba, type Palette } from "./palette.ts";
-import { paintShow, SHOW_LAMPS, SHOW_SET, type ShowVenue } from "./shows.ts";
+import { clearSeats, paintShow, SHOW_LAMPS, SHOW_SET, type ShowVenue } from "./shows.ts";
 import { canvas, glow, haze, seeded, soften, wipe, type Sprite } from "./sprites.ts";
 
 /**
@@ -112,7 +112,9 @@ export function buildSet(pal: Palette, L: Layout, scale: number, street: HTMLIma
     full(b, pal.night);
     if (street) {
       // Only a touch of softness: it is far away, and it is the best thing of the show.
-      const soft = soften(street, 1344, 768, 0.8), at = paintShow(b, soft, show, pal, { W, H, mx, my, horizon: L.horizon, base: L.base });
+      const soft = soften(street, 1344, 768, 0.8);
+      if (show === "meeting") clearSeats(soft.getContext("2d")!);
+      const at = paintShow(b, soft, show, pal, { W, H, mx, my, horizon: L.horizon, base: L.base });
       wipe(soft);
       const X = (v: number) => at.x + v * at.s, Y = (v: number) => at.y + v * at.s;
       SHOW_LAMPS[show].forEach(([px, py, size], i) => glows.push([X(px), Y(py), size * at.s, i]));

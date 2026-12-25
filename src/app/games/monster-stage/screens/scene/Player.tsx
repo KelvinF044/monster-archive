@@ -6,14 +6,15 @@ import type { Locale } from "@/lib/i18n/config";
 
 import { Fans } from "../../agency/fans";
 import { getP5Copy } from "../../content/p5-copy";
-import { PHASE1_SCENES } from "../../content/phase1-scenes";
 import { sceneText } from "../../content/scene-text";
+import { SCENES } from "../../content/scenes";
 import { formatDate } from "../../copy";
 import { dateOf, type GameState } from "../../engine";
 import { debutOf } from "../../final";
 import { IconSkip } from "../../icons";
 import { EASE, SPRING } from "../../motion-tokens";
 import { sceneVersion, type SceneNow } from "../../plot";
+import { trophies } from "../../promo";
 import { fanTones } from "../../road";
 import { useSfx } from "../../sfx/useSfx";
 import Broadcast, { PhoneSet, TvSet } from "../../sheets/news/Broadcast";
@@ -24,14 +25,15 @@ import Choices, { Chosen } from "./Choices";
 import Company, { type Standing } from "./Company";
 import { sceneGains } from "./gains";
 import Place, { Weather } from "./Place";
-import { airOf, bgOf, cast, isFinalNight, onScreen } from "./stage";
+import { Across, KitchenTable } from "./props";
+import { airOf, bgOf, cast, inLine, isFinalNight, onScreen } from "./stage";
 import Talk from "./Talk";
 
 type Part = "title" | "lines" | "choose" | "after" | "changed";
 export type Replay = { choice?: 0 | 1; version?: number };
 
 /**
- * One scene of Fase 1, from the title card to "what changed". It never touches the game: `onEnd` says what was
+ * One scene of the story, from the title card to "what changed". It never touches the game: `onEnd` says what was
  * chosen, once. With `replay` (the diary) the answer is the one already given and nothing changes at the end.
  */
 export default function Player({ game, now, locale, replay, onEnd }: { game: GameState; now: SceneNow; locale: Locale; replay?: Replay; onEnd: (choice?: 0 | 1, version?: number) => void }) {
@@ -40,25 +42,25 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
   const [picked, setPicked] = useState<{ choice?: 0 | 1; version: number }>({ version: 0 });
   const over = useRef(false), box = useRef<HTMLElement>(null);
   const text = sceneText(game, now, locale);
-  const debut = debutOf(game), seven = now.id.startsWith("finalPassed") ? debut?.cast ?? null : null;
+  const debut = debutOf(game), seven = inLine(now.id) ? debut?.cast ?? null : null;
   const roll = rollOf(game, now, text.guest);
   // Nobody stayed in reserve: Han Seol does not talk about them (condition of finalPassed).
-  const opening = text.lines.map((line, i) => ({ line, bg: bgOf(now, i) })).filter((_, i) => !(seven && i === 1 && text.lines.length > 4 && !game.trainees.some((t) => !seven.some((p) => p.id === t.id))));
+  const opening = text.lines.map((line, i) => ({ line, bg: bgOf(now, i) })).filter((_, i) => !(now.id.startsWith("finalPassed") && seven && i === 1 && text.lines.length > 4 && !game.trainees.some((t) => !seven.some((p) => p.id === t.id))));
   const { choice, version } = picked, inAfter = part === "after" || part === "changed";
   const lines = inAfter && choice !== undefined ? text.choices![choice].after[version] ?? text.choices![choice].after[0] : opening.map((o) => o.line);
   const at = part === "title" ? 0 : Math.min(step, lines.length - 1), line = lines[at];
   const bg = inAfter && choice !== undefined ? bgOf(now, 0, choice) : opening[at].bg;
   const air = airOf(now.id, bg), final = isFinalNight(now.id), key = `${inAfter ? "after" : "lines"}:${at}`, whole = ready === key;
   const talking = part === "lines" || part === "after";
-  const theme = talking ? onScreen(now.id, line, bg) : null, Set = bg === "phone" && !seven ? PhoneSet : TvSet;
-  const result = replay || part !== "changed" ? null : sceneGains(game, now, choice, PHASE1_SCENES[now.id].outcome, locale);
+  const theme = talking ? onScreen(now.id, line, bg) : null, Set = (bg === "phone" && !seven) || (now.id === "morningAfter" && bg === "studio") ? PhoneSet : TvSet;
+  const result = replay || part !== "changed" ? null : sceneGains(game, now, choice, SCENES[now.id].outcome, locale);
 
   const people: Standing[] = (() => {
     const list = cast(now, replay ? { ...roll, crew: [] } : roll, lines, at, inAfter ? choice : undefined, Boolean(theme));
     if (!seven) return part === "choose" ? list.map((p) => ({ ...p, lit: true, speaks: false })) : list;
-    // The night of the seven: all of them in line, Han Seol in front of them.
-    const speaker = line[0] === "t" ? now.t?.id : null, mentor = roll.of("mentor")!;
-    const row = seven.map((p, i): Standing => ({ body: roll.trainee(p.id) ?? { key: p.id, name: p.name, face: p.face, tag: "#d81b78" }, row: "back", speaks: p.id === speaker, lit: !theme, expression: p.id === speaker ? "excited" : (["excited", "happy", "excited", "happy", "sad", "excited", "happy"] as const)[i % 7] }));
+    // The seven in line, Han Seol in front of them.
+    const speaker = line[0] === "t" ? now.t?.id : line[0] === "o" && !now.id.startsWith("finalPassed") ? now.o?.id : null, mentor = roll.of("mentor")!;
+    const row = seven.map((p, i): Standing => ({ body: roll.trainee(p.id) ?? { key: p.id, name: p.name, face: p.face, tag: "#d81b78" }, row: "back", speaks: p.id === speaker, lit: !theme, expression: p.id === speaker ? "excited" : (["excited", "happy", "excited", "happy", now.id.startsWith("finalPassed") ? "sad" : "happy", "excited", "happy"] as const)[i % 7] }));
     return line[0] === "mentor" ? [...row, { body: mentor, row: "front", speaks: true, lit: true, expression: "normal" }] : row;
   })();
   const dated = Boolean(seven && debut && part === "lines" && bg === "hall" && lines.slice(0, at + 1).some((l) => l[1].includes(dateText(debut.date, locale))));
@@ -112,9 +114,15 @@ export default function Player({ game, now, locale, replay, onEnd }: { game: Gam
 
       {/* The people end behind the box of the line, never in the air. */}
       <div className={`absolute inset-x-0 top-0 transition-[bottom] duration-500 ${part === "choose" ? "bottom-[4rem] sm:bottom-[12rem]" : "bottom-[5rem] lg:bottom-[5.5rem]"}`}>
-        {part === "title" ? null : <Company people={people} line={Boolean(seven)} dark={air.includes("night") || bg === "stairs"} marks={part === "after" || part === "lines"} />}
+        {part === "title" ? null : <Company people={people} line={Boolean(seven)} solid={!final} dark={air.includes("night") || bg === "stairs"} marks={part === "after" || part === "lines"} />}
       </div>
       {final && bg === "hall" ? <div aria-hidden="true" className={`absolute inset-x-0 ${seven ? "bottom-[12rem]" : "bottom-[9rem]"} z-[4] h-[12%] lg:bottom-[9.5rem] lg:h-[17%]`}><Fans step={4} tones={fanTones(game)} size="clamp(2.2rem,7dvh,4.6rem)" dark="#1a0c30" className="absolute inset-0" /><i className="absolute inset-x-0 top-full block h-[60vh] -translate-y-3 bg-[linear-gradient(#1a0c30,#0c0520)]" /></div> : null}
+      {now.id === "firstWin" && part !== "title" ? <KitchenTable show={trophies(game).at(-1)?.show ?? "votes"} /> : null}
+      <AnimatePresence>
+        {now.id === "corridor" && bg === "corridor" && talking && !inAfter && !lines.slice(0, at + 1).some((l) => l[0] === "guest") ? <Across key="noctyra" /> : null}
+      </AnimatePresence>
+      {/* The official photo: the flash of the camera when everybody shouts. */}
+      {seven && !final && bg === "agency" && part === "lines" && at === lines.length - 1 ? <i key="flash" aria-hidden="true" className="ms-shutter pointer-events-none absolute inset-0 z-[7] block bg-white" /> : null}
       {part !== "title" ? <Weather id={bg} air={air} /> : null}
       <i aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(transparent,rgba(12,5,30,0.55)_45%,rgba(10,4,26,0.94)_82%)]" />
 

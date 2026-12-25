@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useLanguage } from "@/components/LanguageProvider";
 
 import { ClothesRack, DebutBanners, DebutFlowers, DebutPoster, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
-import { ShowVan, TrophyShelf } from "./agency/promo-touches";
+import { MeetingPoster, ShowVan, TrophyShelf } from "./agency/promo-touches";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
@@ -252,6 +252,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
       <TeaserSign game={game} />
       <DebutFlowers game={game} />
       <ShowVan game={game} onOpen={week} />
+      <MeetingPoster game={game} onOpen={onOpen ? () => onOpen({ id: "meeting" }) : undefined} />
       <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}

@@ -121,7 +121,7 @@ export type StageCopy = {
 
 const pt: StageCopy = {
   screens: { start: "Antes do show", howTo: "Como jogar", play: "No palco", pause: "Pausa", result: "Depois do show", street: "Palco de rua" },
-  get venues() { return { street: "Calçadão de Hongdae", showcase: "Showcase no estúdio", hall: "Salão de avaliação", ...showNames("pt-BR") }; },
+  get venues() { return { street: "Calçadão de Hongdae", showcase: "Showcase no estúdio", hall: "Salão de avaliação", meeting: "Encontro com o fã-clube", ...showNames("pt-BR") }; },
   start: {
     title: "O Palco",
     song: "Música",
@@ -349,7 +349,7 @@ const pt: StageCopy = {
 
 const en: StageCopy = {
   screens: { start: "Before the show", howTo: "How to play", play: "On stage", pause: "Paused", result: "After the show", street: "Street stage" },
-  get venues() { return { street: "Hongdae sidewalk", showcase: "Studio showcase", hall: "Evaluation hall", ...showNames("en") }; },
+  get venues() { return { street: "Hongdae sidewalk", showcase: "Studio showcase", hall: "Evaluation hall", meeting: "Fan club meeting", ...showNames("en") }; },
   start: {
     title: "The Stage",
     song: "Song",

@@ -8,6 +8,7 @@
 
 import { DORM_REST, facilitiesDay, fanGain, hasRoom, staffOf, staffPower } from "./facilities.ts";
 import { missesDebut } from "./launch.ts";
+import { missesMeeting } from "./meeting.ts";
 import { memoryDay, remember, rememberArrival } from "./memories.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { TIRED_ENERGY, notePhone, phoneDay, tellArrival, tellGoodbye } from "./phone.ts";
@@ -154,7 +155,11 @@ export type Step =
   | "show"
   | "show-result"
   | "signing"
-  | "signing-result";
+  | "signing-result"
+  /** Fase 2, package 5: the meeting with the fan club (meeting.ts), how it went, and the end of the Fase (phase2.ts). */
+  | "meeting"
+  | "meeting-result"
+  | "phase2-done";
 
 export type Objective = "teacher" | "week" | "job";
 
@@ -813,11 +818,11 @@ export function jobWouldExhaust(trainee: Pick<Trainee, "energy">, job: Pick<JobO
   return trainee.energy - JOB_ENERGY_PER_DAY * job.days < EXHAUST_ENERGY;
 }
 
-/** Always with `state`, where there is one: with it, nobody of the seven leaves for a job that ends after the night of the debut or crosses a day of the group (promo.ts). */
+/** Always with `state`, where there is one: with it, nobody of the seven leaves for a job that ends after the night of the debut or crosses a day of the group (promo.ts, meeting.ts). */
 export function canTakeJob(trainee: Trainee, job: JobOffer, state?: GameState) {
   if (trainee.activity.kind === "job") return false;
   if (job.solo && job.solo.who !== trainee.id) return false;
-  if (state && (missesDebut(state, trainee.id, job) || missesShow(state, trainee.id, job))) return false;
+  if (state && (missesDebut(state, trainee.id, job) || missesShow(state, trainee.id, job) || missesMeeting(state, trainee.id, job))) return false;
   if (trainee.energy < 25) return false;
   return !job.need || jobLevel(trainee, job, state) >= job.need.min;
 }

@@ -9,15 +9,17 @@ import {
   ATTRS, ECONOMY, NEWS_DAY, RANKS, advanceDay, auditionLocked, between, clone, dateOf, loanInstallment, traitsOf,
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { isPhase2Scene } from "./content/scenes.ts";
 import { fanGain } from "./facilities.ts";
 import { debutMark } from "./debut.ts";
 import { isDebuted, launchOf } from "./launch.ts";
+import { isMeetingDay, meetingMark } from "./meeting.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
 import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
 import { dueScene, evalPending, formationPoints, judged, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
 import { reconcile } from "./popularity.ts";
-import { promoMark } from "./promo.ts";
+import { promoDone, promoMark } from "./promo.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
 import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, phase1Event, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
@@ -131,13 +133,15 @@ export function phase1Tick(state: GameState): GameState {
   if (finalNight(next)) return next;
   const scene = dueScene(next);
   // A trainee event of today is answered first; the evaluation of the month never waits.
-  if (scene && (!next.event || isLastDayOfMonth(next.day))) openScene(next, scene);
+  // The ones of Fase 2 don't wait either: most of them belong to one evening.
+  if (scene && (!next.event || isLastDayOfMonth(next.day) || isPhase2Scene(scene))) openScene(next, scene);
   else if (evalPending(next)) Object.assign(next, { step: "eval-setup", event: null, proposal: null, suggestion: null });
   else if (!scene && eventsOpen(next)) phase1Event(next);
   return next;
 }
-/** Everyday life goes on until the debut; its last two days belong to the seven. */
-const eventsOpen = (s: GameState) => { const debut = debutOf(s); return !isDebuted(s) && !(debut && s.day >= debut.date - 2); };
+/** Everyday life goes on until the debut; its last two days belong to the seven. Some days after it, life comes back with other stories, never on a day of the group. */
+const eventsOpen = (s: GameState) => { const debut = debutOf(s); return isDebuted(s) ? s.day >= launchOf(s)!.day + EVENTS_BACK && !promoDone(s) && !isMeetingDay(s, s.day) : !(debut && s.day >= debut.date - 2); };
+const EVENTS_BACK = 4;
 
 /** Days left until the next evaluation (0 = today). */
 export function daysToEval(state: GameState) {
@@ -233,7 +237,9 @@ export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showca
   /** Fase 2: the debut single and the music video are ready, a teaser goes out, and the night of the debut. */
   | "single" | "video" | "teaser" | "debut"
   /** Package 4: the shows and the autographs of this week, and the debut of NOCTYRA. */
-  | "show" | "signing" | "noctyra";
+  | "show" | "signing" | "noctyra"
+  /** Package 5: the meeting with the fan club. */
+  | "meeting";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -255,7 +261,7 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
     // A final evaluation takes the place of the monthly one; when it is going to be postponed, the monthly one still happens.
     if (isPhase1(state) && isLastDayOfMonth(day) && (judged(state, day).length > 0 || !state.trainees.length) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
     if (final) markers.unshift({ kind: "final" });
-    for (const kind of [...debutMark(state, day), ...promoMark(state, day)]) markers.unshift({ kind });
+    for (const kind of [...debutMark(state, day), ...promoMark(state, day), ...meetingMark(state, day)]) markers.unshift({ kind });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

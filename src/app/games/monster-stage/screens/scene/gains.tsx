@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 import type { ChoiceEffect, PersonEffect } from "../../content/effects";
+import { hypeName } from "../../content/launch-copy";
 import { getCopy } from "../../copy";
 import { ATTRS, M, type Attr, type GameState } from "../../engine";
 import { ATTR_ICONS, IconBell, IconCalendar, IconCap, IconEnergy, IconFame, IconFans, IconFlame, IconHeart, IconMood, IconMoney, IconRest, IconSparkle, IconVocal, type IconComponent } from "../../icons";
@@ -18,11 +19,11 @@ export type Gain = { key: string; Icon: IconComponent; good: boolean; value: str
 const sign = (n: number, locale: Locale) => `${n > 0 ? "+" : "−"}${Math.abs(n).toLocaleString(locale)}`;
 const won = (millions: number, locale: Locale) => `${millions > 0 ? "+" : "−"}₩${Math.abs(millions).toLocaleString(locale, { maximumFractionDigits: 1 })} ${locale === "pt-BR" ? "mi" : "M"}`;
 
-export function gainsOf(e: ChoiceEffect | null | undefined, locale: Locale): Gain[] {
+export function gainsOf(e: ChoiceEffect | null | undefined, locale: Locale, /** The name of hype on that day: another one after the debut. */ hype?: string): Gain[] {
   if (!e) return [];
   const x = getP5ExtraCopy(locale), attrs = getCopy(locale).attrs, list: Gain[] = [];
   if (e.money) list.push({ key: "money", Icon: IconMoney, good: e.money > 0, value: won(e.money, locale), label: x.effects.money });
-  for (const [key, Icon] of [["fame", IconFame], ["fans", IconFans], ["hype", IconFlame], ["harmony", IconHeart]] as const) if (e[key]) list.push({ key, Icon, good: e[key]! > 0, value: sign(e[key]!, locale), label: x.effects[key] });
+  for (const [key, Icon] of [["fame", IconFame], ["fans", IconFans], ["hype", IconFlame], ["harmony", IconHeart]] as const) if (e[key]) list.push({ key, Icon, good: e[key]! > 0, value: sign(e[key]!, locale), label: key === "hype" && hype ? hype : x.effects[key] });
   const person = (p: PersonEffect | undefined, who: NonNullable<Gain["who"]>) => {
     if (p?.mood) list.push({ key: `mood-${who}`, Icon: IconMood, good: p.mood > 0, value: sign(p.mood, locale), label: x.effects.mood, who });
     if (p?.energy) list.push({ key: `energy-${who}`, Icon: IconEnergy, good: p.energy > 0, value: sign(p.energy, locale), label: x.effects.energy, who });
@@ -48,6 +49,10 @@ function rulesOf(before: GameState, after: GameState, now: SceneNow, choice: 0 |
   if ((q?.intensiveUntil ?? -1) > (p?.intensiveUntil ?? -1)) add("boost", IconSparkle, true, x.boost(20, q!.intensiveUntil! - day));
   if ((q?.restUntil ?? -1) > (p?.restUntil ?? -1)) add("rest", IconRest, false, x.breather(q!.restUntil! - day));
   if (now.id === "investor" && choice === 0) add("check", IconBell, false, x.check);
+  if (q?.deal && !p?.deal) add("deal", IconMoney, false, x.deal(Math.round(q.deal.share * 100)));
+  const snow = (after.debutRoom?.video?.score ?? 0) - (before.debutRoom?.video?.score ?? 0);
+  if (snow > 0) add("snow", IconSparkle, true, x.mvPoints, `+${snow}`);
+  if (now.id === "firstSun" && choice === 1) { add("reserves", IconMood, true, x.reservesUp); add("seven", IconMood, false, x.sevenDown); }
   if (now.id === "noctyra") {
     const a = roadOf(before).song, b = roadOf(after).song, days = (b?.readyDay ?? 0) - (a?.readyDay ?? 0) || (q?.nextSong?.days ?? 0), off = q?.nextSong?.discount ?? 0;
     const points = ((b as { bonus?: number } | undefined)?.bonus ?? 0) - ((a as { bonus?: number } | undefined)?.bonus ?? 0);
@@ -62,8 +67,9 @@ function rulesOf(before: GameState, after: GameState, now: SceneNow, choice: 0 |
 /** Everything one answer does in this save. `choice` undefined: a scene without a choice. */
 export function sceneGains(game: GameState, now: SceneNow, choice: 0 | 1 | undefined, outcome: ChoiceEffect | undefined, locale: Locale): { gains: Gain[]; after: GameState } {
   const after = finishScene(game, choice, 0);
-  if (choice === undefined) return { gains: gainsOf(outcome, locale), after };
-  return { gains: [...gainsOf(sceneEffects(now)?.[choice], locale), ...rulesOf(game, after, now, choice, locale)], after };
+  const hype = hypeName(locale, game);
+  if (choice === undefined) return { gains: gainsOf(outcome, locale, hype), after };
+  return { gains: [...gainsOf(sceneEffects(now)?.[choice], locale, hype), ...rulesOf(game, after, now, choice, locale)], after };
 }
 
 export function GainChip({ gain, locale, big = false }: { gain: Gain; locale: Locale; big?: boolean }) {

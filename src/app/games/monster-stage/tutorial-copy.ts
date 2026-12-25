@@ -25,6 +25,8 @@ export const HINT_IDS = ["building", "mentor", "jobsRank", "auditionsTab", "goal
   "debutNight", "fans",
   // Fase 2, package 4.
   "promo", "show", "signing",
+  // Fase 2, package 5.
+  "meetingPlan", "meeting",
   // P6.
   "guide"] as const;
 export type HintId = (typeof HINT_IDS)[number];
@@ -80,6 +82,8 @@ const pt: TutorialCopy = {
     fans: "Os fãs escrevem aqui sobre o que você fez. Toque em uma integrante para ver quantos têm ela como favorita.",
     promo: "Começou a promoção! Em cada dia, o grupo vai ao programa, ensaia ou descansa. Eu já deixei uma sugestão.",
     show: "Veja quem canta hoje e quantos pontos fazer. Depois do palco vem a pose final. O tempo fica parado.",
+    meetingPlan: "Monte o encontro com o fã-clube: o lugar, uma música, uma brincadeira e uma carta. Depois é só reservar.",
+    meeting: "O encontro tem três partes: a música, a brincadeira e a carta. Dá para jogar ou deixar no automático.",
     signing: "Cinco fãs vão passar pela mesa. Leia o pedido e escolha a resposta que combina com o jeito de cada uma.",
     guide: "Anotei num guia tudo o que existe na agência. Ele fica no botão ao lado do meu conselho, em cima dos painéis.",
     evalStage: "Três delas podem cantar para a banca antes das notas. É opcional, e eu fico na primeira fila.",
@@ -133,6 +137,8 @@ const en: TutorialCopy = {
     fans: "Fans write here about what you did. Tap a member to see how many have her as their favorite.",
     promo: "The promotion begins! Each day the group goes to the show, rehearses or rests. I left you a suggestion.",
     show: "See who else sings today and how many points you need. After the stage comes the final pose. Time is paused.",
+    meetingPlan: "Put the fan club meeting together: the hall, one song, one game and one letter. Then book it.",
+    meeting: "The meeting has three parts: the song, the game and the letter. You can play them or leave them on automatic.",
     signing: "Five fans will come to the table. Read each request and pick the answer that suits her personality.",
     guide: "I wrote a guide to everything in the agency. It's the button next to my advice, above the panels.",
     evalStage: "Three of them can sing for the judges before the scores. It's optional, and I'll be in the front row.",

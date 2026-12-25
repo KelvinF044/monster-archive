@@ -41,6 +41,9 @@ import type { RoomId } from "./effects";
  * them. No text says which show it was, the place on the scoreboard (only trophy says that they won) nor who else sang. pose,
  * signing and backup come back.
  *
+ * meetingEve, snowShoot and phase2Done: one of the seven. meetingAfter: who read the letter. reservePromise: somebody in the reserve. Each
+ * happens once in a save and may arrive some days late. No text says the hall, the kind of letter nor the grade of the meeting.
+ *
  * How she writes: like a real message to somebody she trusts. The first bubbles say what happened, the last one what
  * she feels or asks, and both replies answer that. A joke is fine, but it has to be clear to who reads only this chat:
  * no object that thinks, no riddle, no image that needs explaining.
@@ -61,7 +64,9 @@ export type MessageTrigger =
   /** Fase 2, package 3: just before the debut, the single is out, after the first stage, more fans have her as their favorite, back from a solo job. */
   | "debutEve" | "released" | "firstStage" | "favourite" | "solo"
   /** Fase 2, package 4: just before the first music show, they won a trophy, her final pose went viral, after the autographs, and a reserve who danced behind the seven. */
-  | "firstShow" | "trophy" | "pose" | "signing" | "backup";
+  | "firstShow" | "trophy" | "pose" | "signing" | "backup"
+  /** Fase 2, package 5: just before the fan club meeting, who read the letter, the scene in the snow, a reserve after the promise of 1 January, and the last night of the Fase. */
+  | "meetingEve" | "meetingAfter" | "snowShoot" | "reservePromise" | "phase2Done";
 
 /** Extra condition, when the trigger alone is not enough. */
 export type MessageWhen = {
@@ -3539,6 +3544,446 @@ export const PHONE_MESSAGES: PhoneMessage[] = [
     text: {
       "pt-BR": { lines: ["Boa noite. A {o} dormiu primeiro.", "Eu deixei ela ganhar.", "Anota isso em algum lugar."] },
       en: { lines: ["Good night. {o} fell asleep first.", "I let her win.", "Write that down somewhere."] },
+    },
+  },
+  /* ---------------- The eve of the meeting with the fan club (it may arrive on the day itself): nothing says today, tomorrow or which hall ---------------- */
+  {
+    id: "eve-applause", trigger: "meetingEve", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 3, energy: 1 }],
+    text: {
+      "pt-BR": {
+        lines: ["A gente vai encontrar o fã-clube e eu só penso em uma coisa.", "E se ninguém bater palma?", "O que eu faço se isso acontecer?"],
+        replies: [
+          { label: "Bate palma você!", after: ["Pra mim mesma?", "Tá, ia funcionar. Já estou rindo."] },
+          { label: "Eu vou bater palma", after: ["Então eu procuro você do lado do palco.", "Pronto, passou o medo."] },
+        ],
+      },
+      en: {
+        lines: ["We're about to meet the fan club and I can only think of one thing.", "What if nobody claps?", "What do I do if that happens?"],
+        replies: [
+          { label: "Clap for yourself!", after: ["For myself?", "Okay, that would work. I'm already laughing."] },
+          { label: "I'll be clapping", after: ["Then I'll look for you at the side of the stage.", "There. Not scared anymore."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eve-iron", trigger: "meetingEve", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Passei a ferro a roupa do encontro com o fã-clube três vezes.", "Eu estava tão nervosa que depois passei a toalha de mesa e dois panos de prato.", "A cozinha nunca esteve tão elegante."] },
+      en: { lines: ["I've ironed my outfit for the fan club meeting three times.", "I was so nervous that I went on to iron the tablecloth and two dish towels.", "The kitchen has never looked this fancy."] },
+    },
+  },
+  {
+    id: "eve-faces", trigger: "meetingEve", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["no palco dos programas, as luzes não me deixam ver o rosto de ninguém", "no encontro com o fã-clube eu vou ver todo mundo de perto", "pra onde eu olho se der vergonha?"],
+        replies: [
+          { label: "Olha pras outras seis", after: ["boa ideia", "elas sempre me fazem rir na hora errada. desta vez vai ser a hora certa"] },
+          { label: "Procura um sorriso", after: ["um só eu consigo achar", "obrigada. vou começar pela primeira fila"] },
+        ],
+      },
+      en: {
+        lines: ["at the shows the lights are so bright that I can't see anybody's face", "at the fan club meeting I'll see everyone up close", "where do I look if I get shy?"],
+        replies: [
+          { label: "Look at the other six", after: ["good idea", "they always make me laugh at the wrong time. this time it'll be the right one"] },
+          { label: "Find one smile", after: ["I can find one", "thank you. I'll start with the front row"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eve-list", trigger: "meetingEve", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 2, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Fiz uma lista de tudo o que pode dar errado no encontro com o fã-clube.", "Tem vinte e dois itens. O número nove é “chover do lado de dentro”.", "Quer que eu leia a lista inteira?"],
+        replies: [
+          { label: "Lê. Eu faço um chá", after: ["Vou precisar de uns quarenta minutos.", "Item um: esquecer a lista em casa."] },
+          { label: "Guarda essa lista", after: ["Guardei na gaveta.", "Chover do lado de dentro era mesmo um exagero."] },
+        ],
+      },
+      en: {
+        lines: ["I made a list of everything that could go wrong at the fan club meeting.", "It has twenty-two items. Number nine is “it rains indoors.”", "Do you want me to read you the whole list?"],
+        replies: [
+          { label: "Read it. I'll make tea", after: ["I'll need about forty minutes.", "Item one: leaving the list at home."] },
+          { label: "Put the list away", after: ["It's in the drawer now.", "Raining indoors was a bit much, I admit."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "eve-balloon", trigger: "meetingEve", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["PREPAREI UMA SURPRESA PRO ENCONTRO COM O FÃ-CLUBE!", "Aprendi a fazer um cachorro de balão.", "Saiu uma cobra com orelhas. VAI ASSIM MESMO!"] },
+      en: { lines: ["I MADE A SURPRISE FOR THE FAN CLUB MEETING!", "I learned how to make a balloon dog.", "It came out as a snake with ears. IT'S COMING WITH US ANYWAY!"] },
+    },
+  },
+  {
+    id: "eve-pajamas", trigger: "meetingEve", traits: ["lazy", "natural"], repeat: "once",
+    effects: [{ mood: 5 }, { energy: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Quero chegar descansada no encontro com o fã-clube.", "Já estou de pijama e ainda nem jantei.", "Você me acorda se eu perder a hora?"],
+        replies: [
+          { label: "Acordo, com panqueca", after: ["Então pode me acordar até mais cedo.", "Não conta pra ninguém que eu disse isso."] },
+          { label: "Usa três despertadores", after: ["Já tenho quatro.", "O quarto toca o nosso single bem alto."] },
+        ],
+      },
+      en: {
+        lines: ["I want to be well rested for the fan club meeting.", "I'm in my pajamas and I haven't even had dinner yet.", "Will you wake me up if I oversleep?"],
+        replies: [
+          { label: "Yes, with pancakes", after: ["Then you can wake me up even earlier.", "Don't tell anyone I said that."] },
+          { label: "Set three alarms", after: ["I already have four.", "The fourth one plays our single, very loud."] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- After the meeting, from who read the letter. True for the three letters and for any grade ---------------- */
+  {
+    id: "after-pocket", trigger: "meetingAfter", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["A carta que eu li no encontro com o fã-clube ainda está no meu bolso.", "Já abri e dobrei tantas vezes que o papel está rasgando.", "Onde eu guardo pra não perder?"],
+        replies: [
+          { label: "No álbum de fotos", after: ["Colei na última página, com muita fita.", "Agora não rasga mais."] },
+          { label: "Na parede do seu quarto", after: ["Do lado da minha cama!", "Assim eu leio quando tiver um dia ruim."] },
+        ],
+      },
+      en: {
+        lines: ["The letter I read at the fan club meeting is still in my pocket.", "I've opened and folded it so many times that the paper is tearing.", "Where can I keep it so I don't lose it?"],
+        replies: [
+          { label: "In the photo album", after: ["I stuck it on the last page with a lot of tape.", "It won't tear now."] },
+          { label: "On your bedroom wall", after: ["Right next to my bed!", "That way I can read it when I have a bad day."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "after-boy", trigger: "meetingAfter", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Um menino me esperou na saída do encontro pra falar da minha carta.", "Ele disse: “a parte do meio foi a melhor”.", "Fui reler a parte do meio. Ele tem razão!"] },
+      en: { lines: ["A little boy waited for me after the meeting to talk about my letter.", "He said, “the middle part was the best.”", "I went back and read the middle part. He's right!"] },
+    },
+  },
+  {
+    id: "after-shaking", trigger: "meetingAfter", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 5 }],
+    text: {
+      "pt-BR": {
+        lines: ["eu consegui ler a carta inteira pro fã-clube", "a minha mão tremia tanto que eu segurei o papel com as duas", "deu pra ver da plateia?"],
+        replies: [
+          { label: "Deu, e foi bonito", after: ["então não faz mal tremer de vez em quando", "obrigada por me falar a verdade"] },
+          { label: "Só ouvi a sua voz", after: ["que bom", "ela tremia também, mas eu gostei de ouvir isso"] },
+        ],
+      },
+      en: {
+        lines: ["I read the whole letter to the fan club", "my hand was shaking so much that I had to hold the paper with both", "could people see it from the seats?"],
+        replies: [
+          { label: "Yes, and it was lovely", after: ["then it's okay to shake sometimes", "thank you for telling me the truth"] },
+          { label: "I only heard your voice", after: ["I'm glad", "it was shaking too, but I like hearing that"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "after-word", trigger: "meetingAfter", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Pulei uma palavra quando li a carta pro fã-clube.", "Era “sempre”. A frase funcionou mesmo assim, mas eu percebi na hora.", "Será que mais alguém percebeu?"],
+        replies: [
+          { label: "Ninguém percebeu", after: ["Ufa.", "Da próxima vez eu sublinho os “sempre”."] },
+          { label: "Só eu, e gostei", after: ["Gostou do erro?", "Tá bom. Vou parar de pensar nisso. Quase."] },
+        ],
+      },
+      en: {
+        lines: ["I skipped a word when I read the letter to the fan club.", "It was “always.” The sentence still worked, but I noticed right away.", "Do you think anybody else did?"],
+        replies: [
+          { label: "Nobody noticed", after: ["Phew.", "Next time I'll underline every “always.”"] },
+          { label: "Just me. I liked it", after: ["You liked my mistake?", "Fine. I'll stop thinking about it. Almost."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "after-rows", trigger: "meetingAfter", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["LI A CARTA INTEIRA SEM CHORAR!", "Quem chorou foi a primeira fila. E a segunda. E a Han Seol, que eu vi.", "Já estou escrevendo a próxima!"] },
+      en: { lines: ["I READ THE WHOLE LETTER WITHOUT CRYING!", "The front row cried. And the second row. And Han Seol. I saw her.", "I'm already writing the next one!"] },
+    },
+  },
+  {
+    id: "after-couch", trigger: "meetingAfter", traits: ["lazy", "natural"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 3, energy: 2 }],
+    text: {
+      "pt-BR": {
+        lines: ["Uma fã disse que a minha carta parecia uma conversa entre amigas.", "Eu não contei que escrevi tudo deitada no sofá.", "Posso escrever a próxima deitada também?"],
+        replies: [
+          { label: "Pode. Funcionou", after: ["Já separei o travesseiro.", "É pro trabalho, tá?"] },
+          { label: "Desta vez, na mesa", after: ["Na mesa eu escrevo duas linhas e pego no sono.", "Mas eu tento."] },
+        ],
+      },
+      en: {
+        lines: ["A fan told me my letter felt like a chat between friends.", "I didn't tell her I wrote it lying on the couch.", "Can I write the next one lying down too?"],
+        replies: [
+          { label: "Sure. It worked", after: ["I've already picked a pillow.", "It's for work, okay?"] },
+          { label: "At the desk this time", after: ["At a desk I write two lines and fall asleep.", "But I'll try."] },
+        ],
+      },
+    },
+  },
+
+  /* ---------------- They filmed one more scene of the MV in the snow. It may arrive some days later ---------------- */
+  {
+    id: "snow-boot", trigger: "snowShoot", repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Quando tirei a bota depois da cena na neve, caiu uma luva de dentro.", "Não é minha. Também não sei como ela foi parar lá.", "O que eu faço com a luva?"],
+        replies: [
+          { label: "Pergunta pra diretora", after: ["É dela! Ela procurou a luva o dia inteiro.", "Agora ela me chama de “a moça da bota”."] },
+          { label: "Deixa na recepção", after: ["Deixei com um bilhete: “luva encontrada dentro de uma bota”.", "Tem gente parando só pra ler o bilhete."] },
+        ],
+      },
+      en: {
+        lines: ["When I took off my boot after the snow scene, a glove fell out.", "It's not mine. I have no idea how it got in there either.", "What should I do with it?"],
+        replies: [
+          { label: "Ask the director", after: ["It's hers! She'd been looking for it all day.", "Now she calls me “the boot girl.”"] },
+          { label: "Leave it at reception", after: ["I left it with a note: “glove found inside a boot.”", "People are stopping just to read the note."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "snow-nose", trigger: "snowShoot", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A diretora pediu “só mais uma” umas nove vezes na cena da neve.", "Na nona, um floco caiu bem no meu nariz e ela gritou: “É ESSA!”", "O meu nariz vai aparecer no MV."] },
+      en: { lines: ["The director asked for “just one more” about nine times in the snow scene.", "On the ninth, a snowflake landed on my nose and she yelled, “THAT'S THE ONE!”", "My nose is going to be in the MV."] },
+    },
+  },
+  {
+    id: "snow-scarf", trigger: "snowShoot", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 5 }],
+    text: {
+      "pt-BR": {
+        lines: ["eu tava com frio na gravação na neve, mas não falei pra ninguém", "aí alguém colocou um cachecol em mim e saiu sem dizer nada", "foi você?"],
+        replies: [
+          { label: "Fui eu", after: ["eu sabia", "vou devolver lavado e dobrado"] },
+          { label: "É segredo", after: ["então foi", "obrigada, pessoa secreta"] },
+        ],
+      },
+      en: {
+        lines: ["I was cold while we filmed in the snow, but I didn't tell anyone", "then somebody put a scarf around me and left without a word", "was it you?"],
+        replies: [
+          { label: "It was me", after: ["I knew it", "I'll give it back washed and folded"] },
+          { label: "It's a secret", after: ["so it was", "thank you, secret person"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "snow-boots", trigger: "snowShoot", traits: ["perfectionist", "hardworking"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Na cena da neve, escorreguei nas duas primeiras tomadas.", "Na terceira, acertei tudo. Foi a que ficou no MV.", "Mesmo assim, já anotei: ensaiar também com bota de inverno."] },
+      en: { lines: ["In the snow scene, I slipped on the first two takes.", "On the third I got everything right. That's the one in the MV.", "I still wrote it down: rehearse in winter boots too."] },
+    },
+  },
+  {
+    id: "snow-fight", trigger: "snowShoot", traits: ["cheerful", "competitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 5 }],
+    text: {
+      "pt-BR": {
+        lines: ["GRAVAMOS UMA CENA DO MV NA NEVE!", "Entre uma tomada e outra, teve guerra de bola de neve. Eu GANHEI.", "Adivinha em quem eu acertei?"],
+        replies: [
+          { label: "Na diretora?", after: ["BEM NO CHAPÉU!", "Ela riu. Depois pediu silêncio no set."] },
+          { label: "Espero que não em mim", after: ["Você saiu da frente bem na hora!", "Na próxima neve, você joga no meu time."] },
+        ],
+      },
+      en: {
+        lines: ["WE FILMED AN MV SCENE IN THE SNOW!", "Between takes we had a snowball fight. I WON.", "Guess who I hit?"],
+        replies: [
+          { label: "The director?", after: ["RIGHT ON THE HAT!", "She laughed. Then she asked for quiet on set."] },
+          { label: "Not me, I hope", after: ["You stepped out of the way just in time!", "Next time it snows, you're on my team."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "snow-cocoa", trigger: "snowShoot", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Gravar o MV na neve foi mais legal do que eu esperava.", "Mas a melhor parte foi o chocolate quente depois.", "Tomei quatro canecas. Trabalhei muito, eu merecia."] },
+      en: { lines: ["Filming the MV in the snow was more fun than I expected.", "The hot chocolate afterwards was still the best part.", "I had four mugs. I worked hard. I earned them."] },
+    },
+  },
+
+  /* ---------------- From somebody in the reserve, after the manager promised, on 1 January, to train them with the same care until they have a stage of their own ---------------- */
+  {
+    id: "promise-nine", trigger: "reservePromise", repeat: "once",
+    effects: [{ mood: 5, energy: -1 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Fiquei pensando na promessa que você fez no Ano-Novo pra quem está na reserva.", "Você disse que ia treinar a gente com a mesma atenção.", "Quando a gente começa?"],
+        replies: [
+          { label: "Na segunda, às nove", after: ["Às nove eu já vou estar aquecida.", "Às oito e meia, na verdade."] },
+          { label: "Quando você quiser", after: ["Então já começou.", "Estou na sala de ensaio. Traz água?"] },
+        ],
+      },
+      en: {
+        lines: ["I keep thinking about the promise you made to the reserves on New Year's Day.", "You said you'd train us with the same care.", "When do we start?"],
+        replies: [
+          { label: "Monday at nine", after: ["At nine I'll already be warmed up.", "Half past eight, actually."] },
+          { label: "Whenever you like", after: ["Then we've already started.", "I'm in the practice room. Bring water?"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "promise-mom", trigger: "reservePromise", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["A minha mãe perguntou se eu fico triste por estar na reserva.", "Contei da promessa que você fez pra gente no Ano-Novo.", "Ela pensou um pouco e falou: “então capricha”. Vou caprichar."] },
+      en: { lines: ["My mom asked if being in the reserve makes me sad.", "I told her about the promise you made us on New Year's Day.", "She thought about it and said, “then give it your best.” I will."] },
+    },
+  },
+  {
+    id: "promise-serious", trigger: "reservePromise", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 5 }, { mood: 5 }],
+    text: {
+      "pt-BR": {
+        lines: ["no ano-novo você fez uma promessa pra gente que está na reserva", "eu não falei nada na hora porque ia chorar", "era sério mesmo?"],
+        replies: [
+          { label: "Muito sério", after: ["então eu vou treinar muito sério também", "obrigada por lembrar da gente"] },
+          { label: "Pode me cobrar", after: ["vou anotar no meu caderno", "a caneta, não a lápis"] },
+        ],
+      },
+      en: {
+        lines: ["on new year's day you made a promise to those of us in the reserve", "I didn't say anything because I was about to cry", "did you really mean it?"],
+        replies: [
+          { label: "I really did", after: ["then I'll really work hard too", "thank you for remembering us"] },
+          { label: "Hold me to it", after: ["I'll write it in my notebook", "in pen, not in pencil"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "promise-plan", trigger: "reservePromise", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 4 }],
+    text: {
+      "pt-BR": {
+        lines: ["Depois da sua promessa pra reserva, fiz um plano de treino pra mim.", "Um: melhorar o meu ponto mais fraco. Dois: não ter mais ponto fraco.", "O número dois é exagero?"],
+        replies: [
+          { label: "Uma coisa por vez", after: ["Certo. Primeiro o número um.", "O dois eu risquei. A lápis."] },
+          { label: "Eu gosto do dois", after: ["Eu sabia que você ia entender!", "Já colei o plano na parede."] },
+        ],
+      },
+      en: {
+        lines: ["After your promise to the reserves, I made myself a training plan.", "One: work on my weakest point. Two: have no weak points.", "Is number two too much?"],
+        replies: [
+          { label: "One thing at a time", after: ["Right. Number one first.", "I crossed out number two. In pencil."] },
+          { label: "I like number two", after: ["I knew you'd understand!", "The plan is already on my wall."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "promise-ready", trigger: "reservePromise", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["VOCÊ PROMETEU CUIDAR DA RESERVA ATÉ A GENTE TER UM PALCO! EU OUVI!", "Já escolhi a música, a roupa e a pose final.", "Só falta o palco. SEM PRESSA! Mas eu estou pronta."] },
+      en: { lines: ["YOU PROMISED TO TRAIN THE RESERVES UNTIL WE GET OUR OWN STAGE! I HEARD IT!", "I've already picked the song, the outfit and the final pose.", "All I need is the stage. NO RUSH! But I'm ready."] },
+    },
+  },
+  {
+    id: "promise-awake", trigger: "reservePromise", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["No Ano-Novo eu estava quase dormindo em pé lá na colina.", "Aí você prometeu treinar a reserva até a gente ter um palco. Acordei na hora.", "Vou me esforçar de verdade. Só não me chama às seis da manhã."] },
+      en: { lines: ["On New Year's Day I was half asleep on my feet up on that hill.", "Then you promised to train the reserves until we have a stage. I woke right up.", "I'm going to work for it. Just don't call me at six in the morning."] },
+    },
+  },
+
+  /* ---------------- The last night of Fase 2: the official photo is on the wall and they will make their first mini album ---------------- */
+  {
+    id: "done-copy", trigger: "phase2Done", repeat: "once",
+    effects: [{ mood: 5 }, { mood: 5 }],
+    text: {
+      "pt-BR": {
+        lines: ["A nossa foto oficial já está na parede do escritório.", "Saí rindo de boca aberta e gostei mesmo assim.", "Posso mandar uma cópia pra minha família?"],
+        replies: [
+          { label: "Manda uma bem grande", after: ["A minha mãe vai trocar o quadro da sala por essa foto.", "Ela já escolheu o prego."] },
+          { label: "Pode, e todas assinam", after: ["As sete assinaram atrás. A Han Seol também.", "Ninguém conseguiu ler a letra dela."] },
+        ],
+      },
+      en: {
+        lines: ["Our official photo is on the office wall now.", "I'm laughing with my mouth wide open in it, and I still like it.", "Can I send a copy to my family?"],
+        replies: [
+          { label: "Send a really big one", after: ["My mom is going to take down the living room painting for it.", "She's already picked the nail."] },
+          { label: "Yes, signed by all", after: ["All seven of us signed the back. Han Seol did too.", "Nobody can read her handwriting."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "done-napkin", trigger: "phase2Done", repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Quando entrei na agência, eu achava que lançar um single era o fim do caminho.", "Agora a gente vai fazer um mini álbum!", "Já enchi três guardanapos do jantar com ideias."] },
+      en: { lines: ["When I joined the agency, I thought releasing a single was the finish line.", "Now we're making a mini album!", "I've already filled three dinner napkins with ideas."] },
+    },
+  },
+  {
+    id: "done-diary", trigger: "phase2Done", traits: ["shy", "sensitive"], repeat: "once",
+    effects: [{ mood: 6 }, { mood: 6 }],
+    text: {
+      "pt-BR": {
+        lines: ["escrevi no meu diário: “a gente vai fazer um mini álbum”", "fiquei um tempão olhando pra essa frase", "você achava que a gente ia chegar até aqui?"],
+        replies: [
+          { label: "Desde a sua audição", after: ["eu não achava", "que bom que você achava por mim"] },
+          { label: "Achava, com medo", after: ["eu também tinha medo", "pelo jeito dá pra chegar longe mesmo assim"] },
+        ],
+      },
+      en: {
+        lines: ["I wrote in my diary: “we're going to make a mini album”", "I just sat there looking at that sentence", "did you think we'd get this far?"],
+        replies: [
+          { label: "Since your audition", after: ["I didn't", "I'm glad you believed it for me"] },
+          { label: "Yes, and I was scared", after: ["I was scared too", "I guess you can go far anyway"] },
+        ],
+      },
+    },
+  },
+  {
+    id: "done-eleven", trigger: "phase2Done", traits: ["perfectionist", "hardworking"], repeat: "once",
+    effects: [{ mood: 4 }, { mood: 3, energy: 3 }],
+    text: {
+      "pt-BR": {
+        lines: ["Ouvi o nosso single de novo, do começo ao fim.", "Anotei onze coisas que dá pra fazer melhor no mini álbum.", "Quer a lista agora ou depois da folga?"],
+        replies: [
+          { label: "Quero agora", after: ["Item um: respirar antes do refrão.", "Os outros dez eu mando aos poucos."] },
+          { label: "Depois da folga", after: ["Combinado. Vou descansar.", "Com a lista debaixo do travesseiro."] },
+        ],
+      },
+      en: {
+        lines: ["I listened to our single again, from start to finish.", "I wrote down eleven things we can do better on the mini album.", "Do you want the list now or after our day off?"],
+        replies: [
+          { label: "Now, please", after: ["Item one: breathe before the chorus.", "I'll send you the other ten little by little."] },
+          { label: "After the day off", after: ["Deal. I'll rest.", "With the list under my pillow."] },
+        ],
+      },
+    },
+  },
+  {
+    id: "done-neighbor", trigger: "phase2Done", traits: ["cheerful", "competitive"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["MINI ÁLBUM! A GENTE VAI FAZER UM MINI ÁLBUM!", "Gritei tão alto que a vizinha ligou pra agência.", "Ela não reclamou. Ela quer reservar o primeiro!"] },
+      en: { lines: ["MINI ALBUM! WE'RE MAKING A MINI ALBUM!", "I screamed so loud that the neighbor called the agency.", "She wasn't complaining. She wants to reserve the first copy!"] },
+    },
+  },
+  {
+    id: "done-blink", trigger: "phase2Done", traits: ["lazy", "natural"], repeat: "once",
+    text: {
+      "pt-BR": { lines: ["Na foto oficial, eu pisquei em todas as tentativas.", "Menos em uma, porque eu estava rindo da piada da Han Seol.", "Foi a que escolheram. Dormir de olho aberto não era necessário."] },
+      en: { lines: ["I blinked in every single try for the official photo.", "Except one, because I was laughing at Han Seol's joke.", "That's the one they picked. See? I just need better jokes."] },
     },
   },
 ];

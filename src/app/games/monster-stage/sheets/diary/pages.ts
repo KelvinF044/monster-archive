@@ -1,6 +1,7 @@
 import type { BackdropId } from "../../backdrops";
-import { PHASE1_SCENES, type SceneSpeaker } from "../../content/phase1-scenes";
+import type { SceneSpeaker } from "../../content/phase1-scenes";
 import { sceneText } from "../../content/scene-text";
+import { SCENES } from "../../content/scenes";
 import { dateOf, dayOf, type GameState } from "../../engine";
 import type { Expression } from "../../expressions";
 import type { Locale } from "@/lib/i18n/config";
@@ -9,8 +10,9 @@ import { shortName } from "../../phone";
 import { plotOf, type SceneDone } from "../../plot";
 import { rollOf, type Body } from "../../screens/scene/body";
 import { faceFor } from "../../screens/scene/faces";
+import { inLine } from "../../screens/scene/stage";
 
-/** The pages of the diary: one for each scene lived and one for each month of the first year that has none. */
+/** The pages of the diary: one for each scene lived and one for each month of the first year that has none. From December 2023 on, only what was lived. */
 export type Page = { key: string; month: string } & ({ done: SceneDone } | { done?: undefined; ahead: boolean });
 
 const monthOf = (day: number) => dateOf(day).toISOString().slice(0, 7);
@@ -26,7 +28,7 @@ export function pagesOf(game: GameState): Page[] {
 
 /** Who was in a scene, in the order they spoke, with the face of that moment. `gone`: she left the agency since then. */
 export function presentIn(game: GameState, d: SceneDone, locale: Locale): { body: Body; expression: Expression; gone: boolean }[] {
-  const seven = d.id.startsWith("finalPassed") ? debutOf(game)?.cast : undefined, here = (id: string) => game.trainees.some((t) => t.id === id);
+  const seven = inLine(d.id) ? debutOf(game)?.cast : undefined, here = (id: string) => game.trainees.some((t) => t.id === id);
   if (seven) return seven.map((p, i) => ({ body: { key: p.id, name: shortName(p.name), face: p.face, tag: "#d81b78" }, expression: (["excited", "happy"] as const)[i % 2], gone: !here(p.id) }));
   const text = sceneText(game, d, locale), roll = rollOf(game, d, text.guest), lines = [...text.lines, ...(d.choice === undefined ? [] : text.choices?.[d.choice].after[d.version ?? 0] ?? [])];
   const order: SceneSpeaker[] = ["t", "o", ...lines.map((l) => l[0])], list: Body[] = [];
@@ -41,8 +43,8 @@ export function presentIn(game: GameState, d: SceneDone, locale: Locale): { body
 }
 export const sceneMonthStart = (month: string) => dayOf(`${month}-01`);
 /** The place of a scene that nobody forgets: the special one it went through, before or after the answer. */
-const SPECIAL: BackdropId[] = ["sunrise", "river", "fair", "radio", "stairs", "garage", "hall", "street", "city", "office", "phone"];
+const SPECIAL: BackdropId[] = ["sunrise", "river", "fair", "radio", "stairs", "garage", "hall", "street", "city", "office", "christmas", "snowset", "sewing", "seollal", "corridor", "offstage", "phone"];
 export const sceneBg = (d: SceneDone): BackdropId => {
-  const { bg, bgAfter } = PHASE1_SCENES[d.id], seen = [...(d.choice !== undefined && bgAfter ? [bgAfter[d.choice]] : []), ...bg];
+  const { bg, bgAfter } = SCENES[d.id], seen = [...(d.choice !== undefined && bgAfter ? [bgAfter[d.choice]] : []), ...bg];
   return SPECIAL.find((id) => seen.includes(id)) ?? seen[0];
 };
