@@ -73,10 +73,11 @@ Começo do código (compila, com números, textos e telas provisórios): `phase2
 
 ## Como ficou
 
-- **Adiantamento da distribuidora: ₩15 mi** (o GDD dizia "perto de ₩25 mi"). Com 25, quem aceitava terminava na frente. Com 15, o equilibrado termina o dia 625 com ₩292 mi se aceita e ₩297 mi se recusa: aceitar ajuda agora, recusar rende um pouco mais depois. A distribuidora fica com metade das vendas do single por 6 meses.
+- **Adiantamento da distribuidora: ₩15 mi** (o GDD dizia ₩60 mi; o plano deste pacote, perto de ₩25 mi). Com 25, quem aceitava terminava na frente. Com 15, o equilibrado termina o dia 625 com ₩292 mi se aceita e ₩297 mi se recusa: aceitar ajuda agora, recusar rende um pouco mais depois. A distribuidora fica com metade das vendas do single por 6 meses.
 - **Encontro com o fã-clube:** três lugares (300, 800 e 1.500 fãs, por ₩6, ₩18 e ₩36 mi), três escolhas de música, duas brincadeiras (perguntas ou passos) e três cartas. O programa mostra o custo e o que cada escolha dá antes de confirmar; nada é cobrado antes disso.
 - **Simulador** (60 jogos por estilo, até o dia 625): abaixo de zero 0% cauteloso, 3,3% equilibrado, 60% gastador (igual ao pacote 4). Fase 2 concluída por 100% dos cautelosos, 92% dos equilibrados e 90% dos gastadores; quem não fecha em 31/03 ganha mais um mês, sem fim de jogo.
 - **Nomes:** distribuidora Moraebi, Eom Sora e Tak Nari, pesquisados na internet sem resultado igual (não é garantia).
 - **Notícias reais** (27/11/2023 a 01/04/2024): 11, cada uma com fonte. A de 25/01/2024 usa o endereço neutro do Inquirer.
 - **Imagens por IA:** 9 no pacote, US$ 0,28 no total da Fase 2 (40 imagens).
 - **Limites conhecidos:** o simulador não tem reservas. As cenas `firstSunSeven`, `morningAfterLate` e `yearHalfLate` e a música de antes do debut no encontro passam nos testes das regras, mas o robô não as abre na tela. Celular de verdade e Safari não foram testados.
+- **Página de testes** (só no Preview): `/games/monster-stage/lab/testes`, um botão por etapa. Pedido do Kelvin em 25/12/2026, no lugar de baixar e importar arquivos. Etapas em `lab/testes/stages.ts`; jogos feitos por `scripts/monster-stage-test-saves.mjs`. **Todo pacote novo põe as suas etapas lá.** O jogo de quem testa fica guardado e volta com um botão.
