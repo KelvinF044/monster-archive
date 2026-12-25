@@ -4,6 +4,7 @@
  * Nothing here runs before the seven are chosen.
  */
 
+import { sceneEchoKey } from "./content/fan-echoes.ts";
 import { PHASE2_SCENES, PHASE2_SCENE_IDS, type Phase2SceneId } from "./content/phase2-scenes.ts";
 import { theSeven } from "./debut.ts";
 import { ATTRS, dateOf, dayOf, reserveIds, type GameState } from "./engine.ts";
@@ -129,6 +130,9 @@ export function applyPhase2Rule(s: GameState, now: SceneNow, choice?: 0 | 1) {
   }
   if (id === "snowShoot" && choice === 0) { addSnow(s); tellMeeting(s, "snowShoot", seven); }
   if (id === "batterCover") noteGroupChat(s, "coverGroup");
+  // What a fan posted at the end of the scene is on the wall too, from the debut on.
+  const echo = isDebuted(s) ? sceneEchoKey(id, choice) : null;
+  if (echo) pinPost(s, { topic: "echo", tone: "love", vars: { echo } });
   if (id === "balladNight") { noteGroupChat(s, "balladGroup"); if (choice === 0) pinPost(s, { topic: "cover", tone: "love", vars: { cover: "ballad" } }); }
   if (id === "secretFriend") noteGroupChat(s, "christmasGroup");
   if (id === "seollal") noteGroupChat(s, "seollalGroup");

@@ -15,6 +15,7 @@ import { fanTones } from "../../road";
 import { useSfx } from "../../sfx/useSfx";
 import { useWide } from "../../sheets/debut/place";
 import { Arrow } from "../../sheets/debut/ui";
+import Echo from "../scene/Echo";
 import { Head, NightFrame, PaperRain } from "../debut/night-parts";
 import { Gifts, PieceArt } from "./art";
 import { getMeetingExtra } from "./extra-copy";
@@ -26,7 +27,7 @@ const TONE = { SS: "#ffe27a", S: "#ffd23d", A: "#ff9fd0", B: "#9fd8ff", C: "#c4f
 
 /** How the afternoon went: the photo, everything the grade is made of, and what it brought home. */
 export default function Result({ game, setGame, locale }: PartProps) {
-  const copy = getMeetingCopy(locale), c = copy.result, x = getMeetingExtra(locale), { play } = useSfx(), wide = useWide(), [calm] = useState(prefersReducedMotion), now = meetingOf(game)!, r = now.result!;
+  const copy = getMeetingCopy(locale), c = copy.result, x = getMeetingExtra(locale), { play } = useSfx(), wide = useWide(), [calm] = useState(prefersReducedMotion), now = meetingOf(game)!, r = now.result!, [out, setOut] = useState(false);
   const writer = theSeven(game).find((t) => t.id === now.plan.writer), mood = r.score >= 80 ? "high" : r.score >= 55 ? "mid" : "low", tones = fanTones(game);
   const photo = <m.span initial={calm ? false : { opacity: 0, y: -60, rotate: -14 }} animate={{ opacity: 1, y: 0, rotate: -3, transition: { ...SPRING.modal, delay: 0.1 } }} className="relative mx-auto block w-[min(17rem,72%)] lg:w-[min(27rem,54dvh)]"><i aria-hidden="true" className="absolute -top-3 left-1/2 z-10 block h-6 w-24 -translate-x-1/2 -rotate-3 bg-[#ffe27a]/90 lg:h-9 lg:w-36" /><MemoryPhoto memory={photoOf(game)} locale={locale} /></m.span>;
   const line = <p className="relative rounded-2xl border-[3px] border-[#160c28] bg-white px-4 py-2.5 text-center text-[0.98rem] font-bold leading-snug text-[#2a1636] shadow-[0_0.25rem_0_#160c28] lg:px-6 lg:py-4 lg:text-[1.35rem]">{c.lines[mood]}</p>;
@@ -46,7 +47,7 @@ export default function Result({ game, setGame, locale }: PartProps) {
       </ul>
     </section>
   );
-  const button = <button type="button" autoFocus data-testid="meeting-done" onClick={() => { play("click"); setGame(closeMeeting(game)); }} className={`${MAIN} w-full lg:w-auto lg:whitespace-nowrap lg:px-6 lg:text-[1.35rem]`}>{c.done}<Arrow /></button>;
+  const button = <button type="button" autoFocus data-testid="meeting-done" onClick={() => { play("click"); if (writer) setOut(true); else setGame(closeMeeting(game)); }} className={`${MAIN} w-full lg:w-auto lg:whitespace-nowrap lg:px-6 lg:text-[1.35rem]`}>{c.done}<Arrow /></button>;
   const home = (
     <section aria-label={x.balance} className="rounded-3xl border-[3px] border-[#160c28] bg-[#fff3c9] px-3.5 py-3 text-[#2a1636] shadow-[0_0.9rem_2rem_rgba(6,0,20,0.45)] lg:border-4 lg:px-6 lg:py-4">
       <div className="flex items-center gap-5">
@@ -57,6 +58,8 @@ export default function Result({ game, setGame, locale }: PartProps) {
       {writer && r.writerFans ? <p className="mt-2 flex items-center gap-2 text-[0.86rem] font-bold leading-snug lg:mt-3 lg:text-[1.1rem]"><IconHeart size={18} className="shrink-0 text-[#e01b74]" />{c.writer(shortName(writer.name), r.writerFans.toLocaleString(locale))}</p> : null}
     </section>
   );
+  // On the way home: what the fans wrote about the letter.
+  if (out && writer) return <div className="fixed inset-0 z-40"><Echo game={game} echo={`letter:${now.plan.letter}`} n={shortName(writer.name)} locale={locale} onDone={() => setGame(closeMeeting(game))} /></div>;
   return (
     <NightFrame testId="meeting-result" label={c.title} className="bg-[#2a1848]">
       <HallScene hall={now.plan.hall} full={r.people / HALLS[now.plan.hall].seats} concept={debutWork(game).concept ?? null} tones={tones} name={clubOf(game)} view={wide ? "wide" : "phone"} light="warm" hold="sticks" band={wide ? 42 : 34} tall={wide ? 100 : 60} eye={wide ? undefined : { zoom: 1.12, drop: 0.02 }} screen={<ScreenName game={game} />}></HallScene>

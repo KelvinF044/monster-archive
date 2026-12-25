@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import { Fans, HORN_STAR, Lightstick } from "../../agency/fans";
+import { echoText } from "../../content/fan-echoes";
 import { getWallCopy, wallTexts, whyFans } from "../../content/fan-wall";
 import { debutWork, theSeven, type Concept } from "../../debut";
 import type { GameState } from "../../engine";
@@ -117,17 +118,19 @@ export default function FanWall({ game, setGame, locale, onClose, onOpen }: { ga
 function Note({ post, said: { text, by }, at, isNew, concept, locale, tones, faces }: { post: WallPost; said: { text: string; by: string }; at: number; isNew: boolean; concept: Concept; locale: Locale; tones?: ReturnType<typeof fanTones>; faces: number[] }) {
   const c = getWallCopy(locale), ask = post.tone === "note", set = (SETS as readonly string[]).includes(String(post.vars?.set ?? "")) ? (post.vars!.set as MvSet) : null, look = FILM_LOOK[concept];
   // The weeks of the promotion: every one of these notes has its picture.
-  const show = (SHOWS as readonly string[]).includes(String(post.vars?.show ?? "")) ? (post.vars!.show as ShowId) : null, stage = show && ["show", "trophy", "pose"].includes(post.topic) ? show : null, table = post.topic === "signing" ? String(post.vars?.card ?? "first") : null;
-  const photo = !ask && (Boolean(set) || Boolean(stage) || Boolean(table) || (Boolean(post.who) && post.n % 2 === 0)), letter = !ask && !photo && text.length > 74, turn = [-2.2, 1.6, -0.9, 2.4, -1.5][post.n % 5], paper = ask ? "#cfe6ff" : photo ? "#fffdf8" : letter ? "#fff8e6" : PAPERS[post.n % PAPERS.length];
+  const show = (SHOWS as readonly string[]).includes(String(post.vars?.show ?? "")) ? (post.vars!.show as ShowId) : null, stage = show && ["show", "trophy", "pose"].includes(post.topic) ? show : null, table = post.topic === "signing" ? String(post.vars?.card ?? "first") : null, home = post.topic === "echo" ? echoText(locale, String(post.vars?.echo ?? ""))?.shots.at(-1)?.pic : undefined;
+  const photo = !ask && (Boolean(home) || Boolean(set) || Boolean(stage) || Boolean(table) || (Boolean(post.who) && post.n % 2 === 0)), letter = !ask && !photo && text.length > 74, turn = [-2.2, 1.6, -0.9, 2.4, -1.5][post.n % 5], paper = ask ? "#cfe6ff" : photo ? "#fffdf8" : letter ? "#fff8e6" : PAPERS[post.n % PAPERS.length];
   return (
     <li data-testid="fans-post" data-topic={post.topic} data-tone={post.tone} data-new={isNew ? 1 : 0} style={{ rotate: `${turn}deg`, animationDelay: `${Math.min(at, 8) * 0.14}s` }} className={`relative text-[#2a1636] ${isNew ? "ms-pindrop" : ""}`}>
       <div className={`relative px-2.5 pb-1.5 shadow-[0_0.5rem_0.9rem_rgba(50,18,10,0.45)] lg:px-3 lg:pb-2 ${photo ? "rounded-[3px] pt-2" : letter ? "rounded-[3px] border-l-[5px] border-[#ff9fc4] pt-3.5" : "pt-3.5 [clip-path:polygon(0_0,100%_0,100%_calc(100%-0.9rem),calc(100%-0.9rem)_100%,0_100%)]"}`} style={{ background: letter ? `repeating-linear-gradient(transparent 0 1.32rem, rgba(110,120,200,0.22) 1.32rem 1.4rem), ${paper}` : paper }}>
         {photo ? (
           <span aria-hidden="true" className="relative mb-1.5 block aspect-[4/3] overflow-hidden border-2 border-[#160c28]/80 [container-type:size]" style={{ background: `linear-gradient(160deg, ${look.leaks[0]}, ${look.shade})` }}>
-            {stage || table ? <Moment show={stage} topic={post.topic} card={table} who={post.who} expression={post.vars?.expression as Expression} concept={concept} tones={tones} three={range(3).map((i) => faces[(post.n * 3 + i) % Math.max(1, faces.length)] ?? 0)} /> : set
+            {home
+              // eslint-disable-next-line @next/next/no-img-element -- a small picture of the game
+              ? <img src={`/games/monster-stage/fans/s/${home}.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover object-[66%_50%]" /> : stage || table ? <Moment show={stage} topic={post.topic} card={table} who={post.who} expression={post.vars?.expression as Expression} concept={concept} tones={tones} three={range(3).map((i) => faces[(post.n * 3 + i) % Math.max(1, faces.length)] ?? 0)} /> : set
               // eslint-disable-next-line @next/next/no-img-element -- a small picture of the game
               ? <img src={smallSet(set)} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <><i className="ms-softlight absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#fff9,transparent_70%)]" />{range(6).map((i) => <i key={i} className="absolute block aspect-square w-[9%] rounded-full" style={{ left: `${(i * 37 + 6) % 92}%`, top: `${(i * 23 + 8) % 70}%`, background: `${tones?.[i % 3] ?? look.pop[i % look.pop.length]}99` }} />)}</>}
-            {post.who && !stage && !table ? <Person face={post.who.face} outfit={concept} expression={post.n % 3 ? "happy" : "excited"} x={50} y={46} half="30cqh" /> : null}
+            {post.who && !stage && !table && !home ? <Person face={post.who.face} outfit={concept} expression={post.n % 3 ? "happy" : "excited"} x={50} y={46} half="30cqh" /> : null}
           </span>
         ) : null}
         {ask ? <b className="mb-0.5 flex items-center gap-1 text-xs font-extrabold text-[#1c4f8f] lg:text-sm"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4"><path d="M4 20l1-5L16 4l4 4L9 19Z" fill="#ffcf4a" stroke="#160c28" strokeWidth="2" strokeLinejoin="round" /></svg>{c.note}</b> : null}

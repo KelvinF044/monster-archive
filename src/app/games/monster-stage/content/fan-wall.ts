@@ -9,6 +9,7 @@ import { shortName } from "../phone.ts";
 import { EXPRESSIONS, SHOWS, type Expression, type ShowId, type SigningCard } from "../promo.ts";
 import { TEASERS, type Teaser } from "../teasers.ts";
 import { getDebutCopy } from "./debut-copy.ts";
+import { echoText } from "./fan-echoes.ts";
 import { NICKNAMES, fillText } from "./launch-copy.ts";
 import { getMvCopy } from "./mv-copy.ts";
 import { getPromoCopy, placeName } from "./promo-copy.ts";
@@ -22,6 +23,7 @@ import { getTeaserCopy } from "./teaser-copy.ts";
  * looks or her life. `who` in a scene may not be alone in it, so no text of the wall says that she is.
  * Placeholders: {n} who it is about, and the names of the rest of the game: {part} {set} {teaser} {concept} {solo} {show} {place}.
  * Package 4: "show" is for a second or a third place (a win is "trophy"), and no text ever calls a place the last one.
+ * "echo" is what a fan posted at the end of a scene of the story, word for word (fan-echoes.ts).
  * "cover" is the ballad of BABYMONSTER that they recorded (scene balladNight of bm-scenes.ts).
  * Package 5: "meeting" and "letter" are written by people who went to the fan club meeting, in any of the halls.
  * A text whose placeholders didn't come is left out, and every topic has some that need nothing.
@@ -73,6 +75,7 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       meeting: ["fui ao encontro com o fã-clube e perdi a voz de tanto cantar", "eu achei que ia ficar com vergonha no encontro do fã-clube. cinco minutos depois eu tava dançando", "o cartão que estava na minha cadeira no encontro agora fica do lado da minha cama", "Levei a minha filha ao encontro do fã-clube. Na saída, ela já queria saber do próximo.", "no encontro do fã-clube eu sentei do lado de alguém que eu não conhecia e saí de lá com uma amizade", "a foto do grupo com os fãs no encontro: eu sou aquele braço levantado no canto!", "ver as sete rindo juntas no encontro foi melhor do que qualquer programa de TV"],
       letter: ["eu não chorei com a carta no encontro. quem chorou foi o meu vizinho de cadeira. (mentira, fui eu)", "a carta que elas leram para o fã-clube foi a parte mais bonita do encontro", "todo mundo ficou em silêncio durante a carta do encontro. dava pra ouvir o papel", "a {n} leu a carta com a voz tremendo e foi até o fim. que orgulho", "eu nem tinha uma favorita. depois da carta da {n}, eu tenho", "contei pra minha mãe o que a {n} falou na carta e ela pediu pra ouvir o grupo", "já escrevi muitas cartas pra grupos de que eu gosto. foi a primeira vez que um grupo leu uma pra mim"],
       cover: ["ouvi o cover de “Stuck In The Middle” antes de dormir e dormi sorrindo", "cheguei aqui pelo cover da balada do BABYMONSTER e fiquei pelo single de vocês", "sou fã do BABYMONSTER e adorei o carinho do cover. ganharam mais uma fã", "o cover foi gravado de uma vez só, sem corte. dá pra ouvir que elas cantam de verdade", "mandei o cover de “Stuck In The Middle” no grupo da família. minha avó respondeu com um coração", "dá pra perceber que elas também são fãs da música que cantaram no cover"],
+      echo: ["a agência postou uma novidade e eu parei tudo para ver", "vi o vídeo novo do grupo no almoço e voltei a trabalhar sorrindo", "li os comentários do vídeo novo e todo mundo está feliz igual a mim"],
     },
     note: {
       song: ["a música acaba rápido demais! queria uma versão mais comprida", "eu adoraria ouvir uma versão do single só com piano e as vozes", "no refrão, o som do fundo quase cobre as vozes. dá pra ajustar na próxima?", "queria que a próxima música tivesse uma parte com as sete cantando juntas", "queria uma versão do single só com o instrumental, pra eu cantar em casa", "a ponte da música é tão bonita que podia durar mais"],
@@ -91,6 +94,7 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       meeting: ["o encontro acabou rápido demais! no próximo, façam duas brincadeiras, por favor", "moro longe e não consegui ir ao encontro. mostrem um pouco em vídeo no próximo?", "queria mais uma música no encontro. a gente aguentava ficar até de noite"],
       letter: ["adorei a carta do encontro! no próximo, queria ouvir uma de cada integrante", "publiquem a carta do encontro inteira, por favor. eu quero ler de novo em casa", "na hora da carta o microfone tava baixo pra quem sentou no fundo. no próximo, aumentem um pouco"],
       cover: ["amei o cover da balada! agora queria um cover de uma música animada", "queria ouvir o cover inteiro em um vídeo com a letra na tela", "por favor, publiquem o áudio do cover também. quero ouvir no ônibus"],
+      echo: ["postem mais vídeos do dia a dia do grupo, por favor!", "queria ver o grupo respondendo perguntas dos fãs em um vídeo", "coloquem legenda nos vídeos, para mais gente entender"],
     },
     part: {
       opening: ["a primeira voz da música é a da {n}. que jeito bom de começar!", "a música começa com a {n} e eu já sei que vou ouvir até o fim"],
@@ -158,6 +162,7 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       meeting: ["I went to the fan club meeting and sang so much that I lost my voice", "I thought I'd be too shy at the fan club meeting. five minutes later I was dancing", "the card that was on my seat at the meeting lives next to my bed now", "I took my daughter to the fan club meeting. On the way out she was already asking about the next one.", "I sat next to a stranger at the fan club meeting and left with a friend", "the photo of the group with the fans at the meeting: I'm the raised arm in the corner!", "seeing all seven laugh together at the meeting was better than any TV show"],
       letter: ["I didn't cry at the letter they read at the meeting. the person next to me did. (okay, it was me)", "the letter they read to the fan club was the most beautiful part of the meeting", "everybody went quiet during the letter at the meeting. you could hear the paper", "{n}'s voice was shaking during the letter and she read it to the end. so proud of her", "I didn't even have a favorite. after {n}'s letter, I do", "I told my mom what {n} said in her letter and she asked to hear the group", "I've written a lot of letters to groups I like. this is the first time a group read one to me"],
       cover: ["I listened to the “Stuck In The Middle” cover before bed and fell asleep smiling", "I came here for the cover of BABYMONSTER's ballad and stayed for your single", "I'm a BABYMONSTER fan and I loved how much care went into that cover. you have a new fan", "they recorded the cover in one take, no cuts. you can hear that they really sing", "I sent the “Stuck In The Middle” cover to the family group chat. my grandma answered with a heart", "you can tell they're fans of the song they sang in that cover too"],
+      echo: ["the agency posted something new and I dropped everything to watch it", "I watched the group's new video at lunch and went back to work smiling", "I read the comments on the new video and everyone's as happy as I am"],
     },
     note: {
       song: ["the song ends too soon! I'd love a longer version", "I would love to hear the single with just a piano and their voices", "in the chorus the music almost covers the voices. could you fix that next time?", "I hope the next song has a part where all seven sing together", "I'd like an instrumental version of the single, so I can sing at home", "the bridge of the song is so pretty that it could last longer"],
@@ -176,6 +181,7 @@ export const WALL_POSTS: Record<Locale, Bank> = {
       meeting: ["the fan club meeting was over too soon! two games next time, please", "I live far away and couldn't make it to the meeting. could you show some of it on video next time?", "I wanted one more song at the meeting. we could have stayed until night"],
       letter: ["I loved the letter at the meeting! next time I'd like one from every member", "please post the whole letter from the meeting. I want to read it again at home", "the mic was a bit low during the letter if you sat in the back. turn it up a little next time"],
       cover: ["I loved the ballad cover! now I'd like a cover of an upbeat song", "I'd love to see the whole cover with the lyrics on the screen", "please post the audio of the cover too. I want to listen on the bus"],
+      echo: ["please post more videos of the group's everyday life!", "I'd love a video of the group answering questions from fans", "please add subtitles to the videos, so more people can follow"],
     },
     part: {
       opening: ["{n}'s voice is the first one you hear in the song. what a way to start!", "the song opens with {n} and I already know I'll listen to the end"],
@@ -230,7 +236,8 @@ export const WALL_POSTS: Record<Locale, Bank> = {
 const known = <T extends string>(list: readonly T[], value: unknown): T | null => (list as readonly unknown[]).includes(value) ? (value as T) : null;
 /** Every text that is true for this post, the ones about this very fact first. `line` is how the bank has it, before the names go in. */
 function postLines(locale: Locale, { topic, tone, who, vars = {} }: Pick<WallPost, "topic" | "tone" | "who" | "vars">): { line: string; text: string }[] {
-  const bank = WALL_POSTS[locale], own: string[] = [];
+  const bank = WALL_POSTS[locale], own: string[] = [], echo = topic === "echo" ? echoText(locale, String(vars.echo ?? ""), who ? shortName(who.name) : "") : null;
+  if (echo) return [{ line: echo.post.text, text: echo.post.text }];
   const part = known(PARTS, vars.part), set = known(SETS, vars.set), teaser = known(TEASERS, vars.teaser), solo = known(SOLO_TYPES, vars.solo), concept = known(CONCEPTS, vars.concept), show = known(SHOWS, vars.show), expression = known(EXPRESSIONS, vars.expression), card = String(vars.card ?? "");
   const words: Record<string, string | undefined> = {
     n: who && shortName(who.name), part: part ? getDebutCopy(locale).single.parts[part].name : undefined, set: set ? getMvCopy(locale).sets[set].name : undefined,
@@ -270,7 +277,7 @@ export function wallTexts(locale: Locale, posts: WallPost[]): Map<number, { text
     return turn.find((i) => !used.has(list[i])) ?? turn.reduce((a, b) => (used.get(list[b])! < used.get(list[a])! ? b : a));
   };
   for (const post of [...posts].sort((a, b) => a.n - b.n)) {
-    const lines = postLines(locale, post), { line, text } = lines[free(lines.map((x) => x.line), post.n, said)], by = names[free(names, post.n * 7 + post.day, signed)];
+    const lines = postLines(locale, post), { line, text } = lines[free(lines.map((x) => x.line), post.n, said)], echo = post.topic === "echo" ? echoText(locale, String(post.vars?.echo ?? "")) : null, by = echo && !signed.has(echo.post.by) ? echo.post.by : names[free(names, post.n * 7 + post.day, signed)];
     said.set(line, post.n);
     signed.set(by, post.n);
     out.set(post.n, { text, by });

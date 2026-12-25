@@ -318,7 +318,7 @@ export function finishMeeting(state: GameState): GameState {
   next.log.unshift({ day: next.day, key: "logMeeting", vars: { grade: result.grade, people: result.people } });
   remember(next, "fanMeeting", her ? [her, ...seven.filter((t) => t !== her)] : seven, { grade: result.grade, people: result.people });
   pinPost(next, { topic: "meeting", tone: "love", vars: { song: now.plan.song, game: now.plan.game } });
-  if (her) { pinPost(next, { topic: "letter", tone: "love", who: personOf(her), vars: { letter: now.plan.letter } }); notePhone(next, { trigger: "meetingAfter", traineeId: her.id }); }
+  if (her) { pinPost(next, { topic: "echo", tone: "love", who: personOf(her), vars: { echo: `letter:${now.plan.letter}` } }); pinPost(next, { topic: "letter", tone: "love", who: personOf(her), vars: { letter: now.plan.letter } }); notePhone(next, { trigger: "meetingAfter", traineeId: her.id }); }
   noteGroupChat(next, "meetingGroup");
   return next;
 }
