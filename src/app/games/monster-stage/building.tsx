@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { ClothesRack, DebutBanners, DebutFlowers, DebutPoster, FilmLight, StudioRed, TeaserSign } from "./agency/debut-touches";
+import { MeetingPoster, ShowVan, TrophyShelf } from "./agency/promo-touches";
 import { RoomArt, type RoomKey } from "./agency/room-life";
 import { SeasonDressing, WeatherBack, WeatherFront } from "./agency/season";
 import { useSky, useSleep } from "./agency/sky";
@@ -17,6 +19,7 @@ import { CAFE, hasRoom, staffOf, WORK, workBlocked, workProgress, type WorkId } 
 import { ACTIVITY_ICONS, IconBoard, IconHammer, IconLock, IconMoney, IconMood, IconTrainees, IconVan } from "./icons";
 import { DUR } from "./motion-tokens";
 import Portrait, { faceOf } from "./portrait";
+import { promoStarted } from "./promo";
 import { roadOpen } from "./road";
 import { groupSessions, ROOM_OF, weekdayOf } from "./routine";
 import { fill } from "./sheets/scene-lines";
@@ -195,6 +198,7 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
     };
   };
 
+  const week = onOpen ? () => onOpen({ id: "promo" }) : undefined;
   const dance = roomPeople("dance"), rap = roomPeople("rap"), vocal = roomPeople("vocal");
 
   return (
@@ -216,19 +220,20 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
 
       {/* Building body: 3 floors. Once the road is open it leaves room for the sidewalk. */}
       <div className={`absolute inset-x-[4.5%] ${roadOpen(game) ? "bottom-[7.2%]" : "bottom-[2%]"} top-[11.5%] z-10 grid grid-cols-3 grid-rows-3 gap-[0.6%] rounded-lg border-[0.5cqw] border-[#6b5a86] bg-[#4a3b63] p-[0.5%] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]`}>
-        <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}>{people(rest)}</Room>
-        <Room label={labels.studio} img="studio" month={month} plan={plan("studio", labels.studio)} lit={studio.length > 0}>{people(studio)}</Room>
+        <Room label={labels.rest} img="rest" month={month} lit={rest.length > 0}><FilmLight game={game} />{people(rest)}</Room>
+        <Room label={labels.studio} img="studio" month={month} plan={plan("studio", labels.studio)} lit={studio.length > 0}><StudioRed game={game} />{people(studio)}</Room>
         <Room label={labels.dorm} img="dorm" month={month} plan={plan("dorm", labels.dorm)} lit={dorm.length > 0}>{people(dorm)}</Room>
 
-        <Room label={labels.practice} img="practice" month={month} plan={plan("practice-dance", labels.practice)} lit={dance.length > 1}>{people(dance)}</Room>
+        <Room label={labels.practice} img="practice" month={month} plan={plan("practice-dance", labels.practice)} lit={dance.length > 1}><ClothesRack game={game} />{people(dance)}</Room>
         <Room label={labels.rapRoom} img="rap" month={month} plan={plan("practice-rap", labels.rapRoom)} lit={rap.length > 1}>{people(rap)}</Room>
         <Room label={labels.vocalRoom} img="vocal" month={month} plan={plan("practice-vocal", labels.vocalRoom)} lit={vocal.length > 1}>{people(vocal)}</Room>
 
         <Room label={labels.office} img="office" month={month} lit>{people(office)}</Room>
         <Room label={labels.entrance} img="lobby" month={month} lit={away.length > 0 || lobby.length > 0}>
+          <TrophyShelf game={game} onOpen={week} />
           {people(lobby)}
           {away.length ? (
-            <div className={`absolute inset-x-[6%] ${lobby.length ? "top-[22%]" : "bottom-[8%]"} z-[14] flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]`}>
+            <div className={`absolute ${promoStarted(game) ? "left-[4%] right-[42%]" : "inset-x-[6%]"} ${lobby.length ? "top-[22%]" : "bottom-[8%]"} z-[14] flex flex-wrap items-center gap-[2%] rounded-md bg-black/60 px-[3%] py-[2%]`}>
               <span className="flex items-center gap-[0.4cqw] text-[1.1cqw] font-semibold text-amber-200"><IconVan size="1.6cqw" duo={false} />{labels.away}</span>
               {away.map((t) => (
                 <button key={t.id} type="button" onClick={() => onSelect(t.id)} title={t.name} aria-label={t.name} data-walk={t.id}
@@ -242,6 +247,12 @@ export default function Building({ game, labels, selectedId, onSelect, dayMs, on
         <Room label={cafeOpen ? f.renovations.rooms.cafe.name : labels.cafe} img="cafe" month={month} plan={plan("cafe", labels.cafe)} lit={cafe.length > 0}>{people(cafe)}</Room>
       </div>
 
+      <DebutBanners game={game} />
+      <DebutPoster game={game} />
+      <TeaserSign game={game} />
+      <DebutFlowers game={game} />
+      <ShowVan game={game} onOpen={week} />
+      <MeetingPoster game={game} onOpen={onOpen ? () => onOpen({ id: "meeting" }) : undefined} />
       <Street game={game} />
 
       {/* The season comes in front too, but only a little of it: faces and names stay clear. */}
@@ -361,7 +372,7 @@ function Room({ label, img, month, children, plan, lit = false }: { label: strin
 
 /** A tiny sun: "days left", without a word. */
 function IconDay() {
-  return <svg viewBox="0 0 16 16" aria-hidden="true" className="h-[max(1.4cqw,0.62rem)] w-[max(1.4cqw,0.62rem)]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="8" cy="8" r="3" fill="currentColor" /><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.2 1.2M11.8 11.8 13 13M13 3l-1.2 1.2M4.2 11.8 3 13" /></svg>;
+  return <svg viewBox="0 0 16 16" aria-hidden="true" className="h-[max(1.4cqw,0.62rem)] w-[max(1.4cqw,0.62rem)]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 4h12v10H2zM2 7.500h12M5 1.500v3M11 1.500v3" strokeLinejoin="round" /></svg>;
 }
 
 /** How each activity moves (classes in game.css). */

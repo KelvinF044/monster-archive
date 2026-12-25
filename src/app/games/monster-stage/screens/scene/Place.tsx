@@ -5,7 +5,7 @@ import type { BackdropId } from "../../backdrops";
 import { sparklePath } from "../../icons";
 
 /**
- * The place where a scene of Fase 1 happens (package P5): the painting under a slow camera, the lights that are
+ * The place where a scene of the story happens (Fase 1, package P5; Fase 2, package 5): the painting under a slow camera, the lights that are
  * already in it woken up by code (in the painting's own coordinates, 1344x768) and the weather in front of the lens.
  * Transform and opacity only; the loops stop with reduced motion and in a hidden tab (game.css, "Package P5").
  */
@@ -16,6 +16,7 @@ const LOOK: Record<BackdropId, [from: number, to: number, zoom: number, y?: numb
   sunrise: [0.24, 0.42, 1.08], river: [0.42, 0.6, 1.1], fair: [0.4, 0.54, 1.08], radio: [0.52, 0.36, 1.1], stairs: [0.6, 0.72, 1.12], garage: [0.62, 0.5, 1.1],
   hall: [0.26, 0.44, 1.08], agency: [0.32, 0.52, 1.1], office: [0.34, 0.58, 1.08], studio: [0.62, 0.4, 1.1], street: [0.74, 0.6, 1.08], phone: [0.3, 0.5, 1.12],
   city: [0.44, 0.66, 1.06], showcase: [0.7, 0.55, 1.1], bank: [0.4, 0.6, 1.06],
+  christmas: [0.26, 0.44, 1.1, 0.42], snowset: [0.66, 0.5, 1.08, 0.5], sewing: [0.6, 0.44, 1.12, 0.45], seollal: [0.42, 0.56, 1.06, 0.4], corridor: [0.44, 0.52, 1.14, 0.38], offstage: [0.36, 0.56, 1.08, 0.5], meeting: [0.44, 0.56, 1.06, 0.4],
 };
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -36,6 +37,15 @@ const Motes = ({ n, box, c = "#fff0c4" }: { n: number; box: [x: number, y: numbe
   <i key={i} className="ms-mote absolute rounded-full" style={{ left: `${box[0] + roll(i, 1) * box[2]}%`, top: `${box[1] + roll(i, 2) * box[3]}%`, width: `${0.22 + roll(i, 3) * 0.3}%`, aspectRatio: "1", background: c, animationDelay: `${-roll(i, 4) * 8.4}s` }} />
 ));
 const Bulbs = ({ at, c = "#ffd27a", r = 26 }: { at: [number, number][]; c?: string; r?: number }) => at.map(([x, y], i) => <Glow key={i} x={x} y={y} r={r} c={c} cls="ms-bulbs" a={0.95} d={i * 0.61} />);
+
+/** Steam over a cup or a bowl. `at` in pixels of the painting: where it leaves; `w` and `h` in percent. */
+const Steam = ({ at, w, h }: { at: [number, number][]; w: number; h: number }) => at.flatMap(([x, y], k) => [0, 1].map((i) => (
+  <i key={`${k}-${i}`} className="ms-steam absolute rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.62),transparent)]" style={{ left: `${(x / 13.44 - w / 2 + (i - 0.5) * w * 0.5).toFixed(2)}%`, top: `${(y / 7.68 - h).toFixed(2)}%`, width: `${w}%`, height: `${h}%`, animationDelay: `${-(k * 1.1 + i * 1.95)}s` }} />
+)));
+/** Snow far away, on the other side of a window. The parent is a size container. */
+const Flakes = ({ n }: { n: number }) => range(n).map((i) => { const size = 0.35 + roll(i, 5) * 0.5, time = 9 + roll(i, 6) * 7; return <i key={i} className="ms-descend absolute top-[-6%] block rounded-full bg-white" style={{ left: `${roll(i, 1) * 106 - 6}%`, width: `${size}cqw`, height: `${size}cqw`, opacity: 0.6 + roll(i, 7) * 0.4, animationDuration: `${time}s`, animationDelay: `${-roll(i, 2) * time}s`, "--drift": `${2 + roll(i, 3) * 8}cqw` } as CSSProperties} />; });
+/** The string of lights of the Christmas tree. */
+const TREE: [number, number][] = ([[30, 62], [55, 68], [80, 66], [110, 55], [25, 140], [50, 138], [75, 132], [100, 125], [8, 180], [30, 195], [60, 205], [90, 205], [118, 200], [165, 170], [0, 235], [15, 262], [40, 285], [75, 300], [110, 300], [140, 292], [8, 390], [40, 385], [70, 378], [100, 370], [140, 355], [185, 340]] as [number, number][]).map(([x, y]) => [x * 1.5, y * 1.5]);
 
 /** What is alive in each painting. */
 const LIFE: Partial<Record<BackdropId, ReactNode>> = {
@@ -115,6 +125,71 @@ const LIFE: Partial<Record<BackdropId, ReactNode>> = {
     <>
       <Shaft poly="61% 60%, 63% 60%, 52% 24%, 34% 6%" c="linear-gradient(20deg, rgba(255,190,90,0.75), transparent)" /><Shaft poly="73% 62%, 75% 62%, 86% 18%, 62% 10%" c="linear-gradient(0deg, rgba(120,130,255,0.75), transparent)" d={2} /><Shaft poly="86% 63%, 88% 63%, 100% 26%, 90% 6%" c="linear-gradient(0deg, rgba(255,220,110,0.7), transparent)" d={4} />
       <Glow x={990} y={200} r={330} c="rgba(255,170,240,0.55)" /><Glow x={250} y={320} r={220} c="rgba(170,230,255,0.45)" d={3} />
+    </>
+  ),
+  christmas: (
+    <>
+      {/* The snow is outside: it falls behind the glass. */}
+      <i className="absolute left-[18.6%] top-0 block h-[61%] w-[63%] overflow-hidden [container-type:size]"><Flakes n={26} /></i>
+      {range(16).map((i) => <Glow key={i} x={330 + roll(i, 1) * 740} y={345 + roll(i, 2) * 90} r={9} c="#ffdf9a" cls="ms-twinkle" d={roll(i, 3) * 3.4} />)}
+      <Glow x={90} y={330} r={330} c="rgba(255,196,110,0.42)" d={1.4} />
+      <Bulbs c="#ffd27a" r={22} at={TREE.filter((_, i) => i % 3 === 0)} /><Bulbs c="#ff9f7a" r={19} at={TREE.filter((_, i) => i % 3 === 1)} /><Bulbs c="#fff0c0" r={19} at={TREE.filter((_, i) => i % 3 === 2)} />
+      <Steam at={[[505, 440], [606, 432], [676, 446]]} w={4.4} h={13} /><Glow x={1190} y={150} r={420} c="rgba(255,170,130,0.3)" d={2.6} />
+    </>
+  ),
+  snowset: (
+    <>
+      <Glow x={867} y={423} r={250} c="rgba(255,236,190,0.75)" /><Glow x={867} y={423} r={58} c="#fffbe6" a={0.95} /><Glow x={790} y={541} r={120} c="rgba(255,236,190,0.7)" d={1.7} />
+      <Shaft poly="63% 57%, 66% 57%, 84% 98%, 42% 98%" c="linear-gradient(rgba(255,240,200,0.4), transparent)" />
+      {[[58, 428, 110], [249, 488, 90], [403, 517, 70], [537, 532, 60], [153, 68, 80], [447, 258, 66], [523, 338, 50], [1311, 120, 90], [1204, 222, 60], [1104, 517, 70]].map(([x, y, r], i) => <Glow key={x} x={x} y={y} r={r} c="rgba(255,206,110,0.6)" d={i * 0.7} />)}
+      {/* The red light of the camera, and the film light of the tent. */}
+      <Glow x={752} y={505} r={16} c="#ff4a5a" cls="ms-beacon" a={0.95} /><Glow x={1240} y={420} r={150} c="rgba(170,206,255,0.4)" d={2} />
+      <i className="ms-mist absolute inset-x-[-20%] top-[80%] h-[24%] bg-[radial-gradient(50%_60%_at_30%_50%,rgba(214,234,255,0.55),transparent),radial-gradient(40%_50%_at_75%_60%,rgba(236,244,255,0.5),transparent)]" />
+    </>
+  ),
+  sewing: (
+    <>
+      {/* One lamp in a dark room: a warm pool over the table, and dust and lint in it. */}
+      <i className="absolute inset-0 bg-[linear-gradient(rgba(20,8,60,0.45),rgba(20,8,60,0.2)_55%,rgba(16,6,48,0.5))]" />
+      <Glow x={676} y={262} r={560} c="rgba(255,176,96,0.42)" /><Glow x={676} y={262} r={230} c="rgba(255,214,140,0.85)" d={1.2} /><Glow x={676} y={262} r={46} c="#fff6d8" a={1} />
+      <Shaft poly="47.5% 35%, 53% 35%, 74% 100%, 26% 100%" c="linear-gradient(rgba(255,206,130,0.55), transparent 90%)" />
+      {range(11).map((i) => <Glow key={i} x={348 + roll(i, 1) * 640} y={280 + roll(i, 2) * 150} r={7} c="#cfe0ff" cls="ms-twinkle" d={roll(i, 3) * 3.4} />)}
+      <Motes n={22} box={[34, 30, 32, 60]} c="#ffe6b8" />
+    </>
+  ),
+  seollal: (
+    <>
+      {/* The painting is a morning; the scene is at night, under a paper lamp. */}
+      <i className="absolute inset-0 mix-blend-multiply bg-[radial-gradient(60%_90%_at_50%_62%,#ffe2ae,#e2a878_46%,#7d5590_100%)]" />
+      <i className="absolute left-[50.3%] top-0 block h-[35.8%] w-[29.6%] overflow-hidden mix-blend-multiply bg-[linear-gradient(#26358a,#5d6cc0)]" />
+      <i className="absolute left-[50.3%] top-0 block h-[35.8%] w-[29.6%] overflow-hidden [container-type:size]"><Flakes n={14} /></i>
+      <Glow x={672} y={430} r={560} c="rgba(255,206,130,0.5)" />
+      <Steam at={[[672, 336], [672, 404], [672, 508], [672, 660]]} w={7} h={20} />
+      <span className="ms-lampswing absolute left-1/2 top-[-2%] block w-[13%] -translate-x-1/2">
+        <i className="ms-softlight absolute inset-[-80%] rounded-full bg-[radial-gradient(closest-side,rgba(255,222,150,0.75),transparent)]" />
+        <svg viewBox="0 0 200 170" className="relative w-full overflow-visible"><path d="M100 0V34" stroke="#160c28" strokeWidth="7" /><path d="M62 34H138C176 58 176 128 138 152H62C24 128 24 58 62 34Z" fill="#ffe9b4" stroke="#160c28" strokeWidth="7" strokeLinejoin="round" /><path d="M36 74Q100 86 164 74M34 106Q100 120 166 106M100 34V152M66 36C52 66 52 120 66 150M134 36C148 66 148 120 134 150" fill="none" stroke="#c98a4a" strokeWidth="4" opacity="0.7" /><path d="M54 58c-8 18-8 42-2 58" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity="0.9" /></svg>
+      </span>
+    </>
+  ),
+  corridor: (
+    <>
+      {[[674, 12, 170], [674, 75, 150], [674, 135, 120], [671, 171, 90], [671, 197, 70], [671, 221, 50]].map(([x, y, r], i) => <Glow key={y} x={x} y={y} r={r} c="rgba(255,244,190,0.7)" cls={i === 2 ? "ms-bulbs" : "ms-softlight"} d={i * 0.9} />)}
+      <Glow x={675} y={376} r={360} c="rgba(255,240,170,0.65)" /><Glow x={675} y={376} r={130} c="#fffbe0" a={0.9} d={1.4} />
+      <Shaft poly="43% 64%, 57% 64%, 76% 100%, 24% 100%" c="linear-gradient(rgba(255,246,200,0.55), transparent)" d={1} />
+      <Glow x={918} y={400} r={150} c="rgba(200,240,255,0.5)" cls="ms-tv" /><Motes n={14} box={[34, 14, 32, 66]} c="#fffbe0" />
+    </>
+  ),
+  offstage: (
+    <>
+      {[[720, 30, 480, 560, 0], [838, 60, 720, 620, 1.3], [940, 50, 1000, 560, 2.6], [1050, 78, 900, 600, 3.9]].map(([x, y, to, down, d]) => <Shaft key={x} poly={`${x / 13.44 - 0.5}% ${y / 7.68}%, ${x / 13.44 + 0.5}% ${y / 7.68}%, ${to / 13.44 + 7}% ${down / 7.68}%, ${to / 13.44 - 7}% ${down / 7.68}%`} c="linear-gradient(rgba(226,176,255,0.75), transparent)" d={d} />)}
+      {range(26).map((i) => <Glow key={i} x={610 + roll(i, 1) * 380} y={300 + roll(i, 2) * 150 + roll(i, 1) * 60} r={10} c={["#ffd0f4", "#bfe6ff", "#ffe9a8"][i % 3]} cls="ms-twinkle" d={roll(i, 3) * 3.4} />)}
+      <Glow x={800} y={520} r={420} c="rgba(255,90,220,0.45)" /><Glow x={150} y={680} r={330} c="rgba(255,206,110,0.5)" d={2} /><Motes n={16} box={[24, 20, 50, 66]} c="#f4d6ff" />
+    </>
+  ),
+  meeting: (
+    <>
+      {[[150, 60, 200], [1210, 80, 200], [672, 230, 420]].map(([x, y, r], i) => <Glow key={x} x={x} y={y} r={r} c="rgba(255,190,236,0.5)" d={i * 1.2} />)}
+      <Shaft poly="30% 0, 36% 0, 62% 66%, 38% 66%" c="linear-gradient(rgba(255,240,214,0.55), transparent)" /><Shaft poly="64% 0, 70% 0, 62% 66%, 38% 66%" c="linear-gradient(rgba(255,214,244,0.55), transparent)" d={2} /><Motes n={14} box={[26, 10, 48, 50]} c="#fff0fa" />
     </>
   ),
 };
@@ -209,7 +284,7 @@ export function Weather({ id, air = [] }: { id: BackdropId; air?: Air[] }) {
     <div ref={box} aria-hidden="true" className="ms-p5place pointer-events-none absolute inset-0 overflow-hidden [container-type:size]">
       {id === "fair" || air.includes("rain") ? <Rain /> : null}
       {id === "river" || air.includes("petals") ? <Falling kind="petals" n={id === "river" ? 24 : 14} /> : null}
-      {air.includes("snow") || id === "phone" ? <Falling kind="snow" n={id === "phone" ? 12 : 30} /> : null}
+      {air.includes("snow") || id === "phone" || id === "snowset" ? <Falling kind="snow" n={id === "phone" ? 12 : 30} /> : null}
       {id === "sunrise" ? <Falling kind="snow" n={9} /> : null}
       {air.includes("heat") ? <Heat /> : null}
     </div>

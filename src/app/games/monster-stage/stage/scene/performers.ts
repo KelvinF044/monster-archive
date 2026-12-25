@@ -41,6 +41,8 @@ export type Actor = {
   /** Pose of this frame (screen, CSS px). */
   x: number; y: number; s: number; rot: number; sx: number; sy: number; sway: number; tilt: number; nod: number; lag: number;
   energy: number;
+  /** Seven on stage: where she is in the last pose (-1 left, 1 right); how many slices her picture is drawn in; the floor under a raised body, in parts of `ph`. */
+  mid?: number; strips?: number; under?: number;
 };
 
 export function createActor(p: Performer, i: number, height: number): Actor {
@@ -116,8 +118,9 @@ const breathe = () => new Promise<void>((done) => { setTimeout(done, 0); });
  * Loads the illustration and paints its stage version: darker towards the floor, plus one edge light per
  * side. It takes a break after each picture, so the page never stops while it works.
  */
-export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive: boolean, mine: Shelf, gone: () => boolean) {
-  const raw = await loadImage(portraitSrc(p.look, true));
+export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive: boolean, mine: Shelf, gone: () => boolean, few = false) {
+  // Fase 2: in the clothes of the concept; the old ones if that picture does not come.
+  const raw = (pal.concept && (await loadImage(portraitSrc(p.look, true, pal.concept)))) || (await loadImage(portraitSrc(p.look, true)));
   if (!raw || gone()) return;
   /** The finished picture goes to the graphics card; everything before it was scratch paper. */
   const keep = (from: Sprite) => {
@@ -174,7 +177,7 @@ export async function dressActor(a: Actor, p: Performer, pal: Palette, needLive:
     return keep(c);
   };
   const rims: Sprite[] = [];
-  for (const [i, dx] of [1, -1, 1, -1].entries()) {
+  for (const [i, dx] of (few ? [1, -1] : [1, -1, 1, -1]).entries()) {
     await breathe();
     if (gone()) { wipe(img); return; }
     rims.push(rim(dx, 0.42, pal.rims[i]));
@@ -194,6 +197,8 @@ export function lightActor(a: Actor, left: number, right: number, swap: number, 
   x.globalCompositeOperation = "source-atop";
   if (dark > 0.01) { x.globalAlpha = Math.min(0.94, dark); x.fillStyle = pal.night; x.fillRect(0, 0, w, h); }
   x.globalCompositeOperation = "lighter";
+  // With seven there is only one pair of edge lights: half of the pictures to keep.
+  if (!a.rims[2]) swap = 0;
   if (swap < 0.99) {
     x.globalAlpha = Math.min(1, left * (1 - swap)); x.drawImage(a.rims[0], 0, 0);
     x.globalAlpha = Math.min(1, right * (1 - swap)); x.drawImage(a.rims[1], 0, 0);
@@ -252,7 +257,7 @@ export function poseActor(a: Actor, i: number, n: number, b: number, dt: number,
     // Last pose: they close in, lean on each other and hold still, breathing.
     const e = soft(end), still = 1 - e;
     dx *= still; dy *= still; rot *= still; sway *= still; tilt *= still; nod *= still; squash *= still;
-    const mid = i - (n - 1) / 2;
+    const mid = a.mid ?? i - (n - 1) / 2;
     rot += (good ? -mid * 0.05 : 0) * e; tilt += (good ? -mid * 0.06 + (n === 1 ? 0.05 : 0) : 0.02) * e; dy += (good ? -0.012 : 0.02) * e; nod += (good ? 0 : 1.6) * e;
     squash += Math.sin(t * 2.4 + i) * 0.004;
   }
@@ -270,20 +275,26 @@ export function drawActor(x: Ctx, a: Actor, cx: number, cy: number, m: number, p
   if (!a.ready) return;
   const h = ph * a.s * m, w = (h * IW) / IH;
   const cos = Math.cos(a.rot), sin = Math.sin(a.rot);
-  const lw = a.lit.width, lh = a.lit.height, sh = lh / STRIPS, dh = h / STRIPS;
+  const strips = a.strips ?? STRIPS, lw = a.lit.width, lh = a.lit.height, sh = lh / strips, dh = h / strips;
   const neck = a.chin, squeeze = 1 - Math.min(0.05, a.nod * 0.022);
   const m11 = cos * a.sx, m12 = sin * a.sx, m21 = -sin * a.sy, m22 = cos * a.sy;
   let dx0 = bend(a, 0) * w;
-  for (let i = 0; i < STRIPS; i++) {
-    const v0 = i / STRIPS, dx1 = bend(a, (i + 1) / STRIPS) * w;
+  for (let i = 0; i < strips; i++) {
+    const v0 = i / strips, dx1 = bend(a, (i + 1) / strips) * w;
     // Nodding: the head comes down a little towards the neck.
     const y = v0 < neck ? -h * (1 - neck) - (neck - v0) * h * squeeze : -h + i * dh;
-    const over = i === STRIPS - 1 ? 0 : 1.2, slant = (dx1 - dx0) / dh;
+    const over = i === strips - 1 ? 0 : 1.2, slant = (dx1 - dx0) / dh;
     // Each strip leans so that it meets the next one exactly: no steps along the hair.
     const ox = -w / 2 + dx0 - slant * y;
     x.setTransform(m11, m12, m11 * slant + m21, m12 * slant + m22, cx + m11 * ox, cy + m12 * ox);
     x.drawImage(a.lit, 0, i * sh, lw, Math.min(lh - i * sh, sh + (over * sh) / dh), 0, y, w, dh + over);
     dx0 = dx1;
+  }
+  // Raised at the back or on the way: the clothes go on down to the floor, so nobody is cut in the air.
+  if (a.under && a.under > 0.01) {
+    const ox = -w / 2 + dx0;
+    x.setTransform(m11, m12, m21, m22, cx + m11 * ox, cy + m12 * ox);
+    x.drawImage(a.lit, 0, lh * 0.95, lw, lh * 0.04, 0, -1, w, a.under * ph * m + 1);
   }
 }
 

@@ -34,11 +34,11 @@ export type ChartRules = {
 export const CHART_RULES: Record<StageLevel, ChartRules> = {
   easy: {
     gap: 0.42, lane: 0.5, move: 0.55, doubles: false, hold: { min: 0.7, max: 2.2 }, holdEvery: 2,
-    density: { intro: 0.7, verse: 0.9, pre: 1, chorus: 1.4, killing: 1.25, outro: 0.7 },
+    density: { intro: 0.7, verse: 0.9, rap: 1, pre: 1, chorus: 1.4, bridge: 0.9, killing: 1.25, outro: 0.7 },
   },
   normal: {
     gap: 0.22, lane: 0.3, move: 0.42, doubles: true, hold: { min: 0.6, max: 2.2 }, holdEvery: 1,
-    density: { intro: 1.1, verse: 1.7, pre: 1.9, chorus: 2.6, killing: 2.2, outro: 1.1 },
+    density: { intro: 1.1, verse: 1.7, rap: 2.1, pre: 1.9, chorus: 2.6, bridge: 1.6, killing: 2.2, outro: 1.1 },
   },
 };
 

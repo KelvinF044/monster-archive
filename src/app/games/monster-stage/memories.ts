@@ -22,6 +22,12 @@ export const MEMORY_IDS = [
   "firstVideo", "allVideos", "recording", "songOut", "fandom",
   // Story and final evaluation (P5)
   "blossoms", "fair", "radio", "finalNight", "ourSeven",
+  // Fase 2 (debut.ts)
+  "concept", "firstRehearsal", "mvSet", "countdown", "midnight", "firstStage",
+  // The promotion weeks (promo.ts)
+  "firstShow", "trophy", "signing",
+  // The story of Fase 2 and the fan club (phase2.ts, meeting.ts)
+  "secretFriend", "firstSun", "snowShoot", "sewingNight", "seollal", "corridor", "fanMeeting", "officialPhoto",
 ] as const;
 export type MemoryId = (typeof MEMORY_IDS)[number];
 

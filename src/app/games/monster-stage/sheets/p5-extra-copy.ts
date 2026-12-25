@@ -8,7 +8,7 @@ const pt = {
   scene: {
     begin: "Começar", onTv: "Na TV", onPhone: "No celular", all: "Todas", weakest: "Ponto mais fraco", current: "Treino de hoje", noTraining: "Sem treino hoje", oneNoTraining: "Ela não treina hoje",
     teacherUp: "Aula melhor", salary: (won: string) => `${won} por mês`, teacherGone: "Uma vaga de professor", heat: (pct: number, days: number) => `Treino −${pct}% por ${days} dias`,
-    boost: (pct: number, days: number) => `Treino +${pct}% por ${days} dias`, breather: (days: number) => `${days} dias de descanso`, check: "Prova em maio: B", songDays: (days: number) => (days > 0 ? `Música +${days} dias` : `Música −${-days} dias`),
+    boost: (pct: number, days: number) => `Treino +${pct}% por ${days} dias`, breather: (days: number) => `${days} dias de descanso`, check: "Prova em maio: B", deal: (pct: number) => `−${pct}% das vendas por 6 meses`, mvPoints: "Nota do MV", reservesUp: "Reservas: +10 humor e treino", sevenDown: "As sete: −3 humor", songDays: (days: number) => (days > 0 ? `Música +${days} dias` : `Música −${-days} dias`),
     songCheaper: (pct: number) => `Gravação −${pct}%`, songPoints: (n: number) => `Nota da música +${n}`, sameDate: "Música na data", same: "Tudo como estava", speed: "Texto na hora",
     others: "As outras", both: "As duas",
   },
@@ -36,7 +36,7 @@ const en: typeof pt = {
   scene: {
     begin: "Start", onTv: "On TV", onPhone: "On the phone", all: "Everyone", weakest: "Weakest skill", current: "Today's training", noTraining: "No training today", oneNoTraining: "She skips training today",
     teacherUp: "Better lessons", salary: (won) => `${won} a month`, teacherGone: "One teacher less", heat: (pct, days) => `Training −${pct}% for ${days} days`,
-    boost: (pct, days) => `Training +${pct}% for ${days} days`, breather: (days) => `${days} days of rest`, check: "Test in May: B", songDays: (days) => (days > 0 ? `Song +${days} days` : `Song −${-days} days`),
+    boost: (pct, days) => `Training +${pct}% for ${days} days`, breather: (days) => `${days} days of rest`, check: "Test in May: B", deal: (pct) => `−${pct}% of sales for 6 months`, mvPoints: "MV score", reservesUp: "Reserves: +10 mood and training", sevenDown: "The seven: −3 mood", songDays: (days) => (days > 0 ? `Song +${days} days` : `Song −${-days} days`),
     songCheaper: (pct) => `Recording −${pct}%`, songPoints: (n) => `Song score +${n}`, sameDate: "Song on schedule", same: "Everything stays the same", speed: "Instant text",
     others: "The others", both: "Both",
   },

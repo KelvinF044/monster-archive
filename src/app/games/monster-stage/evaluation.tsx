@@ -6,9 +6,12 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Backdrop from "./backdrops";
+import { getLaunchCopy } from "./content/launch-copy";
 import { getP4Copy } from "./content/p4-copy";
 import { RANKS, dateOf, type GameState, type Rank, type TeacherRole, type Trainee } from "./engine";
 import { bestType, evalStageOpen, forecastScore, gradeOf, type EvalPlan, type EvalStage, type EvalType } from "./phase1";
+import { isDebuted } from "./launch";
+import { judged } from "./plot";
 import { bandOf, getPhase1Copy } from "./phase1-copy";
 import Confetti from "./fx/Confetti";
 import CountUp from "./fx/CountUp";
@@ -45,7 +48,9 @@ const monthName = (game: GameState, locale: Locale) => {
 
 export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: Locale; onStart: (plan: EvalPlan) => void }) {
   const p = getPhase1Copy(locale), song = getP4Copy(locale).evalStage;
-  const [types, setTypes] = useState<Record<string, EvalType>>(() => Object.fromEntries(game.trainees.map((t) => [t.id, bestType(t)])));
+  // After the debut only the reserves perform, and it can go on by itself: the agency has other things to do.
+  const people = judged(game), reserves = isDebuted(game) ? getLaunchCopy(locale).reserves : null, best = () => Object.fromEntries(people.map((t) => [t.id, bestType(t)]));
+  const [types, setTypes] = useState<Record<string, EvalType>>(() => Object.fromEntries(people.map((t) => [t.id, bestType(t)])));
   /** P4: the song before the judges. It lives here until the scores: a reload just asks again. */
   const [singing, setSinging] = useState(false);
   const [stage, setStage] = useState<EvalStage>();
@@ -56,11 +61,11 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
       <Backdrop id="studio" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-5">
         <div>
-          <h1 className="font-display text-2xl text-violet-100 drop-shadow lg:text-3xl">{p.setupTitle(monthName(game, locale))}</h1>
-          <p className="text-sm text-zinc-200 drop-shadow">{p.setupHint}</p>
+          <h1 className="font-display text-2xl text-violet-100 drop-shadow lg:text-3xl">{reserves ? reserves.title(monthName(game, locale)) : p.setupTitle(monthName(game, locale))}</h1>
+          <p className="text-sm text-zinc-200 drop-shadow">{reserves ? reserves.hint : p.setupHint}</p>
         </div>
         <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 xl:grid-cols-3">
-          {game.trainees.map((t) => {
+          {people.map((t) => {
             const type = types[t.id];
             const forecast = Math.round(forecastScore(game, t, type));
             return (
@@ -100,7 +105,8 @@ export function EvalSetup({ game, locale, onStart }: { game: GameState; locale: 
             ) : <button type="button" data-testid="eval-begin" onClick={() => onStart({ types, stage })} className="h-11 w-full rounded-full bg-violet-600 px-8 font-semibold hover:bg-violet-500 sm:w-auto">{p.begin} ▸</button>}
           </div>
         ) : (
-          <div className="flex shrink-0 justify-end">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {reserves ? <><p className="min-w-0 flex-1 basis-52 text-xs text-zinc-200">{reserves.autoHint}</p><button type="button" data-testid="eval-auto" onClick={() => onStart({ types: best() })} className="rounded-full border border-white/30 bg-black/50 px-6 py-2.5 font-semibold hover:bg-white/10">{reserves.auto}</button></> : null}
             <button type="button" data-testid="eval-begin" onClick={() => onStart({ types })} className="rounded-full bg-violet-600 px-8 py-2.5 font-semibold hover:bg-violet-500">{p.begin} ▸</button>
           </div>
         )}

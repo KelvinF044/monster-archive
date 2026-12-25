@@ -9,13 +9,19 @@ import {
   ATTRS, ECONOMY, NEWS_DAY, RANKS, advanceDay, auditionLocked, between, clone, dateOf, loanInstallment, traitsOf,
   type Attr, type AuditionKind, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { isPhase2Scene } from "./content/scenes.ts";
 import { fanGain } from "./facilities.ts";
+import { debutMark } from "./debut.ts";
+import { isDebuted, launchOf } from "./launch.ts";
+import { isMeetingDay, meetingMark } from "./meeting.ts";
 import { rememberEvaluation } from "./memories.ts";
 import { tellEvaluation } from "./phone.ts";
 import { finalNight, nextFinalDay, debutOf, missingGoal } from "./final.ts";
-import { dueScene, evalPending, formationPoints, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
+import { dueScene, evalPending, formationPoints, judged, lastDayOfMonth, newsDay, openPlot, openScene } from "./plot.ts";
+import { reconcile } from "./popularity.ts";
+import { promoDone, promoMark } from "./promo.ts";
 import { evalBoost, stageBoost } from "./routine.ts";
-import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, stageResult, streetDay, type Song } from "./phase0.ts";
+import { INVITE_DAY, SHOWCASE_DAY, VANTA_DAY, phase1Event, stageResult, streetDay, type Song } from "./phase0.ts";
 import { HYPE, addHype, ownSong, roadOpen } from "./road.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 
@@ -127,10 +133,15 @@ export function phase1Tick(state: GameState): GameState {
   if (finalNight(next)) return next;
   const scene = dueScene(next);
   // A trainee event of today is answered first; the evaluation of the month never waits.
-  if (scene && (!next.event || isLastDayOfMonth(next.day))) openScene(next, scene);
+  // The ones of Fase 2 don't wait either: most of them belong to one evening.
+  if (scene && (!next.event || isLastDayOfMonth(next.day) || isPhase2Scene(scene))) openScene(next, scene);
   else if (evalPending(next)) Object.assign(next, { step: "eval-setup", event: null, proposal: null, suggestion: null });
+  else if (!scene && eventsOpen(next)) phase1Event(next);
   return next;
 }
+/** Everyday life goes on until the debut; its last two days belong to the seven. Some days after it, life comes back with other stories, never on a day of the group. */
+const eventsOpen = (s: GameState) => { const debut = debutOf(s); return isDebuted(s) ? s.day >= launchOf(s)!.day + EVENTS_BACK && !promoDone(s) && !isMeetingDay(s, s.day) : !(debut && s.day >= debut.date - 2); };
+const EVENTS_BACK = 4;
 
 /** Days left until the next evaluation (0 = today). */
 export function daysToEval(state: GameState) {
@@ -153,10 +164,10 @@ export const EVAL_LUCK = [0.94, 1.06] as const;
 export const evalStageFactor = (accuracy: number) => EVAL_LUCK[0] + (EVAL_LUCK[1] - EVAL_LUCK[0]) * clamp(accuracy, 0, 1);
 export const EVAL_TRIO = 3;
 /** The song before the judges: once a month (a month has one evaluation), with three people, once the road is open. */
-export const evalStageOpen = (s: GameState) => s.step === "eval-setup" && roadOpen(s) && s.trainees.length >= EVAL_TRIO;
+export const evalStageOpen = (s: GameState) => s.step === "eval-setup" && roadOpen(s) && judged(s).length >= EVAL_TRIO;
 
 function validStage(s: GameState, stage: EvalStage | undefined): EvalStage | null {
-  if (!stage || !evalStageOpen(s) || new Set(stage.trio).size !== EVAL_TRIO || !stage.trio.every((id) => s.trainees.some((t) => t.id === id))) return null;
+  if (!stage || !evalStageOpen(s) || new Set(stage.trio).size !== EVAL_TRIO || !stage.trio.every((id) => judged(s).some((t) => t.id === id))) return null;
   const ours = stage.own ? ownSong(s) : null;
   return { trio: [...stage.trio], song: ours?.style ?? stage.song, ...(ours ? { own: true } : {}), performance: stage.performance, ...(stage.killing ? { killing: stage.killing } : {}) };
 }
@@ -167,8 +178,10 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
   const stage = validStage(state, asked);
   // The song has its own score, with who they are before the judges take their energy.
   const song = stage && stageResult(next.trainees.filter((t) => stage.trio.includes(t.id)), stage.song, stage.performance.accuracy, { ...stageBoost(next, stage.song), extra: stage.own ? formationPoints(next, stage.trio) : 0 });
-  const prev = (next.evals ?? [])[0];
-  const scored = next.trainees.map((t) => {
+  const last = (next.evals ?? [])[0];
+  // After the debut the places are only among the reserves: the ones from before don't compare.
+  const prev = isDebuted(next) && last && last.day <= launchOf(next)!.day ? undefined : last;
+  const scored = judged(next).map((t) => {
     const type = types[t.id] ?? bestType(t);
     // The dice roll for everybody, song or not: the rest of the game does not change with it.
     const luck = between(next, ...EVAL_LUCK), factor = stage?.trio.includes(t.id) ? evalStageFactor(stage.performance.accuracy) : luck;
@@ -197,9 +210,10 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
   const prize = { fame: PRIZE[grade].fame, fans: fanGain(next, PRIZE[grade].fans) };
   next.fame = clamp(next.fame + prize.fame, 0, 1000);
   next.fans += prize.fans;
+  reconcile(next);
 
   // Someone filmed the song from the door.
-  const leaked = song ? addHype(next, HYPE.evaluation[song.grade]) : 0;
+  const leaked = song ? addHype(next, HYPE.evaluation[song.grade], !isDebuted(next)) : 0;
   const top = scored[0]?.t;
   const record: EvalRecord = {
     month: monthKey(next.day), day: next.day, entries, average, grade, fame: prize.fame, fans: prize.fans,
@@ -219,7 +233,13 @@ export function runEvaluation(state: GameState, plan: Record<string, EvalType> |
 /* R4 · "Next 7 days" strip                                            */
 /* ------------------------------------------------------------------ */
 
-export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street";
+export type DayMarkerKind = "eval" | "final" | "installment" | "story" | "showcase" | "audition" | "street"
+  /** Fase 2: the debut single and the music video are ready, a teaser goes out, and the night of the debut. */
+  | "single" | "video" | "teaser" | "debut"
+  /** Package 4: the shows and the autographs of this week, and the debut of NOCTYRA. */
+  | "show" | "signing" | "noctyra"
+  /** Package 5: the meeting with the fan club. */
+  | "meeting";
 export type DayMarker = { kind: DayMarkerKind; audition?: AuditionKind; scene?: "vanta" | "invite" | "news" };
 export type UpcomingDay = { day: number; offset: number; markers: DayMarker[] };
 
@@ -239,8 +259,9 @@ export function upcomingDays(state: GameState, count = 7): UpcomingDay[] {
     const markers: DayMarker[] = [];
     const final = isPhase1(state) && !debutOf(state) && state.trainees.length > 0 && nextFinalDay(state) === day;
     // A final evaluation takes the place of the monthly one; when it is going to be postponed, the monthly one still happens.
-    if (isPhase1(state) && isLastDayOfMonth(day) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
+    if (isPhase1(state) && isLastDayOfMonth(day) && (judged(state, day).length > 0 || !state.trainees.length) && !(final && !missingGoal(state)) && !(state.evals ?? []).some((e) => e.month === monthKey(day))) markers.push({ kind: "eval" });
     if (final) markers.unshift({ kind: "final" });
+    for (const kind of [...debutMark(state, day), ...promoMark(state, day), ...meetingMark(state, day)]) markers.unshift({ kind });
     if (dateOf(day).getUTCDate() === 1 && offset > 0 && loanInstallment(state, day) > 0) markers.push({ kind: "installment" });
     if (phase0) {
       if (day === Math.max(VANTA_DAY, state.day) && !state.seen.includes("vanta") && state.trainees.length >= 2 && day >= VANTA_DAY) markers.push({ kind: "story", scene: "vanta" });

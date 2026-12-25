@@ -69,6 +69,16 @@ export function glow(color: string, size = 128, core = 0.25): Sprite {
   return c;
 }
 
+/** A bubble: a thin edge of light and a small shine. */
+export function ring(color: string, size = 64): Sprite {
+  const [c, x] = canvas(size, size), r = size / 2;
+  const g = x.createRadialGradient(r, r, r * 0.55, r, r, r * 0.94);
+  g.addColorStop(0, rgba(color, 0)); g.addColorStop(0.78, rgba(mix(color, "#ffffff", 0.3), 0.55)); g.addColorStop(1, rgba(color, 0));
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  x.fillStyle = "rgba(255,255,255,0.85)"; x.beginPath(); x.ellipse(r * 0.68, r * 0.62, r * 0.13, r * 0.08, -0.7, 0, Math.PI * 2); x.fill();
+  return c;
+}
+
 /** A cone of light seen from the side: thin white start, soft wide end. Drawn from the top centre down. */
 export function beam(color: string, w = 128, h = 384, spread = 0.86): Sprite {
   const [c, x] = canvas(w, h);

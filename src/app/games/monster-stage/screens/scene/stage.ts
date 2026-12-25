@@ -1,5 +1,6 @@
 import type { BackdropId } from "../../backdrops";
-import { sceneBackdrop, type Phase1SceneId, type SceneLine } from "../../content/phase1-scenes";
+import type { SceneLine } from "../../content/phase1-scenes";
+import { sceneBackdrop, type SceneId } from "../../content/scenes";
 import type { Expression } from "../../expressions";
 import type { SceneNow } from "../../plot";
 import type { Theme } from "../../sheets/news/Broadcast";
@@ -11,7 +12,7 @@ import type { Air } from "./Place";
 /** The direction of a scene, always worked out from its lines: the Story team can rewrite one and nothing breaks. */
 
 /** Weather and light of a place on that day. The new places bring their own (Place.tsx). */
-export function airOf(id: Phase1SceneId, bg: BackdropId): Air[] {
+export function airOf(id: SceneId, bg: BackdropId): Air[] {
   switch (id) {
     case "newYear": return bg === "city" ? ["snow", "fireworks"] : bg === "sunrise" ? [] : ["night"];
     case "blossoms": return bg === "street" ? ["petals"] : [];
@@ -20,22 +21,37 @@ export function airOf(id: Phase1SceneId, bg: BackdropId): Air[] {
     case "noctyra": return bg === "garage" ? [] : ["cold"];
     case "lineupFear": return bg === "stairs" ? [] : ["night"];
     case "finalPostponed": return ["cold"];
+    // Our group and BABYMONSTER.
+    case "twoNames": case "posterNight": case "evaluationNight": case "balladNight": return ["night"];
+    case "sameFan": return ["warm"];
+    // Fase 2.
+    case "secretFriend": return bg === "street" ? ["snow", "warm"] : [];
+    case "snowShoot": return bg === "studio" ? ["warm"] : [];
+    case "lateCostume": return bg === "studio" ? ["warm"] : [];
+    case "seollal": return bg === "studio" ? ["night"] : [];
+    case "firstWin": return ["night"];
+    case "yearHalf": case "yearHalfLate": return ["warm"];
     case "finalEvaluation": case "finalEvaluationLate": case "finalPassed": case "finalPassedLate": return bg === "hall" ? ["night"] : ["cold"];
     default: return [];
   }
 }
-export const isFinalNight = (id: Phase1SceneId) => id.startsWith("finalEvaluation") || id.startsWith("finalPassed");
+/** The scenes with all seven in line: the night they are chosen, and the official photo at the end of Fase 2. */
+export const inLine = (id: SceneId) => id.startsWith("finalPassed") || id.startsWith("yearHalf");
+export const isFinalNight = (id: SceneId) => id.startsWith("finalEvaluation") || id.startsWith("finalPassed");
+
+/** The picture of the news in the scenes about BABYMONSTER: the TV shows the same one while the news speaks and when the narrator opens with it. */
+const ON_TV: Partial<Record<SceneId, Theme>> = { twoNames: "social", danceCover: "dance", evaluationNight: "curtain", beforeThem: "batter" };
 
 /** What is on the screen of the office while this line is said, if anything. */
-export function onScreen(id: Phase1SceneId, line: SceneLine, bg: BackdropId): Theme | null {
-  if (line[0] === "news") return id === "noctyra" ? "noctyra" : id === "newYear" ? "reveal" : id === "finalEvaluation" ? "midnight" : id === "finalPassed" ? "batter" : "calendar";
+export function onScreen(id: SceneId, line: SceneLine, bg: BackdropId): Theme | null {
+  if (line[0] === "news") return ON_TV[id] ?? (id === "noctyra" ? "noctyra" : id === "newYear" ? "reveal" : id === "finalEvaluation" ? "midnight" : id === "finalPassed" || id === "morningAfter" ? "batter" : id === "yearHalf" ? "album" : "calendar");
   return id === "finalPassed" && bg !== "hall" && line[0] === "narrator" ? "batter" : id === "newYear" && bg === "agency" && line[0] === "narrator" ? "dance" : null;
 }
 
 export const bgOf = (now: Pick<SceneNow, "id" | "song">, step: number, choice?: 0 | 1): BackdropId => sceneBackdrop(now.id, step, choice, now.song);
 
 /** Nobody fills an empty house: these are scenes of one or two people. */
-const ALONE: Phase1SceneId[] = ["lineupFear", "videoDiary", "noctyra"];
+const ALONE: SceneId[] = ["lineupFear", "videoDiary", "noctyra", "contract"];
 const HOUSE = 5, FRONT = 3;
 
 /**

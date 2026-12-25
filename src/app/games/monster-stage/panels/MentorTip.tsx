@@ -12,7 +12,8 @@ export default function MentorTip({ game, copy, locale, onGuide, evalTip, climb 
   const t = copy.mentorTips;
   const tired = game.trainees.find((x) => x.energy < 25 && trainedAttr(x.activity));
   const idle = game.trainees.find((x) => x.energy >= 95 && x.activity.kind === "rest");
-  const expiring = game.jobs.find((j) => j.expiresDay - game.day <= 1);
+  // A solo offer has its own card: letting it go costs nothing.
+  const expiring = game.jobs.find((j) => !j.solo && j.expiresDay - game.day <= 1);
   const text = climb ? climb : evalTip ? evalTip : tired ? t.tired(tired.name)
     : !game.teachers.length ? t.teacher
       : expiring ? t.expiring(copy.clients[expiring.client % copy.clients.length])

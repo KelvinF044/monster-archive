@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import type { Concept } from "./debut";
 import type { Look, TeacherRole } from "./engine";
 import { expressionSrc, NO_EXPRESSION, type Expression } from "./expressions";
 import { faceOf } from "./face";
@@ -18,7 +19,9 @@ export const HAIR = ["#1c1820", "#3a2a24", "#6b4630", "#a8714a", "#e7c27d", "#f1
 /** Fixed look for the mentor character (former singer, now the agency's adviser). */
 export const MENTOR_LOOK: Look = { skin: 1, hair: 0, hairStyle: 4, bangs: 1, eyes: 1, outfit: 2, accessory: 2 };
 
-export function portraitSrc(look: Look | "mentor" | "rival" | TeacherRole, cutout = false) {
+/** `outfit` (Fase 2): the same picture in the stage clothes of a concept, always without background. Only the trainees have it. */
+export function portraitSrc(look: Look | "mentor" | "rival" | TeacherRole, cutout = false, outfit?: Concept) {
+  if (outfit && typeof look !== "string") return `/games/monster-stage/outfits/${outfit}/f${String(faceOf(look) + 1).padStart(2, "0")}.webp`;
   const dir = `/games/monster-stage/${cutout ? "cutouts" : "faces"}`;
   if (look === "mentor") return `${dir}/mentor.webp`;
   if (look === "rival") return `${dir}/rival.webp`;
@@ -36,15 +39,17 @@ type Props = {
   cutout?: boolean;
   /** How she looks today (trainees only). Without it: the picture as it was painted. */
   expression?: Expression;
+  /** Fase 2: in the stage clothes of this concept (transparent, like `cutout`). The expressions still fit. */
+  outfit?: Concept;
 };
 
 export default function Portrait({ expression, ...props }: Props) {
-  const { look, className = "", title, crop = "bust", cutout = false } = props;
+  const { look, className = "", title, crop = "bust", cutout = false, outfit } = props;
   if (expression && typeof look !== "string") return <Face {...props} face={faceOf(look)} expression={expression} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- small local illustrations, many per screen
     <img
-      src={portraitSrc(look, cutout)}
+      src={portraitSrc(look, cutout, outfit)}
       alt={title ?? ""}
       title={title}
       draggable={false}
@@ -62,8 +67,8 @@ const LOADED = new Set<string>();
  * it. So a new mood never flashes (while it loads she keeps her usual face), and masks, filters and sizes
  * given in `className` count for both. The expression waits for the face: no eyes floating on nothing.
  */
-function Face({ look, className = "", title, crop = "bust", cutout = false, face, expression }: Props & { face: number; expression: Expression }) {
-  const src = portraitSrc(look, cutout);
+function Face({ look, className = "", title, crop = "bust", cutout = false, outfit, face, expression }: Props & { face: number; expression: Expression }) {
+  const src = portraitSrc(look, cutout, outfit);
   const [ready, setReady] = useState<string | null>(LOADED.has(src) ? src : null);
   useEffect(() => {
     if (ready === src) return;

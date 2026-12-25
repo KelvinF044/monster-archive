@@ -10,7 +10,7 @@ export type Tones = readonly [string, string, string];
 /** Before the fan club has a colour of its own, everybody brings a different light. */
 export const ANY_LIGHT: Tones = ["#ff8fc0", "#ffe9a8", "#c9b6ff"];
 
-const HAIR: string[] = [
+export const HAIR: string[] = [
   // bob, long, ponytail, buns, cap, waves
   "M18 38C13 20 17 8 30 8s17 12 12 30c-7 4-17 4-24 0Z",
   "M16 62C13 34 13 8 30 8s17 26 14 54c-4-3-7 2-12-1-5 4-12-2-16 1Z",
@@ -33,7 +33,7 @@ export function Body({ kind, dark, rim }: { kind: number; dark: string; rim: str
 export const HORN_STAR = "M0-8.500 2.300-3.200 8-2.700 3.700 1.100 5 6.900 0 3.900-5 6.900-3.700 1.100-8-2.700-2.300-3.200ZM-3.300-6C-3.800-9.300-6-11-8-11.200-8-8.400-7-6-5.600-4.300ZM3.300-6C3.800-9.300 6-11 8-11.200 8-8.400 7-6 5.600-4.300Z";
 
 /** A raised arm. The pivot is the shoulder, at the bottom. */
-function Arm({ tone, dark, rim }: { tone: string; dark: string; rim: string }) {
+export function Arm({ tone, dark, rim }: { tone: string; dark: string; rim: string }) {
   return (
     <svg viewBox="0 0 40 110" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
       <circle cx="20" cy="16" r="30" fill={tone} opacity="0.2" /><circle cx="20" cy="16" r="19" fill={tone} opacity="0.32" />
@@ -45,7 +45,7 @@ function Arm({ tone, dark, rim }: { tone: string; dark: string; rim: string }) {
 }
 
 /** Cardboard, tape and a heart (or the name, when there is one and it fits). */
-function Sign({ tone, text, dark, turn }: { tone: string; text?: string; dark: string; turn: number }) {
+export function Sign({ tone, text, dark, turn }: { tone: string; text?: string; dark: string; turn: number }) {
   return (
     <svg viewBox="0 0 90 110" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
       <path d="M22 110 30 48M68 110 60 48" stroke={dark} strokeWidth="11" strokeLinecap="round" />

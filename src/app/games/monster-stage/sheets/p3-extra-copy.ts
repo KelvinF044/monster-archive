@@ -11,7 +11,7 @@ export type P3ExtraCopy = {
   phone: {
     home: string; back: string; today: string; yesterday: string; now: string;
     /** Under the reply buttons when there is nothing to answer. */
-    nothing: string; skip: string; about: string; left: string; nobody: string; place: Record<RoomKey | "street", string>;
+    nothing: string; skip: string; left: string; nobody: string; place: Record<RoomKey | "street", string>;
     /** Over the phone on a computer, when no chat is open. */
     waiting: (n: number) => string; calm: string;
   };
@@ -26,7 +26,7 @@ const PT: P3ExtraCopy = {
   },
   phone: {
     home: "Tela inicial", back: "Voltar para as conversas", today: "Hoje", yesterday: "Ontem", now: "Agora",
-    nothing: "Por hoje é isso.", skip: "Toque para ler tudo", about: "Sobre", left: "Saiu da agência", nobody: "Silêncio por aqui.",
+    nothing: "Por hoje é isso.", skip: "Toque para ler tudo", left: "Saiu da agência", nobody: "Silêncio por aqui.",
     place: { rest: "Sala de descanso", studio: "Estúdio", dorm: "Dormitório", practice: "Sala de dança", rap: "Sala de rap", vocal: "Sala de canto", office: "Escritório", lobby: "Recepção", cafe: "Café", street: "Em trabalho" },
     waiting: (n) => (n === 1 ? "Uma conversa espera por você." : `${n} conversas esperam por você.`), calm: "Tudo respondido por hoje.",
   },
@@ -44,7 +44,7 @@ const EN: P3ExtraCopy = {
   },
   phone: {
     home: "Home screen", back: "Back to the chats", today: "Today", yesterday: "Yesterday", now: "Now",
-    nothing: "That is all for now.", skip: "Tap to read it all", about: "About", left: "Left the agency", nobody: "Quiet around here.",
+    nothing: "That is all for now.", skip: "Tap to read it all", left: "Left the agency", nobody: "Quiet around here.",
     place: { rest: "Lounge", studio: "Studio", dorm: "Dorm", practice: "Dance room", rap: "Rap room", vocal: "Vocal room", office: "Office", lobby: "Lobby", cafe: "Café", street: "Out on a job" },
     waiting: (n) => (n === 1 ? "One chat is waiting for you." : `${n} chats are waiting for you.`), calm: "Everything answered for today.",
   },

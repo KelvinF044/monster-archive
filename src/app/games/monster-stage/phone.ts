@@ -22,7 +22,9 @@ import { NEWS_DAY, dateOf, trainedAttr, traitsOf, traitsRevealed, type Attr, typ
 import { faceOf } from "./face.ts";
 import { TRAINEE_NAMES } from "./names.ts";
 import { SHOWCASE_DAY } from "./phase0.ts";
+import { isDebuted } from "./launch.ts";
 import { nextFinalDay } from "./plot.ts";
+import { newFavourite } from "./popularity.ts";
 
 /** Key of the group chat in `chats`; every other key is a trainee id. */
 export const GROUP_CHAT = "group";
@@ -101,6 +103,11 @@ const RANK: Record<MessageTrigger | GroupTrigger, number> = {
   streetGood: 4, streetBad: 4, showcaseWait: 4, showcaseDone: 4, evalWait: 4, evalDone: 4,
   songReady: 4, songOut: 4, fandomBorn: 4, videoOut: 3,
   finalPassed: 5, finalPostponed: 5, finalSoon: 4, reserve: 4,
+  concept: 4, killingPart: 4, starShare: 4, shortPart: 3, singleReady: 4, rehearsal: 3, conceptGroup: 5, singleReadyGroup: 5, rehearsalGroup: 3,
+  mvShoot: 4, mvScene: 4, mvReady: 4, teaserOut: 3, mvShootGroup: 5, mvReadyGroup: 5, teaserGroup: 3,
+  debutEve: 5, debutEveGroup: 5, released: 4, releasedGroup: 5, firstStage: 4, firstStageGroup: 5, favourite: 3, solo: 3, wallGroup: 2,
+  firstShow: 5, trophy: 4, pose: 4, signing: 3, backup: 3, showGroup: 4, trophyGroup: 5, noctyraDebutGroup: 5, weekGroup: 3,
+  meetingEve: 5, meetingAfter: 4, snowShoot: 4, reservePromise: 4, phase2Done: 5, christmasGroup: 5, seollalGroup: 5, meetingGroup: 5, phase2Group: 5, lineupNewsGroup: 4, coverGroup: 4, balladGroup: 4,
   renovated: 3, cafeOpen: 3, dormOpen: 3, studioOpen: 3,
   restAfterTired: 2, workTired: 2, longSilence: 2, everybodyTired: 2, socialNight: 2, rain: 2,
   goodMorning: 1, goodNight: 1, quietWeek: 1,
@@ -225,7 +232,8 @@ export function tellStage(s: GameState, stage: "street" | "showcase", lineup: Tr
 export function tellEvaluation(s: GameState, order: Trainee[]) {
   tell(s, "traineeOfMonth", order[0]);
   if (order.length >= 3) tell(s, "lastPlace", order[order.length - 1]);
-  noteGroupChat(s, "evalDone", order.map((t) => t.id));
+  // After the debut only the reserves are judged: the house doesn't wait up for it any more.
+  if (!isDebuted(s)) noteGroupChat(s, "evalDone", order.map((t) => t.id));
 }
 
 /**
@@ -237,6 +245,65 @@ export function tellFinal(s: GameState, trigger: "finalSoon" | "finalPassed" | "
   noteGroupChat(s, trigger);
   for (const her of reserves) tell(s, "reserve", her);
   if (!reserves.length) tell(s, trigger, seven.length ? one(dice(s, trigger), seven) : witness(s, trigger, []));
+}
+
+/** Fase 2: always one of the people given (the seven, never the reserve), whoever has a line of her own first. */
+const tellSeven = (s: GameState, trigger: MessageTrigger, seven: Trainee[], when?: MessageWhen) => {
+  const own = seven.filter((t) => fitting(s, { day: s.day, trigger, from: t.id, when }, t).some((m) => m.traits || m.when));
+  tell(s, trigger, one(dice(s, trigger), own.length ? own : seven), when ? { when } : {});
+};
+/** The group has a concept. Changing it before anybody wrote changes the message; after that there is nothing new to tell. */
+export function tellConcept(s: GameState, seven: Trainee[], concept: NonNullable<MessageWhen["concept"]>, first: boolean) {
+  const queue = s.phone?.queue ?? [], waiting = queue.some((q) => q.trigger === "concept");
+  if (!first && !waiting) return;
+  if (waiting) s.phone!.queue = queue.filter((q) => q.trigger !== "concept");
+  if (first) noteGroupChat(s, "conceptGroup");
+  tellSeven(s, "concept", seven, { concept });
+}
+/** The parts were given: whoever has the killing part, whoever sings most when it is much more, and whoever sings least. */
+export function tellVoices(s: GameState, { killing, star, short }: { killing: string; star: string | null; short: string }) {
+  notePhone(s, { trigger: "killingPart", traineeId: killing });
+  if (star && star !== killing) notePhone(s, { trigger: "starShare", traineeId: star });
+  if (short !== killing && short !== star) notePhone(s, { trigger: "shortPart", traineeId: short });
+}
+export function tellDebut(s: GameState, trigger: "singleReady" | "rehearsal", seven: Trainee[]) {
+  noteGroupChat(s, `${trigger}Group`);
+  tellSeven(s, trigger, seven);
+}
+
+/** The MV is ready, or a teaser went out. Two teasers in two days and nothing new to say: the queue lets the old one go. */
+export function tellMv(s: GameState, trigger: "mvReady" | "teaserOut", seven: Trainee[]) {
+  noteGroupChat(s, trigger === "mvReady" ? "mvReadyGroup" : "teaserGroup");
+  tellSeven(s, trigger, seven);
+}
+/** After the shoot. `alone`: whoever had a scene only for her talks about it; the others, about the day. */
+export function tellMvShoot(s: GameState, seven: Trainee[], alone: string[]) {
+  noteGroupChat(s, "mvShootGroup");
+  const star = one(dice(s, "mvScene"), seven.filter((t) => alone.includes(t.id)));
+  if (star) tellSeven(s, "mvScene", [star]);
+  tellSeven(s, "mvShoot", seven.filter((t) => t !== star));
+}
+
+/** The night of the debut: the group first, then one of the seven, on the days after each other. */
+export function tellEve(s: GameState, seven: Trainee[]) {
+  noteGroupChat(s, "debutEveGroup");
+  tellSeven(s, "debutEve", seven);
+}
+/** The release and the stage are on the same night, and only one conversation a day goes out: what is about the stage waits a day more, so nothing is lost. */
+export function tellLaunch(s: GameState, trigger: "released" | "firstStage", seven: Trainee[]) {
+  const before = s.phone?.queue?.length ?? 0;
+  noteGroupChat(s, `${trigger}Group`);
+  tellSeven(s, trigger, seven);
+  if (trigger === "firstStage") for (const q of s.phone?.queue?.slice(before) ?? []) q.day += 1;
+}
+/** The promotion weeks: one of these people tells it (the seven, or the reserves that danced behind them). */
+export function tellPromo(s: GameState, trigger: "firstShow" | "trophy" | "backup", who: Trainee[]) { tellSeven(s, trigger, who); }
+/** The fan club meeting, the story of Fase 2 and its last day: one of these people tells it. */
+export function tellMeeting(s: GameState, trigger: "meetingEve" | "snowShoot" | "reservePromise" | "phase2Done", who: Trainee[]) { if (who.length) tellSeven(s, trigger, who); }
+/** Her own fans grew: she noticed (popularity.ts says who and when). */
+export function tellFavourite(s: GameState) {
+  const who = newFavourite(s);
+  if (who) notePhone(s, { trigger: "favourite", traineeId: who });
 }
 
 /** A room opened today. */
@@ -332,20 +399,21 @@ const lastTime = (s: GameState, key: string, trigger: string) => s.phone?.chats[
 /** Calendar and small talk: things that happen by themselves, not by something the player did. */
 function noteTheDay(s: GameState) {
   const date = dateOf(s.day), month = date.getUTCMonth(), monthDay = date.getUTCDate();
-  if (month === 11 && monthDay === 25) noteGroupChat(s, "christmas");
+  // After Secret Santa (phase2.ts) the house already talked about its Christmas.
+  if (month === 11 && monthDay === 25 && !s.phone?.queue?.some((q) => q.trigger === "christmasGroup")) noteGroupChat(s, "christmas");
   if (month === 0 && monthDay === 1) noteGroupChat(s, "newYear");
   if (s.day === NEWS_DAY) noteGroupChat(s, "ygNews");
   if (s.day === SHOWCASE_DAY - 3 && s.seen.includes("invite")) noteGroupChat(s, "showcaseWait");
-  if ((s.phase ?? 0) >= 1 && dateOf(s.day + 3).getUTCDate() === 1) noteGroupChat(s, "evalWait");
+  if ((s.phase ?? 0) >= 1 && !isDebuted(s) && dateOf(s.day + 3).getUTCDate() === 1) noteGroupChat(s, "evalWait");
   // A week before the night, once per attempt (they are always more than a month apart).
   if ((s.phase ?? 0) >= 1 && !s.plot?.debut && nextFinalDay(s) - s.day === FINAL_SOON_DAYS && s.day - lastTime(s, GROUP_CHAT, "finalSoon") >= FINAL_SOON_EVERY) tellFinal(s, "finalSoon");
   if (month === 6 && dice(s, "rain")() < 1 / 7) noteGroupChat(s, "rain");
   if (s.trainees.length >= 3 && s.trainees.filter((t) => t.energy < TIRED_ENERGY + 10).length >= s.trainees.length * 0.7) noteGroupChat(s, "everybodyTired");
   for (const [id, thread] of Object.entries(s.phone?.chats ?? {})) {
     if (id === GROUP_CHAT || thread.gone || s.day - lastTime(s, id, "longSilence") < SILENCE.every) continue;
-    // Only the newest question counts, and a "hey, are you there?" is not asked about itself.
-    const asked = thread.entries.findLast((e) => TEXT.get(e.id)?.effects);
-    if (asked && asked.reply === undefined && s.day - asked.day >= SILENCE.after && TEXT.get(asked.id)?.trigger !== "longSilence") notePhone(s, { trigger: "longSilence", traineeId: id });
+    // Only a question at the end of the chat counts, and a "hey, are you there?" is not asked about itself.
+    const asked = thread.entries.at(-1);
+    if (asked && TEXT.get(asked.id)?.effects && asked.reply === undefined && s.day - asked.day >= SILENCE.after && TEXT.get(asked.id)?.trigger !== "longSilence") notePhone(s, { trigger: "longSilence", traineeId: id });
   }
 }
 
@@ -385,7 +453,7 @@ export function phoneDay(s: GameState) {
   noteTheDay(s);
   const last = s.phone?.lastDay ?? -99;
   if (last >= s.day) return;
-  const queue = (s.phone?.queue ?? []).filter((q) => s.day - q.day <= WAIT_DAYS).sort((a, b) => RANK[b.trigger] - RANK[a.trigger] || a.day - b.day);
+  const queue = (s.phone?.queue ?? []).filter((q) => s.day - q.day <= (q.trigger === "meetingEve" ? 1 : WAIT_DAYS)).sort((a, b) => RANK[b.trigger] - RANK[a.trigger] || a.day - b.day);
   const left: Waiting[] = [];
   let sent = false;
   for (const item of queue) {
@@ -455,6 +523,15 @@ export type ChatMoment = {
   replies: { label: string; index: number }[];
   answered: boolean;
 };
+
+/**
+ * What the player can answer now: only the end of the conversation. A question she asked weeks ago, with other messages
+ * after it, is over: answering it would put today's words in the middle of an old day.
+ */
+export function openMoment(moments: ChatMoment[]): ChatMoment | null {
+  const last = moments.at(-1);
+  return last?.replies.length && !last.answered ? last : null;
+}
 
 /** The thread as ready bubbles, oldest first: language picked, names in, the picked reply and what came after it included. */
 export function chatView(state: GameState, locale: Locale, key: string): ChatMoment[] {

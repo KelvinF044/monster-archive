@@ -271,3 +271,164 @@ Laboratório: `/games/monster-stage/lab/pacote-5` (só em desenvolvimento). Ende
 - **Guia** (`sheets/Guide.tsx`): o cenário do assunto enche o fundo e se repete nítido na página. Cada capítulo tem cor e ícone (`LOOK`). A página entra pelo lado de onde se vem.
 - **Cartão de opinião** (`sheets/Feedback.tsx`): as respostas de diversão são rostos das trainees do jogador, com a expressão de cada nota.
 - **Fim da Fase 0** (`PhaseDoneScreen.tsx`): no celular as trainees ficam bem juntas, em duas profundidades.
+
+## 16. Fase 2, pacote 1: a sala do debut
+
+Um conceito é uma luz. `CONCEPT_LOOK` (`stage/scene/concept-art.tsx`) guarda as cores que a sala, a capa, o prédio e as fotos dividem; a luz do palco fica em `stage/scene/palette.ts` (`CONCEPT_PALETTES`). Conceito novo: preencher os dois, a cena de 400x400 (`ConceptArt`), a capa (`FRAMES` em `SingleCover.tsx`), as coisas da sala (`Things` em `sheets/debut/place.tsx`), as roupas do cabide (`CLOTH` em `agency/debut-touches.tsx`) e os figurinos.
+
+### 16.1 Figurinos
+- `scripts/monster-stage-outfits.py` veste os 33 rostos com 5 roupas: `public/games/monster-stage/outfits/<conceito>/fNN.webp`, 448x608, no mesmo enquadramento do recorte. As expressões continuam caindo por cima. Os ajustes por rosto ficam em tabelas no próprio script.
+- `<Portrait outfit="retro">`, `portraitSrc(look, true, "retro")` e `<Person outfit>` usam o arquivo. Sem `outfit`, tudo fica como antes. Antes de trocar a roupa de um grupo, `dressReady(faces, conceito)` espera as imagens.
+
+### 16.2 As sete no palco (`stage/scene/formation.ts`)
+- Com `fronts`, três ficam na frente e quatro atrás: menores, mais altas na tela e um pouco mais escuras. A troca acontece no começo de cada seção, com percurso suave, e a pose final junta as sete. Sem `fronts`, o palco é o de três, com as mesmas contas de antes.
+- `empty` troca a plateia por cadeiras vazias e a mesa com a luminária.
+
+### 16.3 A sala (`sheets/debut/`)
+- `Place` é o cenário de todas as telas: foto com três cortes (celular, notebook, tela larga), duas luminárias, janelas da cidade, poeira e a luz do conceito. `dim` escurece onde há texto; `red` é a luz da gravação.
+- `Seven` põe as sete na sala. Posições em porcentagem, medidas pelo rosto.
+- Na parede, o desenho balança no alfinete, e o botão por cima fica parado.
+- Cada parte da música tem uma cor só (`PART_TONE` em `parts.ts`), igual na faixa, no cartão da integrante e na fita.
+- Quem canta o quê: tocar na parte e depois na integrante, arrastar, ou teclado. O cartão da integrante usa `touch-action: none`; o resto da tela rola normalmente. O retrato que segue o dedo é movido por `ref`, sem renderizar.
+- `useSong` toca o single inteiro e só renderiza quando a voz muda; as agulhas andam por `ref`.
+
+### 16.4 O prédio (`agency/debut-touches.tsx`)
+Duas faixas longas na fachada, com três e quatro integrantes; cabide com as roupas na sala de dança; luz vermelha no estúdio durante a gravação.
+
+### 16.5 Laboratório
+`/games/monster-stage/lab/fase-2-1` (404 em produção). Pelo endereço: `?v=<vista>&lang=pt|en&bare=1`.
+
+## 17. Fase 2, pacote 2: o MV e a contagem
+
+### 17.1 O MV (`mv/scene/`)
+- É desenhado em um canvas, sempre a partir do tempo: `draw(t)` com o mesmo `t` dá o mesmo quadro. Por isso pausa, régua e gravação usam o mesmo pintor. O trabalho pesado (luz nas pessoas, planos do cenário) acontece uma vez, antes de `ready`.
+- Arquivos: `look.ts` (cores, grão e corte de cada conceito), `places.ts` (os oito cenários em camadas), `people.ts` e `dancer.ts` (rostos, boca, corpo), `shots.ts` (enquadramentos), `front.ts` (o que passa na frente), `words.ts` (título, letra e créditos), `cards.ts`, `poster.ts` e `back.ts` (as sete de costas no cinema).
+- `mvPainterOf(locale)` é o vídeo. `mvPreviewOf(locale)` é o mesmo, mas mostra o título enquanto está parado em zero. O objeto `film` e o pintor precisam ser estáveis entre renderizações.
+- `quality`: 2 é o normal; 0 é a miniatura da parede (metade do tamanho, 12 quadros por segundo).
+- Conceito novo: uma entrada em `look.ts`, uma cartela em `cards.ts` e uma fonte de título em `words.ts`. Cenário novo: foto em `public/games/monster-stage/mv/`, miniatura em `mv/s/`, e as camadas em `places.ts`.
+- O vídeo e o cartaz levam o nome do grupo e o endereço do jogo. Nunca o nome da pessoa que joga nem o da agência.
+
+### 17.2 As telas do MV (`sheets/debut/Mv*.tsx`)
+- Estúdio: a imagem responde a cada escolha. No celular a imagem fica em cima e as escolhas rolam embaixo; no notebook ficam lado a lado.
+- Estreia: cinema, filme em janela inteira, nota e gravação. Na nota, cada peça mostra o que ajudou.
+- Botão que o jogador precisa tocar não tem animação sem fim no próprio elemento. A animação vai no ícone de dentro.
+
+### 17.3 A contagem (`CountdownWall.tsx`, `Street.tsx`, `Teaser.tsx`)
+- O telão usa `matrix3d` calculado dos quatro cantos da foto (`layOn`). Trocar a foto pede medir os cantos de novo.
+- Os sete desenhos ficam em `TeaserArt`, e servem ao telão, ao calendário, às cartas e à fachada do prédio.
+- Carta: arrastar, ou tocar na carta e depois no lugar. As postadas não mudam.
+
+### 17.4 Parede, prédio e álbum
+- A peça do MV mostra a tesoura e a barra na edição, e o próprio vídeo quando está pronto. A peça da data mostra os dias; as sete luzes aparecem da largura `lg` para cima.
+- Prédio: refletor e claquete na sala de descanso durante a edição; o último teaser num telão na calçada.
+- Fotos `mvSet` (no lugar da segunda cena) e `countdown` (o telão com a cor do conceito).
+
+### 17.5 Laboratório
+`/games/monster-stage/lab/fase-2-2` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `budget=`, `long=1`, `tall=1` e `t=` para o vídeo.
+
+## 18. Fase 2, pacote 3: a noite do debut e o mural
+
+### 18.1 A noite (`screens/debut/`)
+- `DebutNightScreen` só escolhe a parte pelo save. Cada parte é um arquivo: `Midnight`, `Released`, `ReplyDesk`, `Curtain`. As peças comuns (moldura, pintura, neve, papel, cartão de nota, botões) ficam em `night-parts.tsx`.
+- `Painting` põe a pintura como fundo e aceita camadas presas a ela (`Glow` e janelas usam os pontos da própria imagem). Trocar a imagem pede medir esses pontos de novo.
+- Fundos em `public/games/monster-stage/bg/`: `midnight`, `backstage` e `backstage-tall`, `offstage`, `fanwall-wide`, `fanwall-mid` e `fanwall-tall`.
+- Nunca raios em volta de um centro nem sol com raios. Festa é papel picado, brilho ou anel. Feixe que desce do teto do palco pode.
+- O relógio nunca trava a noite: apertar antes, depois ou não apertar dá no mesmo. Com movimento reduzido, tudo aparece já no lugar.
+
+### 18.2 O resultado e a imagem (`DebutResultScreen.tsx`, `debut-card.ts`)
+- Notebook: as sete à esquerda e as notas à direita. Celular: as notas rolam, e os botões ficam sempre à vista.
+- Barra roxa listrada é peça que tira pontos. Não usar vermelho.
+- A imagem tem 1080 x 1350: grupo, música, nota, visualizações, parada, data e endereço. Nunca o nome da pessoa que joga nem o da agência.
+
+### 18.3 O mural (`sheets/fans/FanWall.tsx`)
+- A pintura e a cortiça usam as mesmas medidas (`--w` e `--h` em `.ms-fanwall`). Os recados rolam só dentro da cortiça.
+- Recado de papel, foto instantânea ou pedido, conforme o assunto. Ao tocar em uma integrante, a foto grande dela abre a lista.
+- As sete aparecem na ordem do grupo. Não há última, seta para baixo nem vermelho.
+
+### 18.4 Depois do debut
+- Prédio: pôster das sete ao lado do nome do estúdio, a capa no telão da calçada, flores na porta e uma segunda fila de pessoas (`agency/debut-touches.tsx`, `agency/street.tsx`).
+- Sala do debut: a peça da data vira a nota da noite, e o botão principal abre o mural.
+- Fotos `midnight` e `firstStage` no álbum. Os cinco trabalhos solo têm cena própria em `modals/JobArt.tsx` (`solo`).
+
+### 18.5 Laboratório
+`/games/monster-stage/lab/fase-2-3` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `grade=D..SS`, `long=1`, `reply=song|member|group`, `days=` e `read=`.
+
+## 19. Fase 2, pacote 4: a promoção
+
+### 19.1 A agenda (`sheets/promo/Agenda.tsx`)
+- A semana é o quadro branco da agência: cinco cartões com moldura de madeira. A cena de cada dia muda na hora com o plano: palco do programa, sala de ensaio ou folga à noite.
+- A bateria do dia mostra a energia das sete no fim dele. As contas são só para o desenho: quem manda é `promo.ts`.
+- Dia que passou fica escuro com carimbo ou medalha. Com a promoção terminada, o quadro vira um painel de fotos.
+- Na semana em que a NOCTYRA debuta, a foto do grupo aparece ao lado da Han Seol.
+
+### 19.2 Os cenários dos programas (`stage/scene/shows.ts`)
+- Pinturas em `bg/`: `show-votes`, `show-plays`, `show-live`, `show-grand`, `signing`, `dressing` e `noctyra`. As versões pequenas de `bg/s/` servem para cartões e fotos.
+- No Palco, a pintura é o fundo (`venue`), com os brilhos de `SHOW_LAMPS` presos a ela. O escuro (`shade`) fica atrás das sete, e as três colunas de notas continuam as mesmas.
+- As reservas (`backup`) dançam nas pontas, menores e mais escuras, sempre atrás das sete.
+- Feixe só desce do teto. Nunca raios em volta de um centro, também em troféu, emblema e papel picado.
+
+### 19.3 O dia de programa (`screens/promo/`)
+- `ShowScreen` só escolhe a parte: `Backstage`, `ShowStage` (da Programação) e `FinalPose`. As peças comuns ficam em `promo-parts.tsx`: cores de cada dia (`SLOT_LOOK`), ícones, emblemas, medalha, troféu e `PosePerson`.
+- As expressões da pose são feitas com as que cada retrato já tem. A piscadinha é um olho de "feliz" sobre o rosto "animado". O coração são duas mãos desenhadas.
+- O anel da câmera nunca trava a tela: fecha de novo a cada volta, e o botão "Deixar com a equipe" fica ao lado. Com movimento reduzido, a luz da câmera avisa.
+- O placar sobe peça por peça, e cada peça tem uma cor. "Pular" leva ao fim. Primeiro, segundo e terceiro lugar têm as sete felizes e a plateia. Nunca "última" nem vermelho.
+- O bis (`Encore.tsx`) usa o mesmo Palco, só com o refrão e sem pontos.
+
+### 19.4 Os outros grupos
+- NOCTYRA: sempre a mesma foto (`bg/noctyra`), inteira ou recortada nos rostos, nunca com cara de vilã.
+- Os outros têm só emblema (`ActEmblem`), sem rosto.
+
+### 19.5 A tarde de autógrafos (`SigningScreen.tsx`, `signing-parts.tsx`)
+- As pessoas da fila são figuras que o jogo já tinha, com outro cabelo e outra roupa (`scripts/monster-stage-fans.py`). Criança vem sempre com um adulto. `castLine` evita repetir rosto na mesma fila.
+- `WHO` diz quem pode levar cada pedido, e `THING` é o objeto que vai para a mesa. Pedido novo precisa dos dois.
+- Cada integrante tem uma assinatura só dela, sempre igual (`Autograph`).
+
+### 19.6 Prédio, mural e fotos
+- Van na porta desde a véspera de um compromisso e estante de troféus na recepção (`agency/promo-touches.tsx`). As duas abrem a agenda. A estante guarda os seis últimos e uma placa com o total.
+- Mural: recados de programa, troféu, pose e autógrafos têm sempre uma foto (`Moment` em `FanWall.tsx`).
+- O desenho dos troféus vive em `trophy-art.ts`, usado nas telas, na estante e no álbum (`firstShow`, `trophy`, `signing`).
+
+### 19.7 Laboratório
+`/games/monster-stage/lab/fase-2-4` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `week=`, `on=` (dia da semana), `energy=`, `place=1..3`, `face=`, `viral=1`, `noctyra=1`, `backup=0..4` e `long=1`.
+
+## 20. Fase 2, pacote 5: a história, o encontro com o fã-clube e a foto oficial
+
+### 20.1 As quinze cenas (`screens/scene/`)
+- Sete lugares novos em `Place.tsx`: `christmas`, `sunrise`, `snowset`, `sewing`, `seollal`, `corridor` e `offstage`. `LOOK` diz para onde a câmera olha, e `LIFE` acende o que já está na pintura (lâmpadas, vapor, neve).
+- O nascer do sol é um céu que clareia. Nunca um sol com raios.
+- `stage.ts` guarda o ar e o enquadramento de cada cena, `faces.ts` a expressão de quem aparece e `body.tsx` os convidados (`rep`, `first`, `nari` e `noctyra`).
+- As sete juntas aparecem em fila (`inLine`): na escolha final e na foto oficial. O clarão da foto (`ms-shutter`) acontece uma vez só, na última fala.
+- NOCTYRA: só a arte que o jogo já tinha, recortada em `guests/noctyra-cut` e `guests/noctyra-lead`. Sempre gentil, nunca com cara de vilã.
+- BABYMONSTER nunca aparece em desenho. O telão mostra só o texto da notícia.
+- Comida do Seollal: tigela com colher apoiada na mesa. Nada fica espetado na comida.
+
+### 20.2 O programa do encontro (`sheets/meeting/MeetingPlanner.tsx`)
+- A cena do teatro muda na hora com a escolha: lugares cheios, convidada da carta, cartaz da música, da brincadeira e da carta no telão.
+- Notebook: teatro e previsão à esquerda, folheto com as escolhas à direita. Celular: teatro no alto, folheto rolando e o botão de reservar sempre à vista.
+- Ganho em etiqueta verde ou amarela, custo em lilás. Não usar vermelho.
+
+### 20.3 A tarde (`screens/meeting/`)
+- `hall.tsx` desenha o teatro: pintura, telão, plateia em SVG (`Audience`), luz (`wait`, `party`, `warm`, `spot`) e cortina. As cores da plateia vêm do fã-clube.
+- `room.tsx` tem o que todas as partes usam: cabeçalho com os três passos, caixa de baixo (`Dock`), porta com "Automático" e "Jogar" (`Door`) e o grupo no palco.
+- Uma parte por arquivo: `Arrive`, `Quiz`, `Steps`, `LetterPart` e `Result`. `art.tsx` guarda os desenhos pequenos.
+- Errar nunca é punido no desenho: a sequência certa aparece, a que saiu diferente ganha um contorno lilás, e as sete riem.
+- Teclado: Enter avança, 1, 2 e 3 respondem as perguntas, setas ou 1 a 4 fazem os passos. O texto da sequência também vai para leitor de tela.
+- No Palco, o lugar é `meeting` (`stage/scene/shows.ts`). `clearSeats` tira da pintura as cadeiras da frente, porque ali a câmera fica por cima da plateia.
+
+### 20.4 O fim da Fase (`Phase2DoneScreen.tsx`, `official-card.ts`)
+- A foto oficial fica pendurada na parede da sala do debut, embaixo das duas lâmpadas. De um lado, os números em plaquinhas. Do outro, a estante de troféus, o filme com as fotos e a porta da Fase 3, ainda fechada.
+- A imagem da parede é a mesma que se salva: 1080 x 1350, com nome do grupo, assinatura das sete, data e agência. Nunca o nome da pessoa que joga.
+- Cada conceito tem um cenário de estúdio (`BACKDROP` em `memories/props-f2.ts`). A fileira de trás fica em um degrau, para ninguém cobrir o rosto de ninguém.
+
+### 20.5 As oito fotos do álbum (`memories/scenes.ts`)
+- `secretFriend`, `firstSun`, `snowShoot`, `sewingNight`, `seollal`, `corridor`, `fanMeeting` e `officialPhoto`. Os objetos novos ficam em `props-f2.ts`.
+- `kind: "guest"` põe a líder da NOCTYRA em uma foto. Só a do corredor usa.
+- Em SVG de foto, um atributo repetido na mesma peça faz o desenho inteiro sumir sem avisar. Conferir sempre a foto pronta.
+
+### 20.6 Prédio e agenda
+- Coluna de cartazes na calçada enquanto o encontro está marcado (`MeetingPoster` em `agency/promo-touches.tsx`): data, aviso rosa até reservar e sinal verde depois. Ela abre o programa.
+- Na agenda, o sábado do encontro mostra o teatro no lugar dos autógrafos, com o botão que leva ao programa.
+
+### 20.7 Laboratório
+`/games/monster-stage/lab/fase-2-5` (404 em produção). `?v=<vista>&concept=<conceito>&lang=pt|en&bare=1`, e também `hall=`, `song=`, `game=`, `letter=`, `writer=0..6`, `fans=`, `money=`, `hits=`, `accuracy=`, `harmony=`, `alone=1` e `long=1`. Vistas: `scene-<id>`, `event-<id>`, `plan`, `arrive`, `quiz`, `steps`, `letter`, `result`, `done`, `hub`, `agenda-week`, `diary`, `stage` e `photos`.
+- A imagem do teatro, as versões pequenas e os recortes saem de `scripts/monster-stage-story-art.py --write`.

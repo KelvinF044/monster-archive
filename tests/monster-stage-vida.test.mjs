@@ -288,6 +288,19 @@ test("answer: the effect counts once, stays between 0 and 100 and touches only h
   assert.equal(P.answerChat(gone, her, 1, 0), gone);
 });
 
+test("only the end of a conversation can be answered: an old question with something after it is over", () => {
+  const g = asked(), her = g.trainees[0].id, thread = g.phone.chats[her], plain = PHONE_MESSAGES.find((m) => !m.effects && !/\{(client|attr|o)\}/.test(JSON.stringify(m.text)));
+  const open = (state) => P.openMoment(P.chatView(state, "pt-BR", her))?.n ?? null;
+  assert.equal(open(g), 1);
+  assert.equal(open(P.answerChat(g, her, 1, 0)), null, "answered");
+  const later = (id) => ({ ...g, phone: { ...g.phone, chats: { [her]: { ...thread, entries: [...thread.entries, { n: 2, day: g.day + 1, id }] } } } });
+  assert.equal(open(later(plain.id)), null, "she already moved on");
+  const two = later(thread.entries[0].id);
+  assert.equal(open(two), 2);
+  assert.equal(open(P.answerChat(two, her, 2, 0)), null, "the old one does not come back");
+  assert.equal(P.openMoment([]), null);
+});
+
 test("unread: the badge counts new conversations until the chat is opened", () => {
   const g = asked(), her = g.trainees[0].id;
   assert.equal(P.unreadCount(g), 1);

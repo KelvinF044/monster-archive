@@ -19,8 +19,16 @@ export type Lane = 0 | 1 | 2;
 export const LANES: Lane[] = [0, 1, 2];
 
 /** "killing" is the killing part: the chorus moment that belongs to one performer. */
-export type SectionId = "intro" | "verse" | "pre" | "chorus" | "killing" | "outro";
-export type SongSection = { id: SectionId; start: number; end: number };
+export type SectionId = "intro" | "verse" | "rap" | "pre" | "chorus" | "bridge" | "killing" | "outro";
+/** Fase 2: "single" songs have every section, one for each of the seven (debut.ts PARTS); "short" are the ones of before. */
+export type SongForm = "short" | "single";
+/**
+ * Fase 2: seven on stage and three lanes. Who is in front in each section, as indexes of `performers`: left, center
+ * (whoever sings that part), right. The other four dance behind. A section that is missing keeps the trio of before.
+ */
+export type Fronts = Partial<Record<SectionId, [number, number, number]>>;
+/** `lines` (single only): when each written line of the part is sung, one for each line of its words. */
+export type SongSection = { id: SectionId; start: number; end: number; lines?: { start: number; end: number }[] };
 
 /** Something in the music a note can sit on. `strength` 0..1: stronger cues are kept on easy charts. */
 export type SongCue = { t: number; kind: "kick" | "snare" | "melody" | "accent"; strength: number; dur?: number; pitch?: number };
@@ -72,7 +80,8 @@ export type StagePerformance = {
   miss: number;
 };
 
-export type Venue = "street" | "showcase" | "hall";
+/** The last ones: the music shows of the promotion weeks (promo.ts, SHOWS), and the theatre of the fan club meeting. */
+export type Venue = "street" | "showcase" | "hall" | "votes" | "plays" | "live" | "grand" | "meeting";
 
 /** P4: the group's own song on stage. The words of the chorus show up as they are sung; the fourth line is the killing part. */
 export type OwnSong = { title: string; mood: string; chorus: [string, string, string, string] };
@@ -93,6 +102,14 @@ export type StageSceneProps = {
   paused: boolean;
   /** P4: lightsticks in the colours of our own fan club (FAN_TONES), instead of the ones of the song. */
   sticks?: [string, string, string];
+  /** Fase 2: more than three performers; then `laneOf` and `killing` are the ones of the first section. */
+  fronts?: Fronts;
+  /** Fase 2: colours, wall and clothes of the concept of the group (debut.ts), instead of the ones of the song. */
+  concept?: import("../debut.ts").Concept;
+  /** Fase 2: a rehearsal, with nobody in the seats. */
+  empty?: boolean;
+  /** Fase 2: up to four reserves who dance behind the seven. They have no lane and no name on screen. */
+  backup?: Performer[];
   /** Fewer lights and a simpler picture from the start, for computers and phones that stutter. */
   light?: boolean;
 };

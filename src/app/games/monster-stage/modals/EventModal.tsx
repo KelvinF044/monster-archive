@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import { eventView } from "../content/event-text";
+import { hypeName } from "../content/launch-copy";
 import type { GameState } from "../engine";
 import { faceOf } from "../face";
 import { hasRoom } from "../facilities";
@@ -64,7 +65,7 @@ export default function EventModal({ game, copy, locale, onChoose }: { game: Gam
     return { body, row, speaks, lit: speaks || !line || (line[0] === "narrator" && (!named.length || named.includes(body.key))), expression: body.art ? "normal" : faceOn(id, base, line, speaks) };
   };
   const people = [...house.map((b) => stand(b, "back")), ...front.map((b) => stand(b, "front"))];
-  const gains = chosen === null ? [] : gainsOf(effectOf(game, resolveEvent(game, chosen, variant, 1), chosen), locale);
+  const gains = chosen === null ? [] : gainsOf(effectOf(game, resolveEvent(game, chosen, variant, 1), chosen), locale, hypeName(locale, game));
   /** Whose chip it is, when it belongs to one of the two only. */
   const owner = (g: Gain) => (o && (g.who === "t" || g.who === "o") ? roll.of(g.who) : null);
 

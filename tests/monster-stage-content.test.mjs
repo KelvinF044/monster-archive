@@ -176,7 +176,7 @@ test("news: every item has a date, a source and texts in both languages", () => 
   assert.equal(new Set(BM_NEWS.map((n) => n.id)).size, BM_NEWS.length);
   assert.deepEqual(BM_NEWS.map((n) => n.date), BM_NEWS.map((n) => n.date).sort(), "oldest first");
   for (const { id, date, source, outlet, also, inScene, text } of BM_NEWS) {
-    assert.match(date, /^2023-(0[1-9]|1[01])-\d\d$/, id);
+    assert.ok(date >= "2023-01-01" && date <= "2024-04-01", `${id}: ${date}`);
     assert.equal(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10), date, `${id}: not a real day`);
     for (const url of also ? [source, also] : [source]) assert.equal(new URL(url).protocol, "https:", id);
     assert.ok(outlet.length > 0, id);

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { passDays, storyAgency } from "../scripts/monster-stage-story-save.mjs";
 import { GROUP_CHATS } from "../src/app/games/monster-stage/content/group-chats.ts";
 import { PHONE_MESSAGES } from "../src/app/games/monster-stage/content/messages.ts";
+import { PHASE2_SCENE_IDS } from "../src/app/games/monster-stage/content/phase2-scenes.ts";
 import { PHASE1_SCENES } from "../src/app/games/monster-stage/content/phase1-scenes.ts";
 import { ECONOMY, acceptSuggestion, advanceDay, auditionLocked, clone, dateOf, dayOf, hireTeacher, newGame, releaseTrainee, setActivity, teacherOffers } from "../src/app/games/monster-stage/engine.ts";
 import {
@@ -14,7 +15,7 @@ import {
 import { rollFirstAudition } from "../src/app/games/monster-stage/engine.ts";
 import { MEMORY_IDS } from "../src/app/games/monster-stage/memories.ts";
 import { FORMATION_POINTS, HEAT, INTENSIVE, SCENE_WINDOW, applyEffect, dueScene, finishScene, formationPoints, openScene, plotTraining, restDaysLeft, sceneDay, seeNews, teacherLockDays, unseenNews } from "../src/app/games/monster-stage/plot.ts";
-import { runStreetStage } from "../src/app/games/monster-stage/phase0.ts";
+import { PHASE1_EVENT_GAP, isPhase1Event, phase1Event, resolveEvent, runStreetStage } from "../src/app/games/monster-stage/phase0.ts";
 import { phase1Tick, runEvaluation, startPhase1, upcomingDays } from "../src/app/games/monster-stage/phase1.ts";
 import { SONG, releaseSong, songCost, songDays, startSong } from "../src/app/games/monster-stage/road.ts";
 import { harmonyOf, trainTogether } from "../src/app/games/monster-stage/routine.ts";
@@ -54,7 +55,8 @@ test("a dated scene plays on its day, once, and never the ones from before the s
 });
 
 test("each condition picks the right scene", () => {
-  const at = (id, change = {}) => dueScene({ ...storyAgency({ day: sceneDay(id) }), ...change });
+  // The Friday of the series is in the same week as the offer of Vanta: here it has been told already.
+  const at = (id, change = {}) => { const s = storyAgency({ day: sceneDay(id) }); return dueScene({ ...s, plot: { ...s.plot, done: [{ id: "evaluationNight", day: 167, choice: 0 }, ...(s.plot?.done ?? [])] }, ...change }); };
   const show = (grade) => ({ showcase: { grade, score: 50, lineup: [], song: "dance", day: 80 } });
   assert.equal(at("investor", show("B")), "investor");
   assert.equal(at("investor", show("C")), "investorSmall");
@@ -468,4 +470,25 @@ test("the monthly evaluation is not held on the night of the final one", () => {
   assert.equal(after.plot.now.reason, "grade");
   assert.equal(finishScene(after, 1).step, "hub");
   assert.ok(runEvaluation({ ...s, step: "eval-setup" }, {}, 3).evals.length > s.evals.length);
+});
+
+test("everyday events come back in Fase 1, stay out of the big days, and the seed of the save never moves for them", () => {
+  const live = (g, days) => { const met = []; let s = g; for (let i = 0; i < days; i += 1) { s = phase1Tick({ ...advanceDay(s).state, proposal: null, suggestion: null, poach: null }); if (s.event) { met.push(s); s = resolveEvent(s, 1); } if (s.step !== "hub") s = { ...s, step: "hub", plot: { ...s.plot, now: undefined } }; } return met; };
+  const start = { ...storyAgency({ day: 100, money: 5000 * M }), nextEventDay: 0 }, met = live(start, 200), days = met.map((s) => s.day), ids = met.map((s) => s.event.id);
+  assert.ok(met.length >= 14 && met.length <= 20, `${met.length} events in 200 days`);
+  assert.ok(days.every((d, i) => !i || d - days[i - 1] >= PHASE1_EVENT_GAP), "never close to each other");
+  assert.ok(ids.some((id) => isPhase1Event(id)) && ids.some((id) => !isPhase1Event(id)) && !ids.includes("vanta"), "new and old ones");
+  ids.forEach((id, i) => assert.ok(!ids.slice(Math.max(0, i - 6), i).includes(id), `${id} came back too soon`));
+  assert.ok(met.every((s) => s.step === "hub" && s.lastSuggestionDay !== s.day && dateOf(s.day + 1).getUTCDate() !== 1), "not on a tip, a scene or an evaluation day");
+  assert.deepEqual(live(start, 200).map((s) => s.event), met.map((s) => s.event), "the same save, the same events");
+  // The dice of the save are not touched, and each event survives a reload.
+  const free = { ...start, nextEventDay: 0, event: null }, busy = { ...start, nextEventDay: 999, event: null }, a = clone(free);
+  phase1Event(a);
+  assert.ok(a.event && a.seed === free.seed && a.nextEventDay === a.day + PHASE1_EVENT_GAP);
+  phase1Event(busy);
+  assert.equal(busy.event, null);
+  assert.deepEqual(reload(a).event, a.event);
+  // The last two days before the debut and life after it belong to the seven. The dated scenes of those weeks were already seen here: one of them would take the day.
+  const known = debuted(), seven = { ...known, plot: { ...known.plot, done: PHASE2_SCENE_IDS.map((id) => ({ id, day: known.day })) }, nextEventDay: 0, event: null }, date = seven.plot.debut.date, on = (day) => phase1Tick({ ...clone(seven), step: "hub", day, lastSuggestionDay: undefined }).event;
+  assert.ok(on(date - 3) && !on(date - 2) && !on(date - 1));
 });

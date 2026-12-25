@@ -23,9 +23,11 @@ export type Run = {
   result: () => StagePerformance;
 };
 
-export function createRun(chart: StageNote[], windows: [HitWindow, HitWindow, HitWindow], mode: StageMode, level: StageLevel): Run {
+/** `windows`: one for each lane, or (Fase 2) one for each note, because who is on a lane changes with the song. */
+export function createRun(chart: StageNote[], windows: [HitWindow, HitWindow, HitWindow] | ((note: StageNote) => HitWindow), mode: StageMode, level: StageLevel): Run {
   const notes: RunNote[] = chart.map((n) => ({ ...n, state: "coming" }));
   const tally = newTally();
+  const own = new Map(notes.map((n) => [n, typeof windows === "function" ? windows(n) : windows[n.lane]])), windowOf = (n: RunNote) => own.get(n)!;
   const endOf = (n: RunNote) => n.t + (n.dur ?? 0);
 
   const land = (n: RunNote, judgement: Judgement, tail = false): RunHit => {
@@ -45,8 +47,8 @@ export function createRun(chart: StageNote[], windows: [HitWindow, HitWindow, Hi
     press(lane, t) {
       if (run.auto) return null;
       // Always the oldest note still open in the lane.
-      const n = notes.find((x) => x.lane === lane && x.state === "coming" && t - x.t <= windows[lane].good);
-      const j = n ? judge(t - n.t, windows[lane]) : null;
+      const n = notes.find((x) => x.lane === lane && x.state === "coming" && t - x.t <= windowOf(x).good);
+      const j = n ? judge(t - n.t, windowOf(n)) : null;
       if (!n || !j) return null;
       n.state = n.dur ? "held" : "hit";
       return land(n, j);
@@ -54,7 +56,7 @@ export function createRun(chart: StageNote[], windows: [HitWindow, HitWindow, Hi
     release(lane, t) {
       const n = notes.find((x) => x.lane === lane && x.state === "held");
       if (!n || run.auto) return null;
-      const j = judgeRelease(t - endOf(n), windows[lane]);
+      const j = judgeRelease(t - endOf(n), windowOf(n));
       n.state = j === "miss" ? "missed" : "hit";
       return land(n, j, true);
     },
@@ -65,7 +67,7 @@ export function createRun(chart: StageNote[], windows: [HitWindow, HitWindow, Hi
         if (n.state === "held" && t >= endOf(n)) { n.state = "hit"; hits.push(land(n, "perfect", true)); }
         if (n.state !== "coming") continue;
         if (run.auto) { n.state = n.dur ? "held" : "hit"; hits.push(land(n, "perfect")); }
-        else if (t - n.t > windows[n.lane].good) hits.push(lose(n));
+        else if (t - n.t > windowOf(n).good) hits.push(lose(n));
       }
       return hits;
     },

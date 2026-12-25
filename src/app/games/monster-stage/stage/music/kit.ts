@@ -7,10 +7,13 @@
  * Three recipes:
  *  - drums: noise and falling sines through filters;
  *  - struck sounds (electric piano, bell, pluck): a sum of partials, each fading at its own speed;
+ *  - the distorted guitar of the rebel single: an ensemble of a string, its fifth and its octave, pushed until it
+ *    breaks and heard through a cabinet;
  *  - sustained sounds (pads, strings, choir, brass): every harmonic is spread into a narrow band
  *    with random phases and turned into a perfect loop with an inverse FFT, like many players at once.
  */
 
+import type { Concept } from "../../debut.ts";
 import type { SongStyle } from "../contract.ts";
 import type { Instrument, ScoreNote } from "./song.ts";
 import { seededRandom } from "./theory.ts";
@@ -89,11 +92,19 @@ function metal(seconds: number, scale: number): Float32Array {
 function kick(style: SongStyle, random: () => number): Wave {
   const [seconds, base, sweep, sweepTime, decay, drive, click] = style === "ballad"
     ? [0.42, 54, 70, 0.03, 0.13, 1.5, 0.12] : style === "dance" ? [0.36, 50, 150, 0.026, 0.135, 2.6, 0.4] : [0.3, 54, 190, 0.018, 0.09, 2.8, 0.42];
+  return kickOf([seconds, base, sweep, sweepTime, decay, drive, click], style === "ballad", random);
+}
+/** The kick and the snare of each concept: how long, how low, how broken. */
+const KICKS: Record<Concept, number[]> = {
+  elegant: [0.36, 52, 90, 0.028, 0.12, 1.8, 0.2], rebel: [0.36, 50, 230, 0.018, 0.12, 4.6, 0.6], colorful: [0.32, 53, 170, 0.022, 0.1, 2.6, 0.45],
+  retro: [0.26, 60, 95, 0.02, 0.075, 2.4, 0.5], dreamy: [0.4, 50, 80, 0.032, 0.14, 1.4, 0.12],
+};
+function kickOf([seconds, base, sweep, sweepTime, decay, drive, click]: number[], soft: boolean, random: () => number): Wave {
   const x = thump(seconds, (t) => base + sweep * Math.exp(-t / sweepTime) + sweep * 2 * Math.exp(-t / 0.004), (t) => Math.min(1, t / 0.0012) * Math.exp(-Math.max(0, t - 0.02) / decay), drive);
   // The click is what a phone speaker can actually play of a kick.
-  const tick = shape(filter(noise(samples(0.02), random), "band", style === "ballad" ? 1400 : 2600, 0.8), fall(0.0035));
+  const tick = shape(filter(noise(samples(0.02), random), "band", soft ? 1400 : 2600, 0.8), fall(0.0035));
   mix(x, tick, click * 2.4);
-  if (style !== "ballad") filter(x, "peak", 120, 0.9, 2.5);
+  if (!soft) filter(x, "peak", 120, 0.9, 2.5);
   return drum([x]);
 }
 
@@ -108,6 +119,29 @@ function snare(style: SongStyle, random: () => number): Wave {
     shape(wires, (t) => Math.min(1, t / 0.0008) * (0.72 * Math.exp(-t / 0.045) + 0.42 * Math.exp(-t / (ballad ? 0.13 : 0.085))));
     return mix(mix(wires, body, 0.62), ring, 0.3);
   }));
+}
+
+/** Rebel: a big drum hit hard. Retro: the room of the 80s, loud and then cut with a knife. Dreamy: a brush far away. */
+function snareOf(concept: Concept, random: () => number): Wave {
+  if (concept === "elegant") return snare("ballad", random);
+  if (concept === "colorful") return snare("dance", random);
+  const [seconds, hz, ring] = concept === "rebel" ? [0.46, 158, 0.1] : concept === "retro" ? [0.3, 182, 0.07] : [0.5, 196, 0.05], gate = 0.2;
+  const body = thump(seconds, (t) => hz + 110 * Math.exp(-t / 0.012), fall(ring), concept === "rebel" ? 3 : 1.5);
+  return drum([0, 1].map(() => {
+    const wires = filter(filter(noise(samples(seconds), random), "high", concept === "dreamy" ? 900 : 1300), "peak", concept === "rebel" ? 3000 : 2400, 0.7, 5);
+    if (concept === "dreamy") filter(wires, "low", 5200);
+    shape(wires, concept === "retro" ? (t) => (0.8 * Math.exp(-t / 0.02) + 0.42) * (t < gate ? 1 : Math.exp(-(t - gate) / 0.008))
+      : (t) => 0.7 * Math.exp(-t / 0.04) + (concept === "rebel" ? 0.5 * Math.exp(-t / 0.15) : 0.3 * Math.exp(-t / 0.17)));
+    const x = mix(wires, body, concept === "dreamy" ? 0.35 : 0.8);
+    if (concept === "rebel") for (let i = 0; i < x.length; i += 1) x[i] = Math.tanh(x[i] * 1.8);
+    return x;
+  }));
+}
+/** The toms of the 80s: a long skin inside the same cut room. */
+function gatedTom(random: () => number): Wave {
+  const skin = (t: number) => 146.8 * (1 + 0.7 * Math.exp(-t / 0.05)), cut = (t: number) => (t < 0.26 ? 1 : Math.exp(-(t - 0.26) / 0.012));
+  const x = thump(0.4, skin, (t) => Math.exp(-t / 0.2) * cut(t), 2.2);
+  return { ...drum([mix(x, shape(filter(noise(x.length, random), "band", 1500, 0.6), (t) => (0.5 * Math.exp(-t / 0.02) + 0.16) * cut(t)), 0.7)]), root: 50 };
 }
 
 /** Several hands: three quick bursts and then the room. The last burst is the loud one, 24 ms in. */
@@ -264,6 +298,16 @@ function pluck(root: number, random: () => number): Wave {
   return struck(root, 0.62, Array.from({ length: 26 }, (_, i) => { const n = i + 1; return { ratio: n, gain: (n % 2 ? 1 : 0.8) / n ** 0.95, decay: 0.2 / (1 + 0.32 * (n - 1)) + 0.012 }; }), { detune: 0.0022, random });
 }
 
+/** A piano: strings that are never exactly in tune with themselves, brighter the harder they fall. */
+function piano(root: number, random: () => number): Wave {
+  const slow = 2 ** (-(root - 60) / 22);
+  return struck(root, Math.min(2.2, 1.7 * Math.sqrt(slow)), Array.from({ length: 14 }, (_, i) => {
+    const n = i + 1;
+    return { ratio: n * Math.sqrt(1 + 0.00045 * n * n), gain: (n % 7 ? 1 : 0.25) * n ** -1.15 * Math.exp(-n * Math.max(0, root - 60) / 260), decay: (1.5 * slow) / (1 + 0.42 * i) };
+  }), { detune: 0.0007, knock: 0.12, random });
+}
+const harp = (root: number, random: () => number): Wave => struck(root, 1.3, [1, 2, 3, 4, 5, 6].map((n) => ({ ratio: n, gain: n ** -1.8, decay: 0.62 / (1 + 0.55 * (n - 1)) })), { detune: 0.0009, knock: 0.05, random });
+
 /* ------------------------------------------------------------------ sustained sounds */
 
 const SIZE = 65536;
@@ -297,10 +341,10 @@ function inverseFft(re: Float64Array, im: Float64Array) {
  * An ensemble as a seamless loop. `level(hz, n)`: strength of harmonic n. `cents`: how far apart
  * the players tune (more = wider and softer). Left and right get their own phases: real stereo.
  */
-function ensemble(root: number, level: (hz: number, n: number) => number, cents: number, random: () => number): Wave {
-  const base = midiToHz(root), bin = KIT_RATE / SIZE;
+function ensemble(root: number, level: (hz: number, n: number) => number, cents: number, random: () => number, strings: number[] = [1]): Wave {
+  const bin = KIT_RATE / SIZE;
   const strength = new Float64Array(SIZE / 2);
-  for (let n = 1; base * n < 15500; n += 1) {
+  for (const string of strings) for (let n = 1, base = midiToHz(root) * string; base * n < 15500; n += 1) {
     const hz = base * n, spread = Math.max(bin * 0.6, (hz * (2 ** (cents / 1200) - 1)) / 2), gain = level(hz, n);
     if (gain < 1e-5) continue;
     const from = Math.max(1, Math.floor((hz - spread * 3) / bin)), to = Math.min(SIZE / 2 - 1, Math.ceil((hz + spread * 3) / bin));
@@ -325,6 +369,23 @@ function ensemble(root: number, level: (hz: number, n: number) => number, cents:
   return { rate: KIT_RATE, channels: [left, right], root, loop: true };
 }
 
+/** A loop stays a loop when it is distorted; the cabinet goes over it twice, so its end meets its start. */
+function guitar(root: number, random: () => number): Wave {
+  const wave = ensemble(root, (hz, n) => n ** -0.75 * softTop(hz, 3200, 2), 7, random, [1, 1.4983, 2]);
+  wave.channels = wave.channels.map((x) => {
+    const n = x.length, twice = new Float32Array(n * 2);
+    for (let i = 0; i < n; i += 1) twice[i] = twice[i + n] = Math.tanh(x[i] * 9);
+    filter(filter(filter(filter(twice, "high", 95), "peak", 1900, 0.9, 4), "low", 4200), "low", 5200);
+    const out = twice.slice(n);
+    let power = 0;
+    for (const v of out) power += v * v;
+    const gain = 0.18 / Math.sqrt(power / n);
+    for (let i = 0; i < n; i += 1) out[i] *= gain;
+    return out;
+  });
+  return wave;
+}
+
 const bump = (hz: number, center: number, width: number) => Math.exp(-(((hz - center) / width) ** 2));
 const softTop = (hz: number, corner: number, power = 4) => 1 / (1 + (hz / corner) ** power);
 const LEVELS = {
@@ -332,9 +393,10 @@ const LEVELS = {
   strings: (hz: number, n: number) => n ** -0.95 * (0.55 + 0.5 * bump(hz, 480, 180) + 0.5 * bump(hz, 1100, 350) + 0.45 * bump(hz, 2800, 900)) * softTop(hz, 6800),
   choir: (hz: number, n: number) => n ** -0.7 * (0.06 + 1.1 * bump(hz, 780, 210) + 0.75 * bump(hz, 1180, 230) + 0.32 * bump(hz, 2850, 380) + 0.12 * bump(hz, 3900, 500)),
   saws: (hz: number, n: number) => n ** -0.95 * softTop(hz, 11000),
+  synth: (hz: number, n: number) => n ** -0.9 * (n % 2 ? 1 : 0.7) * softTop(hz, 7000),
   brass: (hz: number, n: number) => n ** -0.6 * (0.7 + 0.6 * bump(hz, 1300, 600)) * softTop(hz, 5200, 3),
 };
-const CENTS = { pad: 26, strings: 24, choir: 30, saws: 34, brass: 11 };
+const CENTS = { pad: 26, strings: 24, choir: 30, saws: 34, synth: 19, brass: 11 };
 type Sustained = keyof typeof LEVELS;
 
 /* ------------------------------------------------------------------ crowd */
@@ -388,12 +450,27 @@ const PITCHED: Record<SongStyle, { [K in Instrument]?: number[] }> = {
   dance: { pluck: [62, 68, 74, 80, 86, 93], chop: [66, 73], pad: [57, 68], strings: [67, 78], saws: [62, 73] },
   hiphop: { bell: [66, 73, 80, 87], brass: [48, 60, 69], pad: [58, 68], strings: [62, 74], choir: [67, 76] },
 };
+/** The debut single plays more instruments, so each one has fewer pitches. */
+const PITCHED_SINGLE: { [K in Instrument]?: number[] } = {
+  piano: [45, 54, 62, 70, 78], epiano: [45, 54, 62, 70, 78, 86], harp: [74, 82], pluck: [60, 67, 74, 81, 89], bell: [66, 74, 82, 90], chop: [73], pad: [56, 67], strings: [64, 76], choir: [66, 77],
+  saws: [62, 73], synth: [62, 74], brass: [48, 60, 70], guitar: [43, 48],
+};
 /** Played by live oscillators in mixer.ts: nothing to calculate. */
-const LIVE: Instrument[] = ["lead", "harmony", "bass", "sub", "riser"];
+const LIVE: Instrument[] = ["lead", "harmony", "rap", "bass", "sub", "riser"];
 
-function build(style: SongStyle, inst: string, root: number): Wave {
+function build(style: SongStyle, inst: string, root: number, concept?: Concept): Wave {
   const random = seededRandom(root * 131 + [...inst].reduce((n, c) => n * 7 + c.charCodeAt(0), 5));
+  if (concept) switch (inst) {
+    case "kick": return kickOf(KICKS[concept], concept === "elegant" || concept === "dreamy", random);
+    case "snare": return snareOf(concept, random);
+    case "hat": return hat(false, concept === "elegant" || concept === "dreamy", random);
+    case "tom": return concept === "retro" ? gatedTom(random) : tom();
+    case "bell": return bell(root, false, random);
+  }
   switch (inst) {
+    case "piano": return piano(root, random);
+    case "harp": return harp(root, random);
+    case "guitar": return guitar(root, random);
     case "kick": return kick(style, random);
     case "snare": return snare(style, random);
     case "clap": return clap(random);
@@ -421,17 +498,17 @@ function build(style: SongStyle, inst: string, root: number): Wave {
 const cache = new Map<string, Wave>();
 
 /** Only these change with the style; the rest is shared. */
-const PER_STYLE = ["kick", "snare", "hat", "bell"];
+const PER_STYLE = ["kick", "snare", "hat", "bell"], PER_CONCEPT = [...PER_STYLE, "tom"];
 
 /** `notes`: the song, so the waves are calculated in the order they are needed (and only those). They are kept for the whole visit. */
-export function createKit(style: SongStyle, notes: ScoreNote[]): Kit {
-  const pitched = PITCHED[style];
+export function createKit(style: SongStyle, notes: ScoreNote[], concept?: Concept): Kit {
+  const pitched = concept ? PITCHED_SINGLE : PITCHED[style];
   const rootOf = (inst: string, midi: number) => (pitched[inst as Instrument] ?? [0]).reduce((best, r) => (Math.abs(r - midi) < Math.abs(best - midi) ? r : best));
-  const keyOf = (inst: string, root: number) => (PER_STYLE.includes(inst) ? `${style}-${inst}-${root}` : `${inst}-${root}`);
+  const keyOf = (inst: string, root: number) => (concept && PER_CONCEPT.includes(inst) ? `${concept}-${inst}-${root}` : PER_STYLE.includes(inst) ? `${style}-${inst}-${root}` : `${inst}-${root}`);
   const get = (inst: string, root: number) => {
     const key = keyOf(inst, root);
     let wave = cache.get(key);
-    if (!wave) { wave = build(style, inst, root); cache.set(key, wave); }
+    if (!wave) { wave = build(style, inst, root, concept); cache.set(key, wave); }
     return wave;
   };
   const todo = new Map<string, [string, number]>();

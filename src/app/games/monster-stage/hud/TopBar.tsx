@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Locale } from "@/lib/i18n/config";
 
+import { isPhase2 } from "../debut";
 import type { GameState } from "../engine";
 import { IconSave, IconSettings } from "../icons";
 import { getSystemCopy } from "../system-copy";
@@ -27,7 +28,8 @@ export default function TopBar({ game, copy, locale, setLocale, onReset, onOpenS
   const saveLabel = getSystemCopy(locale).save.open;
   const h = getHudCopy(locale);
   const inHub = game?.step === "hub";
-  const phaseLabel = game?.phase ? copy.prototype.replace(/0$/, String(game.phase)) : copy.prototype;
+  // Fase 2 starts when the seven are chosen (debut.ts); the save still says 1.
+  const phaseLabel = game?.phase ? copy.prototype.replace(/0$/, String(isPhase2(game) ? 2 : game.phase)) : copy.prototype;
   const [fallbackOpen, setFallbackOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
 

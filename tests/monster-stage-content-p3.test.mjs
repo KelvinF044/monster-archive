@@ -51,8 +51,20 @@ const TRIGGERS = [
   "videoOut", "songReady", "songOut", "fandomBorn",
   // Package 5.
   "finalSoon", "finalPassed", "finalPostponed",
+  // Fase 2, package 1.
+  "conceptGroup", "singleReadyGroup", "rehearsalGroup",
+  // Fase 2, package 3.
+  "debutEveGroup", "releasedGroup", "firstStageGroup", "wallGroup",
+  // Fase 2, package 2.
+  "mvShootGroup", "mvReadyGroup", "teaserGroup",
+  // Fase 2, package 5.
+  "christmasGroup", "seollalGroup", "meetingGroup", "phase2Group",
+  // Our group and BABYMONSTER.
+  "lineupNewsGroup", "coverGroup", "balladGroup",
+  // Fase 2, package 4.
+  "showGroup", "trophyGroup", "noctyraDebutGroup", "weekGroup",
 ];
-const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed"];
+const REPEATS = ["newcomer", "farewell", "streetGood", "streetBad", "evalWait", "evalDone", "socialNight", "rain", "everybodyTired", "quietWeek", "videoOut", "finalSoon", "finalPostponed", "teaserGroup", "showGroup", "weekGroup"];
 const slotsOf = (chat) => [...new Set(chat.text["pt-BR"].lines.map(([slot]) => slot))];
 
 test("group chats: every trigger has a version for anybody, and what repeats has at least two", () => {
@@ -142,9 +154,9 @@ test("private messages: enough versions where the phone repeats itself", () => {
   assert.doesNotMatch(arrived, /range|creak/);
 });
 
-test("memories: 36 photos with title, caption and hint", () => {
-  const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"] };
-  assert.equal(MEMORY_IDS.length, 36);
+test("memories: 53 photos with title, caption and hint", () => {
+  const VARS = { firstStaff: ["{staff}"], staffStayed: ["{staff}"], streetTop: ["{grade}", "{n}"], showcaseTop: ["{grade}", "{n}"], evalTop: ["{grade}", "{n}"], firstClick: ["{n}", "{o}"], concept: ["{concept}", "{n}"], firstRehearsal: ["{grade}", "{n}"], mvSet: ["{concept}", "{n}", "{set}"], countdown: ["{concept}", "{n}", "{teaser}"] };
+  assert.equal(MEMORY_IDS.length, 53);
   for (const id of MEMORY_IDS) {
     const [pt, en] = LOCALES.map((l) => getMemoryText(l, id));
     sameShape(pt, en, id);

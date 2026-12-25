@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import { getPromoCopy } from "../content/promo-copy.ts";
 import type { Rank, Trait } from "../engine";
 import type { Judgement, SectionId, SongStyle, StageLevel, StageMode, Venue } from "./contract";
 
@@ -39,6 +40,9 @@ type Two = [string, string];
 /** Who says it, what she or he says. */
 type PasserBy = [string, string];
 type SongCard = { title: string; line: string };
+
+/** The music shows have their names in content/promo-copy.ts. */
+const showNames = (locale: Locale) => { const { votes, plays, live, grand } = getPromoCopy(locale).shows; return { votes: votes.name, plays: plays.name, live: live.name, grand: grand.name }; };
 
 export type StageCopy = {
   screens: { start: string; howTo: string; play: string; pause: string; result: string; street: string };
@@ -117,7 +121,7 @@ export type StageCopy = {
 
 const pt: StageCopy = {
   screens: { start: "Antes do show", howTo: "Como jogar", play: "No palco", pause: "Pausa", result: "Depois do show", street: "Palco de rua" },
-  venues: { street: "Calçadão de Hongdae", showcase: "Showcase no estúdio", hall: "Salão de avaliação" },
+  get venues() { return { street: "Calçadão de Hongdae", showcase: "Showcase no estúdio", hall: "Salão de avaliação", meeting: "Encontro com o fã-clube", ...showNames("pt-BR") }; },
   start: {
     title: "O Palco",
     song: "Música",
@@ -169,7 +173,7 @@ const pt: StageCopy = {
     comboLabel: "Sequência",
     combo: ["Pegou o ritmo!", "A plateia acordou!", "Tá todo mundo pulando!", "Ninguém pisca!", "Cem sem errar!", "Isso vai virar lenda!"],
     comboLost: "Respira e volta!",
-    section: { intro: "Luzes...", verse: "Segue a voz", pre: "Tá chegando...", chorus: "Refrão!", killing: "Agora é a {n}!", outro: "Pose final!" },
+    section: { intro: "Luzes...", verse: "Segue a voz", rap: "É a vez do rap!", pre: "Tá chegando...", chorus: "Refrão!", bridge: "Tudo mais calmo...", killing: "Agora é a {n}!", outro: "Pose final!" },
     autoBadge: "Automático",
   },
   pause: {
@@ -345,7 +349,7 @@ const pt: StageCopy = {
 
 const en: StageCopy = {
   screens: { start: "Before the show", howTo: "How to play", play: "On stage", pause: "Paused", result: "After the show", street: "Street stage" },
-  venues: { street: "Hongdae sidewalk", showcase: "Studio showcase", hall: "Evaluation hall" },
+  get venues() { return { street: "Hongdae sidewalk", showcase: "Studio showcase", hall: "Evaluation hall", meeting: "Fan club meeting", ...showNames("en") }; },
   start: {
     title: "The Stage",
     song: "Song",
@@ -397,7 +401,7 @@ const en: StageCopy = {
     comboLabel: "Streak",
     combo: ["Found the groove!", "The crowd woke up!", "Everybody's jumping!", "Nobody's blinking!", "A hundred straight!", "Legend in the making!"],
     comboLost: "Breathe, jump back in!",
-    section: { intro: "Lights...", verse: "Follow the voice", pre: "Here it comes...", chorus: "Chorus!", killing: "All eyes on {n}!", outro: "Final pose!" },
+    section: { intro: "Lights...", verse: "Follow the voice", rap: "Rap time!", pre: "Here it comes...", chorus: "Chorus!", bridge: "Softer now...", killing: "All eyes on {n}!", outro: "Final pose!" },
     autoBadge: "Automatic",
   },
   pause: {

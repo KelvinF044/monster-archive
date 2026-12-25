@@ -5,18 +5,24 @@
  */
 
 import {
-  ATTRS, M, RANKS, clone, int, pick, rankOf, trainedAttr, traitsOf,
+  ATTRS, M, RANKS, clone, int, pick, rankOf, reserveIds, trainedAttr, traitsOf,
   type Attr, type GameState, type Rank, type Trainee,
 } from "./engine.ts";
+import { theSeven } from "./debut.ts";
 import { fanGain, hasRoom } from "./facilities.ts";
+import { pinStreet } from "./fanwall.ts";
+import { isDebuted } from "./launch.ts";
 import { remember, rememberStage } from "./memories.ts";
 import { tellBirthday, tellGoodbye, tellRefusal, tellStage } from "./phone.ts";
+import { reconcile } from "./popularity.ts";
+import { stagesDone } from "./promo.ts";
 import { keepToday, stageBoost, traineeLeft } from "./routine.ts";
 import type { StagePerformance } from "./stage/contract.ts";
 import { AUTO_ACCURACY, STAGE_BASE, stageFactor } from "./stage/judge.ts";
 import { PHASE1_EVENTS, type Phase1EventId } from "./content/phase1-events.ts";
-import { applyEffect, formationPoints } from "./plot.ts";
-import { streetHype, videoOf } from "./road.ts";
+import { PHASE2_EVENTS, PHASE2_EVENT_LIST, isPhase2Event, type Phase2EventId } from "./content/phase2-events.ts";
+import { SCENE_WINDOW, applyEffect, formationPoints, openScene, sceneDone } from "./plot.ts";
+import { roadDice, streetHype, videoOf } from "./road.ts";
 
 export const VANTA_DAY = 30;
 export const INVITE_DAY = 60;
@@ -54,8 +60,8 @@ export function phase0GoalMet(state: GameState) {
 
 export type Phase0EventId =
   | "homesick" | "solo" | "cover" | "cold" | "birthday" | "scout" | "lateNight" | "chicken" | "fanLetter" | "vanta";
-/** P5: eight more in Fase 1. Their effects are data (content/phase1-events.ts), applied by plot.ts. */
-export type EventId = Phase0EventId | Phase1EventId;
+/** P5: eight more in Fase 1, and ten of the seven after the debut. Their effects are data (content/phase1-events.ts, content/phase2-events.ts), applied by plot.ts. */
+export type EventId = Phase0EventId | Phase1EventId | Phase2EventId;
 export const isPhase1Event = (id: EventId): id is Phase1EventId => Object.hasOwn(PHASE1_EVENTS, id);
 
 /** Each choice: what happens. Text lives in copy.ts (events.<id>). */
@@ -151,17 +157,34 @@ function phase1Events(s: GameState, free: Trainee[]): { id: Phase1EventId; pairs
   return (Object.keys(PHASE1_EVENTS) as Phase1EventId[]).filter((id) => who[id].length).map((id) => ({ id, pairs: who[id] }));
 }
 
+/** Fase 1: how many of the last events are kept out of the draw, and the days from one to the next. */
+const EVENT_MEMORY = 6;
+export const PHASE1_EVENT_GAP = 10;
+
+/** After the debut: only the ten of the seven, with whoever of them is at home. The conditions are in content/phase2-events.ts, in words. */
+function phase2Event(s: GameState): GameState["event"] {
+  const free = theSeven(s).filter((t) => t.activity.kind !== "job"), backstage = stagesDone(s) > 1;
+  const fits = (id: Phase2EventId) => free.length > (PHASE2_EVENTS[id].other ? 1 : 0) && (id !== "teachReserve" || reserveIds(s).length > 0) && (id !== "nameTag" || (backstage && Boolean(s.road?.groupName))) && (id !== "vanWindow" || backstage);
+  const recent = s.seen.filter((k) => k.startsWith("ev:")).slice(-EVENT_MEMORY), all = PHASE2_EVENT_LIST.filter(fits), unseen = all.filter((id) => !recent.includes(`ev:${id}`));
+  if (!all.length) return null;
+  const id = pick<Phase2EventId>(s, unseen.length ? unseen : all), t = pick(s, free), o = PHASE2_EVENTS[id].other ? pick(s, free.filter((x) => x !== t)) : undefined;
+  return { id, traineeId: t.id, ...(o ? { otherId: o.id } : {}), day: s.day };
+}
+
 function rollEvent(s: GameState): GameState["event"] {
+  if (isDebuted(s)) return phase2Event(s);
   const free = s.trainees.filter((t) => t.activity.kind !== "job");
   if (!free.length) return null;
-  const last = [...s.seen].reverse().find((k) => k.startsWith("ev:"));
+  const shown = s.seen.filter((k) => k.startsWith("ev:")), last = shown.at(-1);
   // A trainee only has one birthday a year.
   const birthdayFree = free.filter((t) => s.day - (s.birthdays?.[t.id] ?? -999) >= 365);
   const options = RANDOM_EVENTS.filter((id) =>
     !(id === "solo" && free.length < 2) && !(id === "fanLetter" && s.fans < 20) && !(id === "birthday" && !birthdayFree.length) && last !== `ev:${id}`);
   // Fase 1 has its own events next to the old ones. In Fase 0 the list, and the dice, are exactly the same as before.
-  const more = (s.phase ?? 0) >= 1 ? phase1Events(s, free).filter((e) => last !== `ev:${e.id}`) : [];
-  const id = pick<EventId>(s, [...options, ...more.map((e) => e.id)]), fresh = more.find((e) => e.id === id);
+  const inPhase1 = (s.phase ?? 0) >= 1, more = inPhase1 ? phase1Events(s, free) : [], all: EventId[] = [...options, ...more.map((e) => e.id)];
+  // Fase 1 lasts a year: what happened in the last weeks doesn't come back yet.
+  const recent = inPhase1 ? shown.slice(-EVENT_MEMORY) : [], unseen = all.filter((e) => !recent.includes(`ev:${e}`));
+  const id = pick<EventId>(s, unseen.length ? unseen : all), fresh = more.find((e) => e.id === id);
   if (fresh) { const [a, b] = pick(s, fresh.pairs); return { id, traineeId: a.id, ...(b ? { otherId: b.id } : {}), day: s.day }; }
   const t = pick(s, id === "birthday" ? birthdayFree : free);
   if (id === "birthday") s.birthdays = { ...s.birthdays, [t.id]: s.day };
@@ -199,11 +222,14 @@ export function resolveEvent(state: GameState, choice: 0 | 1, variant = 0, varia
   const t = next.trainees.find((x) => x.id === ev.traineeId);
   const o = next.trainees.find((x) => x.id === ev.otherId);
   const id = ev.id as EventId;
-  if (t && isPhase1Event(id)) applyEffect(next, PHASE1_EVENTS[id].effects[choice], { t: t.id, o: o?.id });
+  // "Everybody" is the seven: the reserves aren't in these stories.
+  if (t && isPhase2Event(id)) applyEffect(next, PHASE2_EVENTS[id].effects[choice], { t: t.id, o: o?.id }, theSeven(next).map((x) => x.id));
+  else if (t && isPhase1Event(id)) applyEffect(next, PHASE1_EVENTS[id].effects[choice], { t: t.id, o: o?.id });
   else if (t) {
     EVENT_CHOICES[id as Phase0EventId][choice](next, t, o);
     storyMark(next, id as Phase0EventId, choice, t);
   }
+  reconcile(next);
   next.event = null;
   next.seen = [...next.seen, `ev:${ev.id}`];
   return markVariant(next, `${ev.id}:${choice}`, variant, variants);
@@ -228,11 +254,39 @@ function markEvent(s: GameState) {
   s.lastEventTrainees = [s.event.traineeId, ...(s.event.otherId ? [s.event.otherId] : [])];
 }
 
+/**
+ * An event of the trainees from Fase 1 on (in place; phase1Tick says which days are free for it). It has dice of its own: the
+ * seed of the save stays where it was, so jobs, auditions and lessons are the same with or without it.
+ */
+export function phase1Event(s: GameState) {
+  if (s.event || !s.trainees.length || s.day < (s.nextEventDay ?? 0) || tipToday(s)) return;
+  const seed = s.seed;
+  s.seed = Math.floor(roadDice(s, `event:${s.day}`)() * 2 ** 31);
+  s.event = rollEvent(s);
+  s.seed = seed;
+  if (!s.event) return;
+  markEvent(s);
+  s.nextEventDay = s.day + PHASE1_EVENT_GAP;
+}
+
+/** 15 November 2022. A literal: this file is read while engine.ts is still loading. */
+export const NAMES_DAY = 45;
+/** After the news that closes the Fase: the evening of the same day, with something to do about it. Nobody here: straight to the end. */
+export function openPosterNight(state: GameState): GameState {
+  if (!state.trainees.length || sceneDone(state, "posterNight")) return { ...state, step: "phase-done", phaseDone: true };
+  const next = clone(state);
+  openScene(next, "posterNight");
+  return next;
+}
+
+/** The dated story and the events of Fase 0. From Fase 1 on, phase1Tick takes over. */
 export function storyTick(state: GameState): GameState {
   if (state.step !== "hub" || state.phaseDone) return state;
   const s = state;
   if (s.day >= VANTA_DAY && !s.seen.includes("vanta") && s.trainees.length >= 2) return tipToday(s) ? s : { ...s, step: "scene-vanta" };
   if (s.day >= INVITE_DAY && !s.seen.includes("invite")) return { ...s, step: "scene-invite" };
+  // What everybody in K-pop was talking about in November (content/bm-scenes.ts). An event of the day is answered first.
+  if (!s.event && s.day >= NAMES_DAY && s.day < NAMES_DAY + SCENE_WINDOW && s.trainees.length && !sceneDone(s, "twoNames")) { if (tipToday(s)) return s; const next = clone(s); openScene(next, "twoNames"); return next; }
   // With everyone away on jobs there is nobody to put on stage: the showcase waits a day.
   if (s.day >= SHOWCASE_DAY && s.seen.includes("invite") && !s.seen.includes("showcase") && s.trainees.some((t) => t.activity.kind !== "job")) return { ...s, step: "showcase-setup" };
   if (!s.event && s.trainees.length && s.day >= (s.nextEventDay ?? 8) && !tipToday(s)) {
@@ -279,6 +333,11 @@ export function stageScore(t: Trainee, song: Song) {
   const form = 0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1;
   return songStrength(t, song) * nerves * shine * form;
 }
+/** The same shape without the song: how much of what she knows comes out on stage today (about 0.75 to 1.1). */
+export function stageForm(t: Trainee) {
+  const tr = traitsOf(t);
+  return (tr.includes("shy") ? 0.9 : 1) * (tr.includes("natural") ? 1.1 : 1) * (0.75 + (t.energy / 100) * 0.15 + (t.mood / 100) * 0.1);
+}
 
 const GRADE_MIN: Record<Rank, number> = { D: 0, C: 30, B: 42, A: 54, S: 66, SS: 78 };
 const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> = {
@@ -289,6 +348,8 @@ const GRADE_PRIZE: Record<Rank, { money: number; fans: number; fame: number }> =
   S: { money: 80, fans: 500, fame: 28 },
   SS: { money: 120, fans: 900, fame: 40 },
 };
+
+export const stageGrade = (score: number): Rank => [...RANKS].reverse().find((r) => score >= GRADE_MIN[r]) ?? "D";
 
 /**
  * Score of a performance: (strength x mix x group harmony + team) x (0.90 + 0.22 x accuracy). It replaced the stage luck
@@ -378,6 +439,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   const money = Math.round(prize.money * M);
   next.money += money;
   next.fans += prize.fans;
+  reconcile(next);
   for (const t of members) { add(t, "energy", -STREET_ENERGY); add(t, "mood", prize.mood); }
   const hype = streetHype(next, grade);
   next.street = {
@@ -386,6 +448,7 @@ export function runStreetStage(state: GameState, lineup: string[], song: Song, p
   };
   next.log.unshift({ day: next.day, key: "logStreet", vars: { grade, score, fans: prize.fans } });
   rememberStage(next, "street", members, grade, song);
+  pinStreet(next, members);
   tellStage(next, "street", members, RANKS.indexOf(grade) >= 2, next.street.times === 1);
   return next;
 }

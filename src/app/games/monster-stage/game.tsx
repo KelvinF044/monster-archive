@@ -9,6 +9,7 @@ import { getCopy } from "./copy";
 import { SAVE_KEY, newGame, type GameState } from "./engine";
 import { useFitRootFont } from "./hooks/useFitRootFont";
 import TopBar from "./hud/TopBar";
+import BackTab from "./lab/testes/BackTab";
 import SaveModal from "./modals/SaveModal";
 import SettingsMenu from "./modals/SettingsMenu";
 import { ConfirmModal } from "./proposal";
@@ -123,6 +124,7 @@ function GameRoot() {
         <ConfirmModal title={copy.confirmTitle} text={copy.confirmText} yes={copy.confirmYes} no={copy.cancel}
           onYes={doReset} onNo={() => setConfirming(false)} />
       ) : null}
+      <BackTab locale={locale} />
     </div>
   );
 }

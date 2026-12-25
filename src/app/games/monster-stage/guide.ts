@@ -1,15 +1,25 @@
 import { formatWon } from "./copy.ts";
+import { REHEARSAL, SHARE_HARMONY, isPhase2 } from "./debut.ts";
 import { DEBUT_SIZE, ECONOMY, JOB_ENERGY_PER_DAY, JOB_REFRESH_DAYS, LOAN_LATE_FAME, LOAN_LATE_FINE, LOAN_MONTHS, ROSTER_MAX, TRAIT_REVEAL_DAYS, type GameState } from "./engine.ts";
 import { CAFE_FIRST_DAY, ROOM_SEATS, STAFF_GROWS } from "./facilities.ts";
 import { FINAL_BAR_STEP, FINAL_WEIGHT } from "./final.ts";
+import { PHASE2, isDebuted } from "./launch.ts";
+import { HALLS, MEETING, QUIZ_LENGTH, STEP_ROUNDS, WRITER, meetingOf } from "./meeting.ts";
+import { SHOOT } from "./mv.ts";
 import { STREET_ENERGY, STREET_EVERY, STREET_FIRST_DAY, STREET_MAX } from "./phase0.ts";
 import { EVAL_GOAL, isPhase1 } from "./phase1.ts";
-import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
+import { PHASE2_DAYS } from "./phase2.ts";
+import { SHARED } from "./popularity.ts";
+import { BACKUP, GRAND_AFTER, POSE, PRACTICE_DAYS, PROMO_WEEKS, REST, SHOW, SHOW_MAX, SIGNING, SIGNING_FANS, promoStarted } from "./promo.ts";
+import { DEMOS, FAN_SHOP, FANDOM_STEP, HYPE, HYPE_STEPS, MOMENTUM, VIDEO, VIDEO_GOAL, roadOpen } from "./road.ts";
 import { GROUP_MIN, HARMONY, plannerOpen } from "./routine.ts";
+import { SAME_AGAIN, SOLO } from "./solo.ts";
+import { PLACES } from "./teasers.ts";
+import { M } from "./units.ts";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * Han Seol's guide (package P6): every system of Fases 0 and 1 in one place, to read again whenever the player
+ * Han Seol's guide (package P6): every system of the game in one place, to read again whenever the player
  * wants. This file has the topics, when each one opens and the numbers; the texts are in content/guide-copy.ts and
  * take their numbers from here, so a change of balance never leaves an old number written in the guide.
  */
@@ -17,10 +27,10 @@ export const GUIDE_CHAPTERS = ["house", "agency", "stage", "road", "stories"] as
 export type GuideChapter = (typeof GUIDE_CHAPTERS)[number];
 
 export type GuideId = "time" | "trainees" | "planner" | "group" | "jobs" | "money" | "auditions" | "works" | "staff" | "show" | "street" | "evaluation"
-  | "hype" | "videos" | "song" | "names" | "final" | "phone" | "diary" | "news" | "album" | "daily";
+  | "hype" | "videos" | "song" | "names" | "final" | "debutRoom" | "parts" | "rehearsal" | "mv" | "countdown" | "debutNight" | "fans" | "solo" | "momentum" | "promo" | "shows" | "finalPose" | "signing" | "rivals" | "meeting" | "story2" | "phone" | "diary" | "news" | "echoes" | "album" | "daily";
 
 /** Where "Show me" goes: a window over the agency or a tab. Nothing: the topic is only to read. */
-export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
+export type GuideGo = { sheet: "planner" | "group" | "harmony" | "works" | "staff" | "road" | "film" | "studio" | "debut" | "fans" | "promo" | "meeting" | "phone" | "diary" | "news" | "album" | "daily" } | { tab: "trainees" | "jobs" | "agency" | "auditions" | "goals" };
 export type GuideTopic = { id: GuideId; chapter: GuideChapter; /** Under public/games/monster-stage. */ picture: string; open: (s: GameState) => boolean; go?: GuideGo };
 
 const always = () => true;
@@ -42,9 +52,26 @@ export const GUIDE: GuideTopic[] = [
   { id: "song", chapter: "road", picture: "rooms/studio", open: roadOpen, go: { sheet: "studio" } },
   { id: "names", chapter: "road", picture: "bg/river", open: roadOpen, go: { sheet: "road" } },
   { id: "final", chapter: "road", picture: "bg/showcase", open: roadOpen, go: { tab: "goals" } },
+  { id: "debutRoom", chapter: "road", picture: "rooms/office", open: isPhase2, go: { sheet: "debut" } },
+  { id: "parts", chapter: "road", picture: "rooms/studio", open: isPhase2, go: { sheet: "debut" } },
+  { id: "rehearsal", chapter: "road", picture: "bg/showcase", open: isPhase2, go: { sheet: "debut" } },
+  { id: "mv", chapter: "road", picture: "mv/rooftop", open: isPhase2, go: { sheet: "debut" } },
+  { id: "countdown", chapter: "road", picture: "bg/city", open: isPhase2, go: { sheet: "debut" } },
+  { id: "debutNight", chapter: "road", picture: "bg/midnight", open: isPhase2, go: { sheet: "debut" } },
+  { id: "fans", chapter: "road", picture: "bg/fanwall-wide", open: isDebuted, go: { sheet: "fans" } },
+  { id: "solo", chapter: "road", picture: "bg/backstage", open: isDebuted, go: { tab: "jobs" } },
+  { id: "momentum", chapter: "road", picture: "rooms/street-night", open: isDebuted, go: { sheet: "road" } },
+  { id: "promo", chapter: "road", picture: "bg/dressing", open: promoStarted, go: { sheet: "promo" } },
+  { id: "shows", chapter: "stage", picture: "bg/show-votes", open: promoStarted, go: { sheet: "promo" } },
+  { id: "finalPose", chapter: "stage", picture: "bg/show-plays", open: promoStarted },
+  { id: "signing", chapter: "stage", picture: "bg/signing", open: promoStarted, go: { sheet: "promo" } },
+  { id: "rivals", chapter: "stage", picture: "bg/show-grand", open: promoStarted, go: { sheet: "promo" } },
+  { id: "meeting", chapter: "stage", picture: "bg/meeting", open: (s) => meetingOf(s) !== null, go: { sheet: "meeting" } },
+  { id: "story2", chapter: "stories", picture: "bg/office", open: isDebuted, go: { tab: "goals" } },
   { id: "phone", chapter: "stories", picture: "bg/phone", open: always, go: { sheet: "phone" } },
   { id: "diary", chapter: "stories", picture: "bg/agency", open: isPhase1, go: { sheet: "diary" } },
   { id: "news", chapter: "stories", picture: "rooms/rest", open: isPhase1, go: { sheet: "news" } },
+  { id: "echoes", chapter: "stories", picture: "fans/friends", open: isPhase1, go: { sheet: "diary" } },
   { id: "album", chapter: "stories", picture: "bg/garage", open: always, go: { sheet: "album" } },
   { id: "daily", chapter: "stories", picture: "bg/office", open: always, go: { sheet: "daily" } },
 ];
@@ -72,5 +99,13 @@ export function guideVars(locale: Locale): Record<string, string> {
     evals: EVAL_GOAL, hypeCold: HYPE.coldAfter, hypeFans: percent(HYPE.fans), clubHype: HYPE_STEPS[FANDOM_STEP], fanShop: `₩${FAN_SHOP}`,
     videos: VIDEO_GOAL, videoCost: won(VIDEO.cost), videoDays: VIDEO.days, videoEnergy: VIDEO.energy, demos: DEMOS,
     solo: percent(FINAL_WEIGHT.solo), song: percent(FINAL_WEIGHT.song), barStep: FINAL_BAR_STEP,
+    shareHarmony: SHARE_HARMONY, rehearsalDays: REHEARSAL.every, rehearsalHarmony: REHEARSAL.harmony, rehearsalHype: REHEARSAL.hype, rehearsalEnergy: REHEARSAL.energy,
+    mvEnergy: SHOOT.energy, teaserFirst: PLACES[0], teaserEvery: PLACES[0] - PLACES[1],
+    momentumCold: MOMENTUM.coldAfter, sharedFans: percent(SHARED), soloEvery: SOLO.every, soloLow: won(SOLO.pay[0] * M), soloHigh: won(SOLO.pay[1] * M), soloHarmony: SAME_AGAIN.harmony, goalFans: PHASE2.fans.toLocaleString(locale), goalStages: PHASE2.stages,
+    showEnergy: SHOW.energy, showPay: won(SHOW.pay), promoWeeks: PROMO_WEEKS, grandAfter: GRAND_AFTER, practicePoints: SHOW_MAX.practice, practiceDays: PRACTICE_DAYS, restEnergy: REST.energy, restMood: REST.mood, restHarmony: REST.harmony,
+    backupEnergy: BACKUP.energy, backupPoints: SHOW_MAX.team, backupDance: BACKUP.dance, posePoints: SHOW_MAX.pose, poseAgain: POSE.again, poseFans: POSE.viralFans, tasteMax: SHOW_MAX.taste, stageMax: SHOW_MAX.stage,
+    signingEnergy: SIGNING.energy, signingFans: SIGNING_FANS, signingFit: SIGNING.fit.fans, signingOther: SIGNING.other.fans,
+    meetingOpens: MEETING.opens, meetingDays: MEETING.first, meetingLast: MEETING.last, quizLength: QUIZ_LENGTH, stepRounds: STEP_ROUNDS.length, writerFans: WRITER.fans, phase2Days: PHASE2_DAYS,
+    hallSmall: HALLS.small.seats, hallMedium: HALLS.medium.seats, hallLarge: HALLS.large.seats, hallSmallCost: won(HALLS.small.cost * M), hallMediumCost: won(HALLS.medium.cost * M), hallLargeCost: won(HALLS.large.cost * M),
   }).map(([k, v]) => [k, String(v)]));
 }

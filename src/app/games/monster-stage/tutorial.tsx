@@ -145,7 +145,8 @@ export function TutorialOverlay({ step, copy, locale, ctx, onNext, onSkip, setTa
 /** A small "first time" note on top of a popup the player has never seen before. */
 export function FirstTimeHint({ text, copy, onClose, id }: { text: string; copy: Copy; onClose: () => void; id?: string }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-14 z-[60] flex justify-center px-3" role="note" data-testid="help-hint" data-hint={id}>
+    // On a phone the clock of the debut is where the hint usually goes.
+    <div className={`pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-3 ${id === "debutNight" ? "top-[42%] lg:top-14" : "top-14"}`} role="note" data-testid="help-hint" data-hint={id}>
       <div className="pointer-events-auto flex max-w-xl items-start gap-3 rounded-2xl border border-[#ff7ab8]/40 bg-[#160f26]/95 p-3 shadow-2xl backdrop-blur">
         <Portrait look="mentor" className="h-10 w-10 shrink-0 rounded-full bg-violet-500/20" title="Han Seol" />
         <div className="min-w-0 flex-1">

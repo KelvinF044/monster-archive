@@ -7,7 +7,7 @@ import { chatView, GROUP_CHAT } from "../../phone";
 import { givenName } from "../../stage/cast";
 import { colourOf } from "../look";
 
-export { answerChat, chatView, readChat } from "../../phone";
+export { answerChat, chatView, openMoment, readChat } from "../../phone";
 
 export type ChatItem = ReturnType<typeof chatView>[number];
 export type ChatBubble = ChatItem["bubbles"][number];

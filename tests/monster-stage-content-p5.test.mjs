@@ -122,7 +122,7 @@ test("events and news: no teacher speaks where nobody may be hired", () => {
   for (const locale of LOCALES) for (const id of PHASE1_EVENT_IDS) {
     if (id !== "impression") assert.doesNotMatch(JSON.stringify(getPhase1EventTexts(locale)[id]), /"(vocal|dance|rap|teacher)"|Dongmin|Taeyang|Choi Hana/, id);
   }
-  assert.equal(BM_NEWS.length, 21);
+  assert.equal(BM_NEWS.filter((n) => n.date < "2023-11-27").length, 21);
   for (const { id, text } of BM_NEWS) for (const locale of LOCALES) {
     for (const [who] of text[locale].reaction) assert.ok(["narrator", "t", "o", "mentor"].includes(who), `${id}: ${who}`);
     const all = JSON.stringify(text[locale]);

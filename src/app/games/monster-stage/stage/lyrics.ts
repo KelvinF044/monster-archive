@@ -7,7 +7,9 @@
 import type { OwnSong, SongData } from "./contract.ts";
 
 export type LyricWord = { text: string; t: number };
-export type LyricLine = { start: number; end: number; killing: boolean; words: LyricWord[] };
+export type LyricLine = {
+  /** The seats sing it too. */
+  fans?: boolean; start: number; end: number; killing: boolean; words: LyricWord[] };
 
 /** Bars of music that one line needs to be read without hurry. */
 const BARS_PER_LINE = 4 / 3;
@@ -15,7 +17,7 @@ const BARS_PER_LINE = 4 / 3;
 const REACH = 1.5;
 
 /** When each word is sung: the words shared among the notes of the line, in order. */
-function sing(text: string, notes: number[], start: number, end: number): LyricWord[] {
+export function wordsOf(text: string, notes: number[], start: number, end: number): LyricWord[] {
   const words = text.split(/\s+/).filter(Boolean), at = notes.length ? notes : [start];
   return words.map((word, i) => {
     const place = (i * at.length) / words.length, k = Math.floor(place), from = at[k], to = at[k + 1] ?? Math.min(end, from + (end - from) * 0.6);
@@ -45,7 +47,7 @@ export function lyricLines(song: SongData, chorus: OwnSong["chorus"]): LyricLine
     });
     return texts.map((text, i) => {
       const start = starts[i], end = starts[i + 1] ?? section.end;
-      return { start, end, killing, words: sing(text, notes.map((n) => n.t).filter((t) => t >= start - 1e-6 && t < end - 1e-6), start, end) };
+      return { start, end, killing, words: wordsOf(text, notes.map((n) => n.t).filter((t) => t >= start - 1e-6 && t < end - 1e-6), start, end) };
     });
   });
 }

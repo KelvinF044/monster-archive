@@ -11,6 +11,7 @@ import type { KillingStyle, SongTheme } from "./content/road-copy.ts";
 import { ATTRS, RANKS, clone, dateOf, reserveIds, type Attr, type DayEvent, type GameState, type Rank, type Trainee } from "./engine.ts";
 import { faceOf } from "./face.ts";
 import { fanGain, hasRoom, staffPower } from "./facilities.ts";
+import { isDebuted } from "./launch.ts";
 import { remember, type MemoryPerson } from "./memories.ts";
 import { noteGroupChat, notePhone } from "./phone.ts";
 import { stageResult, stageScore, stageSeed } from "./phase0.ts";
@@ -136,6 +137,12 @@ export const HYPE = {
   /** Extra fans from everything at hype 100. */
   fans: 0.2,
 } as const;
+/** After the debut the same bar is called momentum: there is always another group coming out, so it goes away sooner and faster. */
+export const MOMENTUM = { coldAfter: 4, cold: 1.5 } as const;
+/** How long people wait for news of the group, and what goes away each day after that. */
+export const coolingOf = (s: GameState): { coldAfter: number; cold: number } => (isDebuted(s) ? MOMENTUM : HYPE);
+/** Days without news already count. */
+export const isCooling = (s: GameState) => { const road = roadOf(s); return s.day - road.newsDay > coolingOf(s).coldAfter && road.hype > road.peak / 2; };
 /** The road has five stops; each one changes the street outside the agency and opens something. */
 export const HYPE_STEPS = [0, 20, 40, 65, 90] as const;
 /** The fan club is born at this step. */
@@ -205,8 +212,8 @@ const CLIMB_DAYS = 4;
 
 /** A big job was done (in place): people saw her there. It is her work, not news of the group (P6). Nothing before the road opens. */
 export const jobHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.job[rank], false) : 0);
-/** A street stage (in place): the group was seen singing, so it is news. Nothing before the road opens. */
-export const streetHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.street[rank]) : 0);
+/** A street stage (in place): the group was seen singing, so it is news until the debut (after it, everybody knows them). Nothing before the road opens. */
+export const streetHype = (s: GameState, rank: Rank) => (roadOpen(s) ? addHype(s, HYPE.street[rank], !isDebuted(s)) : 0);
 
 /** Factor on every fan gained (fanGain in facilities.ts). */
 export const hypeFans = (s: GameState) => 1 + (hypeOf(s) / 100) * HYPE.fans;
@@ -420,6 +427,6 @@ export function roadDay(s: GameState): DayEvent[] {
       s.log.unshift({ day: s.day, key: "logFanShop", vars: { pay } });
     }
   }
-  if (s.day - road.newsDay > HYPE.coldAfter && road.hype > road.peak / 2) road.hype = Math.max(road.peak / 2, Math.round((road.hype - HYPE.cold) * 100) / 100);
+  if (isCooling(s)) road.hype = Math.max(road.peak / 2, Math.round((road.hype - coolingOf(s).cold) * 100) / 100);
   return events;
 }

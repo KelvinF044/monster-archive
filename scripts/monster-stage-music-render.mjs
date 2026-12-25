@@ -5,9 +5,12 @@
  *
  *   node scripts/monster-stage-music-render.mjs [--seeds 1,2,3,4] [--styles ballad,dance,hiphop]
  *        [--out <folder>]      WAV files (default: a temporary folder)
- *        [--export <folder>]   seed 1 of each style as MP3 (needs ffmpeg; without it, WAV)
+ *        [--export <folder>]   the first seed of each style as MP3 (needs ffmpeg; without it, WAV)
  *        [--stems]             each instrument alone: a WAV file and its loudness, to balance the mix
  *        [--rate 48000]
+ *        [--single]            the debut singles of Fase 2 (form "single"), one for each concept
+ *        [--concepts elegant,rebel,colorful,retro,dreamy]
+ *        [--mv]                the singles cut for the music video, with the loudness around each cut
  *
  * It checks: peak below 0 dBFS, loudness (ITU-R BS.1770, integrated and per section), balance by
  * octave, silent gaps, and that the cues the player taps sit on real attacks. Exit code 1 if a
@@ -21,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { cutSingle } from "../src/app/games/monster-stage/stage/music/cut.ts";
 import { buildSong } from "../src/app/games/monster-stage/stage/music/song.ts";
 
 const require = createRequire(import.meta.url);
@@ -34,6 +38,12 @@ const RATE = Number(arg("rate", "48000"));
 const OUT = arg("out", null) ?? mkdtempSync(join(tmpdir(), "palco-"));
 const EXPORT = arg("export", null);
 const STEMS = args.includes("--stems");
+const MV = args.includes("--mv");
+const SINGLE = MV || args.includes("--single");
+const CONCEPTS = SINGLE ? arg("concepts", "elegant,rebel,colorful,retro,dreamy").split(",") : [undefined];
+const FORM = SINGLE ? "single" : undefined;
+const songOf = (style, seed, concept) => { const song = buildSong(style, seed, FORM, concept); return MV ? cutSingle(song).song : song; };
+const nameOf = (style, concept, seed) => [MV ? "mv" : null, style, concept, seed].filter(Boolean).join("-");
 const LEAD_IN = 0.1, TAIL = 1.6;
 const MUSIC = fileURLToPath(new URL("../src/app/games/monster-stage/stage/music/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -53,10 +63,10 @@ async function openPage(browser) {
 }
 
 /** Runs in the page. Returns each channel as 32-bit floats in base64. */
-async function renderInPage({ style, seed, rate, leadIn, tail, split }) {
-  const [{ buildSong }, { createKit }, { createMixer, playAll }] = await Promise.all(["song", "kit", "mixer"].map((n) => import(`/${n}.ts`)));
-  const song = buildSong(style, seed);
-  const kit = createKit(style, song.score.notes);
+async function renderInPage({ style, seed, form, concept, rate, leadIn, tail, split, mv }) {
+  const [{ buildSong }, { createKit }, { createMixer, playAll }, { cutSingle }] = await Promise.all(["song", "kit", "mixer", "cut"].map((n) => import(`/${n}.ts`)));
+  const whole = buildSong(style, seed, form, concept), song = mv ? cutSingle(whole).song : whole;
+  const kit = createKit(style, song.score.notes, song.concept);
   const t0 = performance.now();
   while (kit.prepare());
   const kitMs = performance.now() - t0;
@@ -76,7 +86,7 @@ async function renderInPage({ style, seed, rate, leadIn, tail, split }) {
 }
 
 async function render(page, options) {
-  const { data, ...times } = await page.evaluate(renderInPage, { rate: RATE, leadIn: LEAD_IN, tail: TAIL, split: null, ...options });
+  const { data, ...times } = await page.evaluate(renderInPage, { mv: MV, rate: RATE, leadIn: LEAD_IN, tail: TAIL, split: null, ...options });
   const channels = data.map((text) => { const buf = Buffer.from(text, "base64"); return new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)); });
   return { channels, left: channels[0], right: channels[1], ...times };
 }
@@ -211,29 +221,29 @@ let failed = false;
 const fail = (text) => { failed = true; console.log(`  FAIL ${text}`); };
 const results = [];
 
-await Promise.all(STYLES.map(async (style) => {
+await Promise.all(STYLES.flatMap((style) => (SINGLE && !STEMS ? CONCEPTS.map((c) => [style, [c]]) : [[style, CONCEPTS]])).map(async ([style, concepts]) => {
   const page = await openPage(browser);
   const lines = [];
-  if (STEMS) {
-    const song = buildSong(style, SEEDS[0]);
+  for (const concept of concepts) if (STEMS) {
+    const song = songOf(style, SEEDS[0], concept);
     const list = [...new Set(song.score.notes.map((n) => n.inst))];
-    const chorus = song.sections.find((s) => s.id === "chorus"), verse = song.sections.find((s) => s.id === "verse"), killing = song.sections.find((s) => s.id === "killing");
-    lines.push(`\n${style}: each instrument alone, before ducking and mastering (LUFS in verse / chorus / killing; "phone" = chorus above 350 Hz)`);
-    const { channels } = await render(page, { style, seed: SEEDS[0], split: list });
+    const chorus = song.sections.find((s) => s.id === "chorus"), verse = song.sections.find((s) => s.id === "verse") ?? song.sections[0], killing = song.sections.find((s) => s.id === "killing") ?? verse;
+    lines.push(`\n${nameOf(style, concept)}: each instrument alone, before ducking and mastering (LUFS in verse / chorus / killing; "phone" = chorus above 350 Hz)`);
+    const { channels } = await render(page, { style, seed: SEEDS[0], form: FORM, concept, split: list });
     list.forEach((inst, i) => {
       const x = channels[i], k = kWeight(x), p = kWeight(highpass(x, 350));
       const at = (s, y = k) => loudness(y, y, s.start + LEAD_IN, s.end + LEAD_IN);
       let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
-      writeWav(join(OUT, `${style}-${SEEDS[0]}-${inst}.wav`), x, x);
+      writeWav(join(OUT, `${nameOf(style, concept, SEEDS[0])}-${inst}.wav`), x, x);
       lines.push(`  ${inst.padEnd(9)} ${f1(at(verse))} ${f1(at(chorus))} ${f1(at(killing))}  phone ${f1(at(chorus, p))}  peak ${f1(20 * Math.log10(peak))}`);
     });
   } else {
     for (const seed of SEEDS) {
-      const song = buildSong(style, seed), audio = await render(page, { style, seed });
+      const song = songOf(style, seed, concept), audio = await render(page, { style, seed, form: FORM, concept });
       const m = measure(song, audio);
-      results.push({ style, seed, m });
-      writeWav(join(OUT, `${style}-${seed}.wav`), audio.left, audio.right);
-      lines.push(`\n${style} seed ${seed}: ${song.duration.toFixed(1)} s, ${song.bpm} bpm, ${song.score.notes.length} notes, ${song.cues.length} cues (kit ${audio.kitMs.toFixed(0)} ms, render ${(audio.renderMs / 1000).toFixed(1)} s)`);
+      results.push({ style, seed, concept, m });
+      writeWav(join(OUT, `${nameOf(style, concept, seed)}.wav`), audio.left, audio.right);
+      lines.push(`\n${nameOf(style, concept)} seed ${seed}: ${song.duration.toFixed(1)} s, ${song.bpm} bpm, ${song.score.notes.length} notes, ${song.cues.length} cues (kit ${audio.kitMs.toFixed(0)} ms, render ${(audio.renderMs / 1000).toFixed(1)} s)`);
       lines.push(`  peak ${m.peak.toFixed(2)} dBFS | loudness ${m.lufs.toFixed(1)} LUFS | on a phone ${m.phone.toFixed(1)} | stereo correlation ${m.width.toFixed(2)} | longest silence ${(m.gap * 1000).toFixed(0)} ms`);
       lines.push(`  sections ${m.sections.map(([id, l]) => `${id} ${l.toFixed(1)}`).join(" | ")}`);
       lines.push(`  bands Hz ${BANDS.map(([a]) => String(a).padStart(6)).join("")}`, `     song ${m.bands.map(f1).join("")}`, `   chorus ${m.chorus.map(f1).join("")}`);
@@ -246,12 +256,14 @@ await browser.close();
 
 if (!STEMS) {
   console.log("\nChecks");
-  for (const { style, seed, m } of results) {
-    const name = `${style} ${seed}`, by = (id) => m.sections.filter(([s]) => s === id).map(([, l]) => l);
+  for (const { style, seed, concept, m } of results) {
+    const name = nameOf(style, concept, seed), by = (id) => m.sections.filter(([s]) => s === id).map(([, l]) => l);
     if (m.peak > -0.2) fail(`${name}: peak ${m.peak.toFixed(2)} dBFS`);
-    if (Math.min(...by("chorus")) < by("verse")[0] + 1.5) fail(`${name}: chorus is not clearly above the verse`);
+    if (!MV && Math.min(...by("chorus")) < by("verse")[0] + 1.5) fail(`${name}: chorus is not clearly above the verse`);
     if (by("chorus")[1] < by("chorus")[0] - 0.5) fail(`${name}: last chorus is weaker than the first`);
-    if (m.gap > 0.35) fail(`${name}: ${(m.gap * 1000).toFixed(0)} ms of silence`);
+    // The killing part of the single is stop-time: a moment without the band is what it is.
+    if (m.gap > (SINGLE ? 0.6 : 0.35)) fail(`${name}: ${(m.gap * 1000).toFixed(0)} ms of silence`);
+    if (SINGLE && by("bridge")[0] > by("chorus")[0] - (MV ? 1.5 : 2.5)) fail(`${name}: the bridge does not drop`);
     if (m.bands[3] > -4.5) fail(`${name}: muddy (200-400 Hz at ${m.bands[3].toFixed(1)} dB)`);
     if (m.bands[7] > -9) fail(`${name}: piercing (3-6 kHz at ${m.bands[7].toFixed(1)} dB)`);
     if (m.cues.missing / m.cues.total > 0.06) fail(`${name}: ${m.cues.missing} cues without an attack`);
@@ -263,11 +275,11 @@ if (!STEMS) {
   console.log(`  WAV files in ${OUT}`);
   if (EXPORT) {
     mkdirSync(EXPORT, { recursive: true });
-    for (const style of STYLES) {
-      const wav = join(OUT, `${style}-1.wav`), mp3 = join(EXPORT, `musica-${style}.mp3`);
+    for (const [style, concept] of STYLES.flatMap((x) => CONCEPTS.map((c) => [x, c]))) {
+      const wav = join(OUT, `${nameOf(style, concept, SEEDS[0])}.wav`), mp3 = join(EXPORT, `musica-${nameOf(style, concept)}.mp3`);
       const done = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-codec:a", "libmp3lame", "-b:a", "256k", mp3]);
       if (done.status === 0) console.log(`  ${mp3}`);
-      else { writeFileSync(join(EXPORT, `musica-${style}.wav`), readFileSync(wav)); console.log(`  ffmpeg not available: musica-${style}.wav`); }
+      else { writeFileSync(join(EXPORT, `musica-${nameOf(style, concept)}.wav`), readFileSync(wav)); console.log(`  ffmpeg not available: musica-${nameOf(style, concept)}.wav`); }
     }
   }
 }

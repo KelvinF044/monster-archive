@@ -4,7 +4,8 @@ import type { GameState } from "../engine";
 import { debutOf } from "../final";
 import { shortName } from "../phone";
 import type { SceneNow } from "../plot";
-import { getNoctyra, getPhase1Scenes, getPostponedReason, type SceneText } from "./phase1-scenes";
+import { getNoctyra, getPostponedReason, type SceneText } from "./phase1-scenes";
+import { getSceneText } from "./scenes";
 
 /** A dated scene with every {placeholder} filled in, ready to show (also from the diary, months later). */
 export function sceneText(game: GameState, now: SceneNow, locale: Locale): SceneText {
@@ -15,7 +16,7 @@ export function sceneText(game: GameState, now: SceneNow, locale: Locale): Scene
     date: debut ? new Date(Date.UTC(2022, 9, 1) + debut.date * 86_400_000).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "",
   };
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (hole, k: string) => vars[k] ?? hole);
-  const text = now.id === "noctyra" ? getNoctyra(locale, now.song ?? "none") : getPhase1Scenes(locale)[now.id];
+  const text = now.id === "noctyra" ? getNoctyra(locale, now.song ?? "none") : getSceneText(locale, now.id);
   return {
     ...text, lines: text.lines.map(([who, line]) => [who, fill(line)]),
     ...(text.choices ? { choices: text.choices.map((c) => ({ label: c.label, hint: fill(c.hint), after: c.after.map((v) => v.map(([who, line]) => [who, fill(line)])) })) as SceneText["choices"] } : {}),

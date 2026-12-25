@@ -13,7 +13,7 @@ import { IconCheck, IconEnergy, IconMood } from "../../icons";
 import { GROUP_CHAT } from "../../phone";
 import { colourOf, roomUrl } from "../look";
 import { getP3ExtraCopy } from "../p3-extra-copy";
-import { answerChat, chatView, contactOf, dayLabel, givenOf, readChat } from "./data";
+import { answerChat, chatView, contactOf, dayLabel, givenOf, openMoment, readChat } from "./data";
 import { ChatFace, GroupFaces } from "./Face";
 
 /** The names in the group are read on a light wall: their colour, with ink in it. */
@@ -37,8 +37,7 @@ export default function Chat({ game, setGame, locale, chat, onBack, onSpeaker }:
   });
   const next = items.find((i) => (shown[i.n] ?? 0) < i.bubbles.length), at = next ? shown[next.n] ?? 0 : 0;
   const coming = next?.bubbles[at] ?? null, speaker = coming?.from === "them" ? coming.who?.id ?? chat : null;
-  /** The one that can still be answered: the newest with a choice in it. */
-  const open = coming || who.gone ? null : [...items].reverse().find((i) => i.replies.length && !i.answered) ?? null;
+  const open = coming || who.gone ? null : openMoment(items);
   const total = items.reduce((sum, i) => sum + Math.min(shown[i.n] ?? 0, i.bubbles.length), 0);
 
   // Everything in here counts as read from the moment it opens.
@@ -138,7 +137,7 @@ export default function Chat({ game, setGame, locale, chat, onBack, onSpeaker }:
       <footer className="relative z-20 shrink-0 border-t-2 border-white/70 bg-white/80 px-3 pb-[max(2.1rem,calc(env(safe-area-inset-bottom)+1.6rem))] pt-2.5 lg:pb-9">
         {open ? (
           <>
-            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#8a2f9e]"><span>{c.pick}</span>{open !== items.at(-1) ? <span className="min-w-0 truncate font-medium text-[#6d5a7c]">· {p.about}: “{open.bubbles.at(-1)?.text}”</span> : null}</p>
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#8a2f9e]"><span>{c.pick}</span></p>
             <div className="grid gap-2">
               {open.replies.slice(0, 2).map((r, i) => (
                 <button key={r.index} type="button" data-testid={`chat-reply-${r.index}`} onClick={() => answer(r.index)} style={{ animationDelay: `${i * 70}ms` }}

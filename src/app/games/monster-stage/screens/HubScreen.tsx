@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
 import Building from "../building";
+import { debutText } from "../content/debut-news";
+import { getLaunchCopy } from "../content/launch-copy";
 import { p2Text } from "../content/p2-copy";
 import { p4Text } from "../content/p4-news";
 import { getRoadWindows } from "../content/road-copy";
@@ -14,6 +16,7 @@ import {
   type DayEvent, type GameState, type JobOffer,
 } from "../engine";
 import { poachedPerson, workBlocked } from "../facilities";
+import { dayText, getMeetingLines, meetingNext } from "../hud/meeting-text";
 import NewsDock from "../hud/NewsDock";
 import PhoneDock from "../hud/PhoneDock";
 import RoadDock from "../hud/RoadDock";
@@ -31,9 +34,14 @@ import TraineePanel from "../panels/TraineePanel";
 import { debutOf, nextFinalDay } from "../final";
 import { finalCountdown } from "../stage/p5-stage-copy";
 import { GUIDE_HINT_DAY } from "../guide";
-import { INVITE_DAY, TEAM_GOAL, resolveEvent, storyTick } from "../phase0";
-import { daysToEval, isPhase1, phase1Tick } from "../phase1";
+import { PHASE2, endOfDay, isDebuted, phase2Goals } from "../launch";
+import { meetingOf, meetingOpen, seeMeeting } from "../meeting";
+import { INVITE_DAY, TEAM_GOAL, resolveEvent } from "../phase0";
+import { daysToEval, isPhase1 } from "../phase1";
 import { getPhase1Copy } from "../phase1-copy";
+import { phase2EndDay, phase2Over } from "../phase2";
+import { judged } from "../plot";
+import { promoOf, promoOpen } from "../promo";
 import { freshClimb, roadOf } from "../road";
 import { plannerOpen } from "../routine";
 import { getR4Copy } from "../r4-copy";
@@ -90,7 +98,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     : showEvent ? "event" : proposal && !showEvent ? "proposal" : showTip ? "tip" : auditionOpen ? "audition" : null;
   // One-time hints of the short tutorial, when nothing else is on screen (first match wins).
   const mentorWarns = game.trainees.some((x) => x.energy < 25 && trainedAttr(x.activity))
-    || game.jobs.some((j) => j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
+    || game.jobs.some((j) => !j.solo && j.expiresDay - game.day <= 1) || (game.teachers.length > 0 && game.money < monthlyCost(game));
   const hintWhen: [HintId, boolean][] = [
     // R4: Han Seol's line when national auditions open (after the YG news), once per save.
     ["nationalOpen", nationalOpen(game)],
@@ -112,10 +120,17 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   // Scenes that wait for the player: a new room opens, Vanta calls someone of the team (P2), a video goes online (P4).
   const waiting = Boolean(game.building?.opening) || poachedPerson(game) !== null || roadOf(game).premieres.length > 0;
   // Each window of P2 and P3 explains itself the first time it opens.
-  const sheetHint = sheet && tutStep === null && !waiting && sheet.id !== "guide" && !helpSeen.includes(sheet.id) ? sheet.id : null;
+  const sheetKey: HintId | "guide" | null = sheet?.id === "meeting" ? "meetingPlan" : sheet?.id ?? null;
+  const sheetHint = sheetKey && tutStep === null && !waiting && sheetKey !== "guide" && !helpSeen.includes(sheetKey) ? sheetKey : null;
   const quiet = tutStep === null && !sheet && !waiting && !showTutorialScene && !auditionOpen && !modalJob && !showEvent && !showTip;
   const contextHint = quiet ? hintWhen.find(([id, on]) => on && !helpSeen.includes(id))?.[0] ?? null : null;
   const mentorHint: HintId | null = sheetHint ?? contextHint;
+  // The first agenda of the promotion opens by itself, once: when it opens, it writes in the save that it was seen.
+  if (quiet && !contextHint && !street && !frozen && promoOpen(game) && promoOf(game)?.week === 1 && promoOf(game)?.seen === false) setSheet({ id: "promo" });
+  // So does the invitation of the fan club.
+  else if (quiet && !contextHint && !street && !frozen && meetingOpen(game) && meetingOf(game)?.seen === false) setSheet({ id: "meeting" });
+  const planning = sheet?.id === "meeting" && meetingOf(game)?.seen === false;
+  useEffect(() => { if (planning) setGame(seeMeeting(gameRef.current)); }, [planning, setGame]);
   const help: string | null = popupHelp && !helpSeen.includes(popupHelp) ? popupHelp : mentorHint;
   const showHelp = help !== null;
   const paused = frozen || street || sheet !== null || waiting || speed === 0 || tutorialOn || showTutorialScene || auditionOpen || modalJob !== null || showTip || showEvent || contextHint !== null;
@@ -141,7 +156,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
     // Only two fit at a time: what the bank says never loses its place to a finished job.
     const first = (e: DayEvent) => (e.key.startsWith("eventLoan") ? 0 : 1);
     const texts = [...events].sort((a, b) => first(a) - first(b)).map((e) => {
-      const text = financeText(locale, e, money) ?? p2Text(locale, e, money) ?? p4Text(locale, e, money);
+      const text = financeText(locale, e, money) ?? p2Text(locale, e, money) ?? p4Text(locale, e, money) ?? debutText(locale, e, money);
       if (text) return text;
       const fn = copy.events[e.key as keyof typeof copy.events] as (v: Record<string, string | number>, m: (n: number) => string) => string;
       return fn ? fn(e.vars ?? {}, money) : e.key;
@@ -156,7 +171,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
       const before = gameRef.current;
       const ticked = advanceDay(before);
       const events = ticked.events;
-      const state = phase1Tick(storyTick(ticked.state));
+      const state = endOfDay(ticked.state);
       gameRef.current = state;
       setGame(state);
       pushToasts(events);
@@ -215,7 +230,11 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
   const select = (id: string) => { setSelected(id); setTab("trainees"); };
   const onBuildingClick = () => { if (tutStep === null) trigger("building"); };
   const nextGoal = (["teacher", "week", "job"] as const).find((g) => !game.objectives[g]);
-  const nextGoalText = isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
+  // After the debut only the reserves are judged: without them, the next thing is the goal of the Fase: the stages first, then the fans.
+  const debuted = isDebuted(game), reserves = debuted && judged(game).length > 0, launch = getLaunchCopy(locale), stages = debuted ? phase2Goals(game).find((g) => g.id === "stages") : undefined;
+  const closing = debuted ? phase2EndDay(game) : null, allDone = debuted && phase2Goals(game).every((g) => g.done), late = getMeetingLines(locale).next;
+  const nextGoalText = debuted ? (reserves && daysToEval(game) <= 3 ? launch.reserves.inDays(daysToEval(game)) : meetingNext(game, locale) ?? (phase2Over(game) !== null ? (reserves ? launch.reserves.inDays(daysToEval(game)) : late.over)
+    : allDone && closing !== null ? late.close(dayText(closing, locale)) : reserves ? launch.reserves.inDays(daysToEval(game)) : stages && !stages.done && promoOpen(game) ? launch.phase2.goals.stages(stages.current, stages.target) : launch.phase2.goals.fans(game.fans.toLocaleString(locale), PHASE2.fans.toLocaleString(locale)))) : isPhase1(game) ? finalNear(game, locale) ?? getPhase1Copy(locale).evalIn(daysToEval(game))
     : nextGoal ? copy.goals[nextGoal]
     : game.trainees.length < TEAM_GOAL ? copy.goalTeam(TEAM_GOAL)
       : game.day >= INVITE_DAY && !game.seen.includes("showcase") ? copy.goalShowcase : copy.goalYearEnd;
@@ -231,7 +250,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         {/* Management panel (scrolls inside; the page never scrolls) */}
         <section data-tut="panel" data-testid="hub-panel" data-tab={tab} className="order-3 flex min-h-0 flex-1 flex-col border-white/10 bg-[#100b1c]/90 lg:order-2 lg:w-[25rem] lg:flex-none lg:border-r">
           <h2 className="hidden shrink-0 border-b border-white/10 px-4 py-2 font-display text-lg tracking-wide text-violet-200 lg:block">{TAB_ICON[tab]} {copy.tabs[tab]}</h2>
-          <MentorTip game={game} copy={copy} locale={locale} onGuide={() => setSheet({ id: "guide" })} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
+          <MentorTip game={game} copy={copy} locale={locale} onGuide={() => setSheet({ id: "guide" })} climb={climb ? getRoadWindows(locale).mentorSteps[climb - 1][game.seed % 2 ? 1 : 0] : null} evalTip={debuted ? null : isPhase1(game) ? getPhase1Copy(locale).mentorEval(daysToEval(game)) : null} />
           <WeekStrip game={game} locale={locale} />
           {/* `relative`: texts only for screen readers are absolute, and without it they made the whole game slide up. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
@@ -239,7 +258,7 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
             {tab === "jobs" ? <JobsPanel game={game} copy={copy} locale={locale} money={money} onPick={setOpenJob} onStreet={() => setStreet(true)} /> : null}
             {tab === "agency" ? <AgencyPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} reset={reset} openSave={openSave} openFeedback={openFeedback} onOpen={setSheet} /> : null}
             {tab === "auditions" ? <AuditionsPanel game={game} setGame={setGame} copy={copy} money={money} /> : null}
-            {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} /> : null}
+            {tab === "goals" ? <GoalsPanel game={game} setGame={setGame} copy={copy} locale={locale} money={money} onOpen={setSheet} /> : null}
           </div>
         </section>
 
@@ -263,7 +282,8 @@ export default function HubScreen({ game, setGame, copy, locale, reset, frozen =
         <ProposalModal key={modalJob.id} job={modalJob} game={game} copy={copy} money={money} proactive={proposal !== null}
           onAccept={(traineeId) => { setGame(assignJob(game, modalJob.id, traineeId)); setOpenJob(null); }}
           onDecline={() => { setGame(declineJob(game, modalJob.id)); setOpenJob(null); }}
-          onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }} />
+          onLater={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); }}
+          onAgenda={() => { if (proposal) setGame(closeProposal(game)); setOpenJob(null); setSheet({ id: "promo" }); }} />
       ) : null}
 
       {showEvent ? <EventModal key={game.event?.id + String(game.event?.day)} game={game} copy={copy} locale={locale} onChoose={(c, v, n) => setGame(resolveEvent(game, c, v, n))} /> : null}

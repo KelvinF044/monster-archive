@@ -3,14 +3,14 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Phase1SceneId, SceneLine } from "./phase1-scenes";
 
 /**
- * BABYMONSTER in Fase 1: real news from Jan to Nov 2023, shown on the office TV or on a phone,
+ * BABYMONSTER in Fases 1 and 2: real news from Jan 2023 to 1 Apr 2024, shown on the office TV or on a phone,
  * followed by our (fictional) trainees reacting.
  *
  * Rules: only public, dated career news. Every item was opened and checked in the page linked in
- * `source` on 22 Dec 2026. Dates are Korean time (KST); Soompi stamps some pages one day earlier.
+ * `source` on 22 Dec 2026 (Fase 2: 25 Dec 2026). Dates are Korean time (KST); Soompi stamps some pages one day earlier.
  * No ages, no health, nothing private, no invented quote or number, and the members never speak.
  * If something here changes, change the source too. What was left out, and why, is in
- * docs/monster-stage/enredo-fase-1.md.
+ * docs/monster-stage/enredo-fase-1.md and enredo-fase-2.md.
  *
  * Our people who react are {n}, {o} and Han Seol: a teacher may not be hired, so none speaks here. The news
  * stay in the archive and may be read months later, so no reaction says what our group does or doesn't have.
@@ -393,6 +393,193 @@ export const BM_NEWS: NewsItem[] = [
         headline: "The single is called “BATTER UP”",
         body: "YG reveals the title of BABYMONSTER's debut song, one week before its release.",
         reaction: [["o", "“Batter up” is what they yell in baseball, right? To call the next one to the plate."], ["t", "The next one..."], ["narrator", "That night, the practice room light was the last one on the street to go out."]],
+      },
+    },
+  },
+  /* ---------------- Fase 2: opened and checked on 25 Dec 2026. Never how many debuted in November, or why ---------------- */
+  {
+    id: "batter-up-out", date: "2023-11-27", screen: "tv",
+    source: "https://www.soompi.com/article/1628534wpp/watch-ygs-new-girl-group-babymonster-makes-long-awaited-debut-with-batter-up-mv", outlet: "Soompi",
+    text: {
+      "pt-BR": {
+        headline: "BABYMONSTER estreia com “BATTER UP”",
+        body: "O primeiro single digital do grupo saiu à meia-noite de 27 de novembro, junto com o clipe.",
+        reaction: [["narrator", "O clipe termina, e {n} aperta o play de novo antes de alguém pedir."], ["t", "Elas esperaram tanto por este dia. Parabéns pra elas!"]],
+      },
+      en: {
+        headline: "BABYMONSTER debuts with “BATTER UP”",
+        body: "The group's first digital single came out at midnight on November 27, together with its video.",
+        reaction: [["narrator", "The video ends, and {n} presses play again before anyone can ask."], ["t", "They waited so long for this day. Congratulations to them!"]],
+      },
+    },
+  },
+  {
+    id: "batter-up-24h", date: "2023-11-28", screen: "phone",
+    source: "https://yg-life.com/archives/186031?lang=en", outlet: "YG Entertainment",
+    text: {
+      "pt-BR": {
+        headline: "22,59 milhões em um dia",
+        body: "A YG conta que o clipe de “BATTER UP” passou de 22,59 milhões de visualizações no YouTube nas primeiras 24 horas.",
+        reaction: [["t", "Em UM dia? Eu demoro um dia pra escolher uma foto."], ["o", "Umas quatro dessas visualizações fui eu."]],
+      },
+      en: {
+        headline: "22.59 million views in a day",
+        body: "YG says the video for “BATTER UP” passed 22.59 million views on YouTube in its first 24 hours.",
+        reaction: [["t", "In ONE day? It takes me a day to pick a photo."], ["o", "About four of those views were me."]],
+      },
+    },
+  },
+  {
+    id: "batter-up-billboard", date: "2023-12-06", screen: "tv",
+    source: "https://cms.yg-life.com/archives/186254?lang=en", outlet: "YG Entertainment",
+    text: {
+      "pt-BR": {
+        headline: "“BATTER UP” entra na Billboard",
+        body: "A música de estreia do BABYMONSTER aparece em 101º lugar na Global 200, a parada mundial da Billboard.",
+        reaction: [["o", "Global quer dizer que conta o mundo inteiro, né?"], ["mentor", "O mundo inteiro. Na minha época, a gente comemorava quando tocava na cidade vizinha."]],
+      },
+      en: {
+        headline: "“BATTER UP” enters Billboard",
+        body: "BABYMONSTER's debut song appears at No. 101 on the Global 200, Billboard's worldwide chart.",
+        reaction: [["o", "Global means it counts the whole world, right?"], ["mentor", "The whole world. In my day, we celebrated when they played us in the next town."]],
+      },
+    },
+  },
+  {
+    id: "batter-up-100", date: "2023-12-15", screen: "phone",
+    source: "https://cms.yg-life.com/archives/186398?lang=en", outlet: "YG Entertainment",
+    also: "https://soompi.com/article/1631905wpp/",
+    text: {
+      "pt-BR": {
+        headline: "“BATTER UP” chega a 100 milhões",
+        body: "O clipe passou de 100 milhões de visualizações no YouTube na madrugada de 15 de dezembro, 18 dias depois da estreia.",
+        reaction: [["narrator", "{n} escreve o número no quadro da cozinha e conta os zeros duas vezes."], ["t", "São oito. Oito zeros!"]],
+      },
+      en: {
+        headline: "“BATTER UP” hits 100 million",
+        body: "The video passed 100 million views on YouTube in the early hours of December 15, 18 days after its release.",
+        reaction: [["narrator", "{n} writes the number on the kitchen board and counts the zeros twice."], ["t", "Eight. That's eight zeros!"]],
+      },
+    },
+  },
+  {
+    id: "plan-2024", date: "2024-01-01", screen: "tv",
+    source: "https://cms.yg-life.com/archives/186582?lang=en", outlet: "YG Entertainment",
+    also: "https://www.soompi.com/article/1634498wpp/watch-yang-hyun-suk-shares-plans-for-babymonsters-next-single-1st-album-and-more",
+    text: {
+      "pt-BR": {
+        headline: "Os planos do BABYMONSTER para 2024",
+        body: "Em um vídeo publicado à meia-noite, a YG anuncia o single “Stuck In The Middle” para 1º de fevereiro e um mini álbum para abril.",
+        reaction: [["mentor", "Uma música de cada vez, com data marcada. É assim que se planeja um ano."], ["t", "Fevereiro e abril. Já coloquei os dois no calendário da cozinha!"]],
+      },
+      en: {
+        headline: "BABYMONSTER's plans for 2024",
+        body: "In a video posted at midnight, YG announces the single “Stuck In The Middle” for February 1 and a mini album for April.",
+        reaction: [["mentor", "One song at a time, each with its own date. That's how you plan a year."], ["t", "February and April. I've put both on the kitchen calendar!"]],
+      },
+    },
+  },
+  {
+    // The number was reached at 11:23 p.m. KST on the 19th and told on the 20th.
+    id: "batter-up-200", date: "2024-01-20", screen: "phone",
+    source: "https://soompi.com/article/1638224wpp/babymonsters-batter-up-becomes-fastest-k-pop-group-debut-mv-to-hit-200-million-views", outlet: "Soompi",
+    also: "https://view.asiae.co.kr/en/article/2024012115205010897",
+    text: {
+      "pt-BR": {
+        headline: "“BATTER UP” chega a 200 milhões",
+        body: "A YG conta que o clipe passou de 200 milhões de visualizações no YouTube às 23h23 do dia 19 de janeiro.",
+        reaction: [["o", "Eles sabem até o minuto certo!"], ["t", "Eu também saberia. Eu ficaria olhando o número subir a noite toda."]],
+      },
+      en: {
+        headline: "“BATTER UP” hits 200 million",
+        body: "YG says the video passed 200 million views on YouTube at 11:23 p.m. on January 19.",
+        reaction: [["o", "They even know the exact minute!"], ["t", "So would I. I'd stay up all night watching that number go up."]],
+      },
+    },
+  },
+  {
+    // Only this: nothing about why there are new versions.
+    id: "seven-versions", date: "2024-01-25", screen: "tv",
+    // Checked on Soompi too (article 1639057wpp). The link shown to the player is the one with a neutral address.
+    source: "https://entertainment.inquirer.net/?p=538642", outlet: "Inquirer",
+    text: {
+      "pt-BR": {
+        headline: "Versões novas com as sete",
+        body: "A YG anuncia que as sete integrantes do BABYMONSTER vão gravar versões novas de “BATTER UP” e “Stuck In The Middle”.",
+        reaction: [["t", "Com as sete vozes! Eu quero ouvir as duas."], ["mentor", "Repare em quem canta cada verso. É um ótimo exercício."]],
+      },
+      en: {
+        headline: "New versions with all seven",
+        body: "YG announces that BABYMONSTER's seven members will record new versions of “BATTER UP” and “Stuck In The Middle.”",
+        reaction: [["t", "With all seven voices! I want to hear both."], ["mentor", "Notice who sings each line. It's a great exercise."]],
+      },
+    },
+  },
+  {
+    id: "stuck-in-the-middle", date: "2024-02-01", screen: "tv",
+    source: "https://www.soompi.com/article/1640281wpp/watch-babymonster-returns-with-enchanting-mv-for-new-single-stuck-in-the-middle", outlet: "Soompi",
+    text: {
+      "pt-BR": {
+        headline: "“Stuck In The Middle” está no ar",
+        body: "O BABYMONSTER lança à meia-noite o seu segundo single, uma balada pop que destaca as vozes do grupo.",
+        reaction: [["narrator", "Ninguém dança desta vez. {n} fecha os olhos e escuta até o fim."], ["o", "Primeiro uma música forte, depois uma balada. Elas sabem fazer as duas coisas."]],
+      },
+      en: {
+        headline: "“Stuck In The Middle” is out",
+        body: "At midnight BABYMONSTER releases its second single, a pop ballad that shows off the group's voices.",
+        reaction: [["narrator", "Nobody dances this time. {n} closes her eyes and listens to the end."], ["o", "First a powerful song, then a ballad. They can do both."]],
+      },
+    },
+  },
+  {
+    id: "mini-album-name", date: "2024-02-28", screen: "phone",
+    source: "https://www.soompi.com/article/1645340wpp/babymonster-announces-1st-mini-album-babymons7er", outlet: "Soompi",
+    text: {
+      "pt-BR": {
+        headline: "O mini álbum se chama “BABYMONS7ER”",
+        body: "O primeiro mini álbum do BABYMONSTER ganha nome e data: sai em 1º de abril, à meia-noite.",
+        reaction: [["t", "Tem um 7 no lugar do T! Demorei um minuto pra perceber."], ["o", "Eu li certo de primeira. Tá, foi de segunda."]],
+      },
+      en: {
+        headline: "The mini album is “BABYMONS7ER”",
+        body: "BABYMONSTER's first mini album has a name and a date: it comes out on April 1 at midnight.",
+        reaction: [["t", "There's a 7 where the T should be! It took me a minute to see it."], ["o", "I got it the first time. Okay, the second time."]],
+      },
+    },
+  },
+  {
+    id: "fan-meeting-tour", date: "2024-03-18", screen: "tv",
+    source: "https://cms.yg-life.com/archives/187477?lang=en", outlet: "YG Entertainment",
+    also: "https://yg-life.com/archives/187505?lang=en",
+    hook: "Close to our own meeting with the fan club.",
+    text: {
+      "pt-BR": {
+        headline: "A primeira turnê de encontros com fãs",
+        body: "O BABYMONSTER anuncia encontros com os fãs em Tóquio, Jacarta, Singapura, Taipei e Bangkok.",
+        reaction: [["t", "Cinco cidades! Imagina a mala."], ["mentor", "Encontro com fã é bom em qualquer tamanho. O segredo é olhar para as pessoas."]],
+      },
+      en: {
+        headline: "The first fan meeting tour",
+        body: "BABYMONSTER announces fan meetings in Tokyo, Jakarta, Singapore, Taipei and Bangkok.",
+        reaction: [["t", "Five cities! Imagine the suitcase."], ["mentor", "Meeting fans is good at any size. The secret is to look at the people in front of you."]],
+      },
+    },
+  },
+  {
+    id: "babymons7er", date: "2024-04-01", screen: "tv",
+    source: "https://yg-life.com/archives/187834?lang=en", outlet: "YG Entertainment",
+    also: "https://soompi.com/article/1652218wpp/watch-babymonster-is-back-with-all-7-members-in-fierce-mv-for-sheesh",
+    hook: "Bridge to Fase 3.",
+    text: {
+      "pt-BR": {
+        headline: "“BABYMONS7ER” está no ar",
+        body: "O primeiro mini álbum do BABYMONSTER sai à meia-noite de 1º de abril. A música principal é “SHEESH”.",
+        reaction: [["narrator", "No escritório, ninguém pula nenhuma faixa. {n} conta nos dedos qual foi a favorita e acaba usando todos."], ["o", "Um mini álbum inteiro. Deve dar um trabalho enorme. Eu quero esse trabalho."]],
+      },
+      en: {
+        headline: "“BABYMONS7ER” is out",
+        body: "BABYMONSTER's first mini album comes out at midnight on April 1. The title track is “SHEESH.”",
+        reaction: [["narrator", "At the office nobody skips a track. {n} counts her favorites on her fingers and ends up using all of them."], ["o", "A whole mini album. It must be so much work. I want that work."]],
       },
     },
   },

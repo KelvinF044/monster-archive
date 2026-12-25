@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import { PARTS } from "../debut";
 import type { Trainee } from "../engine";
 import Portrait from "../portrait";
 import { castStage } from "./cast";
@@ -11,6 +12,8 @@ import type { OwnSong, SongStyle, StageLevel, StageMode, StagePerformance, Venue
 import { getP4StageCopy } from "./p4-stage-copy";
 import { loadStagePrefs, saveStagePrefs, type StagePrefs } from "./prefs";
 import RhythmStage, { type SongPart } from "./RhythmStage";
+import type { SevenShow } from "./seven";
+import { getSevenCopy } from "./seven-copy";
 import { getStageCopy } from "./stage-copy";
 
 /**
@@ -18,13 +21,15 @@ import { getStageCopy } from "./stage-copy";
  * the live stage, then the song. Nothing is saved in the game until onDone: closing the page in the
  * middle of the song goes back to choosing the line-up.
  */
-export default function StageFlow({ trainees, style, seed, venue, own, sticks, parts, star, onDone, onBack }: {
-  /** One to three trainees. */
+export default function StageFlow({ trainees, style, seed, venue, own, sticks, parts, star, seven, onDone, onBack }: {
+  /** One to three trainees (with `seven`, the seven of the group). */
   trainees: Trainee[]; style: SongStyle; seed: number; venue: Venue;
   /** P4: the group's own song, the colours of the fan club, and who has each part (then nobody picks the killing part here). */
   own?: OwnSong; sticks?: [string, string, string]; parts?: SongPart[];
   /** P4: the killing part of this song is hers, when she is on stage. */
   star?: string;
+  /** Fase 2: the debut single. Who sings what comes from the studio, and there are four more behind the three lanes. */
+  seven?: SevenShow;
   onDone: (performance: StagePerformance, killing?: string) => void; onBack: () => void;
 }) {
   const { locale } = useLanguage();
@@ -34,13 +39,16 @@ export default function StageFlow({ trainees, style, seed, venue, own, sticks, p
   const [prefs, setPrefs] = useState<StagePrefs>(loadStagePrefs);
   const change = (next: Partial<StagePrefs>) => { setPrefs((p) => ({ ...p, ...next })); saveStagePrefs(next); };
   const fixed = parts?.find((p) => p.role === "killing")?.id ?? trainees.find((p) => p.id === star)?.id;
-  const { performers, killing } = castStage(trainees, fixed ?? prefs.killing, style);
+  const trio = castStage(trainees, fixed ?? prefs.killing, style);
+  // The last of the list sings the last part: the killing one. (frontsOf: whoever stands in the middle there.)
+  const performers = seven?.performers ?? trio.performers, killing = seven ? seven.fronts.killing?.[1] ?? 0 : trio.killing;
+  const how = seven ? getSevenCopy(locale).howTo : howTo;
   const owner = performers[killing]?.id;
   // Last time's owner of the killing part may not be on stage today: then it is whoever stands in the center.
   const hasKilling = venue !== "street" && performers.length > 1;
 
   return (
-    <RhythmStage performers={performers} style={style} seed={seed} venue={venue} killing={killing} level={prefs.level} mode={prefs.mode} own={own} sticks={sticks} parts={parts} onDone={(performance) => onDone(performance, hasKilling ? owner : undefined)} onBack={onBack}
+    <RhythmStage performers={performers} style={style} seed={seed} venue={venue} killing={killing} level={prefs.level} mode={prefs.mode} own={own} sticks={sticks} parts={parts} seven={seven} onDone={(performance) => onDone(performance, hasKilling ? owner : undefined)} onBack={onBack}
       setup={(
         <>
           <p className="flex items-center gap-2.5 text-sm italic text-zinc-200">
@@ -52,7 +60,23 @@ export default function StageFlow({ trainees, style, seed, venue, own, sticks, p
             <Choice title={t.levelTitle} testId="stage-level" value={prefs.level} onPick={(level) => change({ level })}
               options={(["easy", "normal"] as StageLevel[]).map((id) => ({ id, ...t.level[id] }))} />
           ) : null}
-          {parts ? (
+          {seven ? (
+            <div data-testid="stage-parts">
+              <p className="text-xs font-semibold text-[#ff7ab8]">{getSevenCopy(locale).parts}</p>
+              <ul className="mt-1.5 grid grid-cols-4 gap-1.5">
+                {PARTS.map((part, i) => {
+                  const her = performers[seven.sings[i]];
+                  return her ? (
+                    <li key={part} className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl border p-1 text-xs ${part === "killing" ? "border-amber-300 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/5 text-zinc-200"}`}>
+                      <Portrait look={her.look} className="h-10 w-10 rounded-full" />
+                      <span className="max-w-full truncate font-semibold">{her.given}</span><span className="max-w-full truncate text-[0.7rem] text-zinc-300">{seven.parts[part]}</span>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+              <p className="mt-1.5 text-xs text-zinc-400">{getSevenCopy(locale).change}</p>
+            </div>
+          ) : parts ? (
             <div data-testid="stage-parts">
               <p className="text-xs font-semibold text-[#ff7ab8]">{getP4StageCopy(locale).parts}</p>
               <ul className="mt-1.5 grid grid-cols-3 gap-2">
@@ -87,7 +111,7 @@ export default function StageFlow({ trainees, style, seed, venue, own, sticks, p
             <details open={!prefs.played} data-testid="stage-how-to" className="rounded-xl border border-white/10 bg-white/5 px-3 text-sm">
               <summary className="flex min-h-11 cursor-pointer items-center">{howTo.title}</summary>
               <ol className="list-decimal space-y-1 pb-3 pl-4 text-xs text-zinc-300">
-                {(window.matchMedia("(pointer: coarse)").matches ? howTo.touch : howTo.keyboard).slice(0, hasKilling ? 3 : 2).map((line) => <li key={line}>{line}</li>)}
+                {(window.matchMedia("(pointer: coarse)").matches ? how.touch : how.keyboard).slice(0, hasKilling ? 3 : 2).map((line) => <li key={line}>{line}</li>)}
               </ol>
             </details>
           ) : null}

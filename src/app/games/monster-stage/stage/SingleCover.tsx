@@ -1,9 +1,11 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 
 import type { SongTheme } from "../content/road-copy";
+import type { Concept } from "../debut";
 import { FACE_BOX } from "../face-box";
 import { sparklePath } from "../icons";
 import type { SongStyle } from "./contract";
+import ConceptArt, { CONCEPT_LOOK } from "./scene/concept-art";
 
 /**
  * The cover of the group's own song: 12 pictures drawn by code (3 genres x 4 themes) with our own trainees in front.
@@ -40,7 +42,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
   ballad: {
     // Last Light on the Floor: one lamp in an empty dance room.
     night: (p) => (<>
-      <path d="M0 268H400V400H0Z" fill={p.ink} /><path d="M0 268H400" stroke={p.c} strokeWidth="3" /><g stroke={p.b} strokeWidth="3" opacity="0.55">{range(9).map((i) => <path key={i} d={`M200 268L${-300 + i * 125} 400`} />)}</g>
+      <path d="M0 268H400V400H0Z" fill={p.ink} /><path d="M0 268H400" stroke={p.c} strokeWidth="3" /><g stroke={p.b} strokeWidth="3" opacity="0.55">{range(9).map((i) => <path key={i} d={`M${40 + i * 40} 268L${-300 + i * 125} 400`} />)}</g>
       <g fill="none" stroke={p.c} strokeWidth="3" opacity="0.4">{range(4).map((i) => <path key={i} d={`M${i * 118 - 18} 40V268H${i * 118 + 100}V40Z`} />)}<path d="M0 214H400" strokeWidth="6" /></g>
       <path d="M192 0H208L372 400H28Z" fill={p.hot} opacity="0.32" /><path d="M196 0H204L300 400H100Z" fill={p.pale} opacity="0.35" /><ellipse cx="200" cy="352" rx="168" ry="38" fill={p.hot} opacity="0.45" />
       <path d="M200 0V34" stroke={p.ink} strokeWidth="6" /><path d="M164 60C164 38 180 30 200 30s36 8 36 30Z" fill={p.ink} stroke={p.hot} strokeWidth="4" /><ellipse cx="200" cy="62" rx="25" ry="8" fill={p.pale} />
@@ -48,7 +50,7 @@ const ART: Record<SongStyle, Record<SongTheme, (p: CoverLook) => ReactNode>> = {
     // Two Time Zones: one sky, morning on one side and moon on the other.
     home: (p) => (<>
       <path d="M200 0H400V400H200Z" fill={p.c} /><path d="M0 0H200V400H0Z" fill={p.a} />{stars(26, 210, p.pale).slice(0, 26).map((s, i) => <g key={i} transform="scale(0.5 1)">{s}</g>)}
-      <circle cx="98" cy="96" r="44" fill={p.pale} /><circle cx="116" cy="86" r="38" fill={p.a} /><circle cx="304" cy="118" r="50" fill={p.hot} /><g stroke={p.hot} strokeWidth="9" strokeLinecap="round">{range(12).map((i) => <path key={i} d="M304 50V34" transform={`rotate(${i * 30} 304 118)`} />)}</g>
+      <circle cx="98" cy="96" r="44" fill={p.pale} /><circle cx="116" cy="86" r="38" fill={p.a} /><circle cx="304" cy="118" r="50" fill={p.hot} /><circle cx="304" cy="118" r="64" fill="none" stroke={p.hot} strokeWidth="5" opacity="0.5" /><g fill={p.pale}><path d="M318 160H386A14 14 0 0 0 372 140 20 20 0 0 0 336 138 15 15 0 0 0 318 160Z" /><path d="M222 92H276A11 11 0 0 0 264 77 16 16 0 0 0 236 76 12 12 0 0 0 222 92Z" /></g>
       <path d="M0 262L36 232V206H56V214L92 184 148 230V262H200V400H0Z" fill={p.ink} /><path d="M200 262H238V220L292 178 346 220V262H400V400H200Z" fill={p.b} /><g fill={p.hot}><path d="M78 222H106V252H78Z" /><path d="M20 288H44V314H20Z" /></g><path d="M278 224H306V254H278Z" fill={p.pale} />
       <path d="M92 252C150 330 250 330 292 254" fill="none" stroke={p.pale} strokeWidth="4" strokeDasharray="3 11" strokeLinecap="round" /><path d="M200 0V400" stroke={p.pale} strokeWidth="5" />
     </>),
@@ -171,4 +173,94 @@ export default function SingleCover({ genre, theme, title, group, faces, classNa
       <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(122deg,rgba(255,255,255,0.3)_0_7%,transparent_7.3%_12%,rgba(255,255,255,0.12)_12.2%_16%,transparent_16.3%)]" />
     </span>
   );
+}
+
+/* ---------- The debut single (Fase 2) ---------- */
+
+/** A frame on the cover: the place of one face. x, y, w, h in percent of the cover; `face`: middle of the face and half of its height, in percent of the width of the frame. */
+type Frame = { x: number; y: number; w: number; h: number; face: [x: number, y: number, half: number]; clip?: string; bg?: string; round?: string; turn?: number; edge?: string };
+const all = (x: number, y: number, half: number): Frame => ({ x: 0, y: 0, w: 100, h: 100, face: [x, y, half] });
+const STRIP = ["#ff2638", "#1b1114", "#f3e6e2", "#ff2638", "#1b1114", "#f3e6e2", "#ff2638"];
+const TILE = ["#1fb0ff", "#ffcf2e", "#ff4fa3", "#22c99a", "#ff4fa3", "#7b4dff", "#ffcf2e"];
+/** One composition for each concept: two formal rows, slanted strips, stickers, a fan around the sun, bubbles. In the order of the seven, the middle first. */
+const FRAMES: Record<Concept, Frame[]> = {
+  elegant: [all(50, 49, 9.500), all(25.500, 50, 9), all(74.500, 50, 9), all(38, 30, 7.800), all(62, 30, 7.800), all(13.500, 32, 7.500), all(86.500, 32, 7.500)],
+  rebel: [3, 2, 4, 1, 5, 0, 6].map((col) => ({ x: -7 + col * 14.8, y: 3 + Math.abs(col - 3) * 1.4, w: 25, h: 70, face: [53, 108 + (col % 2) * 40, 39], clip: "polygon(42% 0, 98% 0, 58% 100%, 2% 100%)", bg: STRIP[col] })),
+  colorful: [{ x: 34.500, y: 2.500, w: 31, h: 35 }, { x: 2, y: 3, w: 31, h: 35 }, { x: 67, y: 3, w: 31, h: 35 }, { x: 26, y: 39.500, w: 23.500, h: 31 }, { x: 50.500, y: 39, w: 23.500, h: 31 }, { x: 1.500, y: 39, w: 23.500, h: 31 }, { x: 75, y: 40, w: 23.500, h: 31 }]
+    .map((f, i) => ({ ...f, face: [50, i < 3 ? 56 : 62, i < 3 ? 27 : 29], bg: TILE[i], round: "9% / 8%", turn: [-1, -3, 3, 2, -2, -2, 3][i], edge: "#1a1040" })),
+  retro: [all(50, 48, 10.500), all(27.500, 50, 9.500), all(72.500, 50, 9.500), all(39, 28, 7.800), all(61, 28, 7.800), all(11.500, 38, 7.800), all(88.500, 38, 7.800)],
+  dreamy: [{ x: 32, y: 26, w: 36 }, { x: 4, y: 33, w: 29 }, { x: 67, y: 32, w: 29 }, { x: 22, y: 4, w: 24 }, { x: 51, y: 1, w: 25 }, { x: 0.500, y: 9, w: 21 }, { x: 77, y: 8, w: 21.500 }]
+    .map((f) => ({ ...f, h: f.w, face: [50, 54, 27], round: "50%", bg: "radial-gradient(circle at 34% 26%, rgba(255,255,255,0.95), rgba(222,206,255,0.75) 38%, rgba(140,120,230,0.85))", edge: "#ffffff" })),
+};
+
+/**
+ * Cover of the debut single: another composition for each concept, always with the seven in the stage clothes. `faces`: the
+ * seven, whoever goes in the middle first. Measured on the cover itself, so it is the same drawing at 48 px and on a wall.
+ */
+export function DebutCover({ concept, title, group, faces, className = "" }: { concept: Concept; title: string; group?: string; faces: number[]; className?: string }) {
+  const p = CONCEPT_LOOK[concept], frames = FRAMES[concept], open = concept === "elegant" || concept === "retro";
+  const words = Math.max(...title.split(" ").map((w) => w.length)), wide = concept === "elegant" ? 1.22 : 1;
+  // Two lines at most, and the longest word always fits.
+  const size = Math.min(concept === "rebel" ? 13 : 12.500, (title.length > 13 ? 236 : 150) / title.length / wide, 132 / words / wide);
+  return (
+    <span data-testid="debut-cover" data-concept={concept} role="img" aria-label={group ? `${title}. ${group}` : title} className={`relative block aspect-square overflow-hidden [container-type:inline-size] ${className}`} style={{ backgroundColor: p.b }}>
+      <ConceptArt concept={concept} />
+      {concept === "dreamy" ? <span aria-hidden="true" className="absolute inset-0 bg-[#7a70d8]/25" /> : concept === "colorful" ? <span aria-hidden="true" className="absolute inset-0 bg-[#fffbe8]/35" /> : null}
+      {faces.slice(0, 7).map((face, i) => ({ face, i })).reverse().map(({ face, i }) => {
+        const f = frames[i], [fx, fy, chin] = FACE_BOX[face] ?? FACE_BOX[0], k = f.face[2] / (chin - fy), ratio = f.w / f.h;
+        return (
+          <span key={`${face}-${i}`} aria-hidden="true" className={`absolute block ${open ? "" : "overflow-hidden"}`} style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.w}%`, height: `${f.h}%`, background: f.bg, clipPath: f.clip, borderRadius: f.round, rotate: f.turn ? `${f.turn}deg` : undefined, border: f.edge ? `${concept === "dreamy" ? 0.5 : 1}cqw solid ${f.edge}` : undefined, boxShadow: f.round ? `0 1cqw 2.4cqw ${p.ink}80` : undefined } as CSSProperties}>
+            <span className="absolute block" style={{
+              left: `${f.face[0] - fx * k}%`, top: `${(f.face[1] - fy * k) * ratio}%`, width: `${448 * k}%`, aspectRatio: "448 / 608", backgroundImage: `url(/games/monster-stage/outfits/${concept}/f${String(face + 1).padStart(2, "0")}.webp)`, backgroundSize: "100% 100%",
+              ...(open ? { filter: `drop-shadow(0 0 0.45cqw ${p.pale}) drop-shadow(0 1cqw 1.6cqw ${p.ink}99)`, maskImage: "linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to top, transparent, #000 16%)", maskComposite: "intersect" } : {}),
+            } as CSSProperties} />
+            {concept === "dreamy" ? <i className="absolute left-[14%] top-[9%] block h-[16%] w-[30%] -rotate-[28deg] rounded-full bg-white/65" /> : null}
+          </span>
+        );
+      })}
+      <CoverTitle concept={concept} title={title} group={group} size={size} />
+      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(122deg,rgba(255,255,255,0.22)_0_7%,transparent_7.3%_12%,rgba(255,255,255,0.09)_12.2%_16%,transparent_16.3%)]" />
+    </span>
+  );
+}
+
+function CoverTitle({ concept, title, group, size }: { concept: Concept; title: string; group?: string; size: number }) {
+  const p = CONCEPT_LOOK[concept], big: CSSProperties = { fontSize: `${size}cqw` }, name = (color: string, gap = "0.2em"): CSSProperties => ({ fontSize: `${Math.min(4.6, 82 / Math.max(12, group?.length ?? 0))}cqw`, letterSpacing: gap, color });
+  const title0 = "block font-display leading-[0.95] text-balance";
+  if (concept === "elegant") return (<>
+    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[36%]" style={{ background: `linear-gradient(to top, ${p.ink} 48%, ${p.ink}b0 72%, transparent)` }} />
+    <span aria-hidden="true" className="absolute inset-[3%] border-[0.75cqw]" style={{ borderColor: p.hot }} />
+    <span aria-hidden="true" className="absolute inset-x-[8%] bottom-[7.5%] text-center">
+      <span className={`${title0} uppercase text-white`} style={{ ...big, letterSpacing: "0.09em" }}>{title}</span>
+      {group ? <span className="mt-[2cqw] flex items-center justify-center gap-[2cqw]"><i className="h-px flex-1" style={{ background: p.hot }} /><b className="truncate font-bold uppercase" style={name(p.hot, "0.26em")}>{group}</b><i className="h-px flex-1" style={{ background: p.hot }} /></span> : null}
+    </span>
+  </>);
+  if (concept === "rebel") return (
+    <span aria-hidden="true" className="absolute -inset-x-[6%] bottom-[7%] block -rotate-[5deg] text-center">
+      <span className="block border-y-[1.2cqw] px-[9%] py-[2.6cqw]" style={{ background: p.hot, borderColor: p.ink }}><span className={`${title0} uppercase text-white`} style={{ ...big, textShadow: `0.7cqw 0.7cqw 0 ${p.ink}` }}>{title}</span></span>
+      {group ? <b className="relative -mt-[1.2cqw] inline-block max-w-[80%] rotate-[2deg] truncate px-[3cqw] py-[0.8cqw] font-extrabold uppercase" style={{ ...name(p.ink, "0.16em"), background: p.pale }}>{group}</b> : null}
+    </span>
+  );
+  if (concept === "colorful") return (
+    <span aria-hidden="true" className="absolute inset-x-[2.5%] bottom-[2.5%] grid h-[25.500%] place-items-center rounded-[3cqw] border-[1cqw] px-[3%] text-center" style={{ background: p.pale, borderColor: p.ink }}>
+      <span className="block w-full">
+        <span className={title0} style={{ ...big, fontSize: `${size * 0.92}cqw`, WebkitTextStroke: `1.5cqw ${p.ink}`, paintOrder: "stroke fill" }}>{title.split("").map((c, i) => <i key={i} className="not-italic" style={{ color: ["#ff4fa3", "#ffcf2e", "#1fb0ff", "#22c99a"][i % 4] }}>{c}</i>)}</span>
+        {group ? <b className="mt-[1.4cqw] block truncate font-extrabold uppercase" style={name(p.ink, "0.14em")}>{group}</b> : null}
+      </span>
+    </span>
+  );
+  if (concept === "retro") return (<>
+    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[36%]" style={{ background: `linear-gradient(to top, ${p.ink} 48%, ${p.ink}b0 78%, transparent)` }} />
+    <span aria-hidden="true" className="absolute inset-x-[5%] bottom-[5.500%] text-center">
+      <span className={`${title0} uppercase`} style={{ ...big, color: p.pale, textShadow: `0.7cqw 0.7cqw 0 ${p.c}, 1.4cqw 1.4cqw 0 ${p.b}, 2.1cqw 2.1cqw 0 #c22f2f` }}>{title}</span>
+      {group ? <b className="mt-[3.2cqw] block truncate font-extrabold uppercase" style={name(p.c)}>{group}</b> : null}
+    </span>
+  </>);
+  return (<>
+    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[36%]" style={{ background: `linear-gradient(to top, ${p.a} 46%, ${p.a}b8 74%, transparent)` }} />
+    <span aria-hidden="true" className="absolute inset-x-[6%] bottom-[6%] text-center">
+      <span className={`${title0} text-white`} style={{ ...big, textShadow: `0 0 3cqw ${p.hot}, 0 0.5cqw 0 ${p.ink}` }}>{title}</span>
+      {group ? <b className="mt-[1.8cqw] block truncate font-bold" style={name("#fff3c9", "0.24em")}>{group}</b> : null}
+    </span>
+  </>);
 }

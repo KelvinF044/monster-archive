@@ -5,8 +5,10 @@ const pt = {
   money: "Dinheiro",
   fame: "Fama",
   fans: "Fãs",
+  harmony: "Harmonia",
   members: "Integrantes",
   settings: "Configurações",
+  backToTests: "Voltar aos testes",
   settingsFallbackTitle: "Idioma",
   training: (attr: string) => `Treinando ${attr}`,
   resting: "Descansando",
@@ -22,14 +24,19 @@ const pt = {
   popupsOff: "Avisos desligados",
   goal: "Meta atual",
   save: "Salvar",
+  agenda: "Agenda da promoção",
+  agendaNew: "Semana nova na agenda",
+  days: { single: "Single pronto", video: "MV pronto", teaser: "Sai um teaser", debut: "Noite do debut", show: "Programa de música", signing: "Tarde de autógrafos", noctyra: "Estreia da NOCTYRA", meeting: "Encontro com o fã-clube" },
 };
 
 const en: typeof pt = {
   money: "Money",
   fame: "Fame",
   fans: "Fans",
+  harmony: "Harmony",
   members: "Members",
   settings: "Settings",
+  backToTests: "Back to the tests",
   settingsFallbackTitle: "Language",
   training: (attr) => `Training ${attr}`,
   resting: "Resting",
@@ -45,6 +52,9 @@ const en: typeof pt = {
   popupsOff: "Popups off",
   goal: "Current goal",
   save: "Save",
+  agenda: "Promotion agenda",
+  agendaNew: "New week on the agenda",
+  days: { single: "Single ready", video: "MV ready", teaser: "A teaser goes out", debut: "Debut night", show: "Music show", signing: "Autograph session", noctyra: "NOCTYRA's debut", meeting: "Fan club meeting" },
 };
 
 export function getHudCopy(locale: Locale) {
