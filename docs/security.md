@@ -20,12 +20,15 @@ Referrer-Policy, Permissions-Policy e Cross-Origin-Opener-Policy.
 ## Etapa 2
 
 ### Backup diário do banco oficial
-- Workflow `.github/workflows/database-backup.yml`: todo dia às 03:23
-  (Brasília) e também sob demanda (Actions > Database backup > Run workflow).
+- O backup fica no repositório **privado** `KelvinF044/monster-archive-backups`
+  (workflow `Database backup`), porque arquivos deste repositório público podem
+  ser baixados por qualquer pessoa. Roda todo dia às ~03:23 (Brasília) e também
+  sob demanda (Actions > Database backup > Run workflow), com os segredos
+  `SUPABASE_DB_URL` e `BACKUP_PASSPHRASE` salvos lá.
 - Quem dispara todo dia é a Vercel (`/api/cron/database-backup` no `vercel.json`),
   porque o agendamento do GitHub pulava dias. A rota usa o token
-  `BACKUP_DISPATCH_TOKEN` (GitHub fine-grained, só este repositório, só
-  "Actions: Read and write"). O agendamento do próprio GitHub continua como reserva.
+  `BACKUP_DISPATCH_TOKEN` (GitHub fine-grained, só "Actions: Read and write",
+  com acesso ao repositório de backups). O agendamento do próprio GitHub continua como reserva.
 - Se o token vencer, o backup para de ser disparado: crie outro token igual e
   troque o valor de `BACKUP_DISPATCH_TOKEN` na Vercel.
 - O arquivo é criptografado (AES-256) com `BACKUP_PASSPHRASE` antes do upload e
