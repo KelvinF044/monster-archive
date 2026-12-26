@@ -2,16 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 15;
 
-const REPOSITORY = "KelvinF044/monster-archive";
+const REPOSITORY = "KelvinF044/monster-archive-backups";
 const WORKFLOW = "database-backup.yml";
 
 /**
  * Daily job (see vercel.json, 06:23 UTC = 03:23 in Brasília): starts the
- * "Database backup" GitHub Action. GitHub's own schedule skipped several days,
- * while Vercel crons run on time, so Vercel is the clock and GitHub does the work.
+ * "Database backup" GitHub Action of the PRIVATE monster-archive-backups
+ * repository (this repository is public, so its artifacts are downloadable).
+ * GitHub's own schedule skipped several days, while Vercel crons run on time,
+ * so Vercel is the clock and GitHub does the work.
  *
- * Needs BACKUP_DISPATCH_TOKEN: a fine-grained GitHub token limited to this
- * repository with only "Actions: Read and write" permission.
+ * Needs BACKUP_DISPATCH_TOKEN: a fine-grained GitHub token with access to the
+ * backups repository and only "Actions: Read and write" permission.
  */
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
