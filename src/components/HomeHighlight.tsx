@@ -59,7 +59,7 @@ export default function HomeHighlight({ highlight, closed }: { highlight: Highli
           <div className="min-w-0">
             <p className="pr-10 text-xs font-bold uppercase tracking-[0.18em] text-violet-300">{t("Marco do BABYMONSTER", "BABYMONSTER milestone")}</p>
             <h2 id="home-highlight-title" className="mt-2 text-white">
-              <span className="home-highlight-number block font-display whitespace-nowrap text-[clamp(2.2rem,12.4vw,6rem)] leading-none tabular-nums lg:text-[clamp(4rem,6.4vw,5.6rem)]">
+              <span className="home-highlight-number block font-display whitespace-nowrap text-[clamp(2.2rem,12.4vw,6rem)] leading-none tabular-nums lg:text-[clamp(3.4rem,5.5vw,5rem)]">
                 {t("+{goal}", "{goal}+", { goal })}
               </span>
               <span className="mt-2 block text-lg font-extrabold sm:text-xl">{t("de streams no Spotify", "streams on Spotify")}</span>
