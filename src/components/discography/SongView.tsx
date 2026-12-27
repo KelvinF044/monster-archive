@@ -6,6 +6,8 @@ import { accentOf, AwardList, CreditList, ListenLinks, longDate, panel, pick, pl
 import { useLanguage } from "@/components/LanguageProvider";
 import { MilestoneBar } from "@/components/milestones/NextMilestones";
 import VideoMilestoneCard from "@/components/milestones/VideoMilestoneCard";
+import HandCountNote from "@/components/charts/HandCountNote";
+import type { HandCount } from "@/lib/charts/by-hand";
 import ShareButton from "@/components/ShareButton";
 import YouTubeThumbnail from "@/components/YouTubeThumbnail";
 import { eraAccent } from "@/lib/design/colors";
@@ -32,8 +34,8 @@ function ClipGrid({ clips }: { clips: SongClip[] }) {
   );
 }
 
-export default function SongView({ song, accent, versions, plays: spotify, uncounted, readOn, links, clips, milestone, awards }: {
-  song: Song; accent: Release["accent"]; versions: VersionRow[]; plays: Milestone | null; uncounted: Pick<Release, "title" | "label" | "date"> | null; readOn: string | null; links: Release["links"];
+export default function SongView({ song, accent, versions, plays: spotify, uncounted, byHand, readOn, links, clips, milestone, awards }: {
+  song: Song; accent: Release["accent"]; versions: VersionRow[]; plays: Milestone | null; uncounted: Pick<Release, "title" | "label" | "date"> | null; byHand: HandCount | null; readOn: string | null; links: Release["links"];
   clips: { mv: SongClip[]; stages: SongClip[]; extras: SongClip[] }; milestone: VideoMilestone | null; awards: Trophy[];
 }) {
   const { t } = useLanguage();
@@ -90,7 +92,7 @@ export default function SongView({ song, accent, versions, plays: spotify, uncou
                   )}
                   <p className="mt-2 text-xs leading-5 text-zinc-400">{forecast ? t("Previsão nossa, pela média da última semana. ", "Our own forecast, from last week's average. ") : ""}{uncounted
                     ? t("Soma das versões com número listadas abaixo, até {date}. Fonte: kworb.net.", "Sum of the versions with a number listed below, up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })
-                    : t("Soma das versões listadas abaixo, até {date}. Fonte: kworb.net.", "Sum of the versions listed below, up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p>
+                    : t("Soma das versões listadas abaixo, até {date}. Fonte: kworb.net.", "Sum of the versions listed below, up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}<HandCountNote counts={byHand ? [byHand] : []} t={t} /></p>
                 </div>
               ) : null}
               {milestone ? <VideoMilestoneCard data={milestone} color={eraAccent(accent)} t={t} /> : null}

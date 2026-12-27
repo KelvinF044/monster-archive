@@ -372,9 +372,12 @@ html { -webkit-tap-highlight-color: transparent; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-/* ===== Seasonal theme: Christmas. src/lib/season.ts decides the dates; nothing here shows outside them. ===== */
-.santa-hat { display: none; }
-[data-season="christmas"] [data-site-header] .santa-hat { display: inline; }
+/* ===== Seasonal themes. src/lib/season.ts decides the dates; [data-season] only exists on those days and while
+   the fan keeps the theme switched on. ===== */
+.santa-hat, .party-hat { display: none; }
+[data-season="christmas"] [data-site-header] .santa-hat, [data-season="new-year"] [data-site-header] .party-hat { display: inline; }
+
+/* ----- Christmas ----- */
 
 /* Fairy lights along the bottom edge of the header: two sets of bulbs that twinkle in turn. */
 [data-season="christmas"] [data-site-header]::before,
@@ -468,12 +471,189 @@ html { -webkit-tap-highlight-color: transparent; }
 .sleigh-flight .sl-trail { animation: ma-twinkle 0.6s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) { .snowfall, .sleigh-flight { display: none; } }
-/* Set before the first paint by biasBootScript, so a closed card or switched-off snow never flashes. */
-html[data-snow="off"] .snowfall, html[data-snow="off"] .sleigh-flight, html[data-xmas-card="hidden"] .xmas-card { display: none; }
-/* "Tema de Natal" switched off: the greeting card stays (it holds the switch), every other touch goes. */
-html[data-snow="off"] [data-site-header] .santa-hat { display: none; }
-html[data-snow="off"] [data-season] [data-site-header]::before,
-html[data-snow="off"] [data-season] [data-site-header]::after { content: none; }
+
+/* ----- New Year ----- */
+/* Champagne line and stars along the bottom edge of the header: two sets of stars that twinkle in turn. */
+[data-season="new-year"] [data-site-header] {
+  border-bottom-color: rgba(253, 230, 138, 0.55);
+  box-shadow: 0 2px 16px -2px rgba(251, 191, 36, 0.4);
+}
+[data-season="new-year"] [data-site-header]::before,
+[data-season="new-year"] [data-site-header]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -7px;
+  height: 14px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath fill='%23fde68a' d='m20 .5 1.6 4.9 4.9 1.6-4.9 1.6L20 13.5l-1.6-4.9L13.5 7l4.9-1.6Z'/%3E%3Cpath fill='%23ff7ab8' d='m72 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(253, 230, 138, 0.8));
+  animation: ma-twinkle 1.7s ease-in-out infinite alternate;
+}
+[data-season="new-year"] [data-site-header]::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath fill='%23fff' d='m46 2 1.2 3.8L51 7l-3.8 1.2L46 12l-1.2-3.8L41 7l3.8-1.2Z'/%3E%3Cpath fill='%23fbbf24' d='m100 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'/%3E%3C/svg%3E");
+  animation-direction: alternate-reverse;
+}
+
+/* Fireworks and confetti: below the header and tab bar (z-50), never catch clicks. */
+.new-year-sky { position: fixed; inset: 0; z-index: 40; isolation: isolate; pointer-events: none; overflow: hidden; contain: strict; }
+.ny-paper {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  opacity: 0.75;
+  will-change: transform;
+  animation: ma-snow var(--d) linear var(--delay) infinite;
+}
+.ny-paper b { display: block; animation: ma-paper-turn 3s linear infinite; }
+@keyframes ma-paper-turn { to { transform: rotate3d(0.6, 1, 0.3, 360deg); } }
+.ny-firework {
+  --box: calc(clamp(150px, 23vw, 330px) * var(--size));
+  position: absolute;
+  left: calc(var(--x) - var(--box) / 2);
+  top: calc(env(safe-area-inset-top) + 64px + var(--y) - var(--box) / 2);
+  width: var(--box);
+  height: var(--box);
+}
+.ny-firework > * { position: absolute; opacity: 0; will-change: transform, opacity; animation: 12s linear var(--delay) infinite both; }
+.ny-firework svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ny-firework .ny-rocket {
+  left: calc(50% - 1.5px);
+  top: 50%;
+  width: 3px;
+  height: 64px;
+  border-radius: 9px;
+  background: linear-gradient(#fff, var(--c1) 30%, transparent);
+  animation-name: ma-rocket;
+}
+.ny-firework .ny-outer { color: var(--c1); animation-name: ma-burst; }
+.ny-firework .ny-inner {
+  color: var(--c2);
+  background: radial-gradient(circle, color-mix(in srgb, var(--c2) 34%, transparent), transparent 60%);
+  animation-name: ma-burst-inner;
+}
+.ny-firework .ny-stars { color: var(--c1); animation-name: ma-burst-stars; }
+.ny-firework.ny-once > * { animation-duration: 9s; animation-iteration-count: 1; }
+@keyframes ma-rocket {
+  0% { transform: translateY(42vh); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  1% { opacity: 0.9; }
+  8% { transform: translateY(0); opacity: 0.9; }
+  9%, 100% { transform: translateY(0) scaleY(0.2); opacity: 0; }
+}
+@keyframes ma-burst {
+  0%, 8% { transform: scale(0.04); opacity: 0; }
+  8.4% { transform: scale(0.06); opacity: 0.95; animation-timing-function: cubic-bezier(0.1, 0.75, 0.25, 1); }
+  20% { transform: scale(1); opacity: 0.95; animation-timing-function: ease-in; }
+  29%, 100% { transform: translateY(5%) scale(1.04); opacity: 0; }
+}
+@keyframes ma-burst-inner {
+  0%, 9% { transform: scale(0.04); opacity: 0; }
+  9.4% { transform: scale(0.06); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.75, 0.25, 1); }
+  21% { transform: scale(1); opacity: 1; animation-timing-function: ease-in; }
+  27%, 100% { transform: translateY(4%) scale(1.03); opacity: 0; }
+}
+@keyframes ma-burst-stars {
+  0%, 17% { transform: scale(0.96); opacity: 0; }
+  20% { transform: scale(1); opacity: 1; }
+  24% { opacity: 0.45; }
+  28% { opacity: 1; }
+  38%, 100% { transform: translateY(14%) scale(1.02); opacity: 0; }
+}
+@media (max-width: 639px) { .new-year-sky > .ny-paper:nth-of-type(n + 13), .new-year-sky > .ny-firework:not(.ny-once):nth-of-type(n + 4) { display: none; } }
+@media (min-width: 640px) and (max-width: 1023px) { .new-year-sky > .ny-paper:nth-of-type(n + 21) { display: none; } }
+
+/* The greeting over the page in the first seconds of the year, with the page dimmed behind it. */
+.ny-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 75% 60% at 50% 46%, rgba(7, 6, 11, 0.94) 35%, rgba(7, 6, 11, 0.6));
+  animation: ma-dusk 9.4s ease-in-out 0.4s both;
+}
+@keyframes ma-dusk { 0%, 100% { opacity: 0; } 9%, 82% { opacity: 1; } }
+.ny-shout {
+  position: absolute;
+  inset-inline: 0;
+  top: 34vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: #fff;
+  animation: ma-shout 9s ease-out 0.8s both;
+}
+.ny-shout span { font-size: clamp(2.2rem, 7vw, 5rem); letter-spacing: 0.12em; }
+.ny-shout strong {
+  font-weight: 400;
+  font-size: clamp(7rem, 24vw, 17rem);
+  background: linear-gradient(100deg, #fde68a, #fbbf24 35%, #ff7ab8 70%, #ff2e88);
+  background-clip: text;
+  color: transparent;
+}
+@keyframes ma-shout {
+  0% { transform: scale(0.6); opacity: 0; }
+  7% { transform: scale(1.04); opacity: 1; }
+  11%, 80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+.ny-blower { transform-box: fill-box; transform-origin: 0 80%; animation: ma-blow 3.4s ease-in-out infinite; }
+@keyframes ma-blow { 0%, 40%, 100% { transform: scaleX(1); } 60%, 78% { transform: scaleX(0.42); } }
+@media (prefers-reduced-motion: reduce) { .new-year-sky { display: none; } }
+
+/* The big number of the Home highlight: one sweep of light when it appears. */
+.home-highlight-number {
+  letter-spacing: 0.01em;
+  background: linear-gradient(100deg, #fff 0%, #c4b5fd 22%, #ff7ab8 48%, #fff 52%, #fff 60%, #c4b5fd 78%, #ff7ab8 100%) 100% 0 / 220% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: ma-highlight-sweep 2.2s cubic-bezier(0.3, 0.6, 0.2, 1) 0.4s both;
+}
+@keyframes ma-highlight-sweep { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-highlight-number { animation: none; } }
+
+/* Full-screen opening of the Home highlight. The page behind does not scroll while it is open. */
+html:has(.highlight-intro[open]) { overflow: hidden; }
+.highlight-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  outline: none;
+  background: #07060b;
+  color: #fff;
+}
+.highlight-intro:not([open]) { display: none; }
+.highlight-intro-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 42%, rgba(139, 92, 246, 0.42), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 100%, rgba(255, 46, 136, 0.28), transparent 70%),
+    linear-gradient(rgba(7, 6, 11, 0.45), rgba(7, 6, 11, 0.82) 60%, #07060b);
+}
+.highlight-intro-back { position: fixed; inset: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.highlight-intro-number {
+  font-size: clamp(9rem, min(52vw, 44vh), 24rem);
+  letter-spacing: 0;
+  background: linear-gradient(95deg, #fff 0%, #c4b5fd 45%, #ff7ab8 100%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 44px rgba(139, 92, 246, 0.6));
+  animation: ma-intro-pop 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) 0.1s both;
+}
+html:is(:lang(ko), :lang(ja)) .highlight-intro-number { font-size: clamp(7rem, min(34vw, 40vh), 19rem); line-height: 1.15; }
+@keyframes ma-intro-pop { from { transform: scale(0.55); opacity: 0; } }
+@media (max-width: 639px) { .highlight-intro-back > .ny-paper:nth-of-type(n + 27) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .highlight-intro-back > .ny-paper { display: none; } .highlight-intro-number { animation: none; } }
 
 /* Korean and Japanese (beta). The device's own fonts are used: they are always there and download nothing.
    Their letters are taller and wider than Anton, the poster face, so titles get real bold and more line height. */

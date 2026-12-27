@@ -1,18 +1,14 @@
 "use client";
 
-import { useSnow } from "@/lib/design/season-prefs";
-
 // Horizontal offsets of the three reindeer in the drawing below.
 const REINDEER = [150, 230, 310];
 
 /**
  * Santa's sleigh crossing the top of the screen now and then (about every 40 seconds).
  * Our own drawing, animated only with CSS transforms: no JavaScript loop, never catches clicks,
- * hidden for reduced motion and switched off together with the snow.
+ * hidden for reduced motion.
  */
 export default function SleighFlyover() {
-  const [snow] = useSnow();
-  if (snow === "off") return null;
   return (
     <div aria-hidden="true" className="sleigh-flight">
       <div className="sleigh-bob">

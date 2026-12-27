@@ -1,15 +1,30 @@
 "use client";
 
-import { useSitePath } from "@/lib/i18n/navigation";
+import dynamic from "next/dynamic";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
-import { useSnow } from "@/lib/design/season-prefs";
-import { activeSeason, seasonExcluded, type Season } from "@/lib/season";
+import { useSeasonChoices, type SeasonChoices } from "@/lib/design/season-choice";
+import { useSitePath } from "@/lib/i18n/navigation";
+import { activeTheme, readTheme, seasonExcluded, type Season, type Theme } from "@/lib/season";
 import SeasonFavicon from "./SeasonFavicon";
-import SleighFlyover from "./SleighFlyover";
-import Snowfall from "./Snowfall";
 
-const SeasonContext = createContext<Season | null>(null);
+// Each theme's effects are a separate download made after the page is ready: they weigh nothing the rest of the year.
+const EFFECTS: Record<Season, ReturnType<typeof dynamic>> = {
+  christmas: dynamic(() => import("./ChristmasEffects"), { ssr: false }),
+  "new-year": dynamic(() => import("./NewYearEffects"), { ssr: false }),
+};
+
+export type ActiveSeason = Theme & {
+  /** False when this fan switched the effects off. */
+  effects: boolean;
+  /** False when this fan closed the Home card. */
+  card: boolean;
+  /** Date of the page on the server (ISO) and the theme pinned for testing, for themes that depend on the hour. */
+  now: string;
+  forced: string | null;
+};
+
+const SeasonContext = createContext<ActiveSeason | null>(null);
 
 /** The seasonal theme active on this page (null outside the season, in /admin and in /games). */
 export function useSeason() {
@@ -28,24 +43,22 @@ function subscribe(callback: () => void) {
   };
 }
 
-export default function SeasonProvider({ initial, forced, children }: {
-  initial: Season | null; forced: string | null; children: ReactNode;
+export default function SeasonProvider({ now, forced, choices, children }: {
+  now: string; forced: string | null; choices: SeasonChoices; children: ReactNode;
 }) {
   const pathname = useSitePath();
-  const season = useSyncExternalStore(subscribe, () => activeSeason(new Date(), forced), () => initial);
-  const [effects] = useSnow();
-  const active = seasonExcluded(pathname) ? null : season;
+  const id = useSyncExternalStore(subscribe, () => activeTheme(new Date(), forced), () => activeTheme(new Date(now), forced));
+  const { off, card } = useSeasonChoices(choices);
+  const theme = id && !seasonExcluded(pathname) ? readTheme(id) : null;
+  const active = theme && { ...theme, effects: off !== theme.id, card: card !== theme.id, now, forced };
+  const shown = active?.effects ? active.season : undefined;
+  const Effects = shown && EFFECTS[shown];
   return (
     <SeasonContext value={active}>
-      <div className="contents" data-season={active ?? undefined}>
+      <div className="contents" data-season={shown}>
         {children}
-        <SeasonFavicon on={active === "christmas" && effects !== "off"} />
-        {active === "christmas" && (
-          <>
-            <Snowfall />
-            <SleighFlyover />
-          </>
-        )}
+        <SeasonFavicon season={shown} />
+        {Effects && <Effects />}
       </div>
     </SeasonContext>
   );

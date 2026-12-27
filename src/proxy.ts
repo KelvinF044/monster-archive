@@ -4,7 +4,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { isLang, langFromQuery, LOCALE_COOKIE, type Lang } from "@/lib/i18n/config";
 import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
 import { cleanQuery } from "@/lib/crawlers";
-import { SEASON_COOKIE } from "@/lib/season";
+import { SEASON_COOKIE, isThemeOverride } from "@/lib/season";
 
 // Image and calendar routes read ?lang themselves; it must not change the visitor's language there.
 const FILE_ROUTE = /\/(og|story|ics)$|\.ics$/;
@@ -57,9 +57,9 @@ export async function proxy(request: NextRequest) {
   const lang = address.lang ?? asked ?? (localized && !opening ? "en" : null);
   if (lang) request.cookies.set(LOCALE_COOKIE, lang);
 
-  // Preview/dev only: ?season=christmas|off pins a seasonal theme for testing; ?season=auto follows the date again.
+  // Preview/dev only: ?season=christmas|new-year|new-year-midnight|off pins a seasonal theme for testing; ?season=auto follows the date again.
   const season = process.env.VERCEL_ENV === "production" ? null : searchParams.get("season");
-  const seasonValue = season === "christmas" || season === "off" ? season : null;
+  const seasonValue = isThemeOverride(season) ? season : null;
   if (seasonValue) request.cookies.set(SEASON_COOKIE, seasonValue);
   if (season === "auto") request.cookies.delete(SEASON_COOKIE);
 

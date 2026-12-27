@@ -10,6 +10,7 @@ import type { ChartTrack, Gains, Period, SpotifyCharts } from "@/lib/charts/data
 import type { ChartMv, YouTubeCharts } from "@/lib/charts/youtube";
 import { milestoneOf, pacePerDay, passedThisWeek } from "@/lib/milestones/model";
 import type { Translate } from "@/lib/i18n/translate";
+import HandCountNote from "./HandCountNote";
 import Icon from "@/components/Icon";
 import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
 
@@ -339,7 +340,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
               <>
                 <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
                   <Stat label={text.listeners} value={n.compact(spotify.listeners?.value ?? null)} sub={spotify.listeners ? n.signed(spotify.listeners.dailyChange) : undefined} subClass={changeClass(spotify.listeners?.dailyChange)} />
-                  <Stat label={text.totalStreams} value={n.compact(spotify.artist.total)} sub={period !== "day" ? gainSub(spotify.artist.gains) : undefined} subClass="text-emerald-300" />
+                  <Stat label={text.totalStreams} value={n.compact(spotify.artist.total)} sub={period !== "day" ? gainSub(spotify.artist.gains) : n.full(spotify.artist.total)} subClass={period !== "day" ? "text-emerald-300" : undefined} />
                   <Stat label={text.dailyStreams} value={n.compact(spotify.artist.daily)} sub={spotify.artist.dailyChange !== null ? `${n.signed(spotify.artist.dailyChange)} ${text.vsYesterday}` : undefined} subClass={changeClass(spotify.artist.dailyChange)} />
                   <Stat label={text.tracks} value={String(spotify.artist.tracks)} />
                 </div>
@@ -430,7 +431,7 @@ export default function ChartsView({ spotify, youtube }: { spotify: SpotifyChart
 
         <div className="mt-14 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-400">
           <p className="font-bold uppercase tracking-[0.18em] text-zinc-400">{text.sources}</p>
-          {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, t))}</p> : null}
+          {spotify ? <p className="mt-2">{text.spotifySource(formatDate(spotify.dataDate, t))}<HandCountNote counts={spotify.byHand} t={t} /></p> : null}
           <p className="mt-1">{text.youtubeSource}</p>
         </div>
       </div>

@@ -4,6 +4,8 @@ import Link from "@/components/SiteLink";
 
 import { accentOf, AwardList, CreditList, ListenLinks, longDate, panel, pick, pill, plays, ReleasePicture, Sources } from "@/components/discography/shared";
 import { useLanguage } from "@/components/LanguageProvider";
+import HandCountNote from "@/components/charts/HandCountNote";
+import { handCount } from "@/lib/charts/by-hand";
 import ShareButton from "@/components/ShareButton";
 import type { Release } from "@/lib/discography/content";
 import { isUpcoming, releaseLength } from "@/lib/discography/format";
@@ -86,7 +88,7 @@ export default function ReleaseView({ release, tracks, readOn, awards, mvHref, p
           <ol className={`mt-4 divide-y divide-white/[0.07] overflow-hidden ${panel}`}>
             {tracks.map((row, index) => <TrackItem key={`${index}-${row.title}`} row={row} number={index + 1} t={t} />)}
           </ol>
-          {showPlays ? <p className="mt-2 text-xs text-zinc-400">{t("O número menor é o total de reproduções no Spotify até {date}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}</p> : null}
+          {showPlays ? <p className="mt-2 text-xs text-zinc-400">{t("O número menor é o total de reproduções no Spotify até {date}. Fonte: kworb.net.", "The smaller number is the total of Spotify plays up to {date}. Source: kworb.net.", { date: longDate(readOn!, t) })}<HandCountNote counts={release.tracks.flatMap((track) => handCount(track.handCountId) ?? [])} t={t} /></p> : null}
         </section>
 
         {release.editions?.length ? (
