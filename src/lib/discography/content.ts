@@ -23,6 +23,8 @@ export type Track = {
   length?: string;
   isTitle?: boolean;
   spotifyId?: string;
+  /** Recording that kworb leaves out: id of its count in lib/charts/by-hand.ts. */
+  handCountId?: string;
   /** Only when this recording has other writers or arrangers than the original. */
   arrangement?: string;
   /** Concert block that starts at this track, such as the encore. */
@@ -231,7 +233,7 @@ export const RELEASES: Release[] = [
     slug: "batter-up", title: "BATTER UP", kind: "single", market: "kr", date: "2023-11-27", accent: "batter-up", videoId: "olDWm2veCrM",
     label: { pt: "Single de estreia", en: "Debut single" },
     about: { pt: "O primeiro lançamento do BABYMONSTER, com seis integrantes.", en: "BABYMONSTER's first release, with six members." },
-    tracks: [{ title: "BATTER UP", songs: ["batter-up"], length: "3:08", isTitle: true }],
+    tracks: [{ title: "BATTER UP", songs: ["batter-up"], length: "3:08", isTitle: true, handCountId: "batter-up-original" }],
     links: [], sources: [yg(1578), fandom("Batter_Up")],
   },
   {

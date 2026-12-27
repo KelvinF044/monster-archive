@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { RELEASES, SONGS } from "../src/lib/discography/content.ts";
 import { names, releaseGroup, releaseLength } from "../src/lib/discography/format.ts";
-import { appearances, awardsOf, awardTarget, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, uncounted, versionRows } from "../src/lib/discography/model.ts";
+import { appearances, awardTarget, awardsOf, handCountOf, listenLinks, mentionsSong, releaseBySlug, searchMusic, songBySlug, songClips, songMilestone, songOfVideo, songStreams, trackRows, uncounted, versionRows } from "../src/lib/discography/model.ts";
+import { HAND_COUNTS, missingCounts } from "../src/lib/charts/by-hand.ts";
 import { isSearchable } from "../src/lib/search-term.ts";
 import { archiveToday, comingDays, momentsOn, parseMonthDay, pastDates, shiftMonthDay, yearsLabel } from "../src/lib/on-this-day/model.ts";
 import { ENGLISH, PORTUGUESE } from "../src/lib/i18n/translate.ts";
@@ -152,10 +153,23 @@ test("the discography sentence counts albums and mini albums only", () => {
   assert.deepEqual(RELEASES.filter((release) => releaseGroup(release) === "albums").map((release) => release.slug), ["babymons7er", "drip", "we-go-up", "choom"]);
 });
 
-test("a song without the plays of a studio recording is marked as incomplete", () => {
+test("BATTER UP adds the original single, read by hand, and never forecasts a date with it", () => {
   const byTrack = Object.fromEntries(RELEASES.flatMap((release) => release.tracks.flatMap((track) => track.spotifyId ? [[track.spotifyId, 1_000_000]] : [])));
-  const streams = { byTrack, weekAgo: {}, daily: {}, weekDays: 7, readOn: "2026-12-20" };
-  assert.deepEqual(SONGS.filter((song) => uncounted(song.slug, streams)).map((song) => song.slug), ["batter-up"]);
-  assert.equal(uncounted("batter-up", streams).date, "2023-11-27");
-  assert.equal(uncounted("batter-up", { ...streams, byTrack: {} }), null);
+  const kworb = { byTrack, weekAgo: {}, daily: Object.fromEntries(Object.keys(byTrack).map((id) => [id, 50_000])), weekDays: 7, readOn: "2026-12-20" };
+  // Without the hand count, the song is marked as incomplete.
+  assert.deepEqual(SONGS.filter((song) => uncounted(song.slug, kworb)).map((song) => song.slug), ["batter-up"]);
+  assert.equal(uncounted("batter-up", kworb).date, "2023-11-27");
+  assert.equal(uncounted("batter-up", { ...kworb, byTrack: {} }), null);
+
+  const [hand] = HAND_COUNTS;
+  const streams = { ...kworb, byTrack: { ...byTrack, [hand.id]: hand.total } };
+  assert.deepEqual(SONGS.filter((song) => uncounted(song.slug, streams)), []);
+  assert.deepEqual(SONGS.filter((song) => handCountOf(song.slug, streams)).map((song) => song.slug), ["batter-up"]);
+  const before = songMilestone("batter-up", kworb), after = songMilestone("batter-up", streams);
+  assert.equal(after.total, before.total + hand.total);
+  assert.notEqual(before.days, null);
+  assert.equal(after.days, null);
+  // The day kworb lists it, the Charts stop adding it.
+  assert.deepEqual(missingCounts(["SHEESH", "BATTER UP (7 ver.)"]), HAND_COUNTS);
+  assert.deepEqual(missingCounts(["SHEESH", "Batter Up"]), []);
 });

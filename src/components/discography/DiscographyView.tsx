@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { accentOf, longDate, panel, pick, pill, plays, ReleasePicture } from "@/components/discography/shared";
 import { useLanguage } from "@/components/LanguageProvider";
+import HandCountNote from "@/components/charts/HandCountNote";
+import { HAND_COUNTS } from "@/lib/charts/by-hand";
 import ShareButton from "@/components/ShareButton";
 import { isUpcoming, releaseGroup, type ReleaseGroup } from "@/lib/discography/format";
 import type { ReleaseCardData, SongRow } from "@/lib/discography/model";
@@ -95,6 +97,7 @@ export default function DiscographyView({ releases, songs, readOn, today }: { re
           {readOn ? (
             <p className="mt-3 text-xs leading-5 text-zinc-400">
               {t("Os números são as reproduções no Spotify até {date}, somando as versões de cada música que aparecem na discografia. Fonte: kworb.net.", "The numbers are Spotify plays up to {date}, adding up the versions of each song in the discography. Source: kworb.net.", { date: longDate(readOn, t) })}
+              <HandCountNote counts={HAND_COUNTS} t={t} />
             </p>
           ) : null}
         </section>

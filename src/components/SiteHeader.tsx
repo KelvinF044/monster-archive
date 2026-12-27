@@ -9,7 +9,7 @@ import { isRootPath } from "@/lib/app/native";
 import { useInstallPlatform } from "@/lib/app/install";
 import NavigationLink from "@/components/NavigationLink";
 import BrandMark from "@/components/BrandMark";
-import SnowToggle from "@/components/season/SnowToggle";
+import SeasonToggle from "@/components/season/SeasonToggle";
 import { useSeason } from "@/components/season/SeasonProvider";
 import MobileTabBar from "@/components/MobileTabBar";
 import { useSitePath } from "@/lib/i18n/navigation";
@@ -587,9 +587,8 @@ export default function SiteHeader({
   );
 }
 
-/** During the Christmas theme, the mobile menu also offers the snow switch (the Home card can be closed). */
+/** During a seasonal theme, the mobile menu also offers its switch (the Home card can be closed). */
 function SeasonMenuItem() {
-  const season = useSeason();
-  if (season !== "christmas") return null;
-  return <div className="mx-2 mt-2 flex justify-center"><SnowToggle /></div>;
+  if (!useSeason()) return null;
+  return <div className="mx-2 mt-2 flex justify-center"><SeasonToggle /></div>;
 }

@@ -2,8 +2,6 @@
 
 import type { CSSProperties } from "react";
 
-import { useSnow } from "@/lib/design/season-prefs";
-
 // Fixed seed: the same flakes on the server and in the browser. CSS shows 30 on phones, 48 on tablets, 70 on desktop.
 // Every sixth flake is a bigger, slowly spinning snowflake shape.
 const FLAKES = (() => {
@@ -25,8 +23,6 @@ const FLAKES = (() => {
 
 /** Snowfall over the page. Pure CSS animation: no JavaScript loop, no clicks blocked, hidden for reduced motion. */
 export default function Snowfall() {
-  const [snow] = useSnow();
-  if (snow === "off") return null;
   return (
     <div aria-hidden="true" className="snowfall">
       {FLAKES.map((flake, index) => (

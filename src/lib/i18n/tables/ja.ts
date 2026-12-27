@@ -733,14 +733,47 @@ const table: Table = {
   " · {count} more": " · ほか{count}件",
   "Releases use the official date in Korea or Japan. Videos use the YouTube date, which can be one day earlier because of the time zone.": "リリースは韓国または日本の公式日付です。動画はYouTubeの日付のため、時差で1日早いことがあります。",
 
-  // components/season/HolidayGreeting.tsx
+  // components/charts/HandCountNote.tsx
+  "kworb does not list the original {title}: its number comes from {source}, read on {date}, and does not go up every day.": "{title}のオリジナル版はkworbにないため、{source}で{date}に確認した数字を使っており、毎日は増えません。",
+
+  // components/HighlightIntro.tsx
+  "BABYMONSTER on Spotify": "SpotifyのBABYMONSTER",
+  "Over 3 billion streams": "累計再生回数30億回突破",
+  "Congratulations, BABYMONSTER! And thank you to every MONSTIEZ who pressed play.": "おめでとう、BABYMONSTER！再生してくれたすべてのMONSTIEZもありがとうございます。",
+  "Continue": "続ける",
+  "See the most played": "よく聴かれている曲を見る",
+
+  // components/HomeHighlight.tsx
+  "BABYMONSTER passed {goal} streams on Spotify!": "BABYMONSTERがSpotifyで{goal}回再生を突破！",
+  "Close highlight": "ハイライトを閉じる",
+  "BABYMONSTER milestone": "BABYMONSTERの記録",
+  "{goal}+": "{goal}+",
+  "streams on Spotify": "Spotify累計再生回数",
+  "A number built one play at a time. {count} songs are already past 100 million.": "1回1回の再生が積み重なった記録です。すでに{count}曲が1億回を超えています。",
+  "See the numbers": "数字を見る",
+  "Total: kworb.net plus the original BATTER UP on ChartMasters. Songs: ChartMasters, read on {date}.": "合計：kworb.netの数字にChartMastersのBATTER UPオリジナル版を足したもの。曲ごとの数字：ChartMasters、{date}に確認。",
+
+  // components/season/CardFrame.tsx
   "Close holiday message": "メッセージを閉じる",
+
+  // components/season/ChristmasCard.tsx
   "Happy holidays, MONSTIEZ!": "MONSTIEZのみなさん、よい年末を！",
-  "Thanks for being part of the archive in 2026. Up for an MV marathon?": "2026年もアーカイブと一緒に過ごしてくれてありがとうございます。M/Vを一気見しませんか？",
+  "Thanks for being part of the archive in {year}. Up for an MV marathon?": "{year}年もアーカイブと一緒に過ごしてくれてありがとうございます。M/Vを一気見しませんか？",
   "MV marathon": "M/V一気見",
 
-  // components/season/SnowToggle.tsx
+  // components/season/NewYearCard.tsx
+  "{year} is almost here, MONSTIEZ!": "MONSTIEZのみなさん、もうすぐ{year}年です！",
+  "Happy {year}, MONSTIEZ!": "MONSTIEZのみなさん、{year}年あけましておめでとうございます！",
+  "Thanks for being part of the archive in {year}. How about ending the year with an MV marathon?": "{year}年もアーカイブと一緒に過ごしてくれてありがとうございます。M/Vの一気見で一年を締めくくりませんか？",
+  "Thanks for starting another year with us. See what is already on BABYMONSTER's schedule.": "新しい一年も一緒に迎えてくれてありがとうございます。すでに決まっているBABYMONSTERのスケジュールを見てみましょう。",
+  "Midnight in your time zone in": "あなたの時間帯で年越しまで",
+
+  // components/season/NewYearEffects.tsx
+  "Happy": "ハッピー",
+
+  // components/season/SeasonToggle.tsx
   "Christmas theme": "クリスマステーマ",
+  "New Year theme": "新年テーマ",
 
   // components/shows/GuideCard.tsx
   "Times, how to get there, what is allowed in and what to bring.": "時間、行き方、持ち込めるもの、持ち物。",

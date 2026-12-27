@@ -1,5 +1,6 @@
 import { RELEASES, SONGS, type Release, type Song, type Text, type Track } from "./content.ts";
 import { titleKey } from "./format.ts";
+import { handCount, type HandCount } from "../charts/by-hand.ts";
 import { milestoneOf, pacePerDay, type Milestone } from "../milestones/model.ts";
 
 export const releaseBySlug = (slug: string) => RELEASES.find((release) => release.slug === slug) ?? null;
@@ -12,16 +13,20 @@ export function appearances(songSlug: string): Appearance[] {
   return RELEASES.flatMap((release) => release.tracks.flatMap((track, index) => track.songs.includes(songSlug) ? [{ release, track, number: index + 1 }] : []));
 }
 
-export type Recording = { spotifyId: string; title: string; releaseTitle: string; live: boolean; total: number };
+/** Id of the plays of a recording in the streams. */
+const countId = (track: Track) => track.spotifyId ?? track.handCountId;
+const playsOf = (track: Track, streams: Record<string, number>) => streams[countId(track) ?? ""] || null;
+
+export type Recording = { id: string; title: string; releaseTitle: string; live: boolean; total: number };
 
 /** Spotify plays of each recording of a song. The same recording on a single and on an album counts once. */
 export function songStreams(songSlug: string, streams: Record<string, number>): { total: number; recordings: Recording[] } {
   const found = new Map<string, Recording>();
   for (const { release, track } of appearances(songSlug)) {
-    const total = track.spotifyId ? streams[track.spotifyId] : undefined;
-    if (!track.spotifyId || !total) continue;
+    const id = countId(track), total = playsOf(track, streams);
+    if (!id || !total) continue;
     // Later releases win, so a single that joined an album is shown under the album.
-    found.set(track.spotifyId, { spotifyId: track.spotifyId, title: track.title, releaseTitle: release.title, live: release.kind === "live", total });
+    found.set(id, { id, title: track.title, releaseTitle: release.title, live: release.kind === "live", total });
   }
   const recordings = [...found.values()].sort((a, b) => b.total - a.total);
   return { total: recordings.reduce((sum, item) => sum + item.total, 0), recordings };
@@ -31,8 +36,13 @@ export function songStreams(songSlug: string, streams: Record<string, number>): 
 export function uncounted(songSlug: string, streams: Streams): Pick<Release, "title" | "label" | "date"> | null {
   if (!streams.readOn || !songStreams(songSlug, streams.byTrack).total) return null;
   const missing = appearances(songSlug).find(({ release, track }) =>
-    release.kind !== "live" && release.date <= streams.readOn! && !(track.spotifyId && streams.byTrack[track.spotifyId]));
+    release.kind !== "live" && release.date <= streams.readOn! && !playsOf(track, streams.byTrack));
   return missing ? { title: missing.track.title, label: missing.release.label, date: missing.release.date } : null;
+}
+
+/** The recording of a song whose plays were read by hand, to say where that part of the total comes from. */
+export function handCountOf(songSlug: string, streams: Streams): HandCount | null {
+  return songStreams(songSlug, streams.byTrack).recordings.map(({ id }) => handCount(id)).find((count) => count !== undefined) ?? null;
 }
 
 export type Streams = {
@@ -48,9 +58,10 @@ export function songMilestone(songSlug: string, streams: Streams): Milestone | n
   if (!streams.readOn) return null;
   const { total, recordings } = songStreams(songSlug, streams.byTrack);
   // Each recording has its own pace, so one that came out this week does not count its whole total as a gain.
-  const pace = recordings.reduce((sum, { spotifyId, total: now }) => {
-    const before = streams.weekAgo[spotifyId];
-    return sum + (pacePerDay({ day: streams.daily[spotifyId] ?? null, week: before === undefined ? null : now - before }, streams.weekDays) ?? 0);
+  // A count read by hand does not move by itself: without its pace, there is no date to forecast.
+  const pace = recordings.some(({ id }) => handCount(id)) ? null : recordings.reduce((sum, { id, total: now }) => {
+    const before = streams.weekAgo[id];
+    return sum + (pacePerDay({ day: streams.daily[id] ?? null, week: before === undefined ? null : now - before }, streams.weekDays) ?? 0);
   }, 0);
   return milestoneOf(total, pace, streams.readOn);
 }
@@ -124,7 +135,7 @@ export function trackRows(release: Release, streams: Record<string, number>): Tr
       ? { ...songs[0].credits, ...(track.arrangement ? { arrangement: track.arrangement } : {}) } : null;
     return {
       title: track.title, length: track.length, isTitle: track.isTitle, block: track.block, credits,
-      songs: songs.map(({ slug, title }) => ({ slug, title })), plays: (track.spotifyId && streams[track.spotifyId]) || null,
+      songs: songs.map(({ slug, title }) => ({ slug, title })), plays: playsOf(track, streams),
     };
   });
 }
@@ -134,7 +145,7 @@ export type VersionRow = { releaseSlug: string; releaseTitle: string; label: Tex
 export const versionRows = (songSlug: string, streams: Record<string, number>): VersionRow[] =>
   appearances(songSlug).map(({ release, track }) => ({
     releaseSlug: release.slug, releaseTitle: release.title, label: release.label, date: release.date, title: track.title, length: track.length,
-    live: release.kind === "live", plays: (track.spotifyId && streams[track.spotifyId]) || null,
+    live: release.kind === "live", plays: playsOf(track, streams),
   }));
 
 /** Where to listen: the original recording on Spotify and a release that has it on Apple Music. */

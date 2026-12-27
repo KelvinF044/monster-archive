@@ -1,5 +1,6 @@
 import "server-only";
 
+import { missingCounts, type HandCount } from "@/lib/charts/by-hand";
 import { BABYMONSTER_SPOTIFY_ARTIST_ID } from "@/lib/charts/kworb";
 import { eraAccent } from "@/lib/design/colors";
 
@@ -38,6 +39,8 @@ export type SpotifyCharts = {
   listeners: { value: number; dailyChange: number | null; rank: number | null; peakListeners: number | null; date: string; gains: Gains } | null;
   albums: ChartAlbum[];
   tracks: ChartTrack[];
+  /** Recordings kworb leaves out, already added to the total and to the tracks. */
+  byHand: HandCount[];
 };
 
 type StreamRow = { item_type: string; spotify_id: string; data_date: string; total_streams: number; daily_streams: number | null };
@@ -116,6 +119,13 @@ export async function loadSpotifyCharts(db: Db): Promise<SpotifyCharts | null> {
     const albumId = track.album_status === "confirmed" && track.album_id && albumColor.has(track.album_id) ? track.album_id : null;
     chartTracks.push({ id: track.spotify_id, title: track.title, albumId, color: albumId ? albumColor.get(albumId)! : eraAccent(track.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")), ...values });
   }
+  const byHand = missingCounts(chartTracks.map((track) => track.title));
+  for (const { id, title, total } of byHand) {
+    chartTracks.push({
+      id, title, total, albumId: null, color: eraAccent(title.toLowerCase().replace(/[^a-z0-9]+/g, "-")),
+      daily: null, dailyChange: null, gains: { day: null, week: null, month: null, year: null }, history: [],
+    });
+  }
   chartTracks.sort((a, b) => b.total - a.total);
 
   const chartAlbums: ChartAlbum[] = [];
@@ -159,9 +169,10 @@ export async function loadSpotifyCharts(db: Db): Promise<SpotifyCharts | null> {
     dataDate: latest,
     weekDays: refs.week ? daysBetween(refs.week, latest) : PERIOD_DAYS.week,
     firstDate: dates[dates.length - 1],
-    artist: { ...artist, tracks: chartTracks.length },
+    artist: { ...artist, total: artist.total + byHand.reduce((sum, count) => sum + count.total, 0), tracks: chartTracks.length },
     listeners: listenerData,
     albums: chartAlbums,
     tracks: chartTracks,
+    byHand,
   };
 }

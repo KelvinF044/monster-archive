@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { dateOnOrBefore, daysBetween, shiftDate } from "@/lib/charts/data";
+import { HAND_COUNTS } from "@/lib/charts/by-hand";
 import { BABYMONSTER_SPOTIFY_ARTIST_ID } from "@/lib/charts/kworb";
 import { RELEASES } from "@/lib/discography/content";
 import { NO_STREAMS, type SongClip, type Streams } from "@/lib/discography/model";
@@ -46,7 +47,7 @@ export async function loadStreams(db: SupabaseClient): Promise<Streams> {
   const rows = data ?? [];
   const totals = (date: string | null) => Object.fromEntries(rows.filter((row) => row.data_date === date).map((row) => [row.spotify_id, Number(row.total_streams)]));
   return {
-    byTrack: totals(readOn), weekAgo: totals(weekAgo), weekDays: weekAgo ? daysBetween(weekAgo, readOn) : 7, readOn,
+    byTrack: { ...totals(readOn), ...Object.fromEntries(HAND_COUNTS.map((count) => [count.id, count.total])) }, weekAgo: totals(weekAgo), weekDays: weekAgo ? daysBetween(weekAgo, readOn) : 7, readOn,
     daily: Object.fromEntries(rows.flatMap((row) => row.data_date === readOn && row.daily_streams !== null ? [[row.spotify_id, Number(row.daily_streams)]] : [])),
   };
 }

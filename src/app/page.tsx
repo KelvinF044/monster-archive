@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import HomeHero from "@/components/HomeHero";
@@ -10,8 +11,11 @@ import HomeCatalog, {
 import HomeAboutFooter from "@/components/HomeAboutFooter";
 import HomeEditorial from "@/components/HomeEditorial";
 import HomeFresh from "@/components/HomeFresh";
+import HomeHighlight from "@/components/HomeHighlight";
+import HighlightIntro from "@/components/HighlightIntro";
 import { HomeEditorialSkeleton, HomeFreshSkeleton } from "@/components/Skeletons";
-import HolidayGreeting from "@/components/season/HolidayGreeting";
+import SeasonCard from "@/components/season/SeasonCard";
+import { currentHighlight, HIGHLIGHT_COOKIE, HIGHLIGHT_INTRO_COOKIE } from "@/lib/home/highlight";
 import HomeVotes from "@/components/votes/HomeVotes";
 import { loadCurrentVotes } from "@/lib/votes/data";
 import GuideCard from "@/components/shows/GuideCard";
@@ -82,6 +86,8 @@ async function HomeContent() {
   const supabase = await createClient();
 
   const now = new Date();
+  const highlight = currentHighlight(now);
+  const saved = await cookies();
   const count = (result: { count: number | null; error: unknown }) => (result.error ? null : result.count);
   const [heroResult, collectionsResult, videosCount, eventsCount, nextEvents, latest] = await Promise.all([
     supabase
@@ -138,9 +144,13 @@ async function HomeContent() {
 
   return (
     <main className="min-h-screen bg-transparent text-white">
+      {highlight && <HighlightIntro highlight={highlight} image={heroImage} seen={saved.get(HIGHLIGHT_INTRO_COOKIE)?.value ?? ""} />}
+
       <HomeHero heroImage={heroImage} stats={stats} nextEvent={nextEvents[0] ?? null} latest={latest?.[0] ?? null} now={now.toISOString()} />
 
-      <HolidayGreeting />
+      <SeasonCard />
+
+      {highlight && <HomeHighlight highlight={highlight} closed={saved.get(HIGHLIGHT_COOKIE)?.value ?? ""} />}
 
       <Suspense fallback={null}>
         <HomeGuideContent />
