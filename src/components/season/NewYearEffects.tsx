@@ -3,7 +3,8 @@
 import type { CSSProperties } from "react";
 
 import { useLanguage } from "@/components/LanguageProvider";
-import { useNewYearPhase } from "@/lib/design/new-year";
+import { useNewYearShow } from "@/lib/design/new-year";
+import { useSitePath } from "@/lib/i18n/navigation";
 import { useSeason, type ActiveSeason } from "./SeasonProvider";
 
 const GOLD = "#fbbf24", CHAMPAGNE = "#fde68a", PINK = "#ff2e88", ROSE = "#ff7ab8", VIOLET = "#a78bfa", SKY = "#7dd3fc";
@@ -19,7 +20,7 @@ const SHELLS: Shell[] = [
   { x: 8, y: 32, size: 0.75, colors: [SKY, ROSE], delay: 7.6 },
 ];
 
-// The show at midnight: once, over the regular ones.
+// The big show (at midnight and on the first visit of the day to the Home): once, over the regular ones.
 const SHOW: Shell[] = [
   { x: 50, y: 24, size: 1.5, colors: [GOLD, PINK], delay: 0 },
   { x: 22, y: 34, size: 1.1, colors: [VIOLET, CHAMPAGNE], delay: 0.7 },
@@ -63,7 +64,7 @@ export default function NewYearEffects() {
 }
 
 function Show({ season }: { season: ActiveSeason }) {
-  const phase = useNewYearPhase(season);
+  const showing = useNewYearShow(season, useSitePath() === "/");
   const { t } = useLanguage();
   return (
     <div aria-hidden="true" className="new-year-sky">
@@ -78,7 +79,7 @@ function Show({ season }: { season: ActiveSeason }) {
         </i>
       ))}
       {SHELLS.map((shell) => <Firework key={shell.delay} shell={shell} />)}
-      {phase === "midnight" && (
+      {showing && (
         <>
           {SHOW.map((shell) => <Firework key={shell.delay} shell={shell} once />)}
           <div className="ny-dusk" />

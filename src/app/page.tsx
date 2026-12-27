@@ -86,7 +86,7 @@ async function HomeContent() {
   const supabase = await createClient();
 
   const now = new Date();
-  const mark = currentHighlight(now);
+  const highlight = currentHighlight(now);
   const saved = await cookies();
   const count = (result: { count: number | null; error: unknown }) => (result.error ? null : result.count);
   const [heroResult, collectionsResult, videosCount, eventsCount, nextEvents, latest] = await Promise.all([
@@ -144,13 +144,13 @@ async function HomeContent() {
 
   return (
     <main className="min-h-screen bg-transparent text-white">
-      {mark?.intro && <HighlightIntro highlight={mark.highlight} image={heroImage} seen={saved.get(HIGHLIGHT_INTRO_COOKIE)?.value ?? ""} />}
+      {highlight && <HighlightIntro highlight={highlight} image={heroImage} seen={saved.get(HIGHLIGHT_INTRO_COOKIE)?.value ?? ""} />}
 
       <HomeHero heroImage={heroImage} stats={stats} nextEvent={nextEvents[0] ?? null} latest={latest?.[0] ?? null} now={now.toISOString()} />
 
       <SeasonCard />
 
-      {mark && <HomeHighlight highlight={mark.highlight} closed={saved.get(HIGHLIGHT_COOKIE)?.value ?? ""} />}
+      {highlight && <HomeHighlight highlight={highlight} closed={saved.get(HIGHLIGHT_COOKIE)?.value ?? ""} />}
 
       <Suspense fallback={null}>
         <HomeGuideContent />

@@ -16,9 +16,11 @@ To add a theme:
 
 Outside production, `?season=<name>` pins a theme, `?season=new-year-midnight` plays the turn of the year 20 seconds after the page opens, `?season=off` hides themes and `?season=auto` follows the date again.
 
+The big New Year show plays at the turn of the year on any page and, until the theme ends, on the first visit of each day to the Home in each browser (`src/lib/design/new-year.ts`).
+
 ## Big marks on the Home
 
-`src/lib/home/highlight.ts` holds the mark being celebrated: a full-screen opening shown once per device (`HighlightIntro`, until `introTo`) and a card with the songs (`HomeHighlight`, until `to`). For the next mark, change the id, the dates, the numbers and the texts of the two components.
+`src/lib/home/highlight.ts` holds the mark being celebrated: a full-screen opening shown once per device (`HighlightIntro`) and a card with the songs (`HomeHighlight`), both until `to`. For the next mark, change the id, the dates, the numbers and the texts of the two components.
 
 ## Plays that kworb does not list
 

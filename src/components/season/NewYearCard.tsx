@@ -5,7 +5,7 @@ import Link from "@/components/SiteLink";
 import LiveCountdown from "@/components/editorial/LiveCountdown";
 import Icon from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
-import { newYearMidnight, useNewYearPhase } from "@/lib/design/new-year";
+import { newYearMidnight, useNewYearArrived } from "@/lib/design/new-year";
 import CardFrame from "./CardFrame";
 import { useSeason, type ActiveSeason } from "./SeasonProvider";
 
@@ -19,8 +19,8 @@ const BUTTON = "inline-flex min-h-10 items-center gap-2 rounded-full bg-amber-20
 
 function Greeting({ season }: { season: ActiveSeason }) {
   const { t } = useLanguage();
-  const { year, forced } = season;
-  const arrived = useNewYearPhase(season) !== "before";
+  const { year } = season;
+  const arrived = useNewYearArrived(season);
   return (
     <CardFrame
       title={arrived ? t("Feliz {year}, MONSTIEZ!", "Happy {year}, MONSTIEZ!", { year }) : t("{year} está chegando, MONSTIEZ!", "{year} is almost here, MONSTIEZ!", { year })}
@@ -45,7 +45,7 @@ function Greeting({ season }: { season: ActiveSeason }) {
       {!arrived && (
         <p className="mt-2 flex min-h-8 flex-wrap items-baseline gap-x-2.5 text-xs font-bold text-amber-100/80">
           {t("Meia-noite no seu horário em", "Midnight in your time zone in")}
-          <LiveCountdown target={new Date(newYearMidnight(year, forced)).toISOString()} className="text-xl text-amber-200" />
+          <LiveCountdown target={new Date(newYearMidnight(season)).toISOString()} className="text-xl text-amber-200" />
         </p>
       )}
     </CardFrame>

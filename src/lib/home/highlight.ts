@@ -5,8 +5,6 @@ export type HomeHighlight = {
   /** Inclusive days in Brasília (YYYY-MM-DD). */
   from: string;
   to: string;
-  /** Last day of the full-screen opening. The card stays until `to`. */
-  introTo: string;
   goal: number;
   /** Day the numbers below were read. */
   readOn: string;
@@ -21,9 +19,8 @@ export const HIGHLIGHT_INTRO_COOKIE = "ma-highlight-intro";
 const SPOTIFY_3B: HomeHighlight = {
   id: "spotify-3b",
   from: "2026-12-27",
-  to: "2027-01-10",
-  // Until the day before the New Year theme starts.
-  introTo: "2026-12-29",
+  // The day before the New Year theme starts.
+  to: "2026-12-29",
   goal: 3_000_000_000,
   readOn: "2026-12-27",
   songs: [
@@ -41,8 +38,8 @@ const SPOTIFY_3B: HomeHighlight = {
 
 const brasilia = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
 
-/** What the Home celebrates today: the card and, in the first days, the full-screen opening. */
-export function currentHighlight(now: Date): { highlight: HomeHighlight; intro: boolean } | null {
+/** What the Home celebrates today, with the full-screen opening and the card. */
+export function currentHighlight(now: Date): HomeHighlight | null {
   const day = brasilia.format(now);
-  return day >= SPOTIFY_3B.from && day <= SPOTIFY_3B.to ? { highlight: SPOTIFY_3B, intro: day <= SPOTIFY_3B.introTo } : null;
+  return day >= SPOTIFY_3B.from && day <= SPOTIFY_3B.to ? SPOTIFY_3B : null;
 }
