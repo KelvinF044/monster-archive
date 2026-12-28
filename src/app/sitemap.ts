@@ -56,11 +56,11 @@ const basePages: MetadataRoute.Sitemap = [
     changeFrequency: "weekly",
     priority: 0.6,
   },
-  ...["/ranking", "/ranking/members", "/ranking/songs"].map((path) => ({
-    url: `${SITE_URL}${path}`,
-    changeFrequency: "monthly" as const,
+  {
+    url: `${SITE_URL}/which-member`,
+    changeFrequency: "monthly",
     priority: 0.7,
-  })),
+  },
   {
     url: `${SITE_URL}/votes`,
     changeFrequency: "daily",

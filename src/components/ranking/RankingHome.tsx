@@ -1,7 +1,7 @@
 "use client";
 
 import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
-import ItemPicture from "@/components/ranking/ItemPicture";
+import ItemPicture from "@/components/fan-image/ItemPicture";
 import { useLanguage } from "@/components/LanguageProvider";
 import Link from "@/components/SiteLink";
 import { useMemberImages } from "@/lib/design/useMemberImages";

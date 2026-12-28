@@ -5,7 +5,7 @@ import { useState, type CSSProperties } from "react";
 import Icon from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 import PageHeader, { PAGE_TOP } from "@/components/PageHeader";
-import ItemPicture, { type Photos } from "@/components/ranking/ItemPicture";
+import ItemPicture, { type Photos } from "@/components/fan-image/ItemPicture";
 import RankingResult from "@/components/ranking/RankingResult";
 import Link from "@/components/SiteLink";
 import { haptic } from "@/lib/app/native";
