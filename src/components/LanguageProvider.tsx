@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { keepScroll } from "@/lib/app/keep-scroll";
 import { baseLocale, isBeta, LOCALE_COOKIE, type Lang, type Locale } from "@/lib/i18n/config";
+import { answerHint } from "@/lib/i18n/hint";
 import { messages, type Dictionary } from "@/lib/i18n/messages";
 import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
 import { loadTable } from "@/lib/i18n/tables";
@@ -88,6 +89,7 @@ export default function LanguageProvider({ children, initialLang, content }: { c
       // hold the others back: inside the same transition the whole page would wait for the server.
       setChoice({ lang: next, table: nextTable });
       moveTo(next);
+      answerHint();
       keepScroll();
       startRefresh(() => router.refresh());
     };

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSitePath } from "@/lib/i18n/navigation";
 
+import { useLanguageHint } from "@/components/LanguageHint";
 import { useLanguage } from "@/components/LanguageProvider";
 import InstallGuide from "@/components/app/InstallGuide";
 import { dismissInvite, promptInstall, shouldInvite, useInstallPlatform } from "@/lib/app/install";
@@ -34,7 +35,9 @@ export default function InstallPrompt() {
     }
   }, [pathname]);
 
-  const show = visible && platform !== "unknown" && platform !== "installed" && platform !== "desktop" && !HIDDEN_ON.test(pathname);
+  // One card at a time: the language comes first, so this invitation is read in the right one.
+  const askingLanguage = useLanguageHint() !== null;
+  const show = visible && !askingLanguage && platform !== "unknown" && platform !== "installed" && platform !== "desktop" && !HIDDEN_ON.test(pathname);
   function close() {
     dismissInvite();
     setVisible(false);

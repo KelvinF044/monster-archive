@@ -13,6 +13,7 @@ English has no prefix (`/members`) and the others do: `/pt/members`, `/ko/member
 - `src/proxy.ts` reads the prefix and opens the page in that language. An address without prefix opens in the language **saved** before, never in a guessed one. Old `?lang=ko` links go to `/ko`.
 - Write links without prefix, with `SiteLink`, `useSitePath()` and `useSiteRouter()` (instead of `next/link`, `usePathname()` and `useRouter()`). On the server: `redirect(await redirectPath("/members"))`.
 - `pageMetadata()` and `sitemap.ts` tell search engines the address of each language. A page that is not translated passes `languages`, like the show guide (English and Portuguese).
+- A visitor whose browser asks for another language of the site sees a small card, once per browser (`LanguageHint`, rules in `src/lib/i18n/hint.ts`). The site never changes by itself.
 - Changing the language on a page only swaps the address and the texts; the page stays open.
 
 ## Texts of the site (menus, buttons, fixed pages)
