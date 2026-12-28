@@ -1,3 +1,4 @@
+import { isLang } from "@/lib/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
       p_device: body?.d === "mobile" || body?.d === "tablet" ? body.d : "desktop",
       p_installed: body?.i === true,
       p_country: request.headers.get("x-vercel-ip-country"),
-      p_locale: body?.l === "en" ? "en" : "pt-BR",
+      p_locale: typeof body?.l === "string" && isLang(body.l) ? body.l : "en",
       p_new: body?.n === true,
     });
   } catch {

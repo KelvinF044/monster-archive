@@ -1562,6 +1562,58 @@ const table: Table = {
   // lib/votes/time.ts
   "{days} days": "{days}日",
   "{hours} h": "{hours}時間",
+
+  // app/ranking/page.tsx
+  "Make your BABYMONSTER ranking": "自分だけのBABYMONSTERランキングを作ろう",
+  "Choose between two at a time and find out your BABYMONSTER member ranking and your top 5 songs, with an image to post.": "2択で選んでいくだけで、BABYMONSTERのメンバーランキングと好きな曲TOP 5が完成。投稿用の画像も作れます。",
+
+  // app/ranking/[kind]/page.tsx
+  "What are your top 5 BABYMONSTER songs?": "あなたのBABYMONSTER好きな曲TOP 5は？",
+  "Who is your BABYMONSTER bias?": "BABYMONSTERの推しは誰？",
+  "Pick the songs you like most, decide the duels and post your BABYMONSTER top 5.": "好きな曲を選んで対決を決め、自分だけのBABYMONSTER TOP 5を投稿しよう。",
+  "Choose between two members at a time and get your BABYMONSTER ranking, with an image to post.": "2人のうち1人を選んでいくと、BABYMONSTERのランキングと投稿用の画像が完成します。",
+
+  // components/ranking
+  "Your ranking": "あなたのランキング",
+  "Rankings": "ランキング",
+  "Top 5 songs": "好きな曲TOP 5",
+  "Member ranking": "メンバーランキング",
+  "Two members show up at a time. Tap your favorite until the ranking is ready. It takes {count} duels at most.": "メンバーが2人ずつ登場します。ランキングが完成するまで、好きなほうをタップしてください。対決は最大{count}回です。",
+  "Start": "スタート",
+  "Duel {count}": "対決 {count}",
+  "Which one do you like more?": "どちらの曲が好き？",
+  "Who do you choose?": "どちらを選ぶ？",
+  "Go back one": "1つ戻る",
+  "Too hard! Pick for me": "選べない！おまかせ",
+  "Mark {min} to {max} songs you like. Then the duels decide your top 5.": "好きな曲を{min}〜{max}曲選んでください。そのあと対決でTOP 5が決まります。",
+  "{count} songs to go": "あと{count}曲",
+  "1 song to go": "あと1曲",
+  "Start with {count} songs": "{count}曲でスタート",
+  "1 VS 1": "1 VS 1",
+  "Choose between two at a time. At the end, take an image ready to post.": "2択で選ぶだけ。最後に、そのまま投稿できる画像がもらえます。",
+  "All seven in order, starting with your bias. It takes about a minute.": "推しから順に7人全員。1分ほどで終わります。",
+  "Make the ranking": "ランキングを作る",
+  "Mark the songs you like most and decide the duels between them.": "好きな曲を選んで、対決を決めてください。",
+  "Choose the songs": "曲を選ぶ",
+  "My top 5": "私のTOP 5",
+  "My ranking": "私のランキング",
+  "Made by a fan": "ファン制作",
+  "My top 5 BABYMONSTER songs:": "私のBABYMONSTER好きな曲TOP 5：",
+  "My BABYMONSTER ranking:": "私のBABYMONSTERランキング：",
+  "Make yours:": "あなたもやってみて：",
+  "Image format": "画像の形",
+  "Post": "投稿",
+  "Story": "ストーリー",
+  "{name} is your number 1!": "1位は{name}！",
+  "{name} is your bias!": "推しは{name}！",
+  "Post the image and tag someone who needs to do it too.": "画像を投稿して、やってほしい友だちをタグ付けしよう。",
+  "Share image": "画像をシェア",
+  "Download image": "画像を保存",
+  "Post on X": "Xに投稿",
+  "On X, attach the image you downloaded: the text and the link are already filled in.": "Xでは保存した画像を添付してください。文章とリンクは入力済みです。",
+  "Listen to and watch each one": "1曲ずつ聴いて見る",
+  "Get to know each one": "メンバーをもっと知る",
+  "Do it again": "もう一度",
 };
 
 export default table;

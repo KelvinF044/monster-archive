@@ -11,7 +11,7 @@ import { LANGUAGES, languageOf, type Lang } from "./config.ts";
  * The Daily Archive too: its progress cookies belong to /games/daily-archive.
  */
 const SECTIONS = new Set([
-  "app", "discography", "members", "news", "on-this-day", "schedule", "shows", "songs", "start-here", "status", "votes", "watch", "whats-new",
+  "app", "discography", "members", "news", "on-this-day", "ranking", "schedule", "shows", "songs", "start-here", "status", "votes", "watch", "whats-new",
 ]);
 
 /** Images and calendars: they read ?lang themselves. */

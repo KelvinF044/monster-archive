@@ -1,6 +1,7 @@
 "use client";
 
 import { useSitePath } from "@/lib/i18n/navigation";
+import { isLang } from "@/lib/i18n/config";
 import { readPath } from "@/lib/i18n/paths";
 import { useEffect } from "react";
 
@@ -23,9 +24,9 @@ function deviceType() {
 function locale() {
   // Same rule as the server: the language of the address, then the saved choice, otherwise English.
   const { lang } = readPath(window.location.pathname);
-  if (lang) return lang === "pt-BR" ? "pt-BR" : "en";
-  const saved = document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1];
-  return saved && decodeURIComponent(saved) === "pt-BR" ? "pt-BR" : "en";
+  if (lang) return lang;
+  const saved = decodeURIComponent(document.cookie.match(/(?:^|; )monster_locale=([^;]+)/)?.[1] ?? "");
+  return isLang(saved) ? saved : "en";
 }
 
 // The same page can mount the counter twice in a row (e.g. a redirect or a remount): count it once.

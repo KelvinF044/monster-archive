@@ -1,0 +1,15 @@
+/* Duels of the rankings: the two sides come in, the winner grows and the other one fades. */
+.ranking-side { border-color: color-mix(in oklab, var(--accent) 45%, transparent); animation: ranking-in-left 0.32s ease-out both; transition: scale 0.28s, opacity 0.28s, border-color 0.2s, box-shadow 0.28s; }
+.ranking-side-right { animation-name: ranking-in-right; }
+.ranking-side:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ranking-side.is-winner { z-index: 1; scale: 1.03; border-color: var(--accent); box-shadow: 0 0 44px color-mix(in oklab, var(--accent) 55%, transparent); }
+.ranking-side.is-loser { scale: 0.95; opacity: 0.35; }
+@media (hover: hover) { .ranking-side:hover { border-color: var(--accent); } }
+
+@keyframes ranking-in-left { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes ranking-in-right { from { opacity: 0; transform: translateX(24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking-side { animation: none; transition: none; }
+  .ranking-side.is-winner, .ranking-side.is-loser { scale: 1; }
+}

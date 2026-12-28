@@ -1562,6 +1562,58 @@ const table: Table = {
   // lib/votes/time.ts
   "{days} days": "{days}일",
   "{hours} h": "{hours}시간",
+
+  // app/ranking/page.tsx
+  "Make your BABYMONSTER ranking": "나만의 BABYMONSTER 랭킹 만들기",
+  "Choose between two at a time and find out your BABYMONSTER member ranking and your top 5 songs, with an image to post.": "둘 중 하나를 고르다 보면 BABYMONSTER 멤버 랭킹과 최애곡 TOP 5가 완성돼요. 바로 올릴 수 있는 이미지도 만들어 드려요.",
+
+  // app/ranking/[kind]/page.tsx
+  "What are your top 5 BABYMONSTER songs?": "나의 BABYMONSTER 최애곡 TOP 5는?",
+  "Who is your BABYMONSTER bias?": "BABYMONSTER 최애 멤버는 누구?",
+  "Pick the songs you like most, decide the duels and post your BABYMONSTER top 5.": "좋아하는 곡을 고르고 대결을 결정해 나만의 BABYMONSTER TOP 5를 올려 보세요.",
+  "Choose between two members at a time and get your BABYMONSTER ranking, with an image to post.": "두 멤버 중 한 명씩 고르면 나만의 BABYMONSTER 랭킹과 올릴 이미지가 완성돼요.",
+
+  // components/ranking
+  "Your ranking": "나의 랭킹",
+  "Rankings": "랭킹",
+  "Top 5 songs": "최애곡 TOP 5",
+  "Member ranking": "멤버 랭킹",
+  "Two members show up at a time. Tap your favorite until the ranking is ready. It takes {count} duels at most.": "멤버가 두 명씩 나와요. 랭킹이 완성될 때까지 더 좋아하는 멤버를 눌러 주세요. 대결은 최대 {count}번이에요.",
+  "Start": "시작하기",
+  "Duel {count}": "{count}번째 대결",
+  "Which one do you like more?": "어느 곡이 더 좋아요?",
+  "Who do you choose?": "누구를 고를래요?",
+  "Go back one": "하나 뒤로",
+  "Too hard! Pick for me": "못 고르겠어요! 대신 골라 주세요",
+  "Mark {min} to {max} songs you like. Then the duels decide your top 5.": "좋아하는 곡을 {min}~{max}곡 골라 주세요. 그다음 대결로 TOP 5가 정해져요.",
+  "{count} songs to go": "{count}곡 더 골라 주세요",
+  "1 song to go": "1곡 더 골라 주세요",
+  "Start with {count} songs": "{count}곡으로 시작하기",
+  "1 VS 1": "1 VS 1",
+  "Choose between two at a time. At the end, take an image ready to post.": "둘 중 하나를 고르세요. 마지막에 바로 올릴 수 있는 이미지를 받을 수 있어요.",
+  "All seven in order, starting with your bias. It takes about a minute.": "최애부터 일곱 명을 순서대로. 1분 정도 걸려요.",
+  "Make the ranking": "랭킹 만들기",
+  "Mark the songs you like most and decide the duels between them.": "가장 좋아하는 곡을 고르고 대결을 결정해 보세요.",
+  "Choose the songs": "곡 고르기",
+  "My top 5": "나의 TOP 5",
+  "My ranking": "나의 랭킹",
+  "Made by a fan": "팬이 만든 이미지",
+  "My top 5 BABYMONSTER songs:": "나의 BABYMONSTER 최애곡 TOP 5:",
+  "My BABYMONSTER ranking:": "나의 BABYMONSTER 랭킹:",
+  "Make yours:": "나도 해 보기:",
+  "Image format": "이미지 형식",
+  "Post": "게시물",
+  "Story": "스토리",
+  "{name} is your number 1!": "1위는 {name}!",
+  "{name} is your bias!": "최애는 {name}!",
+  "Post the image and tag someone who needs to do it too.": "이미지를 올리고, 같이 해 볼 친구를 태그해 보세요.",
+  "Share image": "이미지 공유하기",
+  "Download image": "이미지 저장하기",
+  "Post on X": "X에 올리기",
+  "On X, attach the image you downloaded: the text and the link are already filled in.": "X에서는 저장한 이미지를 첨부해 주세요. 글과 링크는 이미 입력돼 있어요.",
+  "Listen to and watch each one": "한 곡씩 듣고 보기",
+  "Get to know each one": "멤버별로 더 알아보기",
+  "Do it again": "다시 하기",
 };
 
 export default table;
