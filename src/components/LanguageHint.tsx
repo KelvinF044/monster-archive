@@ -28,7 +28,7 @@ export function useLanguageHint(): Lang | null {
   return HIDDEN_ON.test(pathname) ? null : offer;
 }
 
-/** Small card under the header, once per browser: the site also exists in the visitor's language. */
+/** Small card once per browser, above the tab bar on phones and under the header on computers: the site also exists in the visitor's language. */
 export default function LanguageHint() {
   const { setLang } = useLanguage();
   const offer = useLanguageHint();
@@ -40,7 +40,7 @@ export default function LanguageHint() {
       lang={languageOf(offer).tag}
       aria-label={text.question}
       data-testid="language-hint"
-      className="install-card fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-[45] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-violet-400/30 bg-night-800/95 py-2 pl-4 pr-1.5 text-white shadow-2xl shadow-black/60 backdrop-blur-xl sm:left-auto sm:right-6 sm:top-[5.5rem] sm:mx-0"
+      className="install-card fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[45] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-violet-400/30 bg-night-800/95 py-2 pl-4 pr-1.5 text-white shadow-2xl shadow-black/60 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-[5.5rem] lg:mx-0"
     >
       <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">{text.question}</p>
       <button
