@@ -9,7 +9,7 @@ import InstallGuide from "@/components/app/InstallGuide";
 import { dismissInvite, promptInstall, shouldInvite, useInstallPlatform } from "@/lib/app/install";
 import type { Translate } from "@/lib/i18n/translate";
 
-const HIDDEN_ON = /^\/(admin|app|offline|login|signup|forgot-password|reset-password|auth)(\/|$)/;
+const HIDDEN_ON = /^\/(admin|app|offline|login|signup|forgot-password|reset-password|auth|which-member)(\/|$)/;
 
 /**
  * Friendly "Install the app" card for phones. Shows a few seconds after a fan opens the site,

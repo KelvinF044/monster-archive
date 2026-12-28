@@ -101,6 +101,12 @@ export default function GamesView() {
           </Link>
         </div>
 
+        <Link href="/which-member" prefetch={false} data-testid="games-which-member" className={`${card} mt-5 bg-[radial-gradient(circle_at_90%_0%,#be185d,transparent_55%),radial-gradient(circle_at_0%_100%,#6d28d9,transparent_55%)] p-5 sm:p-7`}>
+          <h2 className="text-3xl leading-tight text-white md:text-4xl">{t("Quem você seria no BABYMONSTER?", "Which BABYMONSTER member are you?")}</h2>
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-6 text-zinc-200">{t("Responda ao teste e veja com qual integrante você mais se parece, quem chega perto e quem é o seu oposto.", "Take the quiz and see which member you are most like, who comes close and who is your opposite.")}</p>
+          <p className="mt-4"><span className={button}>{t("Fazer o teste", "Take the quiz")} →</span></p>
+        </Link>
+
         <p className="mt-8 text-xs leading-5 text-zinc-400">{t("As personagens de Monster Stage são fictícias. As integrantes do BABYMONSTER não são personagens jogáveis.", "The characters of Monster Stage are fictional. The members of BABYMONSTER are not playable characters.")}</p>
       </div>
     </main>

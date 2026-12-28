@@ -230,7 +230,7 @@ export function renderTraffic(traffic: Traffic | null) {
   const devices = [["mobile", "Celular"], ["desktop", "Computador"], ["tablet", "Tablet"]]
     .filter(([key]) => r.devices?.[key])
     .map(([key, label]) => `${label} ${pct(r.devices[key], r.visitors)}%`).join("<br>");
-  const languages = [["pt-BR", "Português"], ["en", "Inglês"]]
+  const languages = [["pt-BR", "Português"], ["en", "Inglês"], ["ko", "Coreano"], ["ja", "Japonês"]]
     .filter(([key]) => r.locales?.[key])
     .map(([key, label]) => `${label} ${pct(r.locales[key], r.visitors)}%`).join("<br>");
   const facts = [

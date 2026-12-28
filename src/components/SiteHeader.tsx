@@ -365,6 +365,7 @@ export default function SiteHeader({
         { label: "Monster Stage", href: "/games/monster-stage", icon: "mic" },
         { label: t("Arquivo Diário", "Daily Archive"), href: "/games/daily-archive", icon: "clapper" },
         { label: t("Audição do dia", "Daily audition"), href: "/games/monster-stage/daily", icon: "star" },
+        { label: t("Quem você seria?", "Which member are you?"), href: "/which-member", icon: "heart" },
       ],
     },
     {

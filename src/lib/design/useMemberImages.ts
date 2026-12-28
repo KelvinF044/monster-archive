@@ -1,26 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-let cache: Record<string, string> | null = null;
-let pending: Promise<Record<string, string>> | null = null;
+type Images = Record<string, string>;
 
-function load() {
+const NONE: Images = {};
+let images = NONE;
+let pending: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
   pending ??= fetch("/api/member-images")
-    .then((response) => (response.ok ? response.json() : { images: {} }))
-    .then((body: { images?: Record<string, string> }) => (cache = body.images ?? {}))
-    .catch(() => (cache = {}));
-  return pending;
+    .then((response) => (response.ok ? response.json() : {}))
+    .then((body: { images?: Images }) => {
+      images = body.images ?? NONE;
+      listeners.forEach((notify) => notify());
+    })
+    .catch(() => undefined);
+  return () => { listeners.delete(listener); };
 }
 
-/** Member photos for small avatars, loaded once per visit and shared by every component. */
+/**
+ * Member photos for small avatars, loaded once per visit and shared by every component.
+ * A part of the page that arrives after the photos still starts without them, like the server drew it.
+ */
 export function useMemberImages() {
-  const [images, setImages] = useState<Record<string, string>>(cache ?? {});
-  useEffect(() => {
-    if (cache) return;
-    let alive = true;
-    load().then((result) => { if (alive) setImages(result); });
-    return () => { alive = false; };
-  }, []);
-  return images;
+  return useSyncExternalStore(subscribe, () => images, () => NONE);
 }
