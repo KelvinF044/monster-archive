@@ -1,8 +1,9 @@
 # Which member are you? (/which-member)
 
-Fifteen questions: eight on the four scales of the MBTI and seven about habits. The result shows the closest member, the runner-up and the opposite, never the seven in order (a ranking of the members can start fights between fans).
+Fifteen questions: eight on the four scales of the MBTI and seven about habits. Every game draws them from a list of 42 (24 of the scales and 18 of habits), and "Do it again" leaves the questions of the last game for last. The result shows the closest member, the runner-up and the opposite, never the seven in order (a ranking of the members can start fights between fans).
 
-- `src/lib/which-member/quiz.ts` has the questions, the portraits and the calculation. Each member is in exactly four of the seven habits, and `tests/which-member.test.mjs` checks that all of them come out about as often.
+- `src/lib/which-member/questions.ts` has the questions. A habit has five to seven options, and the draw shows four. To add one, find a source and write it below.
+- `src/lib/which-member/quiz.ts` has the draw, the portraits and the calculation. In every game each member is in exactly four of the seven habits, and `tests/which-member.test.mjs` checks that all of them come out about as often.
 - The image is drawn in the browser (`src/components/fan-image`, shared with the rankings). No answer is stored or sent.
 
 ## MBTI
@@ -25,6 +26,14 @@ What each member said last, checked on 2026-12-28 on [KProfiles](https://kprofil
 - [KProfiles](https://kprofiles.com/babymonster-members-profile/): AHYEON's "let's have fun with no regrets", ASA's laugh, PHARITA and anime, RORA and chocolate desserts.
 - [Woody World](https://woodyworld.co/en/?p=12134): RORA speaks in the interviews. [Model Press](https://mdpr.jp/interview/amp/4696689): AHYEON tries first what she thinks is right.
 - `src/data/members.ts`: PHARITA's walks, ASA's questions and lyrics, CHIQUITA's blind boxes, three months of training and lack of fear.
+- Yahoo again: RUKA and malatang; AHYEON draws flowers and butterflies; RAMI makes melodies and is learning instruments; CHIQUITA makes digital art and talks with her mother.
+- [KProfiles](https://kprofiles.com/babymonster-members-profile/) again: RUKA's Pilates; PHARITA's giraffes and birds, and the sand she dislikes; AHYEON eats spicy food although she can't handle it; RAMI is up for any challenge; RORA plays the piano, likes Harry Potter and dislikes mint chocolate; CHIQUITA's ramen and plushies.
+- [ViVi, profiles](https://www.vivi.tv/post420224/): the seven mottos; RUKA likes cleaning her room and looks at clothes of select shops; PHARITA the older sister and black leather; ASA cooks and compares gummies; AHYEON buys clothes that suit her; RAMI clowns around; RORA the "dad" and her old digital camera. [ViVi, interview](https://www.vivi.tv/post421501/): ASA notices who is tired; AHYEON's mature thinking.
+- [WWD Japan](https://www.wwdjapan.com/articles/1847114): how each one dresses; ASA the perfectionist (RUKA); AHYEON stays calm when something happens on stage (RAMI); CHIQUITA, Harry Potter and the theme park.
+- [Sweety High](https://www.sweetyhigh.com/read/babymonster-deserve-interview): RUKA's memes; ASA's new recipes; AHYEON's curiosity; RORA draws and watches movies and shows; CHIQUITA laughs at the smallest things.
+- [Chatty Chums](https://www.chattychums.com/articles/mindcrumbs/we-get-chatty-with-babymonster-before-they-bring-%EC%B6%A4-choom-to-auckland): the bungee jump (AHYEON bets CHIQUITA goes first), RUKA and heights, RUKA's café, AHYEON and local food, RORA and the sea.
+- [ELLE Singapore](https://elle.com.sg/life-culture/babymonster-digital-cover-november-2024/): RUKA looks for solutions; PHARITA is shy; RAMI reads, drinks coffee and relies on herself.
+- [CNN Brasil](https://www.cnnbrasil.com.br/pop/rumo-ao-grammy-grupo-de-k-pop-babymonster-quer-conquistar-o-mundo/): RUKA watches dramas; PHARITA's phone calls and coloring; CHIQUITA orders food with the others. Woody World: PHARITA talks with the members because they think differently; ASA likes buying clothes, bags and accessories.
 
 ## Photos
 
