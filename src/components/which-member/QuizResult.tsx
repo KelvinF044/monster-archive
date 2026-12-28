@@ -22,7 +22,7 @@ export default function QuizResult({ result, members, photos, onRestart }: { res
     <FanImage
       draw={(format) => drawResult({
         format, title, madeByFan: t("Feito por fã", "Made by a fan"), match: `${first.match}%`, labels: [t("Chega perto", "Comes close"), t("Meu oposto", "My opposite")],
-        items: [{ ...first.item, picture: pictureOf(first.item, photos, 828) }, { ...second.item, picture: pictureOf(second.item, photos, 384) }, { ...last.item, picture: pictureOf(last.item, photos, 384) }],
+        items: [{ ...first.item, picture: pictureOf(first.item, photos, 640) }, { ...second.item, picture: pictureOf(second.item, photos, 384) }, { ...last.item, picture: pictureOf(last.item, photos, 384) }],
       })}
       drawKey={[lang, Object.keys(photos).length, first.slug, first.match, second.slug, last.slug].join()}
       alt={`${title} ${first.item.name}, ${first.match}%`}
@@ -42,7 +42,7 @@ export default function QuizResult({ result, members, photos, onRestart }: { res
           { ...last, label: t("Seu oposto", "Your opposite"), note: t("É com quem você menos se parece. Os opostos se completam.", "The one you are least like. Opposites complete each other.") },
         ].map(({ slug, item, label, note }) => (
           <Link key={slug} href={`/members/${slug}`} className="flex items-stretch overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] transition hover:border-fuchsia-300/50 focus-visible:outline-2 focus-visible:outline-purple-400">
-            <span className="relative w-24 shrink-0 overflow-hidden"><ItemPicture item={item} photos={photos} width={256} lettering={false} /></span>
+            <span className="relative min-h-28 w-24 shrink-0 overflow-hidden"><ItemPicture item={item} photos={photos} width={256} lettering={false} /></span>
             <span className="block p-4">
               <span className="block text-xs font-bold text-zinc-300">{label}</span>
               <span className="mt-1 block font-display text-2xl leading-none" style={{ color: item.accent }}>{item.name}</span>

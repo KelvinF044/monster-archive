@@ -16,6 +16,10 @@ export type RankingItem = {
   slug: string; name: string; accent: string; videoId: string | null;
   /** Where the face is in the photo, from left (0) to right (1), for the narrow cuts. */
   focus: number;
+  /** Center of the face, from left (0) to right (1). When it is known, it wins over `focus` in the drawn images. */
+  face?: number;
+  /** How much of the photo is used, from the top (1 is all of it): leaves out words printed at the bottom. */
+  used?: number;
 };
 
 /** For the photos in use in December 2026: a face far from the middle. Check it when the photo changes. */

@@ -18,8 +18,8 @@ export type ScaleQuestion = {
 export type HabitQuestion = { kind: "habit"; ask: Text; options: { member: MemberSlug; text: Text }[] };
 export type Question = ScaleQuestion | HabitQuestion;
 
-/** An answer: the member of the habit, or -2 and -1 (left, much or a little) and 1 and 2 (right). */
-export type Answer = MemberSlug | -2 | -1 | 1 | 2;
+/** An answer: the member of the habit, or the side of the scale (-1 is left and 1 is right). */
+export type Answer = MemberSlug | -1 | 1;
 
 /** What each member said her MBTI is. RUKA gave two results. They change with time: see docs/which-member.md. */
 export const MEMBER_MBTI: Record<MemberSlug, readonly string[]> = {
@@ -180,7 +180,7 @@ export function quizResult(answers: readonly Answer[], questions: readonly Quest
     const answer = answers[index];
     if (question.kind === "scale") {
       scales[question.axis] += Number(answer) * question.weight;
-      full[question.axis] += 2 * question.weight;
+      full[question.axis] += question.weight;
     } else habits.set(answer as MemberSlug, (habits.get(answer as MemberSlug) ?? 0) + 1);
   });
   const order = MEMBERS.map((member) => {

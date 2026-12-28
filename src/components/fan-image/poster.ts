@@ -64,7 +64,7 @@ export async function createPoster({ format, title, madeByFan, items, address, w
   };
   /** Picture cut to the box. Members keep the top, where the face is. */
   const place = (index: number, x: number, y: number, width: number, height: number, radius: number) => {
-    const { accent, videoId, focus } = items[index];
+    const { accent, videoId, focus, face, used = 1 } = items[index];
     const picture = pictures[index];
     draw.save();
     box(x, y, width, height, radius);
@@ -77,10 +77,11 @@ export async function createPoster({ format, title, madeByFan, items, address, w
     if (picture) {
       // The frames of YouTube come with black bars above and below.
       const top = videoId ? picture.naturalHeight * 0.125 : 0;
-      const full = videoId ? picture.naturalHeight * 0.75 : picture.naturalHeight;
+      const full = videoId ? picture.naturalHeight * 0.75 : picture.naturalHeight * used;
       const scale = Math.max(width / picture.naturalWidth, height / full);
       const w = width / scale, h = height / scale;
-      draw.drawImage(picture, (picture.naturalWidth - w) * focus, top + (videoId ? (full - h) / 2 : 0), w, h, x, y, width, height);
+      const left = face === undefined ? (picture.naturalWidth - w) * focus : Math.min(Math.max(face * picture.naturalWidth - w / 2, 0), picture.naturalWidth - w);
+      draw.drawImage(picture, left, top + (videoId ? (full - h) / 2 : 0), w, h, x, y, width, height);
     }
     draw.restore();
   };

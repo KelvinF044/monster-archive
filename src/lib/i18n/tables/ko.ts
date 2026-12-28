@@ -1622,8 +1622,8 @@ const table: Table = {
 
   // components/which-member
   "There are {count} questions, in the style of the MBTI and about habits the members themselves have shared. At the end, see who you are most like, who comes close and who is your opposite.": "질문은 {count}개예요. MBTI 스타일 질문과 멤버들이 직접 이야기한 습관에 관한 질문이 있어요. 마지막에 나와 가장 닮은 멤버, 그다음으로 가까운 멤버, 정반대 멤버를 확인하세요.",
-  "So me": "완전 나예요",
-  "A little": "조금 그래요",
+  "or": "또는",
+  "Tap the one that is more like you.": "나와 더 가까운 쪽을 눌러 주세요.",
   "I would be…": "내가 멤버라면…",
   "Comes close": "그다음으로 가까운 멤버",
   "My opposite": "나와 정반대",

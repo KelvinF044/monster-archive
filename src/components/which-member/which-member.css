@@ -1,0 +1,39 @@
+/* Stage of "Which member are you?": lights that sway slowly and, on wide screens, a member at each side. */
+@property --left { syntax: "<color>"; inherits: true; initial-value: #a78bfa; }
+@property --right { syntax: "<color>"; inherits: true; initial-value: #ff2e88; }
+.quiz-stage {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(60vw 60vh at 0% 100%, color-mix(in oklab, var(--left) 34%, transparent), transparent 70%),
+    radial-gradient(60vw 60vh at 100% 100%, color-mix(in oklab, var(--right) 34%, transparent), transparent 70%);
+  transition: --left 0.6s, --right 0.6s;
+}
+.quiz-light {
+  --tone: var(--left);
+  position: absolute; top: -12vh; left: 4%; width: 60vmax; height: 115vh; transform-origin: 50% 0; opacity: 0.6;
+  /* A beam with soft edges, from the top. */
+  background: conic-gradient(from 160deg at 50% 0, transparent, var(--tone) 20deg, transparent 40deg);
+  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+  animation: quiz-sway 9s ease-in-out infinite alternate;
+}
+.quiz-light-right { --tone: var(--right); left: auto; right: 4%; animation-duration: 11s; animation-direction: alternate-reverse; }
+@media (max-width: 1023px) { .quiz-light { opacity: 0.4; } }
+.quiz-side { display: none; }
+@media (min-width: 1024px) {
+  .quiz-side {
+    display: block; position: absolute; left: 0; bottom: 0; height: 104vh; width: 36vw; object-fit: cover; object-position: 50% 0;
+    opacity: 0.62; animation: quiz-arrive 0.7s ease-out both;
+    mask-image: linear-gradient(to right, #000 15%, transparent 88%), linear-gradient(to top, transparent 14%, #000 42%); mask-composite: intersect;
+  }
+  .quiz-stage-quiet .quiz-side { width: 24vw; opacity: 0.4; }
+  .quiz-side-right { left: auto; right: 0; mask-image: linear-gradient(to left, #000 15%, transparent 88%), linear-gradient(to top, transparent 14%, #000 42%); }
+}
+
+/* The two balloons of a scale question: each one is a button. */
+.quiz-choice { border-color: color-mix(in oklab, var(--tone) 55%, transparent); background: linear-gradient(160deg, color-mix(in oklab, var(--tone) 26%, transparent), rgb(17 14 24 / 85%) 70%); }
+.quiz-choice.is-on { border-color: var(--tone); background: color-mix(in oklab, var(--tone) 45%, #110e18); }
+@media (hover: hover) { .quiz-choice:hover { border-color: var(--tone); box-shadow: 0 0 34px color-mix(in oklab, var(--tone) 38%, transparent); } }
+
+@keyframes quiz-sway { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
+@keyframes quiz-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quiz-light, .quiz-side { animation: none; } .quiz-stage { transition: none; } }

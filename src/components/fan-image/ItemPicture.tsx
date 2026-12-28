@@ -19,7 +19,7 @@ export default function ItemPicture({ item, photos, width, lettering = true }: {
     <span aria-hidden="true" style={{ "--accent": item.accent } as CSSProperties}
       className="absolute inset-0 grid place-items-center overflow-hidden bg-[radial-gradient(circle_at_75%_15%,color-mix(in_oklab,var(--accent)_70%,transparent),transparent_65%),linear-gradient(150deg,#1d1230,#07060b)]">
       {src
-        ? <img key={src} src={src} alt="" draggable={false} onError={(event) => { event.currentTarget.hidden = true; }} style={{ objectPosition: `${item.focus * 100}% ${item.videoId ? "50%" : "0%"}` }} className="absolute inset-0 h-full w-full object-cover" />
+        ? <img key={src} src={src} alt="" draggable={false} onError={(event) => { event.currentTarget.hidden = true; }} style={{ objectPosition: `${item.focus * 100}% ${item.videoId ? "50%" : "0%"}`, height: `${100 / (item.used ?? 1)}%` }} className="absolute inset-x-0 top-0 w-full object-cover" />
         : lettering ? <span className="px-3 text-center font-display text-2xl leading-tight text-white/90 sm:text-4xl">{item.name}</span> : null}
     </span>
   );

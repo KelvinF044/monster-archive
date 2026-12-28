@@ -17,7 +17,7 @@ test("who answers like a member gets that member and her type", () => {
   for (const member of MEMBERS) {
     const type = MEMBER_MBTI[member][0];
     const result = quizResult(QUESTIONS.map((question) => question.kind === "scale"
-      ? (type[question.axis] === LETTERS[question.axis][0] ? -2 : 2)
+      ? (type[question.axis] === LETTERS[question.axis][0] ? -1 : 1)
       : (question.options.find((option) => option.member === member) ?? question.options[0]).member));
     assert.equal(result.order[0].member, member);
     assert.equal(result.type, type);
@@ -32,7 +32,7 @@ test("random answers give every member about as often, and matches stay between 
   const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
   const rounds = 14000, first = new Map(), last = new Map();
   for (let round = 0; round < rounds; round += 1) {
-    const { order, type } = quizResult(QUESTIONS.map((question) => question.kind === "scale" ? [-2, -1, 1, 2][Math.floor(random() * 4)] : question.options[Math.floor(random() * 4)].member));
+    const { order, type } = quizResult(QUESTIONS.map((question) => question.kind === "scale" ? (random() < 0.5 ? -1 : 1) : question.options[Math.floor(random() * 4)].member));
     assert.equal(new Set(order.map((item) => item.member)).size, 7);
     assert.match(type, /^[EI][SN][TF][JP]$/);
     for (const { match } of order) assert.ok(match > 0 && match < 100);

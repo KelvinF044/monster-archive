@@ -25,3 +25,7 @@ What each member said last, checked on 2026-12-28 on [KProfiles](https://kprofil
 - [KProfiles](https://kprofiles.com/babymonster-members-profile/): AHYEON's "let's have fun with no regrets", ASA's laugh, PHARITA and anime, RORA and chocolate desserts.
 - [Woody World](https://woodyworld.co/en/?p=12134): RORA speaks in the interviews. [Model Press](https://mdpr.jp/interview/amp/4696689): AHYEON tries first what she thinks is right.
 - `src/data/members.ts`: PHARITA's walks, ASA's questions and lyrics, CHIQUITA's blind boxes, three months of training and lack of fear.
+
+## Photos
+
+`src/lib/which-member/photos.ts` picks one era photo of our storage for each member, for the first screen, the stage at the sides and the image. The profile photos are too close for the image. `face` is the center of the face, so every cut keeps it in the middle.
