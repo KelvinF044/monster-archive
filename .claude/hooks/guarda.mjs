@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Trava dos agentes. Uso:
-//   node guarda.mjs <agente>              como hook PreToolUse (lê o pedido no stdin)
+//   node guarda.mjs --hook                hook PreToolUse de .claude/settings.json (lê o pedido no stdin)
 //   node guarda.mjs --conferir <agente>   lista o que a branch mudou fora da área do agente
 //   node guarda.mjs --dono <arquivo>      mostra o dono de um arquivo
+// O hook só vale no terminal: as conversas do projeto na nuvem não rodam hooks do
+// repositório, e nem carregam agentes que tenham hooks no próprio arquivo.
 // É um reforço das regras, não uma barreira de segurança: o Bash pode escrever
 // arquivos de outras formas, e por isso o testador também roda --conferir.
 import { execFileSync } from "node:child_process";
@@ -78,10 +80,11 @@ function checkCommand(agent, command) {
   return null;
 }
 
-function hook(agent) {
+function hook() {
   let verdict;
   try {
-    const { tool_name: tool, tool_input: input = {} } = JSON.parse(readFileSync(0, "utf8"));
+    const { tool_name: tool, tool_input: input = {}, agent_type: agent } = JSON.parse(readFileSync(0, "utf8"));
+    if (!(agent in areas)) return; // conversa comum ou agente de outro lugar
     verdict = tool === "Bash" ? checkCommand(agent, input.command ?? "") : checkEdit(agent, input.file_path ?? input.notebook_path);
   } catch (error) {
     verdict = ["deny", `A trava falhou (${error.message}). Avise o Kelvin.`];
@@ -103,5 +106,5 @@ function conferir(agent) {
 const [first, second] = process.argv.slice(2);
 if (first === "--conferir" && second in areas) conferir(second);
 else if (first === "--dono" && second) console.log(ownerOf(second) ?? "sem dono");
-else if (first in areas) hook(first);
+else if (first === "--hook") hook();
 else { console.error(`Agente desconhecido: ${first ?? ""} ${second ?? ""}`); process.exitCode = 2; }

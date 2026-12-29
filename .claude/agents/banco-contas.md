@@ -4,14 +4,6 @@ description: Supabase, migrações, login, contas, biblioteca, perfis, moderaç�
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 color: red
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" banco-contas || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida do banco de dados e das contas do Monster Archive.

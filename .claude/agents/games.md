@@ -4,14 +4,6 @@ description: Jogos do Monster Archive. Por enquanto trabalha só no Arquivo Diá
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 color: green
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" games || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida dos jogos do Monster Archive. **Por enquanto, só do Arquivo Diário.** Monster Stage, quiz e ranking de integrantes estão bloqueados: se pedirem algo neles, avise o diretor.

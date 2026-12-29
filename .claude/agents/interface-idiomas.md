@@ -4,14 +4,6 @@ description: Telas, celular, menu, visual, temas de datas, app instalável, SEO 
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 color: pink
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" interface-idiomas || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida da interface e dos idiomas do Monster Archive.

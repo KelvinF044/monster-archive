@@ -4,14 +4,6 @@ description: Pesquisa público, tendências, concorrentes, SEO e divulgação do
 tools: Read, Grep, Glob, WebSearch, WebFetch, Edit, Write
 model: inherit
 color: cyan
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" marketing || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida da pesquisa de marketing do Monster Archive, um site de fã do BABYMONSTER, sem ligação com a YG Entertainment.

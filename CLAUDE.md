@@ -25,4 +25,4 @@ Numa conversa do projeto no claude.ai não existe `--agent`. Quando o Kelvin ped
 - Arquivos comuns (configuração, pacotes, agentes) precisam do ok do Kelvin.
 - Monster Stage, quiz e ranking estão bloqueados para os agentes por enquanto.
 - Com os agentes, toda alteração passa pelo `testador` antes de chegar ao Kelvin.
-- `.claude/hooks/guarda.mjs` recusa edições fora da área e push na `main`. É um reforço: não tente contornar.
+- `.claude/hooks/guarda.mjs` recusa edições fora da área e push na `main`. É um reforço: não tente contornar. Só roda no terminal; nas conversas da nuvem, quem confere é o testador, com `--conferir`. Não ponha `hooks` nos arquivos dos agentes: a nuvem deixa de carregá-los.
