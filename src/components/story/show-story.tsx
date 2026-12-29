@@ -1,11 +1,16 @@
 /* eslint-disable @next/next/no-img-element -- these elements are drawn into a PNG by next/og, never shown in the page. */
-import { loadAnton } from "@/lib/editorial/story-card";
+import type { Lang } from "@/lib/i18n/config";
 import { inlinePicture } from "@/lib/share-card";
 
-import { accentRoom, AddressTag, fitter, HEIGHT, INK, Line, Monster, monsterShape, PAPER, renderStory, splitLines, svg, typeface, WIDTH } from "./kit";
+import { loadFaces } from "./faces";
+import { accentRoom, AddressTag, fitter, HEIGHT, INK, Line, Monster, monsterShape, PAPER, renderStory, splitLines, svg, textWidth, typeface, WIDTH } from "./kit";
+import { dateLabels, STORY_TEXTS } from "./texts";
 
 export type ShowStory = {
-  pt: boolean;
+  /** Language of the card. */
+  lang?: Lang;
+  /** Temporary: used by the event route until it sends `lang`. */
+  pt?: boolean;
   /** Event title. Used by the poster version; a show uses `tour` and `city`. */
   title: string;
   /** True for concerts and festivals. Anything else (TV, awards, release) gets the poster with the title. */
@@ -30,28 +35,19 @@ export type ShowStory = {
 const TICKET = { left: 80, top: 262, width: 920, seam: 710, stub: 272 };
 const BAND = { top: 104, height: 306 };
 
-function dateLabels(date: string | null, pt: boolean) {
-  if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return null;
-  const month = new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`)).replace(".", "").toUpperCase();
-  const day = Number(date.slice(8, 10));
-  const year = date.slice(0, 4);
-  return pt ? { short: `${day} ${month}`, full: `${day} ${month} ${year}` } : { short: `${month} ${day}`, full: `${month} ${day}, ${year}` };
-}
-
 /** Texts that change with the moment of the event. */
-function moment({ pt, days, status, date, poster }: { pt: boolean; days: number | null; status: ShowStory["status"]; date: string | null; poster: boolean }) {
-  const labels = dateLabels(date, pt);
-  const short = labels?.short ?? (pt ? "A DEFINIR" : "TBA");
+function moment({ lang, days, status, date, poster }: { lang: Lang; days: number | null; status: ShowStory["status"]; date: string | null; poster: boolean }) {
+  const texts = STORY_TEXTS[lang];
+  const labels = dateLabels(date, lang);
   const full = labels?.full ?? null;
-  const seeSite = pt ? "Veja os detalhes no site" : "See the details on the site";
   // The saved date of a postponed event may be the old one, so it stays out.
-  if (status === "postponed") return { big: pt ? "ADIADO" : "POSTPONED", question: seeSite, full: null, today: false };
-  if (status === "cancelled") return { big: pt ? "CANCELADO" : "CANCELLED", question: seeSite, full, today: false };
-  if (!labels) return { big: short, question: seeSite, full: null, today: false };
-  if (days === 0) return { big: "D-DAY", question: poster ? (pt ? "É hoje! Vai acompanhar?" : "It's today! Are you watching?") : pt ? "É hoje! Quem vai?" : "It's today! Who's going?", full, today: true };
-  if (days !== null && days < 0) return { big: short, question: pt ? "Qual momento ficou com você?" : "Which moment stayed with you?", full, today: false };
-  if (days === null || poster) return { big: days === null ? short : `D-${days}`, question: pt ? "Já marcou na agenda?" : "Saved the date?", full, today: false };
-  return { big: `D-${days}`, question: pt ? "Vai ou surta de casa?" : "Going, or screaming from home?", full, today: false };
+  if (status === "postponed") return { big: texts.postponed, question: texts.seeSite, full: null, today: false };
+  if (status === "cancelled") return { big: texts.cancelled, question: texts.seeSite, full, today: false };
+  if (!labels) return { big: texts.noDate, question: texts.seeSite, full: null, today: false };
+  if (days === 0) return { big: "D-DAY", question: poster ? texts.posterToday : texts.showToday, full, today: true };
+  if (days !== null && days < 0) return { big: labels.short, question: texts.after, full, today: false };
+  if (days === null || poster) return { big: days === null ? labels.short : `D-${days}`, question: texts.saveDate, full, today: false };
+  return { big: `D-${days}`, question: texts.showBefore, full, today: false };
 }
 
 /** Stage lights from above and a crowd of little monsters below. */
@@ -94,25 +90,29 @@ async function videoBand(url: string) {
 }
 
 /** Story of a show as a keepsake ticket, or a street poster for everything else. Fan-made: no code, seat or price. */
-export async function showStory({ pt, title, isShow, city, venue, tour, date, days, status = null, image, accent = "#a78bfa" }: ShowStory) {
+export async function showStory({ lang: asked, pt, title, isShow, city, venue, tour, date, days, status = null, image, accent = "#a78bfa" }: ShowStory) {
+  const lang = asked ?? (pt ? "pt-BR" : "en");
   const place = city?.trim().toUpperCase() ?? "";
-  if (!isShow || !place) return posterStory({ pt, title, city: place, venue, date, days, status, accent });
+  if (!isShow || !place) return posterStory({ lang, title, city: place, venue, date, days, status, accent });
 
-  const [display, band] = await Promise.all([loadAnton(), image ? videoBand(image) : null]);
-  const fit = fitter(display);
   // "Indio, California": the city goes big and the rest joins the small line.
   const [cityName, ...region] = place.split(/\s*,\s*/);
-  const now = moment({ pt, days, status, date, poster: false });
+  const texts = STORY_TEXTS[lang];
+  const now = moment({ lang, days, status, date, poster: false });
   const heading = (tour || title).toUpperCase();
   const details = [venue?.toUpperCase() || region.join(", "), now.full].filter(Boolean).join(" · ");
+  const [faces, band] = await Promise.all([loadFaces([...Object.values(texts).flat(), heading, cityName, details, now.big]), image ? videoBand(image) : null]);
+  const fit = fitter(faces);
   const cityLines = band ? [cityName] : splitLines(cityName, 2);
   const cityMax = band ? 196 : cityLines.length > 1 ? 254 : 410;
   const citySizes = cityLines.map((line) => fit(line, 840, cityMax / (1 + accentRoom(line))));
-  const bigSize = fit(now.big, display ? (status ? 440 : 460) : 380, 236);
-  const notice = pt ? ["LEMBRANÇA DE FÃ", "NÃO É INGRESSO"] : ["FAN KEEPSAKE", "NOT A TICKET"];
+  // The stamp gets smaller letters when its text is long (Japanese), and the big line takes what is left beside it.
+  const noticeWidth = Math.max(...texts.notice.map(textWidth));
+  const noticeSize = Math.min(42, Math.floor(342 / noticeWidth));
+  const bigSize = fit(now.big, faces ? Math.min(status ? 440 : 460, 840 - 24 - 52 - noticeWidth * noticeSize) : 380, 236);
 
   return renderStory(
-    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: INK, color: INK, ...typeface(display) }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: INK, color: INK, ...typeface(faces) }}>
       <img src={stage(accent, now.today)} width={WIDTH} height={HEIGHT} style={{ position: "absolute", left: 0, top: 0 }} alt="" />
 
       <div style={{ position: "absolute", left: TICKET.left, top: TICKET.top, width: TICKET.width, height: TICKET.seam, display: "flex" }}>
@@ -137,17 +137,17 @@ export async function showStory({ pt, title, isShow, city, venue, tour, date, da
         <Half height={TICKET.stub} fill={accent} stub />
         <div style={{ position: "absolute", left: 40, top: 0, width: 840, height: TICKET.stub, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", fontSize: bigSize, lineHeight: 1, whiteSpace: "nowrap" }}>{now.big}</div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 20px", border: `6px solid ${INK}`, borderRadius: 18, fontSize: 42, lineHeight: 1.36, transform: "rotate(-5deg)", whiteSpace: "nowrap" }}>
-            {notice.map((line) => <div key={line} style={{ display: "flex" }}>{line}</div>)}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 20px", border: `6px solid ${INK}`, borderRadius: 18, fontSize: noticeSize, lineHeight: 1.36, transform: "rotate(-5deg)", whiteSpace: "nowrap" }}>
+            {texts.notice.map((line) => <div key={line} style={{ display: "flex" }}>{line}</div>)}
           </div>
         </div>
       </div>
       {now.today ? null : <img src={perforation} width={TICKET.width} height={12} style={{ position: "absolute", left: TICKET.left, top: TICKET.top + TICKET.seam - 6 }} alt="" />}
 
       <Line top={now.today ? 1348 : 1318} size={fit(now.question, 940, 68)} color="#fff">{now.question}</Line>
-      <AddressTag pt={pt} background={PAPER} color={INK} accent={INK} />
+      <AddressTag invitation={texts.makeYours}background={PAPER} color={INK} accent={INK} />
     </div>,
-    display,
+    faces,
   );
 }
 
@@ -164,15 +164,16 @@ function posterLines(title: string, rowHeight: (line: string) => number) {
 }
 
 /** Street poster: the title from edge to edge, repeated in outline, with the date on a pasted block. */
-async function posterStory({ pt, title, city, venue, date, days, status, accent }: Pick<ShowStory, "pt" | "title" | "venue" | "date" | "days" | "status"> & { city: string; accent: string }) {
-  const display = await loadAnton();
-  const fit = fitter(display);
+async function posterStory({ lang, title, city, venue, date, days, status, accent }: Pick<ShowStory, "title" | "venue" | "date" | "days" | "status"> & { lang: Lang; city: string; accent: string }) {
+  const texts = STORY_TEXTS[lang];
+  const words = title.trim().toUpperCase();
+  const now = moment({ lang, days, status, date, poster: true });
+  const details = [now.full && now.full !== now.big ? now.full : null, venue?.toUpperCase() || city].filter(Boolean).join(" · ");
+  const faces = await loadFaces([...Object.values(texts).flat(), words, details, now.big]);
+  const fit = fitter(faces);
   const rowSize = (line: string) => fit(line, 950, 330);
   const rowHeight = (line: string) => rowSize(line) * (1.02 + accentRoom(line));
-  const words = title.trim().toUpperCase();
   const { lines, height } = posterLines(words.length > 80 ? `${words.slice(0, 80).replace(/\s+\S*$/, "")}…` : words, rowHeight);
-  const now = moment({ pt, days, status, date, poster: true });
-  const details = [now.full && now.full !== now.big ? now.full : null, venue?.toUpperCase() || city].filter(Boolean).join(" · ");
   const top = 282 + Math.max(0, (630 - height) / 2);
 
   // Outlined copies of the title above and below the solid one, up to the edges of the card.
@@ -187,7 +188,7 @@ async function posterStory({ pt, title, city, venue, date, days, status, accent 
   }
 
   return renderStory(
-    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: INK, color: PAPER, ...typeface(display) }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: INK, color: PAPER, ...typeface(faces) }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex", backgroundImage: `radial-gradient(circle at 85% 8%, ${accent}77 0%, ${accent}00 48%)` }} />
       <div style={{ position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex", backgroundImage: `radial-gradient(circle at 10% 92%, ${accent}66 0%, ${accent}00 45%)` }} />
       {ghosts.map((ghost) => (
@@ -204,13 +205,13 @@ async function posterStory({ pt, title, city, venue, date, days, status, accent 
         </div>
         {details ? <div style={{ display: "flex", marginTop: 12, fontSize: fit(details, 780, 50), lineHeight: 1, whiteSpace: "nowrap" }}>{details}</div> : null}
       </div>
-      <div style={{ position: "absolute", left: 700, top: 904, display: "flex", padding: "12px 24px", background: PAPER, color: INK, fontSize: 40, lineHeight: 1, transform: "rotate(4deg)" }}>{pt ? "FEITO POR FÃ" : "FAN-MADE"}</div>
+      <div style={{ position: "absolute", left: 700, top: 904, display: "flex", padding: "12px 24px", background: PAPER, color: INK, fontSize: 40, lineHeight: 1, transform: "rotate(4deg)" }}>{texts.fanMade}</div>
 
       <div style={{ position: "absolute", left: 0, top: 1330, width: WIDTH, display: "flex", justifyContent: "center" }}>
         <div style={{ display: "flex", padding: "8px 26px", borderRadius: 14, background: INK, fontSize: fit(now.question, 900, 60), lineHeight: 1.1, whiteSpace: "nowrap" }}>{now.question}</div>
       </div>
-      <AddressTag pt={pt} background={PAPER} color={INK} accent={INK} />
+      <AddressTag invitation={texts.makeYours}background={PAPER} color={INK} accent={INK} />
     </div>,
-    display,
+    faces,
   );
 }

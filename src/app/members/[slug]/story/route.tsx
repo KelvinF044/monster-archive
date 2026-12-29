@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { birthdayStory } from "@/components/story/birthday-story";
+import { dayAndMonth, storyLang } from "@/components/story/texts";
 import { members } from "@/data/members";
 import { memberAccent } from "@/lib/design/colors";
-import { wantsPortuguese } from "@/lib/share-card";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
 
 const seoul = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { slug } = await params;
   const member = members.find((item) => item.slug === slug);
   if (!member?.birthday) return new NextResponse("Not found", { status: 404 });
-  const pt = wantsPortuguese(request.nextUrl);
+  const lang = storyLang(request.nextUrl.searchParams.get("lang"));
 
   const today = seoul.format(new Date());
   const year = Number(today.slice(0, 4));
@@ -22,11 +22,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data } = await createStatelessAuthClient().from("members").select("image_url").eq("slug", slug).eq("is_active", true).maybeSingle();
 
   return birthdayStory({
-    pt,
+    lang,
     name: member.name,
     accent: memberAccent(member.slug),
     days: Math.round((Date.parse(next) - Date.parse(today)) / 86_400_000),
-    date: new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`)),
+    date: dayAndMonth(next, lang),
     image: data?.image_url,
   });
 }

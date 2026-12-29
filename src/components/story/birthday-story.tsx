@@ -1,11 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- these elements are drawn into a PNG by next/og, never shown in the page. */
-import { loadAnton } from "@/lib/editorial/story-card";
+import type { Lang } from "@/lib/i18n/config";
 import { inlinePicture } from "@/lib/share-card";
 
+import { loadFaces } from "./faces";
 import { AddressTag, fitter, HEIGHT, HORNS, INK, Line, Monster, monsterShape, PAPER, PINK, renderStory, svg, typeface, WIDTH } from "./kit";
+import { STORY_TEXTS } from "./texts";
 
 type BirthdayStory = {
-  pt: boolean;
+  /** Language of the card. */
+  lang: Lang;
   /** Stage name, as in "AHYEON". */
   name: string;
   /** Member's color: fills the whole background. */
@@ -94,21 +97,21 @@ function DrawnCard({ name, accent, size }: { name: string; accent: string; size:
 }
 
 /** Birthday story: the member's photocard in a decorated case, over her color. Same layout for the seven members. */
-export async function birthdayStory({ pt, name, accent, days, date, image }: BirthdayStory) {
-  const [display, photo] = await Promise.all([
-    loadAnton(),
+export async function birthdayStory({ lang, name, accent, days, date, image }: BirthdayStory) {
+  const texts = STORY_TEXTS[lang];
+  const [faces, photo] = await Promise.all([
+    loadFaces([...Object.values(texts).flat(), name, date]),
     image ? inlinePicture(image, (picture) => picture.resize({ width: 828, height: 1104,fit: "cover", position: "attention" })) : null,
   ]);
-  const fit = fitter(display);
+  const fit = fitter(faces);
   const party = days === 0;
   const title = party ? `HAPPY ${name} DAY` : `${name} DAY`;
   const titleSize = fit(title, 930, 146);
   const count = party ? "D-DAY" : `D-${days}`;
   const sealSize = party ? 330 : 306;
-  const question = party ? (pt ? "Deixe seu parabéns aqui" : "Leave your birthday wishes") : pt ? "Quem mais está contando os dias?" : "Who else is counting down?";
 
   return renderStory(
-    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: accent, color: INK, ...typeface(display) }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: accent, color: INK, ...typeface(faces) }}>
       <NameWall name={name} />
       <div style={{ position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex", backgroundImage: "radial-gradient(circle at 50% 36%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 46%)" }} />
       {party ? <img src={confetti()} width={WIDTH} height={HEIGHT} style={{ position: "absolute", left: 0, top: 0 }} alt="" /> : null}
@@ -124,7 +127,7 @@ export async function birthdayStory({ pt, name, accent, days, date, image }: Bir
         <div style={{ position: "absolute", left: 30, top: 34, width: PHOTO.width, height: PHOTO.height, display: "flex", borderRadius: 26, overflow: "hidden", boxShadow: "0 8px 22px rgba(7,6,11,0.35)" }}>
           {photo ? <img src={photo} width={PHOTO.width} height={PHOTO.height} style={{ objectFit: "cover" }} alt="" /> : <DrawnCard name={name} accent={accent} size={fit(name, 440, 200)} />}
         </div>
-        <div style={{ position: "absolute", left: 34, bottom: 15, display: "flex", fontSize: 42, lineHeight: 1, letterSpacing: 2 }}>{pt ? "FEITO POR FÃ" : "FAN-MADE"}</div>
+        <div style={{ position: "absolute", left: 34, bottom: 15, display: "flex", fontSize: 42, lineHeight: 1, letterSpacing: 2 }}>{texts.fanMade}</div>
         {/* Plastic shine: two thin bands on the corners, off the face. */}
         <img
           src={svg(628, 872, `<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient></defs><path d="M0 190V110L110 0h80Z" fill="url(#s)"/><path d="M0 228v-20L208 0h20Z" fill="url(#s)"/>`)}
@@ -143,9 +146,9 @@ export async function birthdayStory({ pt, name, accent, days, date, image }: Bir
 
       <Line top={1140 + (146 - titleSize) / 2} size={titleSize} color={INK}>{title}</Line>
       <Line top={1300} size={56} color={INK}>{date}</Line>
-      <Line top={1378} size={46} color={INK}>{question}</Line>
-      <AddressTag pt={pt} background={INK} color="#fff" accent={accent} />
+      <Line top={1378} size={46} color={INK}>{party ? texts.birthdayToday : texts.birthday}</Line>
+      <AddressTag invitation={texts.makeYours} background={INK} color="#fff" accent={accent} />
     </div>,
-    display,
+    faces,
   );
 }
