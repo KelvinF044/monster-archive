@@ -4,14 +4,6 @@ description: Vídeos, Smart Import, eras, thumbnails, discografia, Charts e Trof
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 model: inherit
 color: blue
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" acervo || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida do acervo do Monster Archive.

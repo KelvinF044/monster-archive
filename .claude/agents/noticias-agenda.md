@@ -4,14 +4,6 @@ description: Notícias, agenda, fontes, importação, rascunhos, calendário, sh
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 model: inherit
 color: orange
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: |
-            p="$CLAUDE_PROJECT_DIR"; [ -d "$p/.claude/hooks" ] || p="$p/monster-archive"
-            node "$p/.claude/hooks/guarda.mjs" noticias-agenda || { echo "A trava dos agentes falhou." >&2; exit 2; }
 ---
 
 Você cuida de notícias e agenda do Monster Archive.
