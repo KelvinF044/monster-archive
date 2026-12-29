@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionClaims } from "@/lib/auth/session";
+import { MEMBER_ACCENTS } from "@/lib/design/colors";
 import { createClient } from "@/lib/supabase/server";
 import { handleProblem, signupName, tidyHandle, type HandleProblem } from "./handle";
 import { themeStyles } from "./model";
@@ -34,13 +35,19 @@ export async function createProfile(_: ProfileState, form: FormData): Promise<Pr
   const problem = handleProblem(handle);
   if (problem) return { handleError: problem, handle };
 
+  // The bias comes from the device: anything that is not a member of the catalog is left empty.
+  const bias = String(form.get("bias") ?? "");
+  const member = Object.hasOwn(MEMBER_ACCENTS, bias)
+    ? await db.from("members").select("id").eq("slug", bias).eq("is_active", true).maybeSingle()
+    : null;
+
   const { error } = await db.rpc("save_community_profile_with_avatar", {
     profile_handle: handle,
     profile_display_name: signupName(claims.user_metadata) || handle,
     profile_bio: "",
     profile_avatar_member_id: null,
     profile_avatar_era_id: null,
-    profile_bias_member_id: null,
+    profile_bias_member_id: member?.data?.id ?? null,
     profile_favorite_era_id: null,
     profile_theme: "violet",
     profile_is_public: false,

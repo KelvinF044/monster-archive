@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import HandleField, { useHandleField } from "@/components/account/HandleField";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useBias } from "@/lib/design/bias";
 import { createProfile } from "@/lib/profiles/actions";
 import { suggestHandle } from "@/lib/profiles/handle";
 import { profileMessages } from "@/lib/profiles/messages";
@@ -14,12 +15,15 @@ export default function FirstProfileForm({ name }: { name: string }) {
   const [state, submit, pending] = useActionState(createProfile, {});
   const [value, setValue] = useState(() => suggestHandle(name));
   const field = useHandleField(value, state);
+  // The bias already picked on this device goes along; without it the new profile would erase it.
+  const [bias] = useBias();
 
   return (
     <section aria-labelledby="first-profile" className="mx-auto w-full max-w-xl rounded-3xl border border-purple-400/30 bg-[#100e19]/85 p-5 shadow-xl shadow-black/25 sm:p-8">
       <h2 id="first-profile" className="text-2xl font-black sm:text-3xl">{copy.firstTitle}</h2>
       <p className="mt-2 text-sm leading-relaxed text-zinc-300">{copy.firstText}</p>
       <form action={submit} onSubmit={field.onSubmit} className="mt-5">
+        <input type="hidden" name="bias" value={bias} />
         <fieldset disabled={pending} className="space-y-5 disabled:opacity-65">
           <HandleField field={field} value={value} change={setValue}
             className="mt-2 w-full min-w-0 rounded-lg border border-white/20 bg-[#121019] px-4 py-3 text-base text-white focus-visible:border-purple-400 focus-visible:outline-1 focus-visible:outline-purple-400" />
