@@ -4,6 +4,7 @@ import FanImage, { quietButton } from "@/components/fan-image/FanImage";
 import ItemPicture, { pictureOf, type Photos } from "@/components/fan-image/ItemPicture";
 import { useLanguage } from "@/components/LanguageProvider";
 import Link from "@/components/SiteLink";
+import QuizNext, { MeetMember } from "@/components/which-member/QuizNext";
 import { drawResult } from "@/components/which-member/result-image";
 import { pageUrl } from "@/lib/i18n/paths";
 import type { RankingItem } from "@/lib/ranking/items";
@@ -18,7 +19,7 @@ export default function QuizResult({ result, members, photos, onRestart }: { res
   const mbti = (slug: MemberSlug) => MEMBER_MBTI[slug].join(" / ");
   const title = t("Eu seria a…", "I would be…");
 
-  return (
+  return (<>
     <FanImage
       draw={(format) => drawResult({
         format, title, madeByFan: t("Feito por fã", "Made by a fan"), match: `${first.match}%`, labels: [t("Chega perto", "Comes close"), t("Meu oposto", "My opposite")],
@@ -36,12 +37,13 @@ export default function QuizResult({ result, members, photos, onRestart }: { res
         <p className="mt-3 text-sm leading-6 text-zinc-300">{t("Seu tipo neste teste:", "Your type in this quiz:")} <strong className="text-white">{type}</strong> · {t("MBTI da {name}:", "MBTI of {name}:", { name: first.item.name })} <strong className="text-white">{mbti(first.slug)}</strong></p>
       </div>}
     >
-      <div className="mt-8 grid gap-3">
+      <MeetMember item={first.item} photos={photos} />
+      <div className="mt-3 grid gap-3">
         {[
           { ...second, label: t("Chega perto", "Comes close"), note: t("Vocês têm {match}% em comum.", "You have {match}% in common.", { match: second.match }) },
           { ...last, label: t("Seu oposto", "Your opposite"), note: t("É com quem você menos se parece. Os opostos se completam.", "The one you are least like. Opposites complete each other.") },
         ].map(({ slug, item, label, note }) => (
-          <Link key={slug} href={`/members/${slug}`} className="flex items-stretch overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] transition hover:border-fuchsia-300/50 focus-visible:outline-2 focus-visible:outline-purple-400">
+          <Link key={slug} href={`/members/${slug}`} prefetch={false} className="flex items-stretch overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] transition hover:border-fuchsia-300/50 focus-visible:outline-2 focus-visible:outline-purple-400">
             <span className="relative min-h-28 w-24 shrink-0 overflow-hidden"><ItemPicture item={item} photos={photos} width={256} lettering={false} /></span>
             <span className="block p-4">
               <span className="block text-xs font-bold text-zinc-300">{label}</span>
@@ -51,11 +53,9 @@ export default function QuizResult({ result, members, photos, onRestart }: { res
           </Link>
         ))}
       </div>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={`/members/${first.slug}`} className={quietButton}>{t("Conhecer melhor a {name}", "Get to know {name}", { name: first.item.name })}</Link>
-        <button type="button" className={quietButton} onClick={onRestart}>{t("Fazer de novo", "Do it again")}</button>
-      </div>
-      <p className="mt-6 text-xs leading-5 text-zinc-400">{t("Teste de fã, só por diversão: não é um teste de personalidade de verdade. Os hábitos vêm de entrevistas e perfis. O MBTI é o que cada uma contou por último, visto em dezembro de 2026.", "A fan quiz, just for fun: it is not a real personality test. The habits come from interviews and profiles. The MBTI is the latest each member shared, as of December 2026.")}</p>
+      <button type="button" className={`${quietButton} mt-6`} onClick={onRestart}>{t("Fazer de novo", "Do it again")}</button>
     </FanImage>
-  );
+    <QuizNext />
+    <p className="mt-8 max-w-3xl text-xs leading-5 text-zinc-400">{t("Teste de fã, só por diversão: não é um teste de personalidade de verdade. Os hábitos vêm de entrevistas e perfis. O MBTI é o que cada uma contou por último, visto em dezembro de 2026.", "A fan quiz, just for fun: it is not a real personality test. The habits come from interviews and profiles. The MBTI is the latest each member shared, as of December 2026.")}</p>
+  </>);
 }
