@@ -21,6 +21,7 @@ English has no prefix (`/members`) and the others do: `/pt/members`, `/ko/member
 - `useLanguage()` in client components, `await getTranslate()` in server components.
 - Values go in braces: `t("{count} vídeos", "{count} videos", { count })`.
 - Translations: `src/lib/i18n/tables/ko.ts` and `ja.ts`. `node scripts/i18n-texts.mjs` lists what is missing and `--unused` what is left over; `tests/i18n.test.mjs` fails while something is missing.
+- Story cards (`src/components/story`) have their texts of the four languages in `texts.ts`, outside the tables. Korean and Japanese letters come from extra fonts loaded in `faces.ts`. The Daily Archive card is only in Portuguese and English.
 - Never translated: names of members, group and company, songs, albums, eras, video titles, and the admin. The São Paulo show guide shows in English.
 
 ## Texts of the database (news, events, trophies, votes, video collections)

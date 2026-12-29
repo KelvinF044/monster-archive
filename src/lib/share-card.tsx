@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 import { loadAnton } from "@/lib/editorial/story-card";
 
@@ -21,14 +21,15 @@ type ShareCard = {
   accent?: string;
 };
 
-/** Downloads a picture as a data URL so a missing or slow picture drops out instead of breaking the card. */
-async function inlinePicture(url: string) {
+const fitInside = (picture: Sharp) => picture.resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true });
+
+/** Downloads a picture as a data URL so a missing or slow picture drops out instead of breaking the card. `crop` replaces the default resize. */
+export async function inlinePicture(url: string, crop: (picture: Sharp) => Sharp = fitInside) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
     if (!response.ok || !(response.headers.get("content-type") ?? "").startsWith("image/")) return null;
     // Re-encode as a plain, small JPEG: the card renderer can't read every JPEG (e.g. some phone photos) or WebP.
-    const jpeg = await sharp(Buffer.from(await response.arrayBuffer())).rotate().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 85 }).toBuffer();
+    const jpeg = await crop(sharp(Buffer.from(await response.arrayBuffer())).rotate()).jpeg({ quality: 85 }).toBuffer();
     return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   } catch {
     return null;

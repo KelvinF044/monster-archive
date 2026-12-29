@@ -10,14 +10,17 @@ export function daysUntilEvent(event: Pick<HomeEventItem, "starts_on" | "timezon
   return Math.round((Date.parse(event.starts_on) - Date.parse(today)) / 86_400_000);
 }
 
-type TourGroup = { tour: string | null; events: Event[] };
+/** "BABYMONSTER WORLD TOUR [CHOOM]" out of "BABYMONSTER WORLD TOUR [CHOOM] in HONG KONG". */
+export function tourName(event: Pick<Event, "title_en" | "title_pt">) {
+  return [event.title_en, event.title_pt].map(title => title?.match(/^(.+?\bWORLD TOUR\s*\[[^\]]+\])/i)?.[1]).find(Boolean) ?? null;
+}
+
+type TourGroup ={ tour: string | null; events: Event[] };
 export function groupSchedule(events: Event[]) {
   const months: { month: string; groups: TourGroup[] }[] = [];
   for (const event of events) {
     const month = event.starts_on?.slice(0, 7) ?? "";
-    const tour = event.category === "concert"
-      ? [event.title_en, event.title_pt].map(title => title?.match(/^(.+?\bWORLD TOUR\s*\[[^\]]+\])/i)?.[1]).find(Boolean) ?? null
-      : null;
+    const tour = event.category === "concert" ? tourName(event) : null;
     let monthGroup = months.at(-1);
     if (monthGroup?.month !== month) {
       monthGroup = { month, groups: [] };

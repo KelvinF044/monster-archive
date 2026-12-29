@@ -1,28 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { showStory } from "@/components/story/show-story";
+import { storyLang } from "@/components/story/texts";
+import { eraAccent } from "@/lib/design/colors";
+import { eventEra, eventStory, type StoryEvent } from "@/lib/editorial/event-story";
 import { validSlug } from "@/lib/editorial/model";
-import { daysUntilEvent } from "@/lib/editorial/agenda-presentation";
-import { storyImage } from "@/lib/editorial/story-card";
+import { isBeta, type Lang } from "@/lib/i18n/config";
+import { createTranslate } from "@/lib/i18n/translate";
+import { youtubeThumbnail } from "@/lib/seo";
 import { createStatelessAuthClient } from "@/lib/supabase/server";
+import { shortContentTexts } from "@/lib/translations/content";
+
+type Db = ReturnType<typeof createStatelessAuthClient>;
+
+/** Color and official M/V picture of the event's era. The card has a version without them, so a failure here is only logged. */
+async function eraLook(db: Db, event: StoryEvent): Promise<{ accent?: string; image?: string }> {
+  try {
+    const eras = await db.from("watch_eras").select("id,slug,name").eq("is_active", true).abortSignal(AbortSignal.timeout(3000));
+    if (eras.error) throw eras.error;
+    const era = eventEra(event, eras.data ?? []);
+    if (!era) return {};
+    const accent = eraAccent(era.slug);
+    const videos = await db.from("watch_videos")
+      .select("title,youtube_video_id,watch_video_collections!inner(watch_collections!inner(slug))")
+      .eq("status", "published").eq("era_id", era.id).eq("watch_video_collections.watch_collections.slug", "music-videos")
+      .order("published_at").abortSignal(AbortSignal.timeout(3000));
+    if (videos.error) console.error("Story card M/V could not be read:", videos.error.message);
+    const mv = videos.data?.find((video) => /M\/V|MV\b/i.test(video.title)) ?? videos.data?.[0];
+    return { accent, image: mv?.youtube_video_id ? youtubeThumbnail(mv.youtube_video_id) : undefined };
+  } catch (error) {
+    console.error("Story card era could not be read:", error);
+    return {};
+  }
+}
+
+/** Korean or Japanese title already kept in the database. Shows and festivals keep their English names, and so does any title without a translation in time. */
+async function storyTitle(event: StoryEvent, title: string, lang: Lang) {
+  if (!isBeta(lang) || event.category === "concert" || event.category === "festival") return title;
+  try {
+    const late = new Promise<null>((resolve) => setTimeout(resolve, 3000, null));
+    const content = await Promise.race([shortContentTexts(lang), late]);
+    return createTranslate(lang, content?.texts).en(title);
+  } catch (error) {
+    console.error("Story card title translation could not be read:", error);
+    return title;
+  }
+}
 
 /** Story image with the D-day countdown of one published event. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!validSlug(slug)) return new NextResponse("Not found", { status: 404 });
-  const pt = request.nextUrl.searchParams.get("lang") === "pt";
-  const { data } = await createStatelessAuthClient().from("agenda_events")
-    .select("title_pt,title_en,location,venue_name,starts_on,timezone,event_status")
-    .eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
+  const lang = storyLang(request.nextUrl.searchParams.get("lang"));
+  const db = createStatelessAuthClient();
+  const { data } = await db.from("agenda_events")
+    .select("category,title_pt,title_en,location,venue_name,starts_on,ends_on,timezone,event_status,era_id")
+    .eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle<StoryEvent>();
   if (!data) return new NextResponse("Not found", { status: 404 });
 
-  const days = daysUntilEvent(data, new Date());
-  const date = data.starts_on ? new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${data.starts_on.slice(0, 10)}T00:00:00Z`)) : "";
-  const shortDate = data.starts_on ? new Intl.DateTimeFormat(pt ? "pt-BR" : "en-US", { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(`${data.starts_on.slice(0, 10)}T00:00:00Z`)).replace(".", "").replace(" de ", " ").toUpperCase() : "TBA";
-  const big = days === null || days < 0 ? shortDate : days === 0 ? "D-DAY" : `D-${days}`;
-  return storyImage({
-    eyebrow: pt ? "CONTAGEM REGRESSIVA" : "COUNTDOWN",
-    big,
-    title: (data.title_en || data.title_pt || "").slice(0, 90),
-    lines: [date, [data.venue_name, data.location].filter(Boolean).join(" · ")].filter(Boolean),
-  });
+  const story = eventStory(data, lang, new Date());
+  const [title, look] = await Promise.all([storyTitle(data, story.title, lang), eraLook(db, data)]);
+  return showStory({ ...story, title, ...look });
 }

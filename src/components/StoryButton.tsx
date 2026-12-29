@@ -3,17 +3,20 @@
 import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import Icon from "@/components/Icon";
+import { languageOf } from "@/lib/i18n/config";
 
 /** Makes a story image (1080x1920) and opens the phone's share sheet, or downloads it on a computer.
  *  `compact`: only the icon on phones. */
 export default function StoryButton({ src, fileName, className = "", compact = false }: { src: string; fileName: string; className?: string; compact?: boolean }) {
-  const { t } = useLanguage();
+  const { t, lang, locale } = useLanguage();
+  // The games draw their cards only in Portuguese and English.
+  const cardLang = languageOf(src.startsWith("/games/") ? locale : lang).query;
   const [busy, setBusy] = useState(false);
 
   async function share() {
     setBusy(true);
     try {
-      const url = `${src}${src.includes("?") ? "&" : "?"}lang=${t.pt ? "pt" : "en"}`;
+      const url = `${src}${src.includes("?") ? "&" : "?"}lang=${cardLang}`;
       const response = await fetch(url);
       if (!response.ok) throw new Error("story failed");
       const blob = await response.blob();
