@@ -32,10 +32,10 @@ test("localization honors active language with fallback",()=>{
   assert.equal(localText(null,"News","pt-BR"),"News");
   assert.equal(localText("Notícia",null,"en"),"Notícia");
 });
-test("calendar starts Monday, contains leap day, and pads complete weeks",()=>{
+test("calendar starts Sunday, contains leap day, and pads complete weeks",()=>{
   const cells=calendarDays("2024-02");
   assert.equal(cells.length%7,0);
-  assert.equal(cells[3],"2024-02-01");
+  assert.equal(cells[4],"2024-02-01");
   assert.equal(cells.includes("2024-02-29"),true);
   assert.equal(cells.includes("2024-02-30"),false);
   assert.equal(shiftMonth("2026-12",1),"2027-01");
