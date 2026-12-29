@@ -5,10 +5,17 @@ import { daysUntilEvent, tourName } from "./agenda-presentation.ts";
 export type StoryEvent = Pick<Event, "category" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "ends_on" | "timezone" | "event_status" | "era_id">;
 type Era = { id: string; slug: string; name: string };
 
+/** Festival named in the English title ("BABYMONSTER at Coachella"). The card cuts its big line at a comma, so a name with one is left out. */
+function festivalName(event: StoryEvent) {
+  if (event.category !== "festival" || !event.location) return null;
+  return event.title_en?.trim().match(/^BABYMONSTER\s+(?:at|—)\s+([^,]+)$/i)?.[1] ?? null;
+}
+
 /** What the story card says about one event. The era color and picture are added by the route. */
 export function eventStory(event: StoryEvent, pt: boolean, now: Date): Omit<ShowStory, "image" | "accent"> {
   const title = (pt ? event.title_pt || event.title_en : event.title_en || event.title_pt) ?? "";
   const isShow = Boolean(event.location) && (event.category === "concert" || event.category === "festival");
+  const festival = festivalName(event);
   let date = event.starts_on?.slice(0, 10) ?? null;
   let days = daysUntilEvent(event, now);
   if (event.event_status === "completed") days = -1;
@@ -22,9 +29,10 @@ export function eventStory(event: StoryEvent, pt: boolean, now: Date): Omit<Show
   }
   return {
     pt, title, isShow, date, days,
-    city: event.location,
-    venue: event.venue_name,
-    tour: isShow ? tourName(event) : null,
+    // The fan knows the festival by its name, so it takes the big line and the city joins the venue.
+    city: festival ?? event.location,
+    venue: festival ? [event.venue_name, event.location].filter(Boolean).join(" · ") : event.venue_name,
+    tour: festival ? "BABYMONSTER" : isShow ? tourName(event) : null,
     status: event.event_status === "postponed" || event.event_status === "cancelled" ? event.event_status : null,
   };
 }

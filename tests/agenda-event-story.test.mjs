@@ -18,9 +18,22 @@ test("a show becomes a ticket with the tour name; anything else is a poster", ()
 
 test("the title follows the card's language and falls back to the other one", () => {
   const festival = { category: "festival", title_en: "BABYMONSTER at Coachella", title_pt: "BABYMONSTER no Coachella" };
-  assert.deepEqual([card(festival).title, card(festival).tour], ["BABYMONSTER no Coachella", null]);
+  assert.equal(card(festival).title, "BABYMONSTER no Coachella");
   assert.equal(card(festival, now, false).title, "BABYMONSTER at Coachella");
   assert.equal(card({ ...festival, title_pt: null }).title, "BABYMONSTER at Coachella");
+});
+
+test("a festival shows its name in the big line, with the venue and the city below", () => {
+  const lines = (changes, pt = true) => { const { tour, city, venue } = card({ category: "festival", location: "Indio, California", venue_name: null, ...changes }, now, pt); return [tour, city, venue]; };
+  for (const pt of [true, false]) assert.deepEqual(lines({ title_en: "BABYMONSTER at Coachella" }, pt), ["BABYMONSTER", "Coachella", "Indio, California"]);
+  assert.deepEqual(lines({ title_en: "BABYMONSTER at 2026 SBS Gayo Daejeon", venue_name: "Arena", location: "City" }), ["BABYMONSTER", "2026 SBS Gayo Daejeon", "Arena · City"]);
+  assert.equal(lines({ title_en: "BABYMONSTER — SUMMER SONIC 2026 @TOKYO" })[1], "SUMMER SONIC 2026 @TOKYO");
+});
+
+test("without the festival pattern, and in concerts, the city stays in the big line", () => {
+  const lines = (changes) => { const { tour, city, venue } = card(changes); return [tour, city, venue]; };
+  for (const title_en of ["Coachella 2027", "BABYMONSTER at Rock, Pop", null]) assert.deepEqual(lines({ category: "festival", title_en, title_pt: null }), [null, "HONG KONG", "ASIAWORLD-ARENA"]);
+  assert.deepEqual(lines({ title_en: "BABYMONSTER at Coachella", title_pt: null }), [null, "HONG KONG", "ASIAWORLD-ARENA"]);
 });
 
 test("a completed event has no countdown and only postponed or cancelled are announced", () => {
