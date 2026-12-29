@@ -8,9 +8,7 @@ import { dateLabels, STORY_TEXTS } from "./texts";
 
 export type ShowStory = {
   /** Language of the card. */
-  lang?: Lang;
-  /** Temporary: used by the event route until it sends `lang`. */
-  pt?: boolean;
+  lang: Lang;
   /** Event title. Used by the poster version; a show uses `tour` and `city`. */
   title: string;
   /** True for concerts and festivals. Anything else (TV, awards, release) gets the poster with the title. */
@@ -90,8 +88,7 @@ async function videoBand(url: string) {
 }
 
 /** Story of a show as a keepsake ticket, or a street poster for everything else. Fan-made: no code, seat or price. */
-export async function showStory({ lang: asked, pt, title, isShow, city, venue, tour, date, days, status = null, image, accent = "#a78bfa" }: ShowStory) {
-  const lang = asked ?? (pt ? "pt-BR" : "en");
+export async function showStory({ lang, title, isShow, city, venue, tour, date, days, status = null, image, accent = "#a78bfa" }: ShowStory) {
   const place = city?.trim().toUpperCase() ?? "";
   if (!isShow || !place) return posterStory({ lang, title, city: place, venue, date, days, status, accent });
 
