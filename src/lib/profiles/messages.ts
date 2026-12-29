@@ -50,6 +50,19 @@ const en = {
   share: "Share",
   closeEdit: "Close editing",
   privateHint: "Your profile is private. Make it public in Edit profile to share it.",
+  firstTitle: "Choose your username",
+  firstText: "That’s all you need to get started. You can choose your photo, bias and everything else later. Your profile starts out private.",
+  firstSave: "Create my profile",
+  created: "All set! Your profile is ready.",
+  createdInvite: "Want to add your photo and bias?",
+  customize: "Customize profile",
+  handlePreview: "It will be saved as",
+  handleEmpty: "Type a username.",
+  handleShort: "That’s too short. Use at least 3 characters.",
+  handleLong: "That’s too long. Use up to 24 characters.",
+  handleSymbols: "Use only letters from A to Z, numbers and underscores (_).",
+  handleStart: "Start with a letter or a number.",
+  handleReserved: "This username is reserved. Try another one.",
 };
 
 const pt: typeof en = {
@@ -101,6 +114,19 @@ const pt: typeof en = {
   share: "Compartilhar",
   closeEdit: "Fechar edição",
   privateHint: "Seu perfil está privado. Deixe público em Editar perfil para compartilhar.",
+  firstTitle: "Escolha seu nome de usuário",
+  firstText: "É só isso para começar. Foto, bias e o resto você pode escolher depois. Seu perfil começa privado.",
+  firstSave: "Criar meu perfil",
+  created: "Tudo certo! Seu perfil está pronto.",
+  createdInvite: "Quer colocar sua foto e sua bias?",
+  customize: "Personalizar perfil",
+  handlePreview: "Vai ficar assim:",
+  handleEmpty: "Digite um nome de usuário.",
+  handleShort: "Ficou curto. Use pelo menos 3 caracteres.",
+  handleLong: "Ficou longo. Use até 24 caracteres.",
+  handleSymbols: "Use só letras de A a Z, números e sublinhado (_).",
+  handleStart: "Comece com uma letra ou um número.",
+  handleReserved: "Esse nome de usuário é reservado. Tente outro.",
 };
 
 export function profileMessages(who: Translate | Locale) {

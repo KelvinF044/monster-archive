@@ -7,6 +7,7 @@ import CommunityProfileCard from "@/components/CommunityProfileCard";
 import CommunityProfileForm from "@/components/CommunityProfileForm";
 import AccountTabs from "@/components/account/AccountTabs";
 import AccountOverview from "@/components/account/AccountOverview";
+import FirstProfileForm from "@/components/account/FirstProfileForm";
 import type { AccountOverview as Overview } from "@/lib/profiles/overview";
 import { authMessages } from "@/lib/auth/messages";
 import { historyHref } from "@/lib/history/model";
@@ -46,6 +47,16 @@ function ShareProfile({ handle, name }: { handle: string; name: string }) {
   );
 }
 
+function AccountEmail({ email }: { email?: string }) {
+  const { t } = useLanguage();
+  return (
+    <dl className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm">
+      <dt className="font-semibold text-zinc-300">{profileMessages(t).email}</dt>
+      <dd className="mt-1 break-all text-zinc-400">{email}</dd>
+    </dl>
+  );
+}
+
 export default function AccountView({ data, stats, overview, startEditing, status, fallbackName, email, canManage }: {
   data: Awaited<ReturnType<typeof getOwnProfile>>;
   stats: Awaited<ReturnType<typeof getAccountStats>>;
@@ -58,8 +69,9 @@ export default function AccountView({ data, stats, overview, startEditing, statu
   const copy = authMessages(t);
   const profileCopy = profileMessages(t);
   const profile = data?.profile ?? null;
-  // A new member starts on the form; everyone else sees the profile first.
-  const [editing, setEditing] = useState(!profile || Boolean(startEditing));
+  // A new member only chooses the username; the full form is for who already has a profile.
+  const [editing, setEditing] = useState(Boolean(profile && startEditing));
+  const invited = status === "profile-created" && Boolean(profile);
   const statusText = status === "confirmed"
     ? copy.confirmed
     : status === "password-updated"
@@ -68,7 +80,15 @@ export default function AccountView({ data, stats, overview, startEditing, statu
         ? copy.restricted
         : status === "profile-saved"
           ? profileCopy.saved
-          : null;
+          : invited
+            ? profileCopy.created
+            : null;
+
+  function customize() {
+    setEditing(true);
+    // The form opens below the profile card, outside the screen of a phone.
+    requestAnimationFrame(() => document.getElementById("edit-profile")?.scrollIntoView());
+  }
 
   const counters = [
     { label: profileCopy.statFavorites, value: stats.favorites, href: "/library" },
@@ -80,8 +100,21 @@ export default function AccountView({ data, stats, overview, startEditing, statu
     <main className="community-surface min-h-[calc(100svh-5rem)] text-white">
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
         <h1 className="sr-only">{copy.account}</h1>
-        {statusText && <p role="status" className="rounded-xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 text-sm text-purple-100">{statusText}</p>}
-        {data ? (
+        {statusText && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 text-sm text-purple-100">
+            <p role="status">{statusText}{invited && !editing && ` ${profileCopy.createdInvite}`}</p>
+            {invited && !editing && <button type="button" onClick={customize} className={pill}><Icon name="pencil" /> {profileCopy.customize}</button>}
+          </div>
+        )}
+        {data && !profile ? (
+          <>
+            <FirstProfileForm name={fallbackName} />
+            <AccountTabs active="profile" counts={stats} />
+            <CommunityProfileCard profile={null} catalog={data.catalog} fallbackName={fallbackName} heading="h2" stats={counters}
+              actions={canManage && <Link href="/admin" prefetch={false} className={pill}>{copy.manage}</Link>} />
+            <AccountEmail email={email} />
+          </>
+        ) : data ? (
           <>
             <CommunityProfileCard
               profile={profile}
@@ -104,12 +137,9 @@ export default function AccountView({ data, stats, overview, startEditing, statu
             <AccountTabs active="profile" counts={stats} />
             {profile && !profile.is_public && <p className="text-center text-xs text-zinc-400 sm:text-left">{profileCopy.privateHint}</p>}
             {editing && (
-              <div id="edit-profile">
+              <div id="edit-profile" className="scroll-mt-36 sm:scroll-mt-40">
                 <CommunityProfileForm key={JSON.stringify([data.profile, data.sharing])} profile={data.profile} sharing={data.sharing} catalog={data.catalog} fallbackName={fallbackName}>
-                  <dl className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm">
-                    <dt className="font-semibold text-zinc-300">{profileCopy.email}</dt>
-                    <dd className="mt-1 break-all text-zinc-400">{email}</dd>
-                  </dl>
+                  <AccountEmail email={email} />
                 </CommunityProfileForm>
               </div>
             )}

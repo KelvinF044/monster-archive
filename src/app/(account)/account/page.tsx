@@ -3,6 +3,7 @@ import AccountView from "@/components/account/AccountView";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/auth/session";
 import { getAccountStats, getOwnProfile } from "@/lib/profiles/data";
+import { signupName } from "@/lib/profiles/handle";
 import { getAccountOverview } from "@/lib/profiles/overview";
 
 export default async function AccountPage({
@@ -15,8 +16,7 @@ export default async function AccountPage({
 
   const [data, stats] = await Promise.all([getOwnProfile(account.claims.sub), getAccountStats(account.claims.sub)]);
   const overview = await getAccountOverview(account.claims.sub, data?.profile?.bias_member_id ?? null);
-  const name = account.claims.user_metadata?.display_name;
-  const fallbackName = typeof name === "string" ? name.trim().slice(0, 40) : "";
+  const fallbackName = signupName(account.claims.user_metadata);
   return (
     <>
       <AccountPrefsRefresh status={status} />

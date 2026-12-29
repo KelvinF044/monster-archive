@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 
+import HandleField, { useHandleField } from "@/components/account/HandleField";
 import CommunityProfileCard from "@/components/CommunityProfileCard";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -70,6 +71,7 @@ export default function CommunityProfileForm({
     shareFavorites: sharing?.share_favorites ?? false,
     shareHistory: sharing?.share_history ?? false,
   });
+  const handleField = useHandleField(values.handle, state);
 
   function update<K extends keyof typeof values>(key: K, value: (typeof values)[K]) {
     setValues((previous) => ({ ...previous, [key]: value }));
@@ -108,7 +110,7 @@ export default function CommunityProfileForm({
   }
 
   const draft: Profile = {
-    handle: values.handle.trim().toLowerCase(),
+    handle: handleField.handle,
     display_name: values.displayName.trim(),
     bio: values.bio.trim(),
     avatar_member_id: values.previewAvatar.member,
@@ -131,7 +133,7 @@ export default function CommunityProfileForm({
         <div className="hidden lg:block">{preview}</div>
         {children}
       </section>
-      <form action={submit} className="order-1 rounded-2xl border border-white/10 bg-[#100e19]/85 p-5 sm:p-7 lg:order-2">
+      <form action={submit} onSubmit={handleField.onSubmit} className="order-1 rounded-2xl border border-white/10 bg-[#100e19]/85 p-5 sm:p-7 lg:order-2">
         <h2 className="mb-5 text-xl font-bold">{copy.editProfile}</h2>
         <fieldset disabled={pending} className="space-y-5 disabled:opacity-65">
           <div className="grid gap-5 md:grid-cols-2">
@@ -139,11 +141,7 @@ export default function CommunityProfileForm({
               {copy.displayName}
               <input name="displayName" value={values.displayName} onChange={(event) => update("displayName", event.currentTarget.value)} required maxLength={40} autoComplete="nickname" className={fieldStyle} />
             </label>
-            <label className={labelStyle}>
-              {copy.handle}
-              <input name="handle" value={values.handle} onChange={(event) => update("handle", event.currentTarget.value)} required minLength={3} maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,23}" autoComplete="username" autoCapitalize="none" spellCheck={false} aria-describedby="profile-handle-hint" className={fieldStyle} />
-              <span id="profile-handle-hint" className="mt-2 block text-xs font-normal text-zinc-400">{copy.handleHint}</span>
-            </label>
+            <HandleField field={handleField} value={values.handle} change={(value) => update("handle", value)} className={fieldStyle} />
           </div>
           <label className={labelStyle}>
             {copy.bio}

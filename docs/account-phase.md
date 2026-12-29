@@ -10,6 +10,12 @@ Plano em 5 etapas (Preview + Supabase de teste; produção só com aprovação d
 | 4. Visão geral pessoal | Na aba Seu perfil: Continuar assistindo, "Da sua bias" (vídeos recentes + próximos eventos), favoritos e listas. Maratona fica para Configurações (é uma opção liga/desliga) | Aprovada |
 | 5. Configurações e resumo de fã | Aba Configurações (/account/settings): idioma, horário local/KST, modo maratona, privacidade, e-mail, trocar senha, sair. "Seu resumo de fã" na visão geral (vídeos, minutos, integrante e Era mais vistas, só com o histórico do fã) | Em homologação |
 
+## Primeiro acesso
+
+Conta sem perfil vê só o campo de nome de usuário (`FirstProfileForm`), já com uma sugestão feita do nome do cadastro.
+O perfil nasce privado e o resto fica para "Editar perfil". `tidyHandle` arruma o que a pessoa digita (espaços, @, acentos,
+maiúsculas) nos dois formulários, e `createProfile` não toca em um perfil que já existe.
+
 ## Etapa 1 — Fotos por Era
 
 - `/admin/visual/era-photos` lê, no navegador do admin (a CDN de imagens da Fandom bloqueia servidores como a Vercel), a seção "Promotional" das galerias das integrantes na wiki
