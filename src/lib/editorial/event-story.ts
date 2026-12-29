@@ -1,5 +1,6 @@
 import type { Event } from "./data";
 import type { ShowStory } from "@/components/story/show-story";
+import type { Lang } from "@/lib/i18n/config";
 import { daysUntilEvent, tourName } from "./agenda-presentation.ts";
 
 export type StoryEvent = Pick<Event, "category" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "ends_on" | "timezone" | "event_status" | "era_id">;
@@ -12,8 +13,8 @@ function festivalName(event: StoryEvent) {
 }
 
 /** What the story card says about one event. The era color and picture are added by the route. */
-export function eventStory(event: StoryEvent, pt: boolean, now: Date): Omit<ShowStory, "image" | "accent"> {
-  const title = (pt ? event.title_pt || event.title_en : event.title_en || event.title_pt) ?? "";
+export function eventStory(event: StoryEvent, lang: Lang, now: Date): Omit<ShowStory, "image" | "accent"> {
+  const title = (lang === "pt-BR" ? event.title_pt || event.title_en : event.title_en || event.title_pt) ?? "";
   const isShow = Boolean(event.location) && (event.category === "concert" || event.category === "festival");
   const festival = festivalName(event);
   let date = event.starts_on?.slice(0, 10) ?? null;
@@ -28,7 +29,7 @@ export function eventStory(event: StoryEvent, pt: boolean, now: Date): Omit<Show
     }
   }
   return {
-    pt, title, isShow, date, days,
+    lang, title, isShow, date, days,
     // The fan knows the festival by its name, so it takes the big line and the city joins the venue.
     city: festival ?? event.location,
     venue: festival ? [event.venue_name, event.location].filter(Boolean).join(" · ") : event.venue_name,

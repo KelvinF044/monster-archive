@@ -7,7 +7,7 @@ const show = {
   location: "HONG KONG", venue_name: "ASIAWORLD-ARENA", starts_on: "2027-01-09", ends_on: null, timezone: "Asia/Hong_Kong", event_status: "confirmed", era_id: null,
 };
 const now = new Date("2026-12-30T12:00:00Z");
-const card = (changes, at = now, pt = true) => eventStory({ ...show, ...changes }, pt, at);
+const card = (changes, at = now, lang = "pt-BR") => eventStory({ ...show, ...changes }, lang, at);
 
 test("a show becomes a ticket with the tour name; anything else is a poster", () => {
   const ticket = card({});
@@ -19,13 +19,21 @@ test("a show becomes a ticket with the tour name; anything else is a poster", ()
 test("the title follows the card's language and falls back to the other one", () => {
   const festival = { category: "festival", title_en: "BABYMONSTER at Coachella", title_pt: "BABYMONSTER no Coachella" };
   assert.equal(card(festival).title, "BABYMONSTER no Coachella");
-  assert.equal(card(festival, now, false).title, "BABYMONSTER at Coachella");
+  assert.equal(card(festival, now, "en").title, "BABYMONSTER at Coachella");
   assert.equal(card({ ...festival, title_pt: null }).title, "BABYMONSTER at Coachella");
 });
 
+test("Korean and Japanese cards start from the English title and keep the names of shows and cities", () => {
+  for (const lang of ["ko", "ja"]) {
+    const ticket = card({}, now, lang);
+    assert.deepEqual([ticket.lang, ticket.title, ticket.tour, ticket.city], [lang, show.title_en, "BABYMONSTER WORLD TOUR [CHOOM]", "HONG KONG"]);
+    assert.equal(card({ title_en: null }, now, lang).title, show.title_pt);
+  }
+});
+
 test("a festival shows its name in the big line, with the venue and the city below", () => {
-  const lines = (changes, pt = true) => { const { tour, city, venue } = card({ category: "festival", location: "Indio, California", venue_name: null, ...changes }, now, pt); return [tour, city, venue]; };
-  for (const pt of [true, false]) assert.deepEqual(lines({ title_en: "BABYMONSTER at Coachella" }, pt), ["BABYMONSTER", "Coachella", "Indio, California"]);
+  const lines = (changes, lang) => { const { tour, city, venue } = card({ category: "festival", location: "Indio, California", venue_name: null, ...changes }, now, lang); return [tour, city, venue]; };
+  for (const lang of ["pt-BR", "en", "ko", "ja"]) assert.deepEqual(lines({ title_en: "BABYMONSTER at Coachella" }, lang), ["BABYMONSTER", "Coachella", "Indio, California"]);
   assert.deepEqual(lines({ title_en: "BABYMONSTER at 2026 SBS Gayo Daejeon", venue_name: "Arena", location: "City" }), ["BABYMONSTER", "2026 SBS Gayo Daejeon", "Arena · City"]);
   assert.equal(lines({ title_en: "BABYMONSTER — SUMMER SONIC 2026 @TOKYO" })[1], "SUMMER SONIC 2026 @TOKYO");
 });
