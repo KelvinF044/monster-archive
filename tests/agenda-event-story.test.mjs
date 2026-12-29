@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { eventEra, eventStory } from "../src/lib/editorial/event-story.ts";
+
+const show = {
+  category: "concert", title_en: "BABYMONSTER WORLD TOUR [CHOOM] in HONG KONG", title_pt: "BABYMONSTER WORLD TOUR [CHOOM] em HONG KONG",
+  location: "HONG KONG", venue_name: "ASIAWORLD-ARENA", starts_on: "2027-01-09", ends_on: null, timezone: "Asia/Hong_Kong", event_status: "confirmed", era_id: null,
+};
+const now = new Date("2026-12-30T12:00:00Z");
+const card = (changes, at = now, pt = true) => eventStory({ ...show, ...changes }, pt, at);
+
+test("a show becomes a ticket with the tour name; anything else is a poster", () => {
+  const ticket = card({});
+  assert.deepEqual([ticket.isShow, ticket.tour, ticket.days, ticket.status], [true, "BABYMONSTER WORLD TOUR [CHOOM]", 10, null]);
+  assert.equal(card({ category: "tv" }).isShow, false);
+  assert.equal(card({ location: null }).isShow, false);
+});
+
+test("the title follows the card's language and falls back to the other one", () => {
+  const festival = { category: "festival", title_en: "BABYMONSTER at Coachella", title_pt: "BABYMONSTER no Coachella" };
+  assert.deepEqual([card(festival).title, card(festival).tour], ["BABYMONSTER no Coachella", null]);
+  assert.equal(card(festival, now, false).title, "BABYMONSTER at Coachella");
+  assert.equal(card({ ...festival, title_pt: null }).title, "BABYMONSTER at Coachella");
+});
+
+test("a completed event has no countdown and only postponed or cancelled are announced", () => {
+  assert.ok(card({ event_status: "completed" }).days < 0);
+  assert.equal(card({ event_status: "completed" }).status, null);
+  assert.equal(card({ event_status: "postponed" }).status, "postponed");
+  assert.equal(card({ event_status: "cancelled" }).status, "cancelled");
+  assert.equal(card({ starts_on: null }).days, null);
+});
+
+test("an event of several days is today's until its last day ends where it happens", () => {
+  const long = { ends_on: "2027-01-11" };
+  const at = (instant) => { const { date, days } = card(long, new Date(instant)); return [date, days]; };
+  assert.deepEqual(at("2027-01-08T12:00:00Z"), ["2027-01-09", 1]);
+  assert.deepEqual(at("2027-01-10T12:00:00Z"), ["2027-01-10", 0]);
+  assert.deepEqual(at("2027-01-11T15:59:00Z"), ["2027-01-11", 0]);
+  assert.deepEqual(at("2027-01-11T16:01:00Z"), ["2027-01-09", -3]);
+});
+
+test("the era comes from the link, then from the brackets of the title, and is never guessed", () => {
+  const eras = [{ id: "1", slug: "drip", name: "DRIP" }, { id: "2", slug: "choom", name: "CHOOM" }];
+  assert.equal(eventEra({ ...show, era_id: "1" }, eras).slug, "drip");
+  assert.equal(eventEra(show, eras).slug, "choom");
+  assert.equal(eventEra({ ...show, title_en: "BABYMONSTER WORLD TOUR [NEW] in CHOOM", title_pt: null }, eras), null);
+});

@@ -1,0 +1,38 @@
+import type { Event } from "./data";
+import type { ShowStory } from "@/components/story/show-story";
+import { daysUntilEvent, tourName } from "./agenda-presentation.ts";
+
+export type StoryEvent = Pick<Event, "category" | "title_pt" | "title_en" | "location" | "venue_name" | "starts_on" | "ends_on" | "timezone" | "event_status" | "era_id">;
+type Era = { id: string; slug: string; name: string };
+
+/** What the story card says about one event. The era color and picture are added by the route. */
+export function eventStory(event: StoryEvent, pt: boolean, now: Date): Omit<ShowStory, "image" | "accent"> {
+  const title = (pt ? event.title_pt || event.title_en : event.title_en || event.title_pt) ?? "";
+  const isShow = Boolean(event.location) && (event.category === "concert" || event.category === "festival");
+  let date = event.starts_on?.slice(0, 10) ?? null;
+  let days = daysUntilEvent(event, now);
+  if (event.event_status === "completed") days = -1;
+  else if (date && days !== null && days < 0) {
+    // On the second day onwards of a longer event, the card is about today.
+    const left = daysUntilEvent({ starts_on: event.ends_on, timezone: event.timezone }, now);
+    if (left !== null && left >= 0) {
+      date = new Date(Date.parse(date) - days * 86_400_000).toISOString().slice(0, 10);
+      days = 0;
+    }
+  }
+  return {
+    pt, title, isShow, date, days,
+    city: event.location,
+    venue: event.venue_name,
+    tour: isShow ? tourName(event) : null,
+    status: event.event_status === "postponed" || event.event_status === "cancelled" ? event.event_status : null,
+  };
+}
+
+/** Era linked to the event or, without a link, the one named between brackets in the title ("WORLD TOUR [CHOOM]"). */
+export function eventEra(event: Pick<StoryEvent, "era_id" | "title_pt" | "title_en">, eras: Era[]) {
+  const linked = eras.find((era) => era.id === event.era_id);
+  if (linked) return linked;
+  const names = [...`${event.title_en ?? ""} ${event.title_pt ?? ""}`.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1].trim().toUpperCase());
+  return eras.find((era) => names.includes(era.name.trim().toUpperCase())) ?? null;
+}
