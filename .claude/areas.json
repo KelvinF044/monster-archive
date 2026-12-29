@@ -1,0 +1,56 @@
+{
+  "_leia": "Dono de cada arquivo. Vale a regra mais específica (a que tem mais letras fixas). Final / = pasta inteira; * = qualquer trecho dentro de um nome. comum = só com o ok do Kelvin; bloqueado = ninguém edita.",
+  "comum": [
+    ".claude/", ".github/", ".gitignore", ".env.example", "AGENTS.md", "CLAUDE.md", "README.md",
+    "package.json", "package-lock.json", "tsconfig.json", "eslint.config.mjs", "next.config.ts", "vercel.json",
+    "docs/phase-*", "docs/admin-improvements.md"
+  ],
+  "bloqueado": [
+    "src/app/games/monster-stage/", "public/games/monster-stage/", "docs/monster-stage/", "scripts/monster-stage-*", "tests/monster-stage-*",
+    "src/app/_ranking/", "src/components/ranking/", "src/lib/ranking/", "docs/ranking.md", "tests/ranking.test.mjs",
+    "src/app/which-member/", "src/components/which-member/", "src/lib/which-member/", "docs/which-member.md", "tests/which-member.test.mjs"
+  ],
+  "acervo": [
+    "src/app/watch/", "src/app/discography/", "src/app/songs/", "src/app/whats-new/", "src/app/start-here/", "src/app/status/",
+    "src/app/admin/videos/", "src/app/admin/import/", "src/app/admin/eras/", "src/app/admin/gaps/", "src/app/admin/milestones/", "src/app/admin/visual/", "src/app/admin/charts/", "src/app/admin/trophies/",
+    "src/app/api/admin/videos/", "src/app/api/admin/import/", "src/app/api/admin/gaps/", "src/app/api/admin/milestones/", "src/app/api/admin/charts/", "src/app/api/admin/trophies/",
+    "src/app/api/cron/refresh-youtube-metadata/", "src/app/api/cron/spotify-charts/", "src/app/api/member-images/", "src/app/api/reactions/",
+    "src/components/AdminEraAvatars.tsx", "src/components/AdminEraManager.tsx", "src/components/AdminEraPhotoSuggestions.tsx", "src/components/AdminGapsPanel.tsx", "src/components/AdminImport*", "src/components/AdminVideo*", "src/components/AdminVisualStudio.tsx", "src/components/AdminMilestones.tsx", "src/components/AdminCharts.tsx", "src/components/AdminTrophies.tsx",
+    "src/components/CampaignFilters.tsx", "src/components/EraTimeline.tsx", "src/components/Marathon*", "src/components/MemberArchiveCategoryPage.tsx", "src/components/VideoReactions.tsx", "src/components/Watch*", "src/components/WhatsNewView.tsx", "src/components/YouTube*",
+    "src/components/charts/", "src/components/discography/", "src/components/milestones/", "src/components/start/", "src/components/trophies/",
+    "src/app/members/[slug]/videos/", "src/data/watch.ts",
+    "src/lib/admin/avatars/", "src/lib/admin/gaps/", "src/lib/admin/import/", "src/lib/admin/milestones/", "src/lib/charts/", "src/lib/discography/", "src/lib/milestones/", "src/lib/start/", "src/lib/trophies/", "src/lib/watch/",
+    "docs/status-charts.md", "docs/video-catalog-backfill.md", "scripts/smart-import-*",
+    "tests/avatar-*", "tests/discography.test.mjs", "tests/import-*", "tests/milestones.test.mjs", "tests/watch-filters.test.mjs"
+  ],
+  "noticias-agenda": [
+    "src/app/news/", "src/app/schedule/", "src/app/shows/", "src/app/votes/", "src/app/on-this-day/",
+    "src/app/admin/news/", "src/app/admin/schedule/", "src/app/admin/editorial/", "src/app/admin/sources/", "src/app/admin/review/", "src/app/admin/shows/", "src/app/admin/votes/",
+    "src/app/api/admin/automation/", "src/app/api/admin/editorial/", "src/app/api/admin/news/", "src/app/api/admin/schedule/", "src/app/api/admin/review/", "src/app/api/admin/review-digest/", "src/app/api/admin/shows/", "src/app/api/admin/votes/",
+    "src/app/api/cron/discover-content/", "src/app/api/cron/push-dispatch/", "src/app/api/cron/review-digest/", "src/app/api/push/",
+    "src/components/AdminEditorialWorkspacePreview.tsx", "src/components/AdminEventWatchLinks.tsx", "src/components/AdminNewsManager.tsx", "src/components/AdminReviewInbox.tsx", "src/components/AdminScheduleManager.tsx", "src/components/AdminShowGuides.tsx", "src/components/AdminSourceHealth.tsx", "src/components/AdminVotes.tsx", "src/components/EditorialLandingPreview.tsx",
+    "src/components/admin-editorial/", "src/components/admin-review/", "src/components/editorial/", "src/components/on-this-day/", "src/components/shows/", "src/components/votes/",
+    "src/lib/admin/editorial/", "src/lib/admin/news/", "src/lib/admin/review/", "src/lib/admin/schedule/", "src/lib/admin/sources/", "src/lib/automation/", "src/lib/editorial/", "src/lib/on-this-day/", "src/lib/push/", "src/lib/shows/", "src/lib/votes/",
+    "docs/agenda-improvements.md", "docs/automation.md", "docs/traffic-report.md",
+    "tests/agenda-*", "tests/editorial-*", "tests/news-*", "tests/official-videos.test.mjs", "tests/public-editorial.test.mjs", "tests/push-errors.test.mjs", "tests/schedule-*", "tests/show-guide.test.mjs", "tests/votes.test.mjs"
+  ],
+  "games": [
+    "src/app/games/", "src/app/admin/games/", "src/app/api/cron/daily-archive-fill/", "src/components/AdminDailyArchive.tsx", "src/lib/admin/daily-archive/",
+    "public/daily-archive-cover.webp", "docs/daily-archive.md", "tests/daily-archive*"
+  ],
+  "interface-idiomas": [
+    "src/app/", "src/components/", "src/data/members.ts", "src/lib/", "public/", "tests/", "docs/", "scripts/"
+  ],
+  "banco-contas": [
+    "supabase/", "src/proxy.ts", "src/lib/supabase/", "src/lib/auth/", "src/lib/profiles/", "src/lib/favorites/", "src/lib/history/", "src/lib/lists/", "src/lib/moderation/",
+    "src/lib/admin/community-profiles/", "src/lib/admin/activity/", "src/lib/admin/confirmation.ts", "src/lib/admin/requireActiveAdmin.ts",
+    "src/app/(account)/", "src/app/auth/", "src/app/admin/login/", "src/app/admin/verify/", "src/app/admin/profiles/", "src/app/admin/moderation/", "src/app/admin/activity/",
+    "src/app/api/history/", "src/app/api/preferences/", "src/app/api/track/", "src/app/api/cron/database-backup/",
+    "src/components/account/", "src/components/AccountForm.tsx", "src/components/AdminActivityLog.tsx", "src/components/AdminCommunity*", "src/components/AdminConfirmation.tsx", "src/components/AdminLogoutButton.tsx", "src/components/AdminTwoStepVerification.tsx",
+    "src/components/Community*", "src/components/Favorite*", "src/components/HistoryCommandButton.tsx", "src/components/ModerationQueue.tsx", "src/components/RefreshLibraryHistory.tsx",
+    "docs/account-phase.md", "docs/security.md", "tests/admin-confirmation.test.mjs"
+  ],
+  "marketing": ["docs/marketing/"],
+  "testador": [],
+  "diretor": []
+}
