@@ -5,6 +5,7 @@ Fifteen questions: eight on the four scales of the MBTI and seven about habits. 
 - `src/lib/which-member/questions.ts` has the questions. A habit has five to seven options, and the draw shows four. To add one, find a source and write it below.
 - `src/lib/which-member/quiz.ts` has the draw, the portraits and the calculation. In every game each member is in exactly four of the seven habits, and `tests/which-member.test.mjs` checks that all of them come out about as often.
 - The image is drawn in the browser (`src/components/fan-image`, shared with the rankings). No answer is stored or sent.
+- A finished game adds one to `quiz_results` (`src/lib/which-member/count.ts` → `/api/track/quiz` → `record_quiz_result`): totals per day, country and member, with the first game of a browser apart from the repeated ones. No visitor id. Only the service role reads the table; do not publish an order of the seven.
 - Below the result, `src/components/which-member/QuizNext.tsx` invites to the profile of the member and to the rest of the site (on 2026-12-28 only 14% of the visitors of the quiz opened another page). Its links use `prefetch={false}`: a busy quiz would load all those pages on the server for nothing.
 
 ## MBTI

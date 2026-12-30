@@ -11,10 +11,11 @@ import QuizQuestion from "@/components/which-member/QuizQuestion";
 import QuizResult from "@/components/which-member/QuizResult";
 import { haptic } from "@/lib/app/native";
 import type { RankingItem } from "@/lib/ranking/items";
+import { countResult } from "@/lib/which-member/count";
 import { QUIZ_PHOTOS, withQuizPhoto } from "@/lib/which-member/photos";
 import { drawQuestions, QUIZ_LENGTH, quizResult, type Answer, type Question } from "@/lib/which-member/quiz";
 
-/** "Which member are you?": start, questions and result. Each game draws new questions; the answers stay in the browser. */
+/** "Which member are you?": start, questions and result. Each game draws new questions; the answers stay in the browser, and only the member of the result is counted. */
 export default function MemberQuiz({ members: list }: { members: RankingItem[] }) {
   const { t } = useLanguage();
   const [members] = useState(() => list.map(withQuizPhoto));
@@ -38,6 +39,12 @@ export default function MemberQuiz({ members: list }: { members: RankingItem[] }
     go([]);
   }
 
+  function answer(value: Answer) {
+    const next = [...answers!, value];
+    if (next.length === QUIZ_LENGTH) countResult(quizResult(next, questions).order[0].member);
+    go(next);
+  }
+
   const back = <Link href="/games" prefetch={false} className="hover:text-white">← {t("Jogos", "Games")}</Link>;
   const title = t("Quem você seria no BABYMONSTER?", "Which BABYMONSTER member are you?");
 
@@ -55,7 +62,7 @@ export default function MemberQuiz({ members: list }: { members: RankingItem[] }
           <QuizResult result={result} members={members} photos={QUIZ_PHOTOS} onRestart={() => { haptic(); go(null); }} />
         ) : asking ? (
           <QuizQuestion key={done} question={questions[done]} number={done + 1} count={QUIZ_LENGTH}
-            onAnswer={(answer) => go([...answers, answer])} onBack={() => go(done ? answers.slice(0, -1) : null)} />
+            onAnswer={answer} onBack={() => go(done ? answers.slice(0, -1) : null)} />
         ) : (
           <section className="mt-6">
             <div className="grid h-80 grid-cols-12 grid-rows-2 overflow-hidden rounded-3xl border border-white/10 shadow-2xl shadow-black/50 sm:flex sm:h-96">
