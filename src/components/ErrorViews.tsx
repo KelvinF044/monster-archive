@@ -59,7 +59,7 @@ export function FailedView({ title, onRetry }: { title?: string; onRetry: () => 
   const text = useCopy();
   return (
     <Frame title={title ?? text.failed} hint={text.failedHint}>
-      <button type="button" onClick={onRetry} className="mt-8 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-6 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(139,92,246,0.35)] focus-visible:outline-2 focus-visible:outline-purple-300">
+      <button type="button" data-failed-view="" onClick={onRetry} className="mt-8 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-6 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(139,92,246,0.35)] focus-visible:outline-2 focus-visible:outline-purple-300">
         {text.retry}
       </button>
     </Frame>
