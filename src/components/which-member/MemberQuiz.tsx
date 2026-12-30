@@ -38,7 +38,7 @@ export default function MemberQuiz({ members: list }: { members: RankingItem[] }
     go([]);
   }
 
-  const back = <Link href="/games" className="hover:text-white">← {t("Jogos", "Games")}</Link>;
+  const back = <Link href="/games" prefetch={false} className="hover:text-white">← {t("Jogos", "Games")}</Link>;
   const title = t("Quem você seria no BABYMONSTER?", "Which BABYMONSTER member are you?");
 
   return (

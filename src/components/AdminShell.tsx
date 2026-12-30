@@ -40,6 +40,7 @@ export default function AdminShell({
       <NavigationLink
         key={item.href}
         href={item.href}
+        prefetch={null}
         title={collapsed ? t(item.label) : t(item.description)}
         aria-current={active ? "page" : undefined}
         onClick={() => setDrawerOpen(false)}
