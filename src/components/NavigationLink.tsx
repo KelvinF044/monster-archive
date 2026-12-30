@@ -9,12 +9,17 @@ import { localPath } from "@/lib/i18n/paths";
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & { href: string };
 
+/**
+ * Link of the menus. The page only loads on the click: the menus are on every page, and loading all their pages
+ * ahead cost the server 10 extra pages per visit on phones and 48 on computers.
+ */
 export default function NavigationLink({ href, ...props }: Props) {
   const router = useRouter();
   const { lang } = useLanguage();
 
   return (
     <Link
+      prefetch={false}
       {...props}
       href={href}
       onNavigate={(event) => {
