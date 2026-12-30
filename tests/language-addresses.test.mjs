@@ -48,7 +48,7 @@ test("search engines get the same page in each language", () => {
 
 test("every section of the site says if it has one address per language", () => {
   // A new folder in src/app? Add it to SECTIONS in src/lib/i18n/paths.ts, or here when it has a single address.
-  const single = new Set(["(account)", "admin", "api", "auth", "games", "library", "lists", "offline", "photo", "share", "u"]);
+  const single = new Set(["(account)", "admin", "api", "auth", "games", "library", "lists", "offline", "photo", "ready", "share", "u"]);
   const unknown = readdirSync(new URL("app/", root), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_") && !single.has(entry.name) && !hasLanguageAddress(`/${entry.name}`))
     .map((entry) => entry.name);

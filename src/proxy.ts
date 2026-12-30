@@ -4,6 +4,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { isLang, langFromQuery, LOCALE_COOKIE, type Lang } from "@/lib/i18n/config";
 import { hasLanguageAddress, localPath, readPath } from "@/lib/i18n/paths";
 import { cleanQuery } from "@/lib/crawlers";
+import { READY_HEADER, readyPath, readySeconds, sameForEveryone } from "@/lib/ready-pages";
 import { SEASON_COOKIE, isThemeOverride } from "@/lib/season";
 
 // Image and calendar routes read ?lang themselves; it must not change the visitor's language there.
@@ -26,6 +27,9 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   // English has no prefix, but someone may type it.
   if (/^\/en(\/|$)/.test(pathname)) return redirectTo(request, pathname.slice(3) || "/", "en");
+
+  // The copies kept ready are opened from here, at the address of the page.
+  if (pathname.startsWith("/ready/")) return redirectTo(request, pathname.replace(/^\/ready(\/en(?=\/))?/, ""));
 
   const address = readPath(pathname);
   const localized = hasLanguageAddress(address.path);
@@ -54,6 +58,20 @@ export async function proxy(request: NextRequest) {
   // /pt/account and the like: these pages have a single address and follow the saved choice.
   if (address.lang && !localized) return redirectTo(request, address.path, address.lang);
 
+  // Whoever is not signed in gets the copy of the page that is kept ready, when there is one.
+  const saving = address.path === "/offline"; // the service worker, which saves this page, does not ask for HTML
+  if (
+    request.method === "GET" && (opening || saving) && !request.headers.has("rsc") && !request.headers.has(READY_HEADER) &&
+    !request.nextUrl.search && readySeconds(address.path) && sameForEveryone(request.cookies.getAll().map(({ name }) => name))
+  ) {
+    const saved = request.cookies.get(LOCALE_COOKIE)?.value;
+    const target = request.nextUrl.clone();
+    target.pathname = readyPath(address.path, address.lang ?? (isLang(saved) ? saved : "en"));
+    const ready = NextResponse.rewrite(target);
+    if (address.lang && opening) saveLang(ready, address.lang);
+    return ready;
+  }
+
   const lang = address.lang ?? asked ?? (localized && !opening ? "en" : null);
   if (lang) request.cookies.set(LOCALE_COOKIE, lang);
 
@@ -78,6 +96,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Also outside: files, the page counter, the member photos of the menus and the scheduled jobs, which use neither the language nor the session refresh.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|maintenance.html|api/track|api/member-images|api/cron/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
