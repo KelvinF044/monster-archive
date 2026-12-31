@@ -60,8 +60,9 @@ export async function proxy(request: NextRequest) {
 
   // Whoever is not signed in gets the copy of the page that is kept ready, when there is one.
   const saving = address.path === "/offline"; // the service worker, which saves this page, does not ask for HTML
+  const robot = !opening && !request.headers.has("sec-fetch-mode"); // browsers always send it; Bing, for one, does not ask for HTML
   if (
-    request.method === "GET" && (opening || saving) && !request.headers.has("rsc") && !request.headers.has(READY_HEADER) &&
+    request.method === "GET" && (opening || saving || robot) && !request.headers.has("rsc") && !request.headers.has(READY_HEADER) &&
     !request.nextUrl.search && readySeconds(address.path) && sameForEveryone(request.cookies.getAll().map(({ name }) => name))
   ) {
     const saved = request.cookies.get(LOCALE_COOKIE)?.value;
