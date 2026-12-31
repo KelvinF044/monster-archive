@@ -6,6 +6,10 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { translateMissing, translationToken } from "@/lib/translations/run";
 
 export const maxDuration = 60;
+// Runs in Washington (iad1), not the project's São Paulo region: Billboard
+// Brasil answers HTTP 403 to requests from gru1 (see the editorial discover
+// route). Keep this a literal: Next reads it at build time.
+export const preferredRegion = "iad1";
 
 /** Scheduled discovery: every hour from the database (pg_cron), daily Vercel cron and GitHub Actions as fallbacks. */
 export async function GET(request: NextRequest) {

@@ -25,7 +25,9 @@ class EditorialApiError extends Error {
 
 async function request<T>(params?: URLSearchParams, input?: Record<string, unknown>) {
   const query = params ? "?" + params.toString() : "";
-  const response = await fetch("/api/admin/editorial" + query, input
+  // Publisher searches have their own route, pinned to the region publishers accept.
+  const path = input?.action === "discover_news" ? "/api/admin/editorial/discover" : "/api/admin/editorial";
+  const response = await fetch(path + query, input
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }
     : { cache: "no-store" });
   const data = await response.json().catch(() => null);
