@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { readyPath, readySeconds, readyTarget, sameForEveryone, worthKeeping } from "../src/lib/ready-pages.ts";
 
 test("only pages that are the same for everybody are kept ready", () => {
-  for (const path of ["/which-member", "/watch/music-videos/drip", "/songs/batter-up", "/discography", "/discography/drip", "/offline"]) assert.ok(readySeconds(path), path);
-  for (const path of ["/", "/account", "/admin", "/schedule", "/watch", "/watch/music-videos", "/watch/music-videos/drip/og", "/which-member/og", "/api/track", "/library"]) assert.equal(readySeconds(path), null, path);
+  for (const path of ["/which-member", "/watch/music-videos/drip", "/songs/batter-up", "/discography", "/discography/drip", "/offline", "/watch", "/watch/music-videos", "/members", "/members/ruka", "/members/ruka/videos/variety", "/news/some-news"]) assert.ok(readySeconds(path), path);
+  for (const path of ["/", "/account", "/admin", "/schedule", "/schedule/some-event", "/news", "/members/ruka/og", "/discography/og", "/discography/drip/og", "/news/some-news/og", "/watch/music-videos/drip/og", "/which-member/og", "/api/track", "/library"]) assert.equal(readySeconds(path), null, path);
 });
 
 test("a session or any choice of the visitor opens the page itself", () => {
@@ -27,6 +27,7 @@ test("the copy is made from the public address of the page", () => {
 test("a page that was not found or failed is not kept", () => {
   const page = (body) => `<html><body>${body}</body></html>`;
   assert.equal(worthKeeping("/songs/drip", page('<template data-dgst="BAILOUT_TO_CLIENT_SIDE_RENDERING"></template>')), true);
+  assert.equal(worthKeeping("/songs/drip", page('<!--$!--><template data-dgst=""></template><!--/$-->')), true, "effects of a seasonal theme");
   assert.equal(worthKeeping("/songs/drip", page('<meta name="robots" content="noindex"/>')), false);
   assert.equal(worthKeeping("/offline", page('<meta name="robots" content="noindex, nofollow"/>')), true);
   assert.equal(worthKeeping("/songs/drip", page('<template data-dgst="123"></template>')), false);

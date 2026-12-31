@@ -14,7 +14,11 @@ const HOUR = 60 * 60;
 /** How long a copy lasts, in seconds. An edit made in the admin takes up to this long to reach who is not signed in. */
 const PAGES: [RegExp, number][] = [
   [/^\/which-member$/, 6 * HOUR],
-  [/^\/watch\/[\w-]+\/[\w-]+$/, 3 * HOUR],
+  [/^\/watch\/[\w-]+\/[\w-]+$/, 6 * HOUR],
+  // The lists receive new videos, so their copies last less.
+  [/^\/watch(\/[\w-]+)?$/, HOUR / 2],
+  [/^\/members(\/[\w-]+(\/videos\/[\w-]+)?)?$/, HOUR],
+  [/^\/news\/[\w-]+$/, HOUR],
   [/^\/songs\/[\w-]+$/, HOUR],
   [/^\/discography(\/[\w-]+)?$/, HOUR],
   // Every new visitor's browser saves this one.
@@ -29,15 +33,17 @@ export const LIVE_QUERY = "live";
 const queryOf = (lang: Lang) => LANGUAGES.find((item) => item.code === lang)!.query;
 
 /** Seconds a copy of the page lasts (path without language), or null for the pages that are always built. */
-export const readySeconds = (path: string) => PAGES.find(([page]) => page.test(path))?.[1] ?? null;
+export const readySeconds = (path: string) =>
+  // "/discography/og" is the share image, not an album.
+  path.endsWith("/og") ? null : PAGES.find(([page]) => page.test(path))?.[1] ?? null;
 
 /**
  * Pages that must not be kept although they answered: "not found" (the video may be published in a minute) and a failure to
- * read the archive. Next.js marks an error of the server in the HTML with a digest; the "bailout" ones are parts drawn only
- * in the browser, which is normal.
+ * read the archive. Next.js marks an error of the server in the HTML with a digest; "bailout" and the
+ * empty one are parts drawn only in the browser, such as the effects of a seasonal theme, which is normal.
  */
 export const worthKeeping = (path: string, html: string) =>
-  html.trimEnd().endsWith("</html>") && !/data-failed-view|data-dgst="(?!BAILOUT)/.test(html) &&
+  html.trimEnd().endsWith("</html>") && !/data-failed-view|data-dgst="(?!BAILOUT|")/.test(html) &&
   (path === "/offline" || !/<meta name="robots" content="noindex/.test(html));
 
 /**
